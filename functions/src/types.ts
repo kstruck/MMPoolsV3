@@ -463,14 +463,9 @@ export interface Team {
 
 // --- Core Pool Types
 import {
-  NFLGame,
   NFLPickemPool,
   NFLSurvivorPool,
   NFLMarginPool,
-  NFLPickemEntry,
-  SurvivorEntry,
-  MarginEntry,
-  WeeklyRecap
 } from './nflPoolTypes';
 
 export * from './nflPoolTypes';

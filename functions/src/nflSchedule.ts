@@ -1571,7 +1571,7 @@ export function clampLookbackDays(raw: unknown): number {
   return Math.min(30, Math.max(1, n));
 }
 
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
 import { rethrowOrInternal } from "./lib/safeError";
 
 /**

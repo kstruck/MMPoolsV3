@@ -438,8 +438,8 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
 
                             <div className="space-y-4">
                                 <div>
-                                    <label className={`block ${LABEL} mb-1`}>Question</label>
-                                    <input
+                                    <label htmlFor="propsmanager-question-441" className={`block ${LABEL} mb-1`}>Question</label>
+                                    <input id="propsmanager-question-441"
                                         type="text"
                                         value={newQuestionText}
                                         onChange={(e) => setNewQuestionText(e.target.value)}
@@ -450,8 +450,8 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className={`block ${LABEL} mb-1`}>Category</label>
-                                        <select
+                                        <label htmlFor="propsmanager-category-453" className={`block ${LABEL} mb-1`}>Category</label>
+                                        <select id="propsmanager-category-453"
                                             value={newQuestionCategory}
                                             onChange={(e) => setNewQuestionCategory(e.target.value)}
                                             className={`${CONTROL} cursor-pointer appearance-none`}
@@ -460,8 +460,8 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                                         </select>
                                     </div>
                                     <div>
-                                        <label className={`block ${LABEL} mb-1`}>Points</label>
-                                        <input
+                                        <label htmlFor="propsmanager-points-463" className={`block ${LABEL} mb-1`}>Points</label>
+                                        <input id="propsmanager-points-463"
                                             type="number"
                                             value={newQuestionPoints}
                                             onChange={(e) => setNewQuestionPoints(parseInt(e.target.value) || 1)}

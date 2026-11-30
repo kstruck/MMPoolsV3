@@ -1975,8 +1975,8 @@ export const SuperAdmin: React.FC = () => {
                                     <h3 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4">Basic Info</h3>
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] block mb-1">Theme Name</label>
-                                            <input
+                                            <label htmlFor="superadmin-theme-name-1978" className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] block mb-1">Theme Name</label>
+                                            <input id="superadmin-theme-name-1978"
                                                 type="text"
                                                 value={editingTheme.name}
                                                 onChange={(e) => setEditingTheme({ ...editingTheme, name: e.target.value })}
@@ -1984,8 +1984,8 @@ export const SuperAdmin: React.FC = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] block mb-1">Description</label>
-                                            <input
+                                            <label htmlFor="superadmin-description-1987" className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] block mb-1">Description</label>
+                                            <input id="superadmin-description-1987"
                                                 type="text"
                                                 value={editingTheme.description}
                                                 onChange={(e) => setEditingTheme({ ...editingTheme, description: e.target.value })}
@@ -1993,8 +1993,8 @@ export const SuperAdmin: React.FC = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] block mb-1">Category</label>
-                                            <select
+                                            <label htmlFor="superadmin-category-1996" className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] block mb-1">Category</label>
+                                            <select id="superadmin-category-1996"
                                                 value={editingTheme.category}
                                                 onChange={(e) => setEditingTheme({ ...editingTheme, category: e.target.value as PoolTheme['category'] })}
                                                 className="w-full bg-card border border-line rounded-lg px-3 py-2 font-body text-[color:var(--text)]"
@@ -2667,8 +2667,8 @@ export const SuperAdmin: React.FC = () => {
                                         </h3>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1.5">Pool Name</label>
-                                                <input
+                                                <label htmlFor="superadmin-pool-name-2670" className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1.5">Pool Name</label>
+                                                <input id="superadmin-pool-name-2670"
                                                     type="text"
                                                     value={adminPoolName}
                                                     onChange={e => setAdminPoolName(e.target.value)}
@@ -2678,8 +2678,8 @@ export const SuperAdmin: React.FC = () => {
                                             
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <div>
-                                                    <label className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1.5">Entry Cost / Fee ($)</label>
-                                                    <input
+                                                    <label htmlFor="superadmin-entry-cost-fee-2681" className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1.5">Entry Cost / Fee ($)</label>
+                                                    <input id="superadmin-entry-cost-fee-2681"
                                                         type="number"
                                                         value={adminEntryFee}
                                                         onChange={e => setAdminEntryFee(Number(e.target.value))}
@@ -2704,8 +2704,8 @@ export const SuperAdmin: React.FC = () => {
                                             </div>
 
                                             <div>
-                                                <label className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1.5">Payment Instructions</label>
-                                                <textarea
+                                                <label htmlFor="superadmin-payment-instructions-2707" className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1.5">Payment Instructions</label>
+                                                <textarea id="superadmin-payment-instructions-2707"
                                                     rows={4}
                                                     value={adminInstructions}
                                                     onChange={e => setAdminInstructions(e.target.value)}
@@ -3421,8 +3421,8 @@ export const SuperAdmin: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {/* Season Input */}
                             <div>
-                                <label className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Season Year</label>
-                                <input
+                                <label htmlFor="superadmin-season-year-3424" className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Season Year</label>
+                                <input id="superadmin-season-year-3424"
                                     type="text"
                                     value={nflSeason}
                                     onChange={(e) => setNflSeason(e.target.value)}
@@ -3433,8 +3433,8 @@ export const SuperAdmin: React.FC = () => {
 
                             {/* Season Type Selection */}
                             <div>
-                                <label className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Season Type</label>
-                                <select
+                                <label htmlFor="superadmin-season-type-3436" className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Season Type</label>
+                                <select id="superadmin-season-type-3436"
                                     value={nflSeasonType}
                                     onChange={(e) => {
                                         const st = parseInt(e.target.value);
@@ -3454,8 +3454,8 @@ export const SuperAdmin: React.FC = () => {
 
                             {/* Weeks Filter */}
                             <div>
-                                <label className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Weeks Filter</label>
-                                <select
+                                <label htmlFor="superadmin-weeks-filter-3457" className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Weeks Filter</label>
+                                <select id="superadmin-weeks-filter-3457"
                                     value={nflWeeks}
                                     onChange={(e) => setNflWeeks(e.target.value)}
                                     className="w-full bg-card border border-line rounded-xl px-4 py-2.5 font-body text-[color:var(--text)] font-bold text-sm focus:outline-none focus:border-navy-600"
@@ -3469,8 +3469,8 @@ export const SuperAdmin: React.FC = () => {
                         {/* Specific Week Selector */}
                         {nflWeeks === 'specific' && (
                             <div className="mt-6 max-w-xs">
-                                <label className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Select Week</label>
-                                <select
+                                <label htmlFor="superadmin-select-week-3472" className="text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] block mb-2">Select Week</label>
+                                <select id="superadmin-select-week-3472"
                                     value={selectedNflWeek}
                                     onChange={(e) => setSelectedNflWeek(parseInt(e.target.value))}
                                     className="w-full bg-card border border-line rounded-xl px-4 py-2.5 font-body text-[color:var(--text)] font-bold text-sm focus:outline-none focus:border-navy-600"

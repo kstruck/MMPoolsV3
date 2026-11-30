@@ -107,7 +107,7 @@ export function calculateScore(
  * SIMPLIFIED: Iterate all games the team has played. If they lost any, they are out.
  * If they haven't lost, they are alive.
  */
-function isTeamAlive(teamId: string, tournament: Tournament, targetRound: number): boolean {
+function isTeamAlive(teamId: string, tournament: Tournament, _targetRound: number): boolean {
     // Check all FINAL games where this team played.
     // If they played and were NOT the winner, they are dead.
     const allGames = Object.values(tournament.games);

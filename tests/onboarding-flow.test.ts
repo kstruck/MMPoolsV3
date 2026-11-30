@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { 
-    mockGet, mockUpdate, mockRunTransaction, 
+    mockGet, mockRunTransaction, 
     mockTransactionGet, mockTransactionUpdate 
 } from 'firebase-admin';
 

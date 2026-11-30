@@ -1,6 +1,6 @@
 import * as admin from "firebase-admin";
 import { HttpsError } from "firebase-functions/v2/https";
-import { Tournament, BracketPool, BracketEntry } from "./types";
+import { BracketPool, BracketEntry } from "./types";
 import { checkBillingAccess } from "./billing";
 import { assertPaidParticipantCeiling } from "./poolOps";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
