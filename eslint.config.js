@@ -50,7 +50,14 @@ export default defineConfig([
       // but doesn't fail CI on debt. The real correctness gate,
       // react-hooks/rules-of-hooks, stays an ERROR. Pay these down over time.
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': 'warn',
+      // A leading underscore is the repo's existing "intentionally unused" marker
+      // (destructured-away keys, unused mock parameters, ignored catch bindings).
+      '@typescript-eslint/no-unused-vars': ['warn', {
+        argsIgnorePattern: '^_',
+        varsIgnorePattern: '^_',
+        caughtErrorsIgnorePattern: '^_',
+        destructuredArrayIgnorePattern: '^_',
+      }],
       '@typescript-eslint/no-empty-object-type': 'warn',
       'no-useless-escape': 'warn',
       'no-constant-condition': 'warn',
@@ -62,6 +69,22 @@ export default defineConfig([
       'react-hooks/preserve-manual-memoization': 'warn',
       'react-hooks/exhaustive-deps': 'warn',
       'react-hooks/immutability': 'warn',
+      // label-has-for is deprecated upstream and its requirements (id AND nesting)
+      // are stricter than accessibility needs. label-has-associated-control, which
+      // stays on at warn, is the maintained replacement and checks the same thing.
+      'jsx-a11y/label-has-for': 'off',
+    },
+  },
+  {
+    // Test code mocks Firestore, callable payloads and partial documents; typing
+    // every fixture buys nothing. Production code keeps no-explicit-any at warn.
+    files: [
+      '**/__tests__/**/*.{ts,tsx}',
+      'tests/**/*.{ts,tsx}',
+      '**/*.test.{ts,tsx}',
+    ],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
     },
   },
 ])

@@ -40,7 +40,6 @@ import {
 import { loadBillingConfig, resolveCouponForQuote } from "./billing";
 import { computeQuote, computeAddonUpgradeQuote, pricedAddonKeys } from "./lib/quoteEngine";
 import {
-    checkoutPoolInputSchema,
     unsellableClampOutcome,
     type PendingBillableSnapshot,
     type PoolQuote,

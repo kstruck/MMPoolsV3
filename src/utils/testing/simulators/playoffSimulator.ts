@@ -142,7 +142,7 @@ export async function runScenario(
             // Also explicitly set isLocked: true to ensure test expectations are met (createPool might default to false)
             try {
                 await dbService.updatePool(poolId, { entries, isLocked: true } as any);
-            } catch (e) {
+            } catch {
                 await updateDoc(doc(db, 'pools', poolId), { entries, isLocked: true });
             }
             addStep('Add Entries', 'success', `Successfully added ${testEntries.length} playoff entries and LOCKED pool`);
@@ -190,7 +190,7 @@ export async function runScenario(
 
         try {
             await dbService.updatePool(poolId, { entries: updatedEntries } as any);
-        } catch (e) {
+        } catch {
             await updateDoc(doc(db, 'pools', poolId), { entries: updatedEntries });
         }
         addStep('Calculate Scores', 'success', 'Scores calculated and updated');

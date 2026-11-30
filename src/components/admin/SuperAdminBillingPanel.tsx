@@ -535,8 +535,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </h3>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Free Limit (Players)</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-free-limit-players-538" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Free Limit (Players)</label>
+                                    <input id="superadminbillingpanel-free-limit-players-538"
                                         type="number"
                                         value={config.freePlayerThreshold}
                                         onChange={(e) => setConfig({ ...config, freePlayerThreshold: Math.max(0, parseInt(e.target.value) || 0) })}
@@ -545,8 +545,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                     <span className="text-[9px] text-faint leading-normal mt-1 block font-body">Pools with this count or fewer are 100% free.</span>
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Grace Period (Days)</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-grace-period-days-548" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Grace Period (Days)</label>
+                                    <input id="superadminbillingpanel-grace-period-days-548"
                                         type="number"
                                         value={config.gracePeriodDays}
                                         onChange={(e) => setConfig({ ...config, gracePeriodDays: Math.max(0, parseInt(e.target.value) || 0) })}
@@ -972,8 +972,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </h3>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Coupon Code</label>
-                                <input
+                                <label htmlFor="superadminbillingpanel-coupon-code-975" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Coupon Code</label>
+                                <input id="superadminbillingpanel-coupon-code-975"
                                     type="text"
                                     required
                                     value={newCouponCode}
@@ -985,8 +985,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Discount Type</label>
-                                    <select
+                                    <label htmlFor="superadminbillingpanel-discount-type-988" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Discount Type</label>
+                                    <select id="superadminbillingpanel-discount-type-988"
                                         value={newCouponType}
                                         onChange={(e) => setNewCouponType(e.target.value as any)}
                                         className="w-full px-3 py-2 bg-page border-[1.5px] border-line rounded-lg text-[color:var(--text)] font-bold text-xs font-body"
@@ -996,8 +996,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Value</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-value-999" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Value</label>
+                                    <input id="superadminbillingpanel-value-999"
                                         type="number"
                                         required
                                         value={newCouponValue}
@@ -1008,8 +1008,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Max Uses Limit (Optional)</label>
-                                <input
+                                <label htmlFor="superadminbillingpanel-max-uses-limit-optional-1011" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Max Uses Limit (Optional)</label>
+                                <input id="superadminbillingpanel-max-uses-limit-optional-1011"
                                     type="number"
                                     value={newCouponMaxUses}
                                     onChange={(e) => setNewCouponMaxUses(e.target.value)}
@@ -1019,8 +1019,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Per-User Limit (Optional)</label>
-                                <input
+                                <label htmlFor="superadminbillingpanel-per-user-limit-optional-1022" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Per-User Limit (Optional)</label>
+                                <input id="superadminbillingpanel-per-user-limit-optional-1022"
                                     type="number"
                                     value={newCouponPerUserLimit}
                                     onChange={(e) => setNewCouponPerUserLimit(e.target.value)}
@@ -1031,8 +1031,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Expiration Date (Optional)</label>
-                                <input
+                                <label htmlFor="superadminbillingpanel-expiration-date-optional-1034" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Expiration Date (Optional)</label>
+                                <input id="superadminbillingpanel-expiration-date-optional-1034"
                                     type="datetime-local"
                                     value={newCouponExpiresAt}
                                     onChange={(e) => setNewCouponExpiresAt(e.target.value)}
@@ -1193,8 +1193,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </h3>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Product Kind</label>
-                                <select
+                                <label htmlFor="superadminbillingpanel-product-kind-1196" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Product Kind</label>
+                                <select id="superadminbillingpanel-product-kind-1196"
                                     value={newBundleKind}
                                     onChange={(e) => setNewBundleKind(e.target.value as 'CREDIT_BUNDLE' | 'UNLIMITED_PASS')}
                                     className="w-full px-3 py-2 bg-page border-[1.5px] border-line rounded-lg text-[color:var(--text)] font-bold text-xs font-body"
@@ -1205,8 +1205,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Bundle Name</label>
-                                <input
+                                <label htmlFor="superadminbillingpanel-bundle-name-1208" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Bundle Name</label>
+                                <input id="superadminbillingpanel-bundle-name-1208"
                                     type="text"
                                     required
                                     value={newBundleName}
@@ -1217,8 +1217,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Description</label>
-                                <textarea
+                                <label htmlFor="superadminbillingpanel-description-1220" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Description</label>
+                                <textarea id="superadminbillingpanel-description-1220"
                                     required
                                     value={newBundleDesc}
                                     onChange={(e) => setNewBundleDesc(e.target.value)}
@@ -1230,8 +1230,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Price ($)</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-price-1233" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Price ($)</label>
+                                    <input id="superadminbillingpanel-price-1233"
                                         type="number"
                                         step="0.01"
                                         required
@@ -1241,8 +1241,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Pool Type Restrict</label>
-                                    <select
+                                    <label htmlFor="superadminbillingpanel-pool-type-restrict-1244" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Pool Type Restrict</label>
+                                    <select id="superadminbillingpanel-pool-type-restrict-1244"
                                         value={newBundlePoolType}
                                         onChange={(e) => setNewBundlePoolType(e.target.value)}
                                         className="w-full px-3 py-2 bg-page border-[1.5px] border-line rounded-lg text-[color:var(--text)] font-bold text-xs font-body"
@@ -1261,8 +1261,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
 
                             <div className="grid grid-cols-3 gap-2">
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5" title="Maximum players allowed per pool inside the bundle">Max Players</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-max-players-1264" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5" title="Maximum players allowed per pool inside the bundle">Max Players</label>
+                                    <input id="superadminbillingpanel-max-players-1264"
                                         type="number"
                                         required
                                         value={newBundleMaxPlayers}
@@ -1273,8 +1273,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                 </div>
                                 {newBundleKind === 'CREDIT_BUNDLE' ? (
                                     <div>
-                                        <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5" title="Number of pool credits included (max 100)">Pool Credits</label>
-                                        <input
+                                        <label htmlFor="superadminbillingpanel-pool-credits-1276" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5" title="Number of pool credits included (max 100)">Pool Credits</label>
+                                        <input id="superadminbillingpanel-pool-credits-1276"
                                             type="number"
                                             required
                                             min={1}
@@ -1287,8 +1287,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                     </div>
                                 ) : (
                                     <div>
-                                        <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5" title="Pass validity in days">Term (Days)</label>
-                                        <input
+                                        <label htmlFor="superadminbillingpanel-term-days-1290" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5" title="Pass validity in days">Term (Days)</label>
+                                        <input id="superadminbillingpanel-term-days-1290"
                                             type="number"
                                             required
                                             min={1}
@@ -1406,8 +1406,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             </h3>
 
                             <div>
-                                <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Reward Payout Type</label>
-                                <select
+                                <label htmlFor="superadminbillingpanel-reward-payout-type-1409" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Reward Payout Type</label>
+                                <select id="superadminbillingpanel-reward-payout-type-1409"
                                     value={referralConfig.rewardType}
                                     onChange={(e) => setReferralConfig({ ...referralConfig, rewardType: e.target.value as any })}
                                     className="w-full px-3 py-2.5 bg-page border-[1.5px] border-line rounded-lg text-[color:var(--text)] font-bold text-xs font-body"
@@ -1419,8 +1419,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
 
                             {referralConfig.rewardType === 'free_pool' ? (
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Paying Managers Required for Free Pool</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-paying-managers-required-1422" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Paying Managers Required for Free Pool</label>
+                                    <input id="superadminbillingpanel-paying-managers-required-1422"
                                         type="number"
                                         required
                                         value={referralConfig.creditsRequiredForFreePool}
@@ -1431,8 +1431,8 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                 </div>
                             ) : (
                                 <div>
-                                    <label className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Discount Off Hosting Fee Per Recruit ($)</label>
-                                    <input
+                                    <label htmlFor="superadminbillingpanel-discount-off-hosting-fee-1434" className="block text-[10px] font-display font-bold text-muted uppercase tracking-[0.08em] mb-1.5">Discount Off Hosting Fee Per Recruit ($)</label>
+                                    <input id="superadminbillingpanel-discount-off-hosting-fee-1434"
                                         type="number"
                                         required
                                         value={referralConfig.discountPerCredit}

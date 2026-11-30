@@ -343,8 +343,8 @@ export const TournamentManager: React.FC = () => {
                 </p>
                 <div className="flex items-end gap-4">
                     <div className="flex-1">
-                        <label className="text-xs text-muted block mb-1 font-display font-bold uppercase tracking-[0.08em]">Lock Date & Time</label>
-                        <input
+                        <label htmlFor="tournamentmanager-lock-date-time-346" className="text-xs text-muted block mb-1 font-display font-bold uppercase tracking-[0.08em]">Lock Date & Time</label>
+                        <input id="tournamentmanager-lock-date-time-346"
                             type="datetime-local"
                             value={editLockAt}
                             onChange={e => setEditLockAt(e.target.value)}

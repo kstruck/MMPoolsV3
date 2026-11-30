@@ -289,8 +289,8 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
 
                                 {/* Unsold */}
                                 <div className="border-t border-line pt-3">
-                                    <label className="text-sm text-[color:var(--text)] block font-bold mb-2">If Winning Square is Unsold?</label>
-                                    <select
+                                    <label htmlFor="wizardsteppayouts-if-winning-square-is-uns-292" className="text-sm text-[color:var(--text)] block font-bold mb-2">If Winning Square is Unsold?</label>
+                                    <select id="wizardsteppayouts-if-winning-square-is-uns-292"
                                         value={gameState.ruleVariations.scoreChangeHandleUnsold || 'rollover_next'}
                                         onChange={(e) => updateConfig({ ruleVariations: { ...gameState.ruleVariations, scoreChangeHandleUnsold: e.target.value as 'rollover_next' | 'house' | 'split_winners' } })}
                                         className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-2.5 font-body text-sm text-[color:var(--text)] cursor-pointer outline-none focus:border-navy-600 focus:bg-surface transition-colors"
@@ -342,8 +342,8 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                     <div className="space-y-6 animate-in fade-in slide-in-from-top-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Charity Name</label>
-                                <input
+                                <label htmlFor="wizardsteppayouts-charity-name-345" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Charity Name</label>
+                                <input id="wizardsteppayouts-charity-name-345"
                                     type="text"
                                     value={gameState.charity.name}
                                     onChange={(e) => updateConfig({ charity: { ...gameState.charity!, name: e.target.value } })}
@@ -352,8 +352,8 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                                 />
                             </div>
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Website URL (Optional)</label>
-                                <input
+                                <label htmlFor="wizardsteppayouts-website-url-optional-355" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Website URL (Optional)</label>
+                                <input id="wizardsteppayouts-website-url-optional-355"
                                     type="text"
                                     value={gameState.charity.url || ''}
                                     onChange={(e) => updateConfig({ charity: { ...gameState.charity!, url: e.target.value } })}

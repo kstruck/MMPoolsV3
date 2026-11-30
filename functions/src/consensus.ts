@@ -41,7 +41,7 @@ const projDoc = (t: GameTally, cg: ConsensusGame) => {
 
 /** Recompute pool + site-wide consensus for one (season, seasonType, week). Idempotent. */
 export async function recomputeWeekConsensus(
-  db: Firestore, season: string, seasonType: number, week: number, now: number,
+  db: Firestore, season: string, seasonType: number, week: number, _now: number,
 ): Promise<{ games: number; pools: number; published: number }> {
   const gamesSnap = await db.collection('nfl_games')
     .where('season', '==', season).where('seasonType', '==', seasonType).where('week', '==', week).get();

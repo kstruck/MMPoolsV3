@@ -1521,19 +1521,19 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         {openSections.details && (
                                             <div className="p-4 bg-card space-y-3">
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Pool Name</label>
-                                                    <input value={editPoolName} onChange={e => setEditPoolName(e.target.value)}
+                                                    <label htmlFor="bracketpooldashboard-pool-name-1524" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Pool Name</label>
+                                                    <input id="bracketpooldashboard-pool-name-1524" value={editPoolName} onChange={e => setEditPoolName(e.target.value)}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-3">
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Manager Name</label>
-                                                        <input value={editManagerName} onChange={e => setEditManagerName(e.target.value)}
+                                                        <label htmlFor="bracketpooldashboard-manager-name-1530" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Manager Name</label>
+                                                        <input id="bracketpooldashboard-manager-name-1530" value={editManagerName} onChange={e => setEditManagerName(e.target.value)}
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                     </div>
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Contact Email</label>
-                                                        <input type="email" value={editContactEmail} onChange={e => setEditContactEmail(e.target.value)}
+                                                        <label htmlFor="bracketpooldashboard-contact-email-1535" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Contact Email</label>
+                                                        <input id="bracketpooldashboard-contact-email-1535" type="email" value={editContactEmail} onChange={e => setEditContactEmail(e.target.value)}
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                     </div>
                                                 </div>
@@ -1563,8 +1563,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                 </div>
                                                 {/* Scoring System */}
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Scoring System</label>
-                                                    <select value={editScoring} onChange={e => setEditScoring(e.target.value as 'CLASSIC' | 'ESPN' | 'FIBONACCI' | 'CUSTOM')}
+                                                    <label htmlFor="bracketpooldashboard-scoring-system-1566" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Scoring System</label>
+                                                    <select id="bracketpooldashboard-scoring-system-1566" value={editScoring} onChange={e => setEditScoring(e.target.value as 'CLASSIC' | 'ESPN' | 'FIBONACCI' | 'CUSTOM')}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm">
                                                         <option value="CLASSIC">Classic (1-2-4-8-16-32)</option>
                                                         <option value="ESPN">ESPN (10-20-40-80-160-320)</option>
@@ -1591,28 +1591,28 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                 {/* Entry Limits */}
                                                 <div className="grid grid-cols-2 gap-3">
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Max Entries (Total)</label>
-                                                        <input type="number" value={editMaxTotal} onChange={e => setEditMaxTotal(Number(e.target.value))}
+                                                        <label htmlFor="bracketpooldashboard-max-entries-total-1594" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Max Entries (Total)</label>
+                                                        <input id="bracketpooldashboard-max-entries-total-1594" type="number" value={editMaxTotal} onChange={e => setEditMaxTotal(Number(e.target.value))}
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" min={-1} />
                                                         <p className="text-[10px] text-faint mt-1">-1 = unlimited</p>
                                                     </div>
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Max Per User</label>
-                                                        <input type="number" value={editMaxPerUser} onChange={e => setEditMaxPerUser(Number(e.target.value))}
+                                                        <label htmlFor="bracketpooldashboard-max-per-user-1600" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Max Per User</label>
+                                                        <input id="bracketpooldashboard-max-per-user-1600" type="number" value={editMaxPerUser} onChange={e => setEditMaxPerUser(Number(e.target.value))}
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" min={-1} />
                                                         <p className="text-[10px] text-faint mt-1">-1 = unlimited</p>
                                                     </div>
                                                 </div>
                                                 {/* Entry Fee */}
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Entry Fee ($)</label>
-                                                    <input type="number" value={editEntryFee} onChange={e => setEditEntryFee(Number(e.target.value))}
+                                                    <label htmlFor="bracketpooldashboard-entry-fee-1608" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Entry Fee ($)</label>
+                                                    <input id="bracketpooldashboard-entry-fee-1608" type="number" value={editEntryFee} onChange={e => setEditEntryFee(Number(e.target.value))}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" min={0} step={5} />
                                                 </div>
                                                 {/* Tiebreaker */}
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Tiebreaker Rule</label>
-                                                    <select value={editTiebreaker} onChange={e => setEditTiebreaker(e.target.value as 'CLOSEST_ABSOLUTE' | 'CLOSEST_UNDER')}
+                                                    <label htmlFor="bracketpooldashboard-tiebreaker-rule-1614" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Tiebreaker Rule</label>
+                                                    <select id="bracketpooldashboard-tiebreaker-rule-1614" value={editTiebreaker} onChange={e => setEditTiebreaker(e.target.value as 'CLOSEST_ABSOLUTE' | 'CLOSEST_UNDER')}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm">
                                                         <option value="CLOSEST_ABSOLUTE">Closest to Actual (over or under)</option>
                                                         <option value="CLOSEST_UNDER">Closest Without Going Over</option>
@@ -1629,8 +1629,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                     </div>
                                                     {editUpsetBonusEnabled && (
                                                         <div className="bg-surface p-3 rounded-lg border border-line">
-                                                            <label className="text-[10px] text-faint block mb-1">Points per Seed Difference</label>
-                                                            <input type="number" value={editUpsetMultiplier} onChange={e => setEditUpsetMultiplier(Number(e.target.value))}
+                                                            <label htmlFor="bracketpooldashboard-points-per-seed-differen-1632" className="text-[10px] text-faint block mb-1">Points per Seed Difference</label>
+                                                            <input id="bracketpooldashboard-points-per-seed-differen-1632" type="number" value={editUpsetMultiplier} onChange={e => setEditUpsetMultiplier(Number(e.target.value))}
                                                                 className="w-full bg-page border border-line rounded p-2 text-[color:var(--text)] num text-sm" min={1} />
                                                             <p className="text-[10px] text-faint mt-2">
                                                                 If a #10 beats a #2, bonus is (10 - 2) × {editUpsetMultiplier} = <span className="text-gold-600 font-bold">{8 * editUpsetMultiplier} pts</span>
@@ -1755,29 +1755,29 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                             <div className="p-4 bg-card space-y-3">
                                                 <div className="grid grid-cols-2 gap-3">
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Venmo</label>
-                                                        <input value={editVenmo} onChange={e => setEditVenmo(e.target.value)} placeholder="@username"
+                                                        <label htmlFor="bracketpooldashboard-venmo-1758" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Venmo</label>
+                                                        <input id="bracketpooldashboard-venmo-1758" value={editVenmo} onChange={e => setEditVenmo(e.target.value)} placeholder="@username"
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                     </div>
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Zelle</label>
-                                                        <input value={editZelle} onChange={e => setEditZelle(e.target.value)} placeholder="email or phone"
+                                                        <label htmlFor="bracketpooldashboard-zelle-1763" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Zelle</label>
+                                                        <input id="bracketpooldashboard-zelle-1763" value={editZelle} onChange={e => setEditZelle(e.target.value)} placeholder="email or phone"
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                     </div>
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">CashApp</label>
-                                                        <input value={editCashapp} onChange={e => setEditCashapp(e.target.value)} placeholder="$username"
+                                                        <label htmlFor="bracketpooldashboard-cashapp-1768" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">CashApp</label>
+                                                        <input id="bracketpooldashboard-cashapp-1768" value={editCashapp} onChange={e => setEditCashapp(e.target.value)} placeholder="$username"
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                     </div>
                                                     <div>
-                                                        <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">PayPal</label>
-                                                        <input value={editPaypal} onChange={e => setEditPaypal(e.target.value)} placeholder="email"
+                                                        <label htmlFor="bracketpooldashboard-paypal-1773" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">PayPal</label>
+                                                        <input id="bracketpooldashboard-paypal-1773" value={editPaypal} onChange={e => setEditPaypal(e.target.value)} placeholder="email"
                                                             className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" />
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Payment Instructions</label>
-                                                    <textarea value={editPaymentInstructions} onChange={e => setEditPaymentInstructions(e.target.value)}
+                                                    <label htmlFor="bracketpooldashboard-payment-instructions-1779" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Payment Instructions</label>
+                                                    <textarea id="bracketpooldashboard-payment-instructions-1779" value={editPaymentInstructions} onChange={e => setEditPaymentInstructions(e.target.value)}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" rows={3}
                                                         placeholder="How should participants pay? e.g. 'Send $25 to @MyVenmo with Pool Name in the memo'" />
                                                 </div>
@@ -1794,8 +1794,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         {openSections.branding && (
                                             <div className="p-4 bg-card space-y-3">
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Logo URL</label>
-                                                    <input value={editBranding.logoUrl || ''} onChange={e => setEditBranding({ ...editBranding, logoUrl: e.target.value })}
+                                                    <label htmlFor="bracketpooldashboard-logo-url-1797" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Logo URL</label>
+                                                    <input id="bracketpooldashboard-logo-url-1797" value={editBranding.logoUrl || ''} onChange={e => setEditBranding({ ...editBranding, logoUrl: e.target.value })}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm" placeholder="https://..." />
                                                 </div>
                                                 <div>
@@ -1842,8 +1842,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                     </div>
                                                 ))}
                                                 <div>
-                                                    <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Reminder Recipient Filter</label>
-                                                    <select value={editReminders.recipientFilter || 'all'}
+                                                    <label htmlFor="bracketpooldashboard-reminder-recipient-filte-1845" className="text-xs font-display font-bold uppercase tracking-[0.08em] text-muted block mb-1">Reminder Recipient Filter</label>
+                                                    <select id="bracketpooldashboard-reminder-recipient-filte-1845" value={editReminders.recipientFilter || 'all'}
                                                         onChange={e => setEditReminders({ ...editReminders, recipientFilter: e.target.value as 'all' | 'unpaid' | 'noentry' })}
                                                         className="w-full bg-surface border border-line rounded-lg p-2.5 font-body text-[color:var(--text)] text-sm">
                                                         <option value="all">All Participants</option>
@@ -2356,10 +2356,10 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
 
                             <div className="space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-muted mb-1">
+                                    <label htmlFor="bracketpooldashboard-bracket-name-2359" className="block text-sm font-medium text-muted mb-1">
                                         Bracket Name
                                     </label>
-                                    <input
+                                    <input id="bracketpooldashboard-bracket-name-2359"
                                         type="text"
                                         value={newNameInput}
                                         onChange={(e) => setNewNameInput(e.target.value)}

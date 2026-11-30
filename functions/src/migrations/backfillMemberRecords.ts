@@ -4,7 +4,7 @@
 // per pool ONLY after that pool's invariants pass. STAGED — Kevin runs it (dryRun first) and
 // reviews the invariant report before any prod write. See docs/adr/0003 item 8.
 import * as admin from "firebase-admin";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 import { ROSTER_SCHEMA_VERSION } from "../shared/memberRecord";
 import { recomputeRosterSummary } from "../lib/rosterSummary";
 import { isFinishedPool } from "../lib/poolInclusion";

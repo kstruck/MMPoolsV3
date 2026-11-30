@@ -1,7 +1,6 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
-import { onCall } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import { withHeartbeat, configReadFailedVerdict } from "./lib/heartbeat";
 
@@ -459,7 +458,7 @@ export const recalculateGlobalStats = validated(
     // `result.data.success`; callers already wrap these in try/catch (see
     // AdminStatsDashboard.tsx:39, SuperAdmin.tsx:1642, OperationsPanel.tsx:61).
     // Kevin to smoke-test the SuperAdmin surface after deploy.
-    async (_input, request) => {
+    async (_input, _request) => {
     try {
         const r = await recomputeGlobalStats(admin.firestore(), { dryRun: false });
         return {

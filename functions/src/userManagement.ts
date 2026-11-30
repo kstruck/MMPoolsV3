@@ -247,7 +247,7 @@ export const searchUsersByEmail = validated(
     // Role array form: assertCallerRole accepts either, and upgrades this from a
     // claim-only read to claim AND users/{uid}.role agreement (C5).
     { schema: searchUsersByEmailSchema, label: "searchUsersByEmail", role: ["SUPER_ADMIN", "MODERATOR"], appCheck: "monitor" },
-    async ({ prefix, limit }, request) => {
+    async ({ prefix, limit }, _request) => {
     const p = (prefix || "").trim().toLowerCase();
     if (!p) {
         throw new functions.https.HttpsError("invalid-argument", "A non-empty search prefix is required.");

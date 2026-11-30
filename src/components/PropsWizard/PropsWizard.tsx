@@ -241,8 +241,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="md:col-span-2">
-                                        <label className={LABEL}>Pool Name</label>
-                                        <input
+                                        <label htmlFor="propswizard-pool-name-244" className={LABEL}>Pool Name</label>
+                                        <input id="propswizard-pool-name-244"
                                             type="text"
                                             value={config.name}
                                             onChange={(e) => updateConfig({ name: e.target.value })}
@@ -266,8 +266,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div>
-                                        <label className={LABEL}>Pool Manager Name</label>
-                                        <input
+                                        <label htmlFor="propswizard-pool-manager-name-269" className={LABEL}>Pool Manager Name</label>
+                                        <input id="propswizard-pool-manager-name-269"
                                             type="text"
                                             value={config.managerName || ''}
                                             onChange={(e) => updateConfig({ managerName: e.target.value })}
@@ -277,8 +277,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div>
-                                        <label className={LABEL}>Contact Email</label>
-                                        <input
+                                        <label htmlFor="propswizard-contact-email-280" className={LABEL}>Contact Email</label>
+                                        <input id="propswizard-contact-email-280"
                                             type="email"
                                             value={config.contactEmail || ''}
                                             onChange={(e) => updateConfig({ contactEmail: e.target.value })}
@@ -288,8 +288,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div>
-                                        <label className={LABEL}>Venmo Handle (@username)</label>
-                                        <input
+                                        <label htmlFor="propswizard-venmo-handle-username-291" className={LABEL}>Venmo Handle (@username)</label>
+                                        <input id="propswizard-venmo-handle-username-291"
                                             type="text"
                                             value={config.paymentHandles?.venmo || ''}
                                             onChange={(e) => updateConfig({ paymentHandles: { ...config.paymentHandles, venmo: e.target.value } })}
@@ -299,8 +299,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div className="md:col-span-2">
-                                        <label className={LABEL}>Payment Instructions</label>
-                                        <textarea
+                                        <label htmlFor="propswizard-payment-instructions-302" className={LABEL}>Payment Instructions</label>
+                                        <textarea id="propswizard-payment-instructions-302"
                                             value={config.paymentInstructions || ''}
                                             onChange={(e) => updateConfig({ paymentInstructions: e.target.value })}
                                             className={`${CONTROL} h-24 resize-none`}
@@ -344,8 +344,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                 {/* Basic Settings */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className={LABEL}>Entry Fee ($)</label>
-                                        <input
+                                        <label htmlFor="propswizard-entry-fee-347" className={LABEL}>Entry Fee ($)</label>
+                                        <input id="propswizard-entry-fee-347"
                                             type="number"
                                             min="0"
                                             value={config.props?.cost}
@@ -354,8 +354,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                         />
                                     </div>
                                     <div>
-                                        <label className={LABEL}>Max Cards Per Player</label>
-                                        <input
+                                        <label htmlFor="propswizard-max-cards-per-player-357" className={LABEL}>Max Cards Per Player</label>
+                                        <input id="propswizard-max-cards-per-player-357"
                                             type="number"
                                             min="1"
                                             value={config.props?.maxCards}
@@ -490,8 +490,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                         <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4 flex items-center gap-2"><Mail size={16} className="text-navy-700 dark:text-gold-400" /> Notifications</h4>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className={LABEL}>User Confirmation Email</label>
-                                                <select
+                                                <label htmlFor="propswizard-user-confirmation-email-493" className={LABEL}>User Confirmation Email</label>
+                                                <select id="propswizard-user-confirmation-email-493"
                                                     value={config.emailConfirmation}
                                                     onChange={(e) => updateConfig({ emailConfirmation: e.target.value })}
                                                     className="w-full bg-page border-[1.5px] border-line rounded-md px-3 py-2 text-[color:var(--text)] text-sm outline-none focus:border-navy-600 cursor-pointer"
@@ -513,8 +513,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                         <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4 flex items-center gap-2"><Lock size={16} className="text-gold-500" /> Access Control</h4>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className={LABEL}>Entry Password</label>
-                                                <input type="text" value={config.gridPassword || ''} onChange={(e) => updateConfig({ gridPassword: e.target.value })} className="w-full bg-page border-[1.5px] border-line rounded-md px-3 py-2 text-[color:var(--text)] placeholder:text-faint outline-none focus:border-navy-600" placeholder="Optional" />
+                                                <label htmlFor="propswizard-entry-password-516" className={LABEL}>Entry Password</label>
+                                                <input id="propswizard-entry-password-516" type="text" value={config.gridPassword || ''} onChange={(e) => updateConfig({ gridPassword: e.target.value })} className="w-full bg-page border-[1.5px] border-line rounded-md px-3 py-2 text-[color:var(--text)] placeholder:text-faint outline-none focus:border-navy-600" placeholder="Optional" />
                                             </div>
                                         </div>
                                     </div>

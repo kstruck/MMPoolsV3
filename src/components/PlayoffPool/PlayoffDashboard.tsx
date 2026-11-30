@@ -390,7 +390,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                                     try {
                                                                                         await dbService.managePlayoffEntry(pool.id, entry.id || '', 'togglePaid', !entry.paid);
                                                                                         // Optimistic update handled by Firestore sub
-                                                                                    } catch (err) {
+                                                                                    } catch {
                                                                                         toast.error('Failed to update payment status');
                                                                                     }
                                                                                 }}
@@ -557,7 +557,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                             if (!ok) return;
                                             try {
                                                 await dbService.updatePool(pool.id, { isLocked: newStatus });
-                                            } catch (err) {
+                                            } catch {
                                                 toast.error('Failed to update pool status');
                                             }
                                         }}

@@ -81,8 +81,8 @@ export const AnnouncementManager: React.FC<AnnouncementManagerProps> = ({ pool, 
 
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Subject</label>
-                        <input
+                        <label htmlFor="announcementmanager-subject-84" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Subject</label>
+                        <input id="announcementmanager-subject-84"
                             type="text"
                             value={subject}
                             onChange={e => setSubject(e.target.value)}
@@ -92,8 +92,8 @@ export const AnnouncementManager: React.FC<AnnouncementManagerProps> = ({ pool, 
                     </div>
 
                     <div>
-                        <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Message</label>
-                        <textarea
+                        <label htmlFor="announcementmanager-message-95" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Message</label>
+                        <textarea id="announcementmanager-message-95"
                             value={message}
                             onChange={e => setMessage(e.target.value)}
                             placeholder="Write your message here..."
