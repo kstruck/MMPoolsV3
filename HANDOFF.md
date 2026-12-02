@@ -1,5 +1,31 @@
 # HANDOFF — Session entry point
 
+> ## 🟡 2026-12-02 — **COST CONTROLS PHASE 1 IS RE-CUT ONTO `main` AND OWES A TTL POLICY NO DEPLOY COMMAND CREATES.**
+>
+> Phase 1 (attribute every paid-provider call) was built in August on
+> kstruck/MMPoolsV3#518. That PR is **closed, not merged**: `main`'s history was
+> rewritten and the branch shares no ancestor with it, so it could never merge.
+> The work is re-applied here from the branch's own 20-file diff; the plan of
+> record is `docs/plans/PLAN-COST-CONTROLS.md`.
+>
+> 🛑 **OWED ONCE THIS MERGES — and `firebase deploy` does not do it.**
+> `functions/src/lib/usageEvents.ts` stamps a 90-day `expiresAt` on every raw
+> event (decision D3), but TTL is GCP-level configuration: until the policy
+> exists the field is **inert** and events carrying the `userId`/`poolId`
+> attribution pair accumulate indefinitely. Nothing in this repo can assert it.
+>
+> ```
+> gcloud firestore fields ttls update expiresAt \
+>   --collection-group=provider_usage_events \
+>   --enable-ttl --project=gridiron-gamble-uzuqo
+> ```
+>
+> ⚠️ **CARRIED OVER UNVERIFIED, NOT RE-CHECKED:** #518 flagged Phase 0.5's
+> `ai_requests.createdAt` index override as never confirmed deployed, with a
+> `9 FAILED_PRECONDITION` on `adminHealth`'s AI-volume count as the tell. That
+> was August and **nothing since has measured it** — treat it as unknown rather
+> than owed or done.
+
 > ## 🟡 2026-11-24 — **LOOP 2 (STALE-PR PRUNER) IS BUILT AND APPROVED. IT IS NOT RUNNING YET.**
 >
 > `scripts/agent/run-loop.mjs` runs it through the Claude Agent SDK on a
