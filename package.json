@@ -36,7 +36,7 @@
     "react-hook-form": "^7.86.0",
     "react-is": "^19.2.8",
     "react-markdown": "^10.1.0",
-    "react-router": "^8.3.0",
+    "react-router": "^8.5.1",
     "recharts": "^3.10.1",
     "zod": "^4.4.3"
   },
@@ -78,9 +78,12 @@
     "express-rate-limit": ">=8.2.2",
     "uuid": ">=11.1.1",
     "qs": ">=6.15.2",
-    "websocket-driver": ">=0.7.5",
+    "websocket-driver": "^0.8.1",
     "brace-expansion": "^5.0.9",
     "@grpc/grpc-js": ">=1.14.6",
-    "basic-ftp": ">=6.2.3"
+    "basic-ftp": ">=6.2.3",
+    "cross-spawn": "^7.1.0",
+    "ws": "^8.23.0",
+    "tar": "^8.0.2"
   }
 }
