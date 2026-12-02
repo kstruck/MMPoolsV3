@@ -23,6 +23,9 @@ const h = vi.hoisted(() => ({
   added: [] as { collection: string; doc: MockDocData }[],
   setCalls: [] as { id: string; data: MockDocData }[],
   addShouldThrow: false,
+  // Lets a test replace commit() with one that is slow or that rejects late,
+  // which is the only way to exercise the wait budget.
+  commitImpl: undefined as undefined | (() => Promise<unknown>),
 }));
 
 vi.mock('firebase-admin', () => {
@@ -36,6 +39,9 @@ vi.mock('firebase-admin', () => {
       return {
         set: (ref: MockDocRef, data: MockDocData) => { staged.push({ ref, data }); },
         commit: async () => {
+          // `await` rather than `return`: every path here returns void, and a
+          // value-returning branch trips TS7030 under noImplicitReturns.
+          if (h.commitImpl) { await h.commitImpl(); return; }
           if (h.addShouldThrow) throw new Error('Firestore unavailable');
           for (const { ref, data } of staged) {
             if (ref.__collection === 'provider_usage_events') {
@@ -69,12 +75,14 @@ import {
   RAW_EVENT_TTL_DAYS,
   DAILY_AGGREGATE_TTL_MONTHS,
   dailyAggregateExpiry,
+  USAGE_WRITE_BUDGET_MS,
 } from '../lib/usageEvents';
 
 beforeEach(() => {
   h.added.length = 0;
   h.setCalls.length = 0;
   h.addShouldThrow = false;
+  h.commitImpl = undefined;
 });
 
 describe('usageEvents — never throws into the caller', () => {
@@ -244,5 +252,76 @@ describe('usageEvents — daily aggregates expire 24 months after their DAY', ()
     const dayKey = dayKeyUTC(new Date());
     const want = dailyAggregateExpiry(dayKey) as unknown as { __ts: number };
     expect((agg.expiresAt as { __ts: number }).__ts).toBe(want.__ts);
+  });
+});
+
+// Every production call site awaits recordUsageEvent, so an unbounded
+// batch.commit() can hold a finished Gemini answer or an accepted SMS open
+// until the CALLER times out — the module header promises this recorder will
+// not become a new way for paid calls to fail, and swallowing a rejection only
+// covers half of that. Found by Greptile on the Phase 1 re-cut.
+describe('usageEvents — the write has a wait budget', () => {
+  it('returns once the budget elapses even if the commit never settles', async () => {
+    vi.useFakeTimers();
+    try {
+      // A commit that never resolves: without a budget this await is forever.
+      h.commitImpl = () => new Promise(() => {});
+      const call = recordUsageEvent({
+        provider: 'courier',
+        feature: 'sms.test',
+        outcome: 'success',
+        messageCount: 1,
+      });
+      let done = false;
+      void call.then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS - 1);
+      expect(done, 'must still be waiting just before the budget').toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await call;
+      expect(done, 'must have given up once the budget elapsed').toBe(true);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a commit that rejects AFTER the budget does not escape as a rejection', async () => {
+    // The ordering that makes an unhandled rejection: we stop waiting first,
+    // and the write fails afterwards with nobody left on the await.
+    vi.useFakeTimers();
+    const unhandled: unknown[] = [];
+    const onUnhandled = (e: unknown) => unhandled.push(e);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      let rejectCommit: ((e: Error) => void) | undefined;
+      h.commitImpl = () => new Promise((_res, rej) => { rejectCommit = rej; });
+      const call = recordUsageEvent({
+        provider: 'gemini',
+        feature: 'ai.winner',
+        outcome: 'success',
+        model: 'gemini-2.0-flash-lite',
+      });
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS + 1);
+      await expect(call).resolves.toBeUndefined();
+      rejectCommit?.(new Error('firestore unavailable'));
+      await vi.advanceTimersByTimeAsync(1);
+      await Promise.resolve();
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('still resolves normally, and fast, when the commit is prompt', async () => {
+    await expect(recordUsageEvent({
+      provider: 'courier',
+      feature: 'sms.member',
+      poolId: 'pool-1',
+      outcome: 'success',
+      messageCount: 1,
+    })).resolves.toBeUndefined();
+    expect(h.setCalls).toHaveLength(1);
   });
 });

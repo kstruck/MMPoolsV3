@@ -27,6 +27,23 @@ export const USAGE_DAILY_COLLECTION = "provider_usage_daily";
 /** Retention for raw events (D3: 90 days), applied via an `expiresAt` field. */
 export const RAW_EVENT_TTL_DAYS = 90;
 
+/**
+ * How long a caller will wait for the usage write before giving up on it.
+ *
+ * The module header promises this recorder "must not become a new way for paid
+ * calls to fail", and swallowing a rejected commit only honours half of that:
+ * every one of the twelve production call sites `await`s this function, so an
+ * unbounded `batch.commit()` can hold a finished Gemini answer or an already
+ * accepted SMS open until the CALLER times out. Catching the rejection does
+ * nothing while we are still waiting for it. (Greptile on the Phase 1 re-cut.)
+ *
+ * A Firestore commit cannot be cancelled, so this is a wait budget, not a
+ * deadline: past it we stop waiting and the write continues in the background.
+ * Telemetry is best-effort by design, so losing the confirmation is the correct
+ * trade against delaying a billed call that already succeeded.
+ */
+export const USAGE_WRITE_BUDGET_MS = 2000;
+
 /** Retention for daily aggregates (D3: 24 months), applied via an `expiresAt` field. */
 export const DAILY_AGGREGATE_TTL_MONTHS = 24;
 
@@ -191,7 +208,37 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             expiresAt: dailyAggregateExpiry(dayKey),
         }, { merge: true });
 
-        await batch.commit();
+        // Bounded wait, not a cancellation: the commit keeps going if we stop
+        // waiting. The `.catch` below is what keeps a late rejection from
+        // surfacing as an unhandled promise rejection once we have moved on.
+        const commit = batch.commit();
+        commit.catch((e) => {
+            console.warn("[usageEvents] usage write rejected after the wait budget", e);
+        });
+
+        let timer: NodeJS.Timeout | undefined;
+        const budget = new Promise<"timeout">((resolve) => {
+            timer = setTimeout(() => resolve("timeout"), USAGE_WRITE_BUDGET_MS);
+        });
+        try {
+            // `commit` is already catch-handled above, so race on a copy that
+            // resolves either way — a rejection must not beat the budget and
+            // propagate out of the race as this function's own failure.
+            const settled = await Promise.race([
+                commit.then(() => "written" as const, () => "failed" as const),
+                budget,
+            ]);
+            if (settled === "timeout") {
+                console.warn(
+                    `[usageEvents] usage write exceeded its ${USAGE_WRITE_BUDGET_MS}ms wait budget; ` +
+                    "continuing without confirmation (the write may still land)"
+                );
+            }
+        } finally {
+            // Without this the pending timer can hold the function instance
+            // awake for the rest of the budget after the write has landed.
+            if (timer) clearTimeout(timer);
+        }
     } catch (e) {
         // Deliberately swallowed — see the module header.
         console.warn("[usageEvents] failed to record usage event; continuing", e);
