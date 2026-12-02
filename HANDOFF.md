@@ -8,17 +8,25 @@
 > The work is re-applied here from the branch's own 20-file diff; the plan of
 > record is `docs/plans/PLAN-COST-CONTROLS.md`.
 >
-> 🛑 **OWED ONCE THIS MERGES — and `firebase deploy` does not do it.**
-> `functions/src/lib/usageEvents.ts` stamps a 90-day `expiresAt` on every raw
-> event (decision D3), but TTL is GCP-level configuration: until the policy
-> exists the field is **inert** and events carrying the `userId`/`poolId`
-> attribution pair accumulate indefinitely. Nothing in this repo can assert it.
+> 🛑 **OWED ONCE THIS MERGES — TWO TTL policies, and `firebase deploy` creates
+> neither.** `functions/src/lib/usageEvents.ts` stamps an `expiresAt` on both
+> collections per decision D3 — 90 days on raw events, 24 months on daily
+> aggregates — but TTL is GCP-level configuration: until each policy exists its
+> field is **inert** and that collection accumulates indefinitely. Nothing in
+> this repo can assert either one.
 >
 > ```
 > gcloud firestore fields ttls update expiresAt \
 >   --collection-group=provider_usage_events \
 >   --enable-ttl --project=gridiron-gamble-uzuqo
+>
+> gcloud firestore fields ttls update expiresAt \
+>   --collection-group=provider_usage_daily \
+>   --enable-ttl --project=gridiron-gamble-uzuqo
 > ```
+>
+> The aggregate half was missing until codex round 1 on the re-cut: the code
+> documented 24-month retention and wrote no expiry field at all.
 >
 > ⚠️ **CARRIED OVER UNVERIFIED, NOT RE-CHECKED:** #518 flagged Phase 0.5's
 > `ai_requests.createdAt` index override as never confirmed deployed, with a

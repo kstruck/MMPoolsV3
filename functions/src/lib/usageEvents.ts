@@ -27,6 +27,29 @@ export const USAGE_DAILY_COLLECTION = "provider_usage_daily";
 /** Retention for raw events (D3: 90 days), applied via an `expiresAt` field. */
 export const RAW_EVENT_TTL_DAYS = 90;
 
+/** Retention for daily aggregates (D3: 24 months), applied via an `expiresAt` field. */
+export const DAILY_AGGREGATE_TTL_MONTHS = 24;
+
+/**
+ * Expiry for a daily aggregate, derived from the DAY the aggregate covers — not
+ * from the clock at write time.
+ *
+ * This distinction is the whole point. The aggregate doc is keyed by `dayKey`
+ * and written once per call all day long with `merge: true`, so an expiry taken
+ * from `now` would be pushed further out by every increment and the retention
+ * window would run from the day's LAST call rather than from the day itself. A
+ * day-derived value is deterministic and idempotent: every write that touches
+ * one doc computes the same timestamp. (codex round 1 on the Phase 1 re-cut.)
+ */
+export function dailyAggregateExpiry(dayKey: string): admin.firestore.Timestamp {
+    const [y, m, d] = dayKey.split("-").map(Number);
+    // Month is 0-based here, so adding 24 lands on the same day two years on.
+    // Date.UTC normalizes any overflow, so Feb 29 + 24mo becomes Mar 1.
+    return admin.firestore.Timestamp.fromMillis(
+        Date.UTC(y, m - 1 + DAILY_AGGREGATE_TTL_MONTHS, d)
+    );
+}
+
 export type UsageProvider = "gemini" | "courier";
 
 /**
@@ -159,6 +182,13 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             unpricedCalls: FieldValue.increment(cost.priced ? 0 : 1),
             priceCatalogVersion: cost.catalogVersion,
             updatedAt: FieldValue.serverTimestamp(),
+            // D3 gives aggregates 24 months, and this field is what makes that
+            // true rather than merely documented. Derived from `dayKey`, so the
+            // repeated increments above cannot push the window out.
+            // ⚠️ Needs a TTL policy on `provider_usage_daily` — a separate
+            // gcloud action from the one on `provider_usage_events`, and no
+            // deploy command creates either. Until it exists this is inert.
+            expiresAt: dailyAggregateExpiry(dayKey),
         }, { merge: true });
 
         await batch.commit();

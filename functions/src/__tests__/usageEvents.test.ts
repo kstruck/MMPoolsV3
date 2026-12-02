@@ -67,6 +67,8 @@ import {
   dailyAggregateId,
   USAGE_EVENTS_COLLECTION,
   RAW_EVENT_TTL_DAYS,
+  DAILY_AGGREGATE_TTL_MONTHS,
+  dailyAggregateExpiry,
 } from '../lib/usageEvents';
 
 beforeEach(() => {
@@ -192,5 +194,55 @@ describe('usageEvents — telemetry carries no content (plan 1.4)', () => {
     for (const banned of ['phoneNumber', 'e164', 'prompt', 'question', 'responseText', 'facts']) {
       expect(code, `usageEvents must not handle ${banned}`).not.toContain(banned);
     }
+  });
+});
+
+// D3 gives daily aggregates 24 months. The code claimed that retention in a
+// comment while writing no expiry field at all, so the collection would have
+// accumulated forever — found by codex round 1 on the Phase 1 re-cut. These
+// pin the behaviour that makes the claim true, and in particular the part that
+// is easy to get wrong: the expiry is derived from the DAY, so the repeated
+// merge-increments onto one aggregate doc cannot push the window out.
+describe('usageEvents — daily aggregates expire 24 months after their DAY', () => {
+  it('derives the expiry from the day key, not from the clock', () => {
+    const ts = dailyAggregateExpiry('2026-12-02') as unknown as { __ts: number };
+    expect(ts.__ts).toBe(Date.UTC(2028, 11, 2));
+    expect(DAILY_AGGREGATE_TTL_MONTHS).toBe(24);
+  });
+
+  it('is idempotent — the same day key always yields the same timestamp', () => {
+    // The guard against an expiry taken from `now`: every write that touches
+    // one aggregate doc must compute an identical value, or the last call of
+    // the day would silently set the retention window for that day.
+    const a = dailyAggregateExpiry('2026-07-04') as unknown as { __ts: number };
+    const b = dailyAggregateExpiry('2026-07-04') as unknown as { __ts: number };
+    expect(a.__ts).toBe(b.__ts);
+    expect(a.__ts).toBe(Date.UTC(2028, 6, 4));
+  });
+
+  it('normalizes a day that has no counterpart two years on', () => {
+    // 2028-02-29 + 24mo has no 2030-02-29; Date.UTC rolls it to 2030-03-01
+    // rather than producing an invalid timestamp.
+    const leap = dailyAggregateExpiry('2028-02-29') as unknown as { __ts: number };
+    expect(leap.__ts).toBe(Date.UTC(2030, 2, 1));
+  });
+
+  it('stamps the aggregate write with that expiry', async () => {
+    await recordUsageEvent({
+      provider: 'gemini',
+      feature: 'ai.winner',
+      poolId: 'pool-1',
+      outcome: 'success',
+      model: 'gemini-2.0-flash-lite',
+      inputTokens: 10,
+      outputTokens: 20,
+      latencyMs: 5,
+    });
+    // setCalls entries are { id, data } — the aggregate is the one write here.
+    expect(h.setCalls).toHaveLength(1);
+    const agg = h.setCalls[0].data;
+    const dayKey = dayKeyUTC(new Date());
+    const want = dailyAggregateExpiry(dayKey) as unknown as { __ts: number };
+    expect((agg.expiresAt as { __ts: number }).__ts).toBe(want.__ts);
   });
 });
