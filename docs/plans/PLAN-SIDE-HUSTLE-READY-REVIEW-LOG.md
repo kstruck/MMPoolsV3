@@ -17,3 +17,17 @@ only this PR's diff is read.
   questions and written when the score differs. The report gained
   `scoresChanged`. Test: "a card that is not moved is scored again from the
   repaired questions" (stored score 9 becomes 2; a second run changes nothing).
+
+### Round 2
+
+- **[P1] The super admin branch of the pool update rule skips
+  `propsServerFieldsUnchanged()`** (`firestore.rules`, the pool `allow update`).
+  **Rejected.** That is the rule's design and not new: the update rule is
+  "owner or manager (filtered) OR super admin (unrestricted)", and the Squares
+  and Playoff server-field guards sit in the manager branch in the same way.
+  The "every client principal" comment the finding cites belongs to
+  `callableOnlySettingsUnchanged()`, a different guard; the Side Hustle comment
+  does not make that claim. The super admin is the platform owner, and the
+  bypass is the one way to correct a typo in a question after the first card
+  (the freeze refuses a manager). Cards themselves stay closed to every client,
+  super admin included (`allow write: if false`), and the rules test pins that.
