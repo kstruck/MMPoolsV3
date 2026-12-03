@@ -123,3 +123,11 @@ Base for every round: the head of PR 1 (`f799044f`).
   now rounded down to a whole cent and the spare cents are handed out from the
   top, so the shares add up to the pot exactly. Tests: "payout shares in whole
   cents".
+
+### Round 4
+
+- **[P1] The create payload drops every 0% place, so 0 / 100 (second place
+  only) is saved as 100 (first place)** (`buildPropsPayload.ts`).
+  **Accepted, fixed.** Only the 0% places at the end are dropped now
+  (`trimPayoutPlaces`); a 0% place in the middle keeps its position. Test in
+  `buildPropsPayload.test.ts`.

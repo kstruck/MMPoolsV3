@@ -23,6 +23,10 @@ describe('buildPropsPayload', () => {
   it('sends the payout places, and the schema refuses places that do not add up to 100', () => {
     const good = buildPropsPayload({ ...base, props: { ...(base.props as object), payouts: [60, 40, 0] } }) as Record<string, any>;
     expect(good.props.payouts).toEqual([60, 40]);
+    // codex r4: the position is the place. A 0% place in the middle stays.
+    const second = buildPropsPayload({ ...base, props: { ...(base.props as object), payouts: [0, 100, 0] } }) as Record<string, any>;
+    expect(second.props.payouts).toEqual([0, 100]);
+    expect(propsCreateInputSchema.safeParse(second).success).toBe(true);
     expect(propsCreateInputSchema.safeParse(good).success).toBe(true);
 
     const bad = buildPropsPayload({ ...base, props: { ...(base.props as object), payouts: [50, 30] } }) as Record<string, any>;
