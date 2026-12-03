@@ -69,3 +69,10 @@ Clean: "No discrete correctness issues were identified." Six rounds in all.
 ## PR 2 (client)
 
 Reviewed against the head of PR 1 (`cd86df7b`), so only PR 2's own diff is read.
+
+### Round 1 (head 0d26fb7a)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | `PlayoffDashboard`: a player with no entry still got the ranking form after picks closed, read-only and with no way out. | ACCEPTED. Closed with no entry now shows "Picks are closed"; closed with entries shows the entry list, also when an edit was open at the moment of lock. Pinned in `tests/playoff-client-invariants.test.ts`. |
+

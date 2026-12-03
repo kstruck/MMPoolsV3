@@ -36,6 +36,9 @@ describe('the pool page', () => {
     expect(page).not.toContain('!pool.isLocked &&');
     expect(page).not.toContain('{!pool.isLocked ? (');
     expect(page).toContain('{!picksClosed && entriesLeft > 0 && (');
+    // Closed with no entry: a message, never a form that cannot be sent (codex r1).
+    expect(page).toContain(') : (picksClosed && myEntries.length === 0) ? (');
+    expect(page).toContain(') : (!picksClosed && (isAddingNew || editingEntryId || myEntries.length === 0)) ? (');
   });
 
   it('waits for a delete and reports a failure', () => {

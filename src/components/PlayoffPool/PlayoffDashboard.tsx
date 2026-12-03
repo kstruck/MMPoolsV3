@@ -235,7 +235,16 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                         Login or Register to Play
                                     </Button>
                                 </div>
-                            ) : (isAddingNew || editingEntryId || myEntries.length === 0) ? (
+                            ) : (picksClosed && myEntries.length === 0) ? (
+                                /* Closed, and this player has no entry: there is nothing to
+                                   fill in. A read-only form with no way out is not shown (codex). */
+                                <div className="text-center py-12">
+                                    <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">Picks are closed</h3>
+                                    <p className="text-muted max-w-md mx-auto">
+                                        This pool no longer takes new entries. You can still follow the Leaderboard.
+                                    </p>
+                                </div>
+                            ) : (!picksClosed && (isAddingNew || editingEntryId || myEntries.length === 0)) ? (
                                 <RankingForm
                                     key={editingEntryId || 'new'}
                                     pool={pool}
