@@ -84,6 +84,17 @@ describe('hero copy pushes the games that are still viable mid-season (Kevin, 20
     });
 });
 
+describe('closed season-long pools cannot be reached by direct link', () => {
+    it.each(['pickem', 'survivor', 'margin'])('/create/%s is behind the season gate', (type) => {
+        expect(app).toMatch(new RegExp(`path="/create/${type}" element=\\{\\s*user && canAccessSeasonPoolCreation\\(user\\)`));
+    });
+
+    it('the gate is closed today, with a super-admin bypass only', () => {
+        expect(read('src/config/season.ts')).toContain('export const NFL_SEASON_POOLS_OPEN = false;');
+        expect(read('src/utils/auth.ts')).toContain('return isSuperAdmin(user) || (NFL_SEASON_POOLS_OPEN && canAccessPoolCreation(user));');
+    });
+});
+
 describe('the squares CTA reaches the squares wizard, signed in or not', () => {
     it('App wires the homepage to the squares handler', () => {
         const el = app.slice(app.indexOf('<LandingPage'), app.indexOf('/>', app.indexOf('<LandingPage')));

@@ -52,6 +52,15 @@ export const SQUARES_CREATION_OPEN = true;
 export const SQUARES_FREE_PROMO = true;
 
 /**
+ * Pick'em, Survivor and Margin creation (Kevin, 2026-12-02): closed because
+ * the NFL season is past halfway. `/create/pickem|survivor|margin` redirect
+ * home and the "Choose Your Game" cards sit locked under Offseason. Super
+ * admins still get through. Set `true` next season AND move the three cards
+ * back. A UI gate only: the server rules are unchanged. BUILD-TIME constant.
+ */
+export const NFL_SEASON_POOLS_OPEN = false;
+
+/**
  * 🛑 THE SEASON'S MILESTONE DATES — ONE SOURCE, BECAUSE FIVE COPIES DISAGREED.
  *
  * Kevin, 2026-08-26, on the pool-home footer: *"The dates are incorrect.
