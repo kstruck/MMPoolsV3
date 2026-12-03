@@ -31,3 +31,16 @@ only this PR's diff is read.
   bypass is the one way to correct a typo in a question after the first card
   (the freeze refuses a manager). Cards themselves stay closed to every client,
   super admin included (`allow write: if false`), and the rules test pins that.
+
+### Round 3
+
+- **[P1] The same finding as round 2, raised again.** **Accepted in part.**
+  The reviewer is right for the two counters: nothing but a callable has a
+  reason to write `propCardCount` or `propTiebreakerActual`, and a count set to
+  zero by hand lifts the question freeze. They are now in their own guard,
+  `propsCountersUnchanged()`, outside the manager / super admin choice, so a
+  super admin's browser write is refused too. Three rules assertions were
+  added (55 in the file). The rest stays rejected for the round 2 reason: the
+  question freeze and the lock-time rule remain in the manager branch, like
+  the Squares and Playoff guards, so the platform owner can correct a question
+  after the first card.

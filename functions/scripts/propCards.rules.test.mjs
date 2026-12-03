@@ -172,6 +172,12 @@ const GRADED = [{ ...QUESTIONS[0], correctOption: 0 }, QUESTIONS[1]];
 await refused('propCardCount', PROPS_POOL, () => updateDoc(pool(as.owner), { propCardCount: 0 + 5 }));
 await refused('propCardCount reset to zero, to unfreeze the questions', WITH_CARDS, () => updateDoc(pool(as.owner), { propCardCount: 0 }));
 await refused('propTiebreakerActual', PROPS_POOL, () => updateDoc(pool(as.owner), { propTiebreakerActual: 44 }));
+// codex r2/r3: the two counters are for the callables alone, a super admin's
+// browser included. The question freeze is not: the super admin can correct a
+// question after the first card.
+await refused('propCardCount, by a super admin', WITH_CARDS, () => updateDoc(pool(as.admin), { propCardCount: 0 }));
+await refused('propTiebreakerActual, by a super admin', PROPS_POOL, () => updateDoc(pool(as.admin), { propTiebreakerActual: 40 }));
+await allowed('a super admin edits another field of the pool', WITH_CARDS, () => updateDoc(pool(as.admin), { name: 'Renamed' }));
 await refused('propCardCount on a squares add-on', SQUARES_ADDON, () => updateDoc(pool(as.owner), { propCardCount: 3 }));
 await refused('cards exist: remove a question', WITH_CARDS, () => updateDoc(pool(as.owner), { 'props.questions': [QUESTIONS[0]] }));
 await refused('cards exist: re-order the questions', WITH_CARDS, () => updateDoc(pool(as.owner), { 'props.questions': [QUESTIONS[1], QUESTIONS[0]] }));
@@ -204,7 +210,7 @@ await allowed('a squares pool: lockDate in the past is not this function\'s busi
 await env.cleanup();
 
 // Empty-pass guard: a broken loop above must not report a short run as green.
-const EXPECTED_CASES = 11 + 6 + 4 + 9 + 13 + 9;
+const EXPECTED_CASES = 11 + 6 + 4 + 9 + 16 + 9;
 if (cases !== EXPECTED_CASES) {
     console.error(`\nRan ${cases} cases, expected ${EXPECTED_CASES}.`);
     process.exit(1);

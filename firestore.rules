@@ -624,6 +624,20 @@ service cloud.firestore {
       //
       // `.get(field, default)` throughout: a missing field read bare is an
       // ERROR, and an error denies the whole update.
+      //
+      // TWO GUARDS, ON PURPOSE (codex r2, r3). The card count and the
+      // tiebreaker result are for the callables alone, a super admin's browser
+      // included: `propsCountersUnchanged()` is outside the manager / super
+      // admin choice in the update rule. A count set by hand to zero would
+      // lift the question freeze. The question freeze and the lock-time rule
+      // stay in the manager branch, as the Squares and Playoff guards do: the
+      // super admin is the one who can correct a typo in a question after the
+      // first card.
+      function propsCountersUnchanged() {
+        return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['propCardCount', 'propTiebreakerActual']);
+      }
+
       function propsServerFieldsUnchanged() {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
         let isProps = resource.data.get('type', '') == 'PROPS'
@@ -631,8 +645,7 @@ service cloud.firestore {
         let hasCards = resource.data.get('propCardCount', 0) > 0;
         let oldLock = resource.data.get('lockDate', null);
         let newLock = request.resource.data.get('lockDate', null);
-        return !changed.hasAny(['propCardCount', 'propTiebreakerActual'])
-          && (!hasCards
+        return (!hasCards
               || request.resource.data.get('props', {}).get('questions', [])
                  == resource.data.get('props', {}).get('questions', []))
           && (!isProps || !changed.hasAny(['lockDate']) || (
@@ -664,7 +677,7 @@ service cloud.firestore {
       // disjunction, so it applies to the super-admin branch too. Every other
       // settings protection — `nflSettingsWriteBlocked()` included — is inside
       // the manager branch and is short-circuited by `isSuperAdmin()`.
-      allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && (
+      allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && propsCountersUnchanged() && (
         (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && poolIsEditable())
         || isSuperAdmin()
       );
