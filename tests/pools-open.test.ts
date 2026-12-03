@@ -41,8 +41,8 @@ describe('the front door does not contradict the flip', () => {
         // above an enabled "Create an NFL Pool" button — on the page Monday's
         // invite traffic lands on.
         const landing = read('src/components/LandingPage.tsx');
-        expect(landing).not.toMatch(/>2026 NFL Season Pools Coming Soon</);
-        expect(landing).toContain("POOL_CREATION_ENABLED ? '2026 NFL Season Pools Are Open'");
+        expect(landing).not.toMatch(/>Super Bowl Squares Pools Coming Soon</);
+        expect(landing).toContain("POOL_CREATION_ENABLED ? 'Super Bowl Squares Pools Are Open'");
     });
 
     it('every other launch CTA was already gated on the same flag', () => {

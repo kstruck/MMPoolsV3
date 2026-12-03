@@ -85,7 +85,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
                 about the visitor (a super admin must not read a different
                 launch status from everyone else). */}
             <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-brandred-500">
-              {POOL_CREATION_ENABLED ? '2026 NFL Season Pools Are Open' : '2026 NFL Season Pools Coming Soon'}
+              {POOL_CREATION_ENABLED ? 'Super Bowl Squares Pools Are Open' : 'Super Bowl Squares Pools Coming Soon'}
             </span>
           </div>
 
