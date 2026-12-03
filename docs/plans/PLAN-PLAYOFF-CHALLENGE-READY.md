@@ -29,9 +29,11 @@ the author.
 | P8 score feed asks for each playoff week by name | done, PR 1 |
 | P9 eliminated teams marked from results | done, PR 1 |
 | P10 emails escape user text | done, PR 1 |
-| P11 one multiplier default; whole numbers of 1 or more | server and wizard done, PR 1; pool page in PR 2 |
-| P12 tiebreaker: the actual Super Bowl total is stored | done, PR 1; leaderboard sort in PR 2 |
-| C1 to C9 client items | PR 2 (task #44) |
+| P11 one multiplier default; whole numbers of 1 or more | done: server and wizard PR 1, pool page PR 2 |
+| P12 tiebreaker: the actual Super Bowl total is stored | done: stored PR 1, leaderboard rank PR 2 |
+| C1 to C7, C9 client items | done, PR 2 (task #44) |
+| C8 picks private before lock | NOT done; ACP task #49, a PR of its own |
+| `PLAYOFF_CREATION_OPEN` | `false` in PR 2. Kevin flips it to sell (a one-line PR and a `www` rebuild) |
 
 ## Goal
 

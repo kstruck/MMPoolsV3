@@ -66,3 +66,6 @@ findings, all closed. PR 1 stops here.
 
 Clean: "No discrete correctness issues were identified." Six rounds in all.
 
+## PR 2 (client)
+
+Reviewed against the head of PR 1 (`cd86df7b`), so only PR 2's own diff is read.
