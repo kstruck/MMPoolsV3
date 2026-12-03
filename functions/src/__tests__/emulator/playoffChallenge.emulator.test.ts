@@ -248,6 +248,12 @@ describe('autoLockPools', () => {
     expect((await poolDoc(due)).isLocked).toBe(true);
     expect((await poolDoc(waiting)).isLocked).toBe(false);
   });
+
+  it('does not lock or touch a pool of last season', async () => {
+    await db.collection('pools').doc('old').set({ type: 'NFL_PLAYOFFS', season: LAST_SEASON, isLocked: false, lockDate: Date.now() - 1000, name: 'Old' });
+    await runAutoLock();
+    expect((await poolDoc('old')).isLocked).toBe(false);
+  });
 });
 
 describe('results reach this season\'s pools only', () => {

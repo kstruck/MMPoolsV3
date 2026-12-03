@@ -17,7 +17,7 @@ its pattern. Re-run the command to re-verify.
 | `playoffPools.ts` `onPlayoffConfigUpdate`, `syncPlayoffPools` | read `config/playoffs` | yes, `seasonPlayoffTeams` |
 | `playoffPools.ts` `submitPlayoffPicks`, `managePlayoffEntry` | type check on one pool | one pool; not a fan-out |
 | `poolOps.ts` `createPool` | reads `config/playoffs`, stamps `season` | yes |
-| `autoLock.ts` `autoLockPools` | locks unlocked pools whose `lockDate` has come | no, by design: an old pool with a past `lockDate` that was never locked is locked. It writes `isLocked` only |
+| `autoLock.ts` `autoLockPools` | locks unlocked pools whose `lockDate` has come | yes, filters on `season` (codex r3: the job runs every minute, so it must not read old pools for ever). It writes `isLocked` only |
 | `reminders.ts:227`, `:279` | reminder dispatch | unchanged by this plan |
 | `billing.ts:382`, `stripe.ts:442`, `statsTrigger.ts:136`, `lib/featureFlags.ts:16`, `types.ts` | pricing key, stats, flag, types | unchanged by this plan |
 

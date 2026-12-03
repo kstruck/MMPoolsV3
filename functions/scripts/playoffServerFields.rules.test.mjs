@@ -136,11 +136,17 @@ await allowed('BRACKET: a field named teams', BRACKET, { teams: [] });
 await allowed('BRACKET: lockDate in the past', BRACKET, { lockDate: PAST });
 const PROPS = { ...PLAYOFF, type: 'PROPS' };
 await allowed('PROPS: a field named entries', PROPS, { 'entries.e1.paid': true });
+// A pool from before `type` existed has no such field. Reading a missing
+// field is a rules ERROR, and an error denies: the function must not make
+// every manager update of those pools fail (codex r3).
+const { type: _noType, ...NO_TYPE } = PLAYOFF;
+await allowed('a pool with no type field: rename', NO_TYPE, { name: 'Renamed' });
+await allowed('a pool with no type field: a field named season', NO_TYPE, { season: '2027' });
 
 await env.cleanup();
 
 // Empty-pass guard: a broken loop above must not report a short run as green.
-const EXPECTED_CASES = 8 + 6 + 4 + 2 + 4;
+const EXPECTED_CASES = 8 + 6 + 4 + 2 + 6;
 if (cases !== EXPECTED_CASES) {
     console.error(`\nRan ${cases} cases, expected ${EXPECTED_CASES}.`);
     process.exit(1);

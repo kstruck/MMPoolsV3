@@ -9,7 +9,7 @@ import { autoLockVerdict } from "./lib/heartbeatVerdicts";
 import { isUsableAxis } from "./lib/squaresGame";
 import { randomInt } from "crypto";
 import { SQUARES_LOCK_LEAD_MS } from "./shared/squaresDefaults";
-import { playoffLockDue } from "./shared/playoffRules";
+import { playoffLockDue, playoffSeasonFor } from "./shared/playoffRules";
 
 const db = admin.firestore();
 
@@ -93,13 +93,19 @@ export const autoLockPools = functions.scheduler.onSchedule(
             .get();
 
         // Query NFL_PLAYOFFS pools — they lock at the root-level `lockDate`
-        // (PLAN-PLAYOFF-CHALLENGE-READY). Two equality filters, so no
-        // composite index is needed; the lock time is compared below. Before
-        // this query nothing locked a Playoff Challenge pool but the
-        // commissioner's button.
+        // (PLAN-PLAYOFF-CHALLENGE-READY). Before this query nothing locked a
+        // Playoff Challenge pool but the commissioner's button.
+        //
+        // THIS SEASON ONLY (codex r3): this job runs every minute, so a query
+        // that also returned every old pool nobody locked would read each of
+        // them 525,600 times a year, for good. Three EQUALITY filters, so no
+        // composite index is needed; the lock time is compared below. An old
+        // pool needs no lock from here: the server refuses its picks by its
+        // `lockDate` and by its results whatever `isLocked` says.
         const playoffSnapshot = await db.collection("pools")
             .where("type", "==", "NFL_PLAYOFFS")
             .where("isLocked", "==", false)
+            .where("season", "==", playoffSeasonFor(now))
             .get();
 
         console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools, ${playoffSnapshot.size} unlocked NFL_PLAYOFFS pools`);

@@ -585,7 +585,11 @@ service cloud.firestore {
       // result whatever it says.
       function playoffServerFieldsUnchanged() {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
-        let isPlayoff = resource.data.type == 'NFL_PLAYOFFS' || request.resource.data.type == 'NFL_PLAYOFFS';
+        // `.get('type', '')`, never `.type`: a pool from before `type` existed
+        // has no such field, reading it is an ERROR, and an error denies the
+        // whole update (codex r3).
+        let isPlayoff = resource.data.get('type', '') == 'NFL_PLAYOFFS'
+                        || request.resource.data.get('type', '') == 'NFL_PLAYOFFS';
         let oldLock = resource.data.get('lockDate', null);
         let newLock = request.resource.data.get('lockDate', null);
         return !isPlayoff || (

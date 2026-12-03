@@ -64,8 +64,10 @@ playoffs of the 2026 season (January and February 2027).
 - **P2.** `validatePlayoffRankings` (`shared/playoffRules.ts`): every pool team
   exactly once, values a permutation of 1..N. No teams means no picks.
 - **P3.** `playoffPicksClosed`: closed when `isLocked`, when `now >= lockDate`,
-  or when any result exists. `autoLockPools` locks due `NFL_PLAYOFFS` pools
-  (two equality filters, no new index). `createPool` requires a `lockDate` in
+  or when any result exists (the pool's own, or the season's document, read
+  in the same transaction). `autoLockPools` locks due `NFL_PLAYOFFS` pools of
+  this season (three equality filters, no new index). Picks also need the
+  complete 14-team field. `createPool` requires a `lockDate` in
   the future.
 - **P4.** `createPool` sets `season`, `teams` (this season's `config/playoffs`,
   else none), `results: {}`, `entries: {}`. The wizard sends no teams.
@@ -74,7 +76,9 @@ playoffs of the 2026 season (January and February 2027).
   another season, or with none, reads as empty. Results and team saves reach
   only pools whose `season` matches.
 - **P6.** `playoffServerFieldsUnchanged()` in `firestore.rules`.
-- **P7.** One `totalScore` field per entry; 400 pools per batch.
+- **P7.** One `totalScore` field per entry; 400 pools per batch. The score
+  job brings the pools in line on every run that has a stored result, so a
+  run that failed part-way is repaired by the next one.
 - **P8.** `scoreboard?seasontype=3&week={1,2,3,5}&dates={season}` each run;
   events of another season are skipped.
 - **P9.** Losers from the feed, plus every non-winner of a complete round.

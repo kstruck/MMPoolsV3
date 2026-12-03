@@ -28,3 +28,17 @@ Self-review, same round: a field saved in parts (teams added as they clinch)
 opened picks on a part field. `submitPlayoffPicks` now refuses until the pool
 has all 14 teams (`PLAYOFF_FIELD_SIZE`). Emulator test: "refuses picks while
 the field is only part saved".
+
+### Round 3 (head 54115286)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P1 | `firestore.rules` `playoffServerFieldsUnchanged`: `resource.data.type` on a pool with no `type` field is a rules error, so every manager update of such a pool is denied. | PARTLY TRUE, FIXED. Measured in the emulator: an ordinary update (a rename) was NOT denied, because `error \|\| true` is `true` in rules. What was denied is a write to a field named `season`, `teams`, `results`, `entries` or `superBowlTotal` on a no-type pool, which is collateral this function must not have. Both reads are now `.get('type', '')`. Rules test "a pool with no type field: a field named season" fails on the old rule and passes on the new one. |
+| 2 | P2 | `autoLockPools` read every unlocked `NFL_PLAYOFFS` pool every minute, old seasons included, for ever. | ACCEPTED. The query now also filters `season == this season` (three equality filters, still no composite index). An old pool needs no lock from this job: the server refuses its picks by `lockDate` and by results. Emulator test: "does not lock or touch a pool of last season". Not done: a `lockDate` range filter. It needs a composite index, and a missing index would stop the whole auto-lock job, squares included. |
+
+Gates after round 3 (run alone): functions emulator 1044 passed; rules 16/16
+files; functions unit 2619 passed; functions typecheck and build clean; lint
+987 (cap 993); `tsc -b` and `npm run build` clean; root 4489 passed, 2 failed.
+The 2 failures are `tests/site-environment-invariants.test.ts`, which fails on
+this Windows machine with `sed: cannot rename ... Invalid cross-device link`
+and touches no file of this PR; CI is the judge of it.
