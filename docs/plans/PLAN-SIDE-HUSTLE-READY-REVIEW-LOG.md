@@ -65,3 +65,27 @@ only this PR's diff is read.
   the squares grid is right to follow the host pool's lock. Guard:
   `tests/props-rules.test.ts`, "the props pool page uses the server closed
   rule". The server refused these cards before and after this change.
+
+### Round 6
+
+- **[P1] A pool from before this change has cards and no `propCardCount`, so
+  the question freeze does not apply to it until the repair runs.**
+  **Rejected as a rule change; carried as a deploy step.** True as a fact, and
+  the plan already names it. Before this PR no pool had a freeze, so such a
+  pool is no worse than today. The other choice the reviewer offers, treating
+  a missing count as frozen, would refuse every question edit on every older
+  pool that has a props add-on and no cards, which is most of them; a rule
+  cannot count a subcollection to tell the two apart. The repair
+  (`repairPropsPools`) writes the true count, and the deploy steps run it
+  straight after the deploy. The first new card on such a pool also sets the
+  count above zero.
+- **[P2] Nothing in the pool page calls `setPropTiebreakerResult` or ranks by
+  the stored result.** **Rejected for this PR; it is PR 2 (ACP task #46).**
+  The plan splits the work: this PR is the server contract, PR 2 is the page
+  (tiebreaker input, `rankPropCards` in the leaderboard and the grading
+  screen). Named in this PR's body as open.
+
+**Stop after round 6.** Six rounds, seven findings: four fixed, one fixed in
+part, two rejected with reasons above (both are the planned split or a rollout
+step, not a fault in this diff). No round came back with nothing; the two
+findings that remain are named in the PR body.
