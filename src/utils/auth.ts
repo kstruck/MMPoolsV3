@@ -1,5 +1,5 @@
 import type { User } from '../types';
-import { POOLS_OPEN, SQUARES_CREATION_OPEN } from '../config/season';
+import { POOLS_OPEN, SQUARES_CREATION_OPEN, NFL_SEASON_POOLS_OPEN } from '../config/season';
 import { normalizeRole, canCreatePools } from './roles';
 
 /**
@@ -88,6 +88,11 @@ export const POOL_CREATION_ENABLED = POOLS_OPEN;
 /** Whether this user may access pool-creation flows given the master switch. */
 export const canAccessPoolCreation = (user: User | null | undefined): boolean => {
     return POOLS_OPEN || isSuperAdmin(user);
+};
+
+/** Whether Pick'em / Survivor / Margin creation may be reached (`NFL_SEASON_POOLS_OPEN`). */
+export const canAccessSeasonPoolCreation = (user: User | null | undefined): boolean => {
+    return isSuperAdmin(user) || (NFL_SEASON_POOLS_OPEN && canAccessPoolCreation(user));
 };
 
 /**

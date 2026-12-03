@@ -61,7 +61,7 @@ const TournamentSimulator = React.lazy(() => import('./components/TournamentSimu
 import { authService } from './services/authService';
 import { dbService, type GlobalStats } from './services/dbService';
 import type { User, Pool } from './types';
-import { isSuperAdmin, canAccessPoolCreation, canAccessSquaresCreation } from './utils/auth';
+import { isSuperAdmin, canAccessPoolCreation, canAccessSquaresCreation, canAccessSeasonPoolCreation } from './utils/auth';
 import { setPostAuthIntent, takePostAuthIntent, clearPostAuthIntent, hasPostAuthIntent } from './utils/postAuthIntent';
 import { logger } from './utils/logger';
 
@@ -320,7 +320,7 @@ const App: React.FC = () => {
             ) : <Navigate to="/" replace />
           } />
           <Route path="/create/pickem" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessSeasonPoolCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreateNFLPickemPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
@@ -329,7 +329,7 @@ const App: React.FC = () => {
             ) : <Navigate to="/" replace />
           } />
           <Route path="/create/survivor" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessSeasonPoolCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreateNFLSurvivorPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
@@ -338,7 +338,7 @@ const App: React.FC = () => {
             ) : <Navigate to="/" replace />
           } />
           <Route path="/create/margin" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessSeasonPoolCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreateNFLMarginPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
