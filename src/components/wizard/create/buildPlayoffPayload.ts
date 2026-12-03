@@ -1,5 +1,4 @@
 import { writePaymentHandles, CLEAR } from '@shared/paymentHandles';
-import { PLAYOFF_PLACEHOLDER_TEAMS } from './playoffTeams';
 import { readLaunchFields } from './launchFields';
 
 // Maps validated wizard form values to the NFL_PLAYOFFS pool payload for
@@ -46,8 +45,8 @@ export function buildPlayoffPayload(values: Record<string, unknown>): Record<str
       payouts: v.settings?.payouts,
       scoring: v.settings?.scoring,
     },
-    teams: PLAYOFF_PLACEHOLDER_TEAMS,
-    results: {},
+    // No `teams` and no `results`: the server stamps this season's saved
+    // playoff field (or none until it is saved) and starts results empty.
     // lockDate may arrive as a datetime-local string or a millis number.
     lockDate: toMillis(v.lockDate),
   });

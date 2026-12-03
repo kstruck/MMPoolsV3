@@ -45,7 +45,7 @@ assert.doesNotThrow(
 
 assert.doesNotThrow(
   () => playoffCreateInputSchema.parse({
-    type: 'NFL_PLAYOFFS', name: 'Playoff Bracket',
+    type: 'NFL_PLAYOFFS', name: 'Playoff Bracket', lockDate: 1767034800000,
     settings: { entryFee: 25, payouts: okPayouts, scoring: { roundMultipliers: { WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 } } },
   }),
   'playoff parses',
@@ -59,11 +59,19 @@ assert.throws(
 // and the server gate (already-converted millis) — both shapes must parse.
 const playoffScoring = { WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 };
 const playoffBase = { type: 'NFL_PLAYOFFS', name: 'x', settings: { entryFee: 0, payouts: okPayouts, scoring: { roundMultipliers: playoffScoring } } };
-assert.strictEqual(
-  playoffCreateInputSchema.parse({ ...playoffBase, lockDate: '' }).lockDate,
-  undefined,
-  'blank lockDate coerces to undefined',
-);
+// The lock time is REQUIRED: it is what closes picks. Blank and missing both fail.
+assert.throws(() => playoffCreateInputSchema.parse({ ...playoffBase, lockDate: '' }), 'blank lockDate rejected');
+assert.throws(() => playoffCreateInputSchema.parse({ ...playoffBase }), 'missing lockDate rejected');
+// A multiplier is a whole number of 1 or more.
+for (const bad of [0, -1, 1.5]) {
+  assert.throws(
+    () => playoffCreateInputSchema.parse({
+      ...playoffBase, lockDate: 1767034800000,
+      settings: { ...playoffBase.settings, scoring: { roundMultipliers: { ...playoffScoring, SUPER_BOWL: bad } } },
+    }),
+    `multiplier ${bad} rejected`,
+  );
+}
 assert.strictEqual(
   playoffCreateInputSchema.parse({ ...playoffBase, lockDate: '2026-01-10T18:00' }).lockDate,
   new Date('2026-01-10T18:00').getTime(),

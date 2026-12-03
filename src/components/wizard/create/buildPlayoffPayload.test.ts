@@ -29,8 +29,10 @@ describe('buildPlayoffPayload', () => {
     expect(p.name).toBe('Test Pool');
     expect(p.settings.entryFee).toBe(25);
     expect(p.settings.scoring.roundMultipliers.SUPER_BOWL).toBe(4);
-    expect(Array.isArray(p.teams)).toBe(true);
-    expect(p.teams.length).toBe(14);
+    // The server stamps the season's teams and empty results. The wizard used
+    // to send a fixed 2023-24 team list here.
+    expect('teams' in p).toBe(false);
+    expect('results' in p).toBe(false);
   });
 
   it('dual-writes legacy handles and drops the empty ones', () => {

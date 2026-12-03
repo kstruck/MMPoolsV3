@@ -9,6 +9,7 @@ import { autoLockVerdict } from "./lib/heartbeatVerdicts";
 import { isUsableAxis } from "./lib/squaresGame";
 import { randomInt } from "crypto";
 import { SQUARES_LOCK_LEAD_MS } from "./shared/squaresDefaults";
+import { playoffLockDue } from "./shared/playoffRules";
 
 const db = admin.firestore();
 
@@ -91,7 +92,17 @@ export const autoLockPools = functions.scheduler.onSchedule(
             .where("lockAt", "<=", now + 30000)
             .get();
 
-        console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools ready to lock`);
+        // Query NFL_PLAYOFFS pools — they lock at the root-level `lockDate`
+        // (PLAN-PLAYOFF-CHALLENGE-READY). Two equality filters, so no
+        // composite index is needed; the lock time is compared below. Before
+        // this query nothing locked a Playoff Challenge pool but the
+        // commissioner's button.
+        const playoffSnapshot = await db.collection("pools")
+            .where("type", "==", "NFL_PLAYOFFS")
+            .where("isLocked", "==", false)
+            .get();
+
+        console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools, ${playoffSnapshot.size} unlocked NFL_PLAYOFFS pools`);
 
         // Collect the pools that are actually due (lockAt within 30s), then lock
         // them with bounded concurrency below.
@@ -121,6 +132,17 @@ export const autoLockPools = functions.scheduler.onSchedule(
                 continue;
             }
             if (lockAtNum - now <= SQUARES_LOCK_LEAD_MS) duePools.push(pool);
+        }
+
+        for (const doc of playoffSnapshot.docs) {
+            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const verdict = playoffLockDue((pool as any).lockDate, now);
+            if (verdict === 'invalid') {
+                invalidDeadlines++;
+                console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, (pool as any).lockDate);
+            } else if (verdict === 'due') {
+                duePools.push(pool);
+            }
         }
 
         console.log(`[AutoLock] Locking ${duePools.length} due pool(s) with bounded concurrency`);

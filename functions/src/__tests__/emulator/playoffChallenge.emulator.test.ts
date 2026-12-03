@@ -1,0 +1,307 @@
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import * as admin from 'firebase-admin';
+import ftest from 'firebase-functions-test';
+
+/**
+ * NFL PLAYOFF CHALLENGE against the emulator (PLAN-PLAYOFF-CHALLENGE-READY).
+ *
+ * What it pins: a pool is created with the server's season, teams and lock
+ * time; a pick is a full ranking; an edit is the caller's own entry; picks
+ * close at the lock time and at the first result; the auto-lock job locks a
+ * due pool; results and team saves reach THIS season's pools and no others.
+ */
+
+import { createPool } from '../../poolOps';
+import { autoLockPools } from '../../autoLock';
+import {
+  managePlayoffEntry,
+  saveAndPropagateResults,
+  submitPlayoffPicks,
+  syncPlayoffPools,
+} from '../../playoffPools';
+import { playoffSeasonFor } from '../../shared/playoffRules';
+
+const test = ftest();
+const db = admin.firestore();
+const create = test.wrap(createPool);
+const submit = test.wrap(submitPlayoffPicks);
+const manage = test.wrap(managePlayoffEntry);
+const syncTeams = test.wrap(syncPlayoffPools);
+const runAutoLock = () =>
+  (autoLockPools as unknown as { run: (event: unknown) => Promise<unknown> }).run({ scheduleTime: new Date().toISOString() });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a raw Firestore document, read field by field
+type Doc = Record<string, any>;
+
+const SEASON = playoffSeasonFor(Date.now());
+const LAST_SEASON = String(Number(SEASON) - 1);
+const HOUR = 3_600_000;
+
+const OWNER = 'po-owner';
+const ANN = 'po-ann';
+const BOB = 'po-bob';
+const ADMIN = 'po-admin';
+const auth = (uid: string, name: string, extra: Doc = {}) => ({ uid, token: { name, email: `${uid}@example.com`, ...extra } });
+const owner = auth(OWNER, 'Olivia Owner');
+const ann = auth(ANN, 'Ann');
+const bob = auth(BOB, 'Bob');
+const superAdmin = auth(ADMIN, 'Admin', { role: 'SUPER_ADMIN' });
+
+const IDS = ['DEN', 'NE', 'JAX', 'PIT', 'HOU', 'BUF', 'LAC', 'SEA', 'CHI', 'PHI', 'CAR', 'LAR', 'SF', 'GB'];
+const TEAMS = IDS.map((id, i) => ({ id, name: `Team ${id}`, conference: i < 7 ? 'AFC' : 'NFC', seed: (i % 7) + 1, eliminated: false }));
+const RANKING: Record<string, number> = Object.fromEntries(IDS.map((id, i) => [id, 14 - i]));
+
+const poolDoc = async (id: string): Promise<Doc> => (await db.collection('pools').doc(id).get()).data() as Doc;
+const code = async (p: Promise<unknown>): Promise<string> => {
+  try { await p; return 'ok'; } catch (e) { return (e as { code?: string }).code ?? String(e); }
+};
+
+const payload = (over: Doc = {}): Doc => ({
+  type: 'NFL_PLAYOFFS', league: 'NFL', name: 'Playoff Pool', isPublic: true,
+  lockDate: Date.now() + 48 * HOUR,
+  settings: {
+    entryFee: 20, isListedPublic: true,
+    payouts: { places: [{ rank: 1, percentage: 100 }], bonuses: [] },
+    scoring: { roundMultipliers: { WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 } },
+  },
+  ...over,
+});
+
+async function createPlayoff(over: Doc = {}): Promise<string> {
+  const res = (await create({ data: payload(over), auth: owner } as never)) as Doc;
+  return res.poolId ?? res.id;
+}
+
+const pick = (poolId: string, who: Doc, over: Doc = {}) =>
+  submit({ data: { poolId, rankings: RANKING, tiebreaker: 44, entryId: null, entryName: null, ...over }, auth: who } as never) as Promise<Doc>;
+
+beforeEach(async () => {
+  for (const col of ['pools', 'users', 'config', 'system', 'mail']) {
+    const snap = await db.collection(col).get();
+    await Promise.all(snap.docs.map((d) => db.recursiveDelete(d.ref)));
+  }
+  await db.collection('users').doc(OWNER).set({ role: 'COMMISSIONER', email: 'po-owner@example.com', name: 'Olivia Owner' });
+  await db.collection('users').doc(ADMIN).set({ role: 'SUPER_ADMIN', email: 'po-admin@example.com', name: 'Admin' });
+  await db.doc('config/playoffs').set({ teams: TEAMS, season: SEASON, updatedAt: 1 });
+});
+
+afterAll(() => test.cleanup());
+
+describe('createPool for NFL_PLAYOFFS', () => {
+  it('stamps the server season, this season\'s saved teams, empty results, and the lock time', async () => {
+    const lockDate = Date.now() + 24 * HOUR;
+    const id = await createPlayoff({ lockDate, season: '1999', teams: [{ id: 'CLE', name: 'Browns' }], results: { WILD_CARD: ['CLE'] } });
+    const pool = await poolDoc(id);
+    expect(pool.season).toBe(SEASON);
+    expect(pool.teams.map((t: Doc) => t.id)).toEqual(IDS);
+    expect(pool.results).toEqual({});
+    expect(pool.lockDate).toBe(lockDate);
+    expect(pool.isLocked).toBe(false);
+  });
+
+  it('gives no teams when the saved field is last season\'s, or carries no season', async () => {
+    await db.doc('config/playoffs').set({ teams: TEAMS, season: LAST_SEASON });
+    expect((await poolDoc(await createPlayoff())).teams).toEqual([]);
+    await db.doc('config/playoffs').set({ teams: TEAMS });
+    expect((await poolDoc(await createPlayoff())).teams).toEqual([]);
+  });
+
+  it('refuses a lock time that is missing or already past', async () => {
+    expect(await code(createPlayoff({ lockDate: Date.now() - HOUR }))).toBe('invalid-argument');
+    expect(await code(createPlayoff({ lockDate: undefined }))).toBe('invalid-argument');
+    expect((await db.collection('pools').get()).size).toBe(0);
+  });
+});
+
+describe('submitPlayoffPicks: a pick is a full ranking', () => {
+  it('saves a full ranking', async () => {
+    const id = await createPlayoff();
+    const res = await pick(id, ann);
+    const pool = await poolDoc(id);
+    expect(pool.entries[res.entryId].rankings).toEqual(RANKING);
+    expect(pool.entries[res.entryId].userId).toBe(ANN);
+    expect(pool.participantIds).toContain(ANN);
+  });
+
+  it('refuses the top value on every team, a short ranking, and an unknown team', async () => {
+    const id = await createPlayoff();
+    const all14 = Object.fromEntries(IDS.map((t) => [t, 14]));
+    expect(await code(pick(id, ann, { rankings: all14 }))).toBe('invalid-argument');
+    expect(await code(pick(id, ann, { rankings: { SEA: 14 } }))).toBe('invalid-argument');
+    const { GB: _gb, ...rest } = RANKING;
+    expect(await code(pick(id, ann, { rankings: { ...rest, DAL: 1 } }))).toBe('invalid-argument');
+    expect((await poolDoc(id)).entries).toEqual({});
+  });
+
+  it('refuses every pick while the pool has no teams', async () => {
+    await db.doc('config/playoffs').delete();
+    const id = await createPlayoff();
+    expect(await code(pick(id, ann))).toBe('invalid-argument');
+  });
+
+  it('refuses a pool of another type', async () => {
+    await db.collection('pools').doc('not-playoff').set({ type: 'BRACKET', teams: TEAMS, isLocked: false, entries: {} });
+    expect(await code(pick('not-playoff', ann))).toBe('failed-precondition');
+  });
+});
+
+describe('submitPlayoffPicks: an edit is the caller\'s own entry', () => {
+  it('refuses another player\'s entry id and leaves that entry alone', async () => {
+    const id = await createPlayoff();
+    const annEntry = (await pick(id, ann)).entryId;
+    const reversed = Object.fromEntries(IDS.map((t, i) => [t, i + 1]));
+    expect(await code(pick(id, bob, { entryId: annEntry, rankings: reversed }))).toBe('permission-denied');
+    const entry = (await poolDoc(id)).entries[annEntry];
+    expect(entry.userId).toBe(ANN);
+    expect(entry.rankings).toEqual(RANKING);
+  });
+
+  it('refuses a made-up entry id, so it cannot be used to skip the entry caps', async () => {
+    const id = await createPlayoff({ settings: { ...payload().settings, maxEntriesPerUser: 1 } });
+    await pick(id, ann);
+    expect(await code(pick(id, ann, { entryId: 'made-up-id' }))).toBe('not-found');
+    expect(await code(pick(id, ann))).toBe('resource-exhausted');
+    expect(Object.keys((await poolDoc(id)).entries)).toHaveLength(1);
+  });
+
+  it('refuses an entry id that is a field path', async () => {
+    const id = await createPlayoff();
+    expect(await code(pick(id, ann, { entryId: 'settings.entryFee' }))).toBe('invalid-argument');
+    expect(await code(pick(id, ann, { entryId: 'a/b' }))).toBe('invalid-argument');
+  });
+
+  it('an edit changes the picks and keeps the paid flag', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await manage({ data: { poolId: id, entryId, action: 'togglePaid', value: true }, auth: owner } as never);
+    const reversed = Object.fromEntries(IDS.map((t, i) => [t, i + 1]));
+    await pick(id, ann, { entryId, rankings: reversed, tiebreaker: 51, entryName: 'Ann Two' });
+    const entry = (await poolDoc(id)).entries[entryId];
+    expect(entry.rankings).toEqual(reversed);
+    expect(entry.tiebreaker).toBe(51);
+    expect(entry.entryName).toBe('Ann Two');
+    expect(entry.paid).toBe(true);
+  });
+
+  it('enforces the pool-wide entry limit', async () => {
+    const id = await createPlayoff({ settings: { ...payload().settings, maxEntriesTotal: 1 } });
+    await pick(id, ann);
+    expect(await code(pick(id, bob))).toBe('resource-exhausted');
+  });
+});
+
+describe('picks close at the lock time and at the first result', () => {
+  it('refuses a new pick and an edit once the lock time has passed, with isLocked still false', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await db.collection('pools').doc(id).update({ lockDate: Date.now() - 1000 });
+    expect((await poolDoc(id)).isLocked).toBe(false);
+    expect(await code(pick(id, bob))).toBe('failed-precondition');
+    expect(await code(pick(id, ann, { entryId }))).toBe('failed-precondition');
+  });
+
+  it('refuses a pick once any result exists, even if the commissioner unlocked the pool', async () => {
+    const id = await createPlayoff();
+    await db.collection('pools').doc(id).update({ isLocked: false, results: { WILD_CARD: ['SEA'] } });
+    expect(await code(pick(id, ann))).toBe('failed-precondition');
+  });
+
+  it('a player cannot delete their entry after the lock time; the commissioner can', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await db.collection('pools').doc(id).update({ lockDate: Date.now() - 1000 });
+    expect(await code(manage({ data: { poolId: id, entryId, action: 'delete' }, auth: ann } as never))).toBe('failed-precondition');
+    await manage({ data: { poolId: id, entryId, action: 'delete' }, auth: owner } as never);
+    const pool = await poolDoc(id);
+    expect(pool.entries).toEqual({});
+    expect(pool.participantIds).not.toContain(ANN);
+  });
+
+  it('deleting one of two entries keeps the player a participant', async () => {
+    const id = await createPlayoff();
+    const first = (await pick(id, ann)).entryId;
+    await new Promise((r) => setTimeout(r, 5));
+    await pick(id, ann);
+    await manage({ data: { poolId: id, entryId: first, action: 'delete' }, auth: ann } as never);
+    const pool = await poolDoc(id);
+    expect(Object.keys(pool.entries)).toHaveLength(1);
+    expect(pool.participantIds).toContain(ANN);
+  });
+});
+
+describe('autoLockPools', () => {
+  it('locks a playoff pool whose lock time has come and leaves one that is waiting', async () => {
+    const due = await createPlayoff();
+    const waiting = await createPlayoff();
+    await db.collection('pools').doc(due).update({ lockDate: Date.now() - 1000 });
+    await runAutoLock();
+    expect((await poolDoc(due)).isLocked).toBe(true);
+    expect((await poolDoc(waiting)).isLocked).toBe(false);
+  });
+});
+
+describe('results reach this season\'s pools only', () => {
+  const lastSeasonPool = {
+    type: 'NFL_PLAYOFFS', season: LAST_SEASON, isLocked: true, teams: TEAMS,
+    results: { WILD_CARD: ['GB'], SUPER_BOWL: ['GB'] },
+    settings: { scoring: { roundMultipliers: { WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 } } },
+    entries: { old: { id: 'old', userId: 'u-old', rankings: RANKING, totalScore: 5, tiebreaker: 40 } },
+  };
+
+  it('scores this season\'s pool, keeps paid, marks losers out, and leaves last season\'s pool as it was', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await manage({ data: { poolId: id, entryId, action: 'togglePaid', value: true }, auth: owner } as never);
+    await db.collection('pools').doc('last-season').set(lastSeasonPool);
+    const { season: _s, ...noSeason } = lastSeasonPool;
+    await db.collection('pools').doc('no-season').set(noSeason);
+
+    const count = await saveAndPropagateResults(
+      { results: { WILD_CARD: ['SEA', 'NE'], DIVISIONAL: ['SEA'] }, losers: ['GB'], superBowlTotal: null },
+      SEASON,
+    );
+    expect(count).toBe(1);
+
+    const pool = await poolDoc(id);
+    expect(pool.entries[entryId].totalScore).toBe(RANKING.SEA * 1 + RANKING.NE * 1 + RANKING.SEA * 2);
+    expect(pool.entries[entryId].paid).toBe(true);
+    expect(pool.results.DIVISIONAL).toEqual(['SEA']);
+    expect(pool.teams.find((t: Doc) => t.id === 'GB').eliminated).toBe(true);
+
+    expect(await poolDoc('last-season')).toEqual(lastSeasonPool);
+    expect(await poolDoc('no-season')).toEqual(noSeason);
+    expect((await db.doc('system/playoff_results').get()).data()?.season).toBe(SEASON);
+  });
+
+  it('a second run with the same results changes nothing', async () => {
+    const id = await createPlayoff();
+    await pick(id, ann);
+    const stored = { results: { WILD_CARD: ['SEA'] }, losers: [], superBowlTotal: null };
+    await saveAndPropagateResults(stored, SEASON);
+    const first = await db.collection('pools').doc(id).get();
+    await saveAndPropagateResults(stored, SEASON);
+    const second = await db.collection('pools').doc(id).get();
+    expect(second.data()).toEqual(first.data());
+    expect(second.updateTime?.toMillis()).toBe(first.updateTime?.toMillis());
+  });
+});
+
+describe('syncPlayoffPools', () => {
+  it('copies the saved field onto this season\'s pools only', async () => {
+    await db.doc('config/playoffs').delete();
+    const id = await createPlayoff();
+    expect((await poolDoc(id)).teams).toEqual([]);
+    await db.collection('pools').doc('last-season').set({ type: 'NFL_PLAYOFFS', season: LAST_SEASON, teams: [{ id: 'CLE' }] });
+
+    await db.doc('config/playoffs').set({ teams: TEAMS, season: SEASON });
+    const res = (await syncTeams({ data: {}, auth: superAdmin } as never)) as Doc;
+    expect(res.count).toBe(1);
+    expect((await poolDoc(id)).teams.map((t: Doc) => t.id)).toEqual(IDS);
+    expect((await poolDoc('last-season')).teams).toEqual([{ id: 'CLE' }]);
+  });
+
+  it('refuses to copy a field saved for another season', async () => {
+    await db.doc('config/playoffs').set({ teams: TEAMS, season: LAST_SEASON });
+    expect(await code(syncTeams({ data: {}, auth: superAdmin } as never))).toBe('failed-precondition');
+  });
+});

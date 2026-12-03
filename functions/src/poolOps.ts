@@ -36,6 +36,8 @@ import { memberLiableEntries } from './shared/memberRecord';
 import { leaseIsLive, readScoringLease, readLockRevision, retryWhileScoring } from './lib/scoringLease';
 import { confirmedAdminClaim } from './lib/confirmedRole';
 import { rethrowOrInternal } from "./lib/safeError";
+import { playoffMillis, playoffSeasonFor } from './shared/playoffRules';
+import { seasonPlayoffTeams } from './lib/playoffSeason';
 
 /**
  * Is `uid` the pool's owner or its legacy designated manager?
@@ -417,6 +419,26 @@ export const createPool = validated(
                 ...(launchCouponCode ? { couponCode: launchCouponCode } : {}),
             },
         };
+
+        // NFL Playoff Challenge: the season, the teams and the lock time are
+        // the server's (PLAN-PLAYOFF-CHALLENGE-READY). The wizard used to send
+        // a fixed 2023-24 team list, and the pool showed it until a super
+        // admin re-synced. Now the pool gets this season's saved field, or no
+        // teams until one is saved — picks are refused while there are none.
+        if (poolType === 'NFL_PLAYOFFS') {
+            const playoffSeason = playoffSeasonFor(now.toMillis());
+            const lockAt = playoffMillis(newPool.lockDate);
+            if (lockAt === null || lockAt <= now.toMillis()) {
+                throw new HttpsError('invalid-argument', 'Lock date and time must be in the future.');
+            }
+            const configSnap = await db.doc('config/playoffs').get();
+            newPool.season = playoffSeason;
+            newPool.lockDate = lockAt;
+            newPool.teams = seasonPlayoffTeams(configSnap.data(), playoffSeason) ?? [];
+            newPool.results = {};
+            newPool.entries = {};
+            delete newPool.superBowlTotal;
+        }
 
         // simRunId computed above the creation guard; stamped here.
         if (simRunId) newPool.simRunId = simRunId;
