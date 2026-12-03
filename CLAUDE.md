@@ -142,9 +142,24 @@ ever adopted. Two parts of it generalize and are worth re-reading first:
 - **A report is not absent until every surface is empty.** qodo spread one
   report across issue comments, inline PR comments and the reviews endpoint, and
   it UPDATED its comment in place, so `created_at` never moved. Any future
-  reviewer gets checked on all three surfaces, filtered on `updated_at`, with
-  `per_page=100&page=N` rather than `--paginate` (which can stop silently after
-  page one). Greptile in §2b is checked the same way.
+  reviewer gets checked on all three surfaces, filtered on `updated_at`, and
+  **paged until a page comes back empty** — not a single `page=1`, which is its
+  own way of missing a finding on a busy PR:
+
+  ```bash
+  for s in issues/<N>/comments pulls/<N>/comments pulls/<N>/reviews; do
+    p=1; while :; do
+      out=$(gh api "repos/kstruck/MMPoolsV3/$s?per_page=100&page=$p")
+      [ "$(jq length <<<"$out")" -eq 0 ] && break
+      jq -r '.[] | "\(.user.login)\t\(.updated_at // .submitted_at)"' <<<"$out"
+      p=$((p+1))
+    done
+  done
+  ```
+
+  Use the loop rather than `--paginate`: in Claude Code on the web `--paginate`
+  can stop silently after the first page, which is the worse failure because it
+  looks like a complete answer. Greptile in §2b is checked the same way.
 - **Nothing on a PR page is evidence by itself.** The qodo era's lesson was that
   an empty surface means "has not reported", never "clean". Greptile added the
   mirror image: an `APPROVED` badge can sit on top of a credit-paused run that
@@ -465,8 +480,12 @@ python3 -c "import json;d=json.load(open('package-lock.json'));print(sorted({v.g
 bumped `tar` 7.5.22 → 7.5.24 and took the count from 11 blocking to 16: the
 newer version carried a fresh batch of node-tar advisories, one of them a
 regression. Take each floor from the advisory's own affected range and raise an
-`overrides` entry (both `package.json` files already use that mechanism), rather
-than letting `audit fix` choose.
+`overrides` entry in the manifest of **whichever tree reports it** — and there
+are THREE: `package.json`, `functions/package.json` and
+`scripts/agent/package.json`. All three already carry an `overrides` section, so
+there is no new mechanism to introduce. Fixing only the first two is exactly how
+#821 left a critical `cross-spawn` pinned in `scripts/agent` while the root
+looked clean.
 
 **Why the last two are on the list.** On 2026-08-27, PR #612 shipped a change
 that added a fifth literal to a four-literal union in
