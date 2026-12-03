@@ -54,3 +54,14 @@ only this PR's diff is read.
   lowered it. Both now move `entryCount` on a stand-alone PROPS pool only. On
   an add-on the free-plan cap counts cards by `propCardCount`. Test: "a card on
   an add-on does not move the host pool's entryCount, bought or deleted".
+
+### Round 5
+
+- **[P2] The pool page reads `isLocked` only, so it offers a card after the
+  lock time until the auto-lock job writes the flag.** **Accepted, fixed for
+  the stand-alone page.** `PropsPoolDashboard` now uses the server's rule
+  (`propPicksClosed`) and reads the clock every 15 seconds; the badge and the
+  card form follow it. An add-on has no lock time of its own, so the form in
+  the squares grid is right to follow the host pool's lock. Guard:
+  `tests/props-rules.test.ts`, "the props pool page uses the server closed
+  rule". The server refused these cards before and after this change.

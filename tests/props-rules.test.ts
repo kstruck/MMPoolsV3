@@ -255,3 +255,16 @@ describe('repairPropQuestionIds — pools saved without question ids', () => {
     expect(second.questions).toEqual(first.questions);
   });
 });
+
+// codex r5: the stand-alone pool page must use the server's closed rule, not
+// `isLocked` alone. Between the lock time and the auto-lock job's write the
+// two differ, and the page then offered a card the server refused.
+describe('the props pool page uses the server closed rule', () => {
+  it('passes propPicksClosed, not pool.isLocked, to the card form', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/components/PropsPoolDashboard/PropsPoolDashboard.tsx', 'utf8');
+    expect(src).toContain('const picksClosed = propPicksClosed(pool, now);');
+    expect(src).toContain('isLocked={picksClosed}');
+    expect(src).not.toContain('isLocked={pool.isLocked}');
+  });
+});
