@@ -36,13 +36,14 @@ describe('with pool creation OPEN', () => {
 });
 
 describe('the front door does not contradict the flip', () => {
-    it('the landing hero badge follows POOL_CREATION_ENABLED (codex [P2])', () => {
+    it('the landing hero badge follows squares availability (codex [P2]; Greptile on #823)', () => {
         // It was the one unconditional launch-status line, and it sat directly
         // above an enabled "Create an NFL Pool" button — on the page Monday's
         // invite traffic lands on.
         const landing = read('src/components/LandingPage.tsx');
         expect(landing).not.toMatch(/>Super Bowl Squares Pools Coming Soon</);
-        expect(landing).toContain("POOL_CREATION_ENABLED ? 'Super Bowl Squares Pools Are Open'");
+        expect(landing).toContain("squaresOpen ? 'Super Bowl Squares Pools Are Open'");
+        expect(landing).toContain('const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;');
     });
 
     it('every other launch CTA was already gated on the same flag', () => {

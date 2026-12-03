@@ -6,6 +6,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { SquaresFreePromo, FreeTag } from './landing/SquaresFreePromo';
 import { HeroGameShowcase } from './landing/HeroGameShowcase';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { useSquaresFreeOffer } from '../hooks/useSquaresFreeOffer';
 import { canAccessPoolCreation, canAccessSquaresCreation, POOL_CREATION_ENABLED } from '../utils/auth';
 import { cn } from './ui/cn';
@@ -49,6 +50,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
   const squaresLiveFree = useSquaresFreeOffer();
   const squaresPromo = SQUARES_FREE_PROMO && SQUARES_CREATION_OPEN && squaresLiveFree;
   const canCreateSquares = canAccessSquaresCreation(user);
+  // The hero badge states whether SQUARES can be hosted: both build switches
+  // and the no-deploy one (system/config). Not the price-dependent promo, and
+  // not `canCreate` (a super admin must read the same status as everyone).
+  const { poolTypeFlags } = useFeatureFlags();
+  const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;
 
   return (
     <div className="min-h-screen bg-page text-[color:var(--text)] font-body">
@@ -80,12 +86,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
             {/* G1/D6 — the ONE launch-status line on the front door that was
                 unconditional. With creation open, "coming soon" sits directly
                 above an enabled "Create an NFL Pool" button and next to the
-                invite traffic it is meant to convert. `POOL_CREATION_ENABLED`,
+                invite traffic it is meant to convert. `squaresOpen` (above),
                 not `canCreate`: this is a statement about the product, not
                 about the visitor (a super admin must not read a different
                 launch status from everyone else). */}
             <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-brandred-500">
-              {POOL_CREATION_ENABLED ? 'Super Bowl Squares Pools Are Open' : 'Super Bowl Squares Pools Coming Soon'}
+              {squaresOpen ? 'Super Bowl Squares Pools Are Open' : 'Super Bowl Squares Pools Coming Soon'}
             </span>
           </div>
 
