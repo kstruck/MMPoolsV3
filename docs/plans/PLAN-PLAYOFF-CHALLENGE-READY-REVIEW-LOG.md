@@ -91,3 +91,9 @@ Reviewed against the head of PR 1 (`cd86df7b`), so only PR 2's own diff is read.
 Found by the gates in the same round: `tests/help-content-bracket.test.ts`
 pinned the old text of `maxEntriesTotal` in the schema; it now pins the new one.
 
+### Round 4 (head 04497c5c)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | `PlayoffPayoutCard`: with a bonus and no places it showed "Winner Takes All / Manager Discretion" above the bonus. | ACCEPTED. That line now shows only when the pool sets no payout at all. Test: "says winner takes all only when the pool sets no payout at all". |
+

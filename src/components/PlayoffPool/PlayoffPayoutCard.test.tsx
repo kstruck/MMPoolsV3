@@ -24,6 +24,15 @@ describe('PlayoffPayoutCard', () => {
     expect(screen.queryByText('Unused')).toBeNull();
   });
 
+  it('says "winner takes all" only when the pool sets no payout at all', () => {
+    render(<PlayoffPayoutCard pool={pool({ places: [], bonuses: [{ name: 'Last place', percentage: 100 }] })} paidEntriesCount={3} />);
+    expect(screen.getByText('Last place')).toBeTruthy();
+    expect(screen.queryByText(/Winner Takes All/)).toBeNull();
+    cleanup();
+    render(<PlayoffPayoutCard pool={pool({ places: [], bonuses: [] })} paidEntriesCount={3} />);
+    expect(screen.getByText(/Winner Takes All/)).toBeTruthy();
+  });
+
   it('renders with no bonuses stored', () => {
     render(<PlayoffPayoutCard pool={pool({ places: [{ rank: 1, percentage: 100 }] })} paidEntriesCount={2} />);
     expect(screen.getByText('1st Place')).toBeTruthy();
