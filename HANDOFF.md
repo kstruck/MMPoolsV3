@@ -16,17 +16,26 @@
 > this repo can assert either one.
 >
 > ```
-> gcloud firestore fields ttls update expiresAt \
->   --collection-group=provider_usage_events \
->   --enable-ttl --project=gridiron-gamble-uzuqo
->
-> gcloud firestore fields ttls update expiresAt \
->   --collection-group=provider_usage_daily \
->   --enable-ttl --project=gridiron-gamble-uzuqo
+> npm run deploy:ttl        # both collection groups, idempotent
 > ```
 >
+> That script is the two `gcloud firestore fields ttls update` calls, added so
+> the step lives in tooling rather than only in prose. It is deliberately NOT
+> chained into `deploy:backend`: `gcloud` is a different CLI from `firebase`,
+> and a missing `gcloud` would then fail the whole backend deploy. Re-running it
+> when the policies already exist is a no-op, so run it rather than reason about
+> whether it is needed.
+>
+> ⚠️ **Running it is still a human step, and nothing in the repo verifies it.**
+> Confirming a policy exists needs `projects.databases.collectionGroups.fields.get`
+> on the Firestore Admin API — a different API surface from the firebase-admin
+> client, needing the API enabled and the service account granted. Raised by
+> Greptile three times across this PR's heads and deferred to Phase 2 / the
+> Phase 6 dashboard each time, on scope rather than on merit.
+>
 > The aggregate half was missing until codex round 1 on the re-cut: the code
-> documented 24-month retention and wrote no expiry field at all.
+> documented 24-month retention and wrote no expiry field at all. That omission
+> is why the "someone will remember to run it" assumption is not safe here.
 >
 > ⚠️ **CARRIED OVER UNVERIFIED, NOT RE-CHECKED:** #518 flagged Phase 0.5's
 > `ai_requests.createdAt` index override as never confirmed deployed, with a
