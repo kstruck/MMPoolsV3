@@ -4,7 +4,7 @@ import { WizardStepBranding } from '../WizardStepBranding';
 import { PropsManager } from '../Props/PropsManager';
 import { dbService } from '../../services/dbService';
 import { Loader, ArrowLeft, Check, AlertTriangle, Mail, Lock, Users, QrCode, Plus, Trash2 } from 'lucide-react';
-import type { GameState, PropsPool } from '../../types';
+import type { GameState, PropQuestion, PropsPool } from '../../types';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '../ui';
 import { useToast } from '../ui/Toast';
@@ -109,13 +109,19 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
         if (questionsFrozen && next.props && before.props) {
             next.props = { ...(next.props as object), questions: before.props.questions };
         }
-        const changes = changedPropsPoolFields(before as Record<string, unknown>, next, initialData.props?.questions);
-        if (Object.keys(changes).length === 0) {
-            toast.info('Nothing changed.');
-            return;
-        }
         setIsSubmitting(true);
         try {
+            // The grades come from the pool AS IT IS NOW, read just before the
+            // save. `initialData` is from when this screen opened: a question
+            // graded since then would be saved back as not graded (codex r2).
+            const fresh = await dbService.getPoolById(initialData.id);
+            const gradesFrom = (fresh as { props?: { questions?: PropQuestion[] } } | null)?.props?.questions
+                ?? initialData.props?.questions;
+            const changes = changedPropsPoolFields(before as Record<string, unknown>, next, gradesFrom);
+            if (Object.keys(changes).length === 0) {
+                toast.info('Nothing changed.');
+                return;
+            }
             await dbService.updatePool(initialData.id, changes);
             toast.success('Pool saved.');
             onComplete(initialData.id);

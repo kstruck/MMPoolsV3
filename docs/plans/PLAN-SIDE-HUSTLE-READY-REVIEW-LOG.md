@@ -104,3 +104,14 @@ Base for every round: the head of PR 1 (`f799044f`).
   The callable deletes the field on a clear, so the page gets `undefined`
   today; the card now uses `propTiebreakerKnown` (a finite number), so `null`
   from any other writer reads the same.
+
+### Round 2
+
+- **[P1] A question save keeps the grades from when the edit screen opened,
+  so a grade made since then is lost** (`PropsWizard.tsx`). **Accepted,
+  fixed.** The save reads the pool again just before it builds the changes and
+  takes the grades from that read. This reaches a super admin only (a
+  commissioner's questions are frozen once a card exists). The window that is
+  left is the time between that read and the write. Guard:
+  `tests/props-client-invariants.test.ts`, "the edit wizard keeps grades made
+  while it was open".

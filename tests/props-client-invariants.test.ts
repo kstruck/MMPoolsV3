@@ -156,3 +156,17 @@ describe('the squares admin player editor', () => {
         expect(adminPanel).toContain('data-testid="props-player-name-only"');
     });
 });
+
+// codex r2 (client): the grades a save keeps are the pool's grades NOW, read
+// just before the save, not the ones from when the edit screen opened.
+describe('the edit wizard keeps grades made while it was open', () => {
+    it('reads the pool again before it builds the changes', () => {
+        const read = wizard.indexOf('await dbService.getPoolById(initialData.id)');
+        const build = wizard.indexOf('changedPropsPoolFields(before as Record<string, unknown>, next, gradesFrom)');
+        const write = wizard.indexOf('await dbService.updatePool(initialData.id, changes)');
+        expect(read).toBeGreaterThan(-1);
+        expect(build).toBeGreaterThan(read);
+        expect(write).toBeGreaterThan(build);
+        expect(wizard).not.toContain('next, initialData.props?.questions)');
+    });
+});
