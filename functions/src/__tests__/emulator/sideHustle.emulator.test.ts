@@ -535,6 +535,21 @@ describe('repairPropsPools', () => {
     expect(card).not.toHaveProperty('email');
   });
 
+  // codex r1: a card the repair cannot move still gets the score the repaired
+  // questions give. Here the stored score (9) is one no question gives.
+  it('applied: a card that is not moved is scored again from the repaired questions', async () => {
+    await poolRef('stale').set({
+      type: 'PROPS', name: 'Old', ownerId: OWNER, isLocked: true, propCardCount: 1,
+      props: { enabled: true, cost: 5, maxCards: 1, questions: [{ id: 'q_a', text: 'A?', options: ['a', 'b'], points: 2, correctOption: 1 }] },
+    });
+    await poolRef('stale').collection('propCards').doc('c1').set({ userId: ANN, userName: 'Ann', purchasedAt: 1, answers: { q_a: 1 }, score: 9 });
+    const res = (await repair({ data: { dryRun: false, poolId: 'stale' }, auth: superAdmin } as never)) as Doc;
+    expect(res.pools[0]).toMatchObject({ cardsRekeyed: 0, scoresChanged: 1, changed: true });
+    expect((await cardsOf('stale'))[0].score).toBe(2);
+    const again = (await repair({ data: { dryRun: false, poolId: 'stale' }, auth: superAdmin } as never)) as Doc;
+    expect(again).toMatchObject({ needingRepair: 0 });
+  });
+
   it('a pool that needs nothing is not reported', async () => {
     const id = await createProps();
     await buy(id, ann);

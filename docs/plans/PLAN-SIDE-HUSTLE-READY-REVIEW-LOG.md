@@ -5,4 +5,15 @@ logged with a verdict even when rejected. Rounds are counted per PR.
 
 ## PR 1 (server)
 
-No round has run yet.
+Base for every round: the head of the Playoff client branch (`1f1d8681`), so
+only this PR's diff is read.
+
+### Round 1
+
+- **[P2] The repair does not score a card again when it cannot move it**
+  (`functions/src/propBets.ts`, `repairPropsPool`). **Accepted, fixed.** A
+  repair can change a question's id or points with no card key to move; the
+  card kept its stored score. Every card is now scored again from the repaired
+  questions and written when the score differs. The report gained
+  `scoresChanged`. Test: "a card that is not moved is scored again from the
+  repaired questions" (stored score 9 becomes 2; a second run changes nothing).

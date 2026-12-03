@@ -478,6 +478,8 @@ export interface PropsPoolRepairReport {
     cardsUnmatched: number;
     /** Cards that lose a stored `email` / `userEmail`. */
     emailsRemoved: number;
+    /** Cards whose stored score is not what the repaired questions give. */
+    scoresChanged: number;
     /** The stored and the real card count, when they differ. */
     cardCount: { stored: number; actual: number } | null;
     skipped?: string;
@@ -494,7 +496,7 @@ export async function repairPropsPool(poolRef: DocumentReference, apply: boolean
     const db = admin.firestore();
     return db.runTransaction(async (t) => {
         const report: PropsPoolRepairReport = {
-            poolId: poolRef.id, idsAssigned: 0, cardsRekeyed: 0, cardsUnmatched: 0, emailsRemoved: 0, cardCount: null, changed: false,
+            poolId: poolRef.id, idsAssigned: 0, cardsRekeyed: 0, cardsUnmatched: 0, emailsRemoved: 0, scoresChanged: 0, cardCount: null, changed: false,
         };
         const poolSnap = await t.get(poolRef);
         if (!poolSnap.exists) return { ...report, skipped: 'not found' };
@@ -524,10 +526,18 @@ export async function repairPropsPool(poolRef: DocumentReference, apply: boolean
             const hasEmail = 'email' in data || 'userEmail' in data;
             if (hasEmail) report.emailsRemoved++;
             if (rekeyed) report.cardsRekeyed++;
-            if (!rekeyed && !hasEmail) continue;
+            // Every card is scored again from the repaired questions, moved or
+            // not. A repair can change a question's id or its points with no
+            // card key to move, and the stored score would then be one the
+            // questions no longer give (codex r1).
+            const score = scorePropCard(next, repair.questions);
+            const scoreChanged = data.score !== score;
+            if (scoreChanged) report.scoresChanged++;
+            if (!rekeyed && !hasEmail && !scoreChanged) continue;
             if (apply) {
                 t.update(card.ref, {
-                    ...(rekeyed ? { answers: next, score: scorePropCard(next, repair.questions) } : {}),
+                    ...(rekeyed ? { answers: next } : {}),
+                    ...(scoreChanged ? { score } : {}),
                     ...(hasEmail ? { email: admin.firestore.FieldValue.delete(), userEmail: admin.firestore.FieldValue.delete() } : {}),
                 });
             }
@@ -535,7 +545,7 @@ export async function repairPropsPool(poolRef: DocumentReference, apply: boolean
 
         const storedCount = typeof pool.propCardCount === 'number' ? pool.propCardCount : -1;
         if (storedCount !== cards.size) report.cardCount = { stored: storedCount, actual: cards.size };
-        report.changed = questionsChanged || report.cardsRekeyed > 0 || report.emailsRemoved > 0 || report.cardCount !== null;
+        report.changed = questionsChanged || report.cardsRekeyed > 0 || report.emailsRemoved > 0 || report.scoresChanged > 0 || report.cardCount !== null;
         if (apply && (questionsChanged || report.cardCount !== null)) {
             t.update(poolRef, {
                 ...(questionsChanged ? { 'props.questions': repair.questions } : {}),
