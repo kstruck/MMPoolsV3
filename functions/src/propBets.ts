@@ -157,7 +157,13 @@ export const purchasePropCard = validated(
 
         // Enforce 10-player Free Plan participant lock
         const billingStatus = pool.billing?.status ?? 'free';
-        const currentEntriesCount = count(pool.entryCount);
+        // What the cap counts. On a stand-alone pool a card IS an entry, so
+        // `entryCount`. On an add-on, `entryCount` belongs to the host pool
+        // (an NFL host counts its own entries there, and the pot and the
+        // settlement read it), so the cards are counted by `propCardCount`
+        // and `entryCount` is not touched (codex r4).
+        const standalone = pool.type === 'PROPS';
+        const currentEntriesCount = standalone ? count(pool.entryCount) : count(pool.propCardCount);
         if (billingStatus === 'free' && currentEntriesCount >= FREE_PLAN_PARTICIPANT_CAP) {
             throw new HttpsError('failed-precondition', FREE_PLAN_FULL_MESSAGE);
         }
@@ -184,13 +190,11 @@ export const purchasePropCard = validated(
             ...(tiebreaker !== undefined ? { tiebreakerVal: tiebreaker } : {}),
         };
         t.set(cardRef, card);
-        // `entryCount` is what the free-plan cap above reads, on a stand-alone
-        // pool AND on an add-on (nothing else writes it on a squares pool), so
-        // it goes up with every card on both. Written as numbers from this
-        // read, not increments: the pool document is locked by this
-        // transaction, and a delete can then clamp at zero.
+        // Written as numbers from this read, not increments: the pool
+        // document is locked by this transaction, and a delete can then clamp
+        // at zero. `entryCount` moves on a stand-alone pool only (see above).
         t.update(poolRef, {
-            entryCount: currentEntriesCount + 1,
+            ...(standalone ? { entryCount: currentEntriesCount + 1 } : {}),
             propCardCount: count(pool.propCardCount) + 1,
         });
         return { card, cardCount: mine.size + 1 };
@@ -402,7 +406,8 @@ export const managePropCard = validated(
         if (action === 'delete') {
             t.delete(cardRef);
             t.update(poolRef, {
-                entryCount: Math.max(0, count(pool.entryCount) - 1),
+                // The host pool's own `entryCount` is not this callable's.
+                ...(pool.type === 'PROPS' ? { entryCount: Math.max(0, count(pool.entryCount) - 1) } : {}),
                 propCardCount: Math.max(0, count(pool.propCardCount) - 1),
             });
         } else if (action === 'setPaid') {

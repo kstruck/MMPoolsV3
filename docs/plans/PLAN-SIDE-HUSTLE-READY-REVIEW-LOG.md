@@ -44,3 +44,13 @@ only this PR's diff is read.
   question freeze and the lock-time rule remain in the manager branch, like
   the Squares and Playoff guards, so the platform owner can correct a question
   after the first card.
+
+### Round 4
+
+- **[P1] Deleting a card on an add-on lowers the host pool's `entryCount`**
+  (`functions/src/propBets.ts`, `managePropCard`). **Accepted, fixed, and the
+  purchase side with it.** On an add-on, `entryCount` is the host pool's count
+  of its own entries; the old purchase raised it per card and the new delete
+  lowered it. Both now move `entryCount` on a stand-alone PROPS pool only. On
+  an add-on the free-plan cap counts cards by `propCardCount`. Test: "a card on
+  an add-on does not move the host pool's entryCount, bought or deleted".

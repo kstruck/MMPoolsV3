@@ -252,6 +252,20 @@ describe('purchasePropCard', () => {
     await poolRef('addon').update({ isLocked: true });
     expect(await code(purchase({ data: { poolId: 'addon', answers: { q1: 1 } }, auth: bob } as never))).toBe('failed-precondition');
   });
+
+  // codex r4: on an add-on, `entryCount` is the HOST pool's count of its own
+  // entries. A card bought or deleted must not move it.
+  it('a card on an add-on does not move the host pool’s entryCount, bought or deleted', async () => {
+    await poolRef('nfl-host').set({
+      type: 'NFL_PICKEM', name: 'Host', ownerId: OWNER, isLocked: false, entryCount: 7,
+      props: { enabled: true, cost: 5, maxCards: 1, questions: [{ id: 'q1', text: 'Q?', options: ['a', 'b'] }] },
+    });
+    expect(await code(purchase({ data: { poolId: 'nfl-host', answers: { q1: 1 } }, auth: ann } as never))).toBe('ok');
+    expect(await poolDoc('nfl-host')).toMatchObject({ entryCount: 7, propCardCount: 1 });
+    const [card] = await cardsOf('nfl-host');
+    await manage({ data: { poolId: 'nfl-host', cardId: card.id, action: 'delete' }, auth: owner } as never);
+    expect(await poolDoc('nfl-host')).toMatchObject({ entryCount: 7, propCardCount: 0 });
+  });
 });
 
 describe('updatePropCard', () => {
