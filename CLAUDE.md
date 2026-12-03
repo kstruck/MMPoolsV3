@@ -446,7 +446,22 @@ RETIRED; it answers `400 Invalid package tree` and npm treats that as fatal, so
 this REQUIRED check went red on every branch including `main` until
 `security-scan.yml` pinned `npm install -g npm@11`. Check `npm --version`
 before trusting a local run: a result from npm 10 is not the same experiment as
-CI's, and `auditGate.mjs` carries its own registry-error retry loop on top.
+CI's.
+
+⚠️ **The retry is CI's, not the script's.** `auditGate.mjs` runs `npm audit`
+once; on a registry failure it prints `audit endpoint returned an error` and
+exits non-zero. The three-attempt loop lives in `security-scan.yml`, which
+retries ONLY on that string and fails outright on anything else — so a one-off
+local failure is not the transient CI would have ridden out. To match CI, wrap
+it:
+
+```bash
+for i in 1 2 3; do
+  out=$(node scripts/auditGate.mjs 2>&1) && { echo "$out"; break; }
+  echo "$out"; grep -q "audit endpoint returned an error" <<<"$out" || break
+  echo "registry error (attempt $i/3) — retrying in 20s"; sleep 20
+done
+```
 
 ```bash
 # Subshells, NOT bare `cd` — pasted sequentially, a bare `cd functions` leaves
