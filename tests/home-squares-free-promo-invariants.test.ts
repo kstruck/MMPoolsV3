@@ -95,6 +95,18 @@ describe('closed season-long pools cannot be reached by direct link', () => {
     });
 });
 
+describe('homepage FAQ does not sell the closed pool types (codex round 2)', () => {
+    it('neither the visible FAQ nor the structured data offers to start them', () => {
+        const seo = read('src/seoConfig.ts');
+        const schemas = seo.slice(seo.indexOf('const homeSchemas'), seo.indexOf('export const SEO_CONFIG'));
+        const faq = landing.slice(landing.indexOf('Football Pool FAQs'), landing.indexOf('</section>', landing.indexOf('Football Pool FAQs')));
+        for (const text of [schemas, faq]) {
+            expect(text).toContain('football squares pool work');
+            expect(text).not.toMatch(/Survivor|Margin pool|Pick'em/i);
+        }
+    });
+});
+
 describe('the squares CTA reaches the squares wizard, signed in or not', () => {
     it('App wires the homepage to the squares handler', () => {
         const el = app.slice(app.indexOf('<LandingPage'), app.indexOf('/>', app.indexOf('<LandingPage')));

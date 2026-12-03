@@ -189,7 +189,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
             <div className="relative">
               <div className="w-16 h-16 mx-auto bg-brandred-600 rounded-full flex items-center justify-center font-display font-extrabold text-2xl text-white mb-6 shadow-red-cta num">1</div>
               <h3 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">Create Your Pool</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Customize your rulesets: pick straight/confidence (Pick'em), set strikes & rebuys (Survivor), or launch Margin pools in under 2 minutes.</p>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>Set up a Squares grid or write a Side Hustle Props sheet, choose your payouts, and you are ready to invite.</p>
             </div>
             <div className="relative">
               <div className="w-16 h-16 mx-auto bg-gold-foil rounded-full flex items-center justify-center font-display font-extrabold text-2xl text-navy-900 mb-6 num">2</div>
@@ -417,22 +417,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
       {/* Expanded FAQ — flips */}
       <section className="py-24 border-t border-line bg-page">
         <div className="max-w-4xl mx-auto px-6">
-          <h2 className={cn(h2Cls, 'text-center mb-16')}>NFL Pool FAQs</h2>
+          <h2 className={cn(h2Cls, 'text-center mb-16')}>Football Pool FAQs</h2>
 
           <div className="space-y-6">
             <div className={cn(cardCls, 'p-6')}>
-              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">Is it free to start an online football pool?</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Yes! Setting up a pool, configuring rules, and registering members is completely free. We offer premium options for massive leagues and branded layouts.</p>
+              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">How does a football squares pool work?</h3>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>{"Players claim squares on a 10x10 grid. Numbers are then assigned to each row and column at random. The last digit of each team's score picks the winning square."}</p>
             </div>
 
             <div className={cn(cardCls, 'p-6')}>
-              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">How does the lock buffer deadline work?</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Picks are verified securely on the server. If a game has kicked off (minus your host's configured lock buffer, e.g. 5 minutes), the entry locks. Locked picks are visible to everyone to prevent cheat exploits.</p>
+              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">What are Side Hustle Props?</h3>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>{"You write your own question sheet for a game or event. Players submit answers, you mark the correct ones, and the standings update."}</p>
             </div>
 
             <div className={cn(cardCls, 'p-6')}>
-              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">What is the "Negative Burden" in Margin pools?</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Negative Burden tracks the absolute sum of your losing selections. It is used as the primary tiebreaker in Margin Pools to reward consistent accuracy over risky selections.</p>
+              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">What is the Playoff Challenge?</h3>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>{"You rank all 14 NFL playoff teams. Your teams earn points when they win, and later rounds pay more. It is not open for new pools yet."}</p>
             </div>
           </div>
         </div>
