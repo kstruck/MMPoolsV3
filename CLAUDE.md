@@ -342,8 +342,11 @@ force a round past the cap. **The cap is 10, flat.** It was also inert
 2026-08-19 → 2026-09-01; this time there is no restore coming. Kept because the
 defect it caught on #472 is still the reason the overage existed at all.
 
-⚠️ **EXCEPTION — a §2b-forced round may go up to 5 PAST the cap, no ask needed
-(Kevin, 2026-08-18).** §2b requires a codex round on any code written to close a
+⚠️ **HISTORICAL — DO NOT ACT ON THIS PARAGRAPH. It described a qodo-forced
+round and qodo is cancelled (2026-12-02), so nothing can trigger it. The cap is
+10. Kept for the ruling's reasoning, not as a live permission.** The rule was:
+a §2b-forced round may go up to 5 PAST the cap, no ask needed (Kevin,
+2026-08-18), because §2b required a codex round on any code written to close a
 **qodo** finding. On a PR that has already spent ten rounds and then gets a qodo
 report, that mandate and this cap contradict each other, and the PR cannot
 satisfy both. Kevin's ruling: **run up to 5 additional rounds in that case** —
@@ -421,6 +424,14 @@ WHILE CI IS RED.** `.github/workflows/security-scan.yml` runs
 `scripts/auditGate.mjs` three times, each after its own `npm ci` — root,
 `functions/`, and **`scripts/agent/`** (the Agent SDK loop runner). Reproduce it
 the way CI does, not once from the root:
+
+⚠️ **CI INSTALLS npm 11 FIRST, AND THE REASON IS MEASURED.** npm 10 — the
+version bundled with node 22 — audits against an endpoint the registry has
+RETIRED; it answers `400 Invalid package tree` and npm treats that as fatal, so
+this REQUIRED check went red on every branch including `main` until
+`security-scan.yml` pinned `npm install -g npm@11`. Check `npm --version`
+before trusting a local run: a result from npm 10 is not the same experiment as
+CI's, and `auditGate.mjs` carries its own registry-error retry loop on top.
 
 ```bash
 # Subshells, NOT bare `cd` — pasted sequentially, a bare `cd functions` leaves
