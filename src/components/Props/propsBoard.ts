@@ -169,13 +169,25 @@ export function propPayoutShares<T>(
                     card: rows[i].card,
                     rank,
                     percent,
-                    amount: Math.round(safePot * percent) / 100,
+                    amount: 0, // set below, in whole cents
                     tiedWith: tied,
                 });
             }
         }
         position = end;
     }
+    // Money in whole cents, and never more than the pot. Each share is
+    // rounded DOWN; the cents that leaves are handed out one at a time from
+    // the top. Rounding each share on its own could pay out a cent more than
+    // the pot holds: $5 at 33.3 / 33.3 / 33.4 gave three shares of $1.67
+    // (codex r3).
+    const potCents = Math.round(safePot * 100);
+    const percentPaid = shares.reduce((sum, share) => sum + share.percent, 0);
+    const toPay = Math.min(potCents, Math.floor((potCents * percentPaid) / 100 + 1e-6));
+    const cents = shares.map((share) => Math.floor((potCents * share.percent) / 100 + 1e-6));
+    let left = toPay - cents.reduce((sum, c) => sum + c, 0);
+    for (let i = 0; left > 0 && shares.length > 0; i = (i + 1) % shares.length, left--) cents[i]++;
+    shares.forEach((share, i) => { share.amount = cents[i] / 100; });
     return shares;
 }
 

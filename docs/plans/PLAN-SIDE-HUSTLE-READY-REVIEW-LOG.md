@@ -115,3 +115,11 @@ Base for every round: the head of PR 1 (`f799044f`).
   left is the time between that read and the write. Guard:
   `tests/props-client-invariants.test.ts`, "the edit wizard keeps grades made
   while it was open".
+
+### Round 3
+
+- **[P2] Shares rounded one by one can add up to a cent more than the pot**
+  (`propsBoard.ts`, `propPayoutShares`). **Accepted, fixed.** Each share is
+  now rounded down to a whole cent and the spare cents are handed out from the
+  top, so the shares add up to the pot exactly. Tests: "payout shares in whole
+  cents".

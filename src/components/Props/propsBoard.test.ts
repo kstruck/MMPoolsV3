@@ -164,3 +164,24 @@ describe('the pot the winners share', () => {
     expect(propTiebreakerKnown(undefined)).toBe(false);
   });
 });
+
+// codex r3: the shares never add up to more than the pot.
+describe('payout shares in whole cents', () => {
+  const rows = (ranks: number[]) => ranks.map((rank, i) => ({ card: { id: `c${i}` }, rank }));
+  const total = (shares: { amount: number }[]) => Math.round(shares.reduce((sum, s) => sum + s.amount, 0) * 100);
+  it('$5 at 33.3 / 33.3 / 33.4 pays exactly $5.00', async () => {
+    const { propPayoutShares } = await import('./propsBoard');
+    const shares = propPayoutShares(rows([1, 2, 3]), [33.3, 33.3, 33.4], 5);
+    expect(total(shares)).toBe(500);
+    expect(shares.map((s) => s.amount)).toEqual([1.67, 1.66, 1.67]); // the spare cent goes to first place
+  });
+  it('a three-way tie for a $10 pot pays exactly $10.00', async () => {
+    const { propPayoutShares } = await import('./propsBoard');
+    const shares = propPayoutShares(rows([1, 1, 1]), [100], 10);
+    expect(total(shares)).toBe(1000);
+  });
+  it('whole-dollar splits are not changed', async () => {
+    const { propPayoutShares } = await import('./propsBoard');
+    expect(propPayoutShares(rows([1, 2]), [60, 40], 50).map((s) => s.amount)).toEqual([30, 20]);
+  });
+});
