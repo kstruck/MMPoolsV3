@@ -48,3 +48,10 @@ and touches no file of this PR; CI is the judge of it.
 | # | Severity | Finding | Verdict |
 |---|---|---|---|
 | 1 | P2 | `seasonPlayoffPools` read every `NFL_PLAYOFFS` pool and filtered the season in memory, on every 30-minute run. | ACCEPTED. `season` is now an equality filter in the query. Covered by the existing emulator tests "scores this season's pool ... leaves last season's pool as it was" and "copies the saved field onto this season's pools only". |
+
+### Round 5 (head 8d51f66f)
+
+Clean: "No discrete correctness issues were identified in the changes relative
+to the supplied merge base." Own read of the diff agrees. Five rounds, six
+findings, all closed. PR 1 stops here.
+
