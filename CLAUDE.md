@@ -86,6 +86,15 @@ and #821, 2026-12-02/03:
 
 ```bash
 SINCE=$(date -u -d '1 second ago' +%Y-%m-%dT%H:%M:%SZ)
+
+# Windows box / anywhere with full gh:
+gh pr ready <N> --undo
+gh pr ready <N>
+
+# Claude Code on the web: gh porcelain and GraphQL are refused there, and the
+# draft routes are served under a ccr/ shim instead. These are NOT GitHub REST
+# endpoints — `pulls/<N>/convert_to_draft` without the prefix 404s, and so does
+# the hyphenated public spelling. Verified working on #820 and #821, 2026-12-02/03.
 gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/convert_to_draft -X POST
 gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/ready_for_review  -X POST
 ```
@@ -116,134 +125,31 @@ Dormancy history, kept for the record: paused 2026-07-25 → 2026-07-30, paused
 
 ---
 
-### The full procedure (LIVE)
+### The qodo procedure — REMOVED 2026-12-03, kept in git history only
 
-**Run it on every PR.** A single report spreads across **three** surfaces and any
-one of them can be empty, so a report is not absent until all three are:
+The three-surface watcher, the re-review toggle, the absorption loop and the
+`gh api --paginate` warnings that used to live here were **deleted** rather than
+marked dormant. They described how to wait for a reviewer that no longer exists,
+and leaving them under a cancelled-reviewer heading is how a session ends up
+arming a watcher for a gate it can never pass — which is precisely what happened
+to #820 on 2026-12-02 (found by a codex round on this very rewrite: the heading
+said "do not open `mmp-qodo-cycle`" while the section below still said to arm
+it).
 
-```
-gh api --paginate repos/kstruck/MMPoolsV3/issues/<n>/comments   # summary / zero-findings report
-gh api --paginate repos/kstruck/MMPoolsV3/pulls/<n>/comments    # inline findings
-gh api --paginate repos/kstruck/MMPoolsV3/pulls/<n>/reviews     # review-surface report
-```
+`git log -p -- CLAUDE.md` has the full text if another subscription reviewer is
+ever adopted. Two parts of it generalize and are worth re-reading first:
 
-⚠️ **`gh` DOES NOT EXIST IN THE CLOUD CONTAINER.** Claude Code on the web has no
-`gh`, no `hub` and no GitHub token in the shell — GitHub access there is the
-`mcp__github__*` tools only (`pull_request_read` with `method: "get_comments"` /
-`"get_reviews"`, `issue_read` with `method: "get_comments"`). The three commands
-below are the **Windows-box** form. A cloud session that runs them gets
-`gh: command not found` and must not read that as "no report": this section says
-an empty result means the report is absent, and a missing binary would satisfy
-the mandatory gate with no review at all — the same hole `--paginate` exists to
-close, through a different door.
+- **A report is not absent until every surface is empty.** qodo spread one
+  report across issue comments, inline PR comments and the reviews endpoint, and
+  it UPDATED its comment in place, so `created_at` never moved. Any future
+  reviewer gets checked on all three surfaces, filtered on `updated_at`, with
+  `per_page=100&page=N` rather than `--paginate` (which can stop silently after
+  page one). Greptile in §2b is checked the same way.
+- **Nothing on a PR page is evidence by itself.** The qodo era's lesson was that
+  an empty surface means "has not reported", never "clean". Greptile added the
+  mirror image: an `APPROVED` badge can sit on top of a credit-paused run that
+  never looked at the code. Read the check runs.
 
-⚠️ **qodo SKIPS DRAFT PRs, and cloud sessions are told to open PRs as drafts.**
-Those two rules silently cancel each other: a draft PR gets no qodo review ever,
-so §2b's "qodo is clean" can never be satisfied and the PR sits at a gate it
-cannot pass. `mmp-qodo-cycle` §0 recorded the draft behaviour; nothing recorded
-the collision. **Open as a draft, then mark it ready when you want the review** —
-`gh pr ready <N>`, or `mcp__github__update_pull_request` with `draft: false`.
-A PR that stayed a draft has NOT been reviewed by qodo, whatever the watcher says.
-
-⚠️ **`--paginate`, and REST rather than `gh pr view --json`, on all three.**
-`gh pr view --json` is GraphQL and returns a first page only; the REST endpoints
-return 30 per page. On a PR with more than a page of comments or reviews, either
-shortcut can come back empty **after qodo has posted** — and this section says an
-empty result means the report is absent, which would let the mandatory gate be
-called clean with no review at all. `.claude/skills/mmp-qodo-cycle/SKILL.md` has
-the full watcher; prefer it over running these by hand.
-
-🛑 **ARM THE WATCHER IN THE TURN YOU OPEN THE PR, AND GIVE KEVIN NO MERGE
-COMMAND UNTIL QODO'S VERDICT IS READ (promoted from auto-memory 2026-10-10).**
-qodo posts 1–17 minutes after a PR opens, so "nothing on the three surfaces
-yet" means it has not reported — it never means clean. A PR whose gates and
-codex round are green is still not mergeable until the watcher has returned a
-report and every finding in it has a written verdict. This was already a memory
-rule and it was broken anyway: #664 merged ahead of its report, and on
-2026-10-09 four PRs in one session did (#717, #720, #721, #723) — nine findings
-then had to be absorbed after merge, in #722 and #724, on code that was already
-on `main`. If the watcher times out, say so and hand Kevin the choice; do not
-hand him a merge command with the gate unread.
-
-**Absorb or reject each finding with written evidence.** A rejection is a
-legitimate outcome and needs reasoning **on the PR**, not silence. qodo marks
-absorbed findings `✓ Resolved`, and that mark is the confirmation — not your own
-belief that you addressed it.
-
-### Calibration — what its findings were actually worth here
-
-Judge on evidence, but this is the prior. Over its previous run on this repo:
-
-- **Defect findings: 17/17 valid**, and they caught things code-reading did not —
-  a live production spread-unlock bug (#235), a `RangeError` on corrupt feed data
-  (#231), and a vulnerable `brace-expansion` in `functions/` that a root-only fix
-  missed and CI's root-scoped audit could never catch (#240).
-- **Style/compliance findings: 7/7 rejected** as miscalibrated to this camelCase
-  TypeScript repo (snake_case ×3, import order, `:any` counts, dependency
-  placement).
-
-So: take its defect findings seriously, and expect to reject its style ones with
-a one-line reason.
-
-### How qodo and codex divide the work (Kevin's ruling, 2026-07-30)
-
-**Both run on every PR.** qodo costs nothing per run — it is a subscription —
-while each `codex exec review` is a paid API call, so the round budget is spent
-on codex, not qodo.
-
-**The stopping rule is joint.** Stop when **qodo is clean AND a codex round is
-clean AND your own read of the diff agrees**.
-
-⚠️ **ORDER MATTERS: codex runs BEFORE the PR, qodo runs ON it.** So any code you
-write to close a qodo finding is code codex has never seen. **Re-run codex on the
-final diff before calling the gate satisfied** — §2c's "new code written to close a
-finding earns its own round" does not stop applying because the finding came from
-the other reviewer.
-
-⚠️ **"qodo is clean" means qodo has REPORTED and every finding it raised is fixed
-or rejected with written reasoning — NOT that a fresh qodo pass came back empty.**
-qodo was observed **not** re-reviewing after a fix push on the same PR, so gating
-on a second clean pass is unsatisfiable and would deadlock this rule on exactly
-the PRs where it found something real. Its `✓ Resolved` marks are the
-confirmation.
-
-⚠️ **You CAN make it re-review, and you MUST try before recording a timeout**
-(added 2026-08-02, measured on #338, #345 and #343): a push does not trigger it,
-but toggling the PR draft → ready does, within ~90 seconds and stamped at the
-current head. Move the watcher's `SINCE` forward FIRST, then toggle, then arm —
-otherwise the pre-fix artifacts satisfy the watcher instantly and it hands you the
-old review as a fresh one.
-
-```bash
-SINCE=$(date -u -d '1 second ago' +%Y-%m-%dT%H:%M:%SZ)
-gh pr ready <N> --undo
-gh pr ready <N>
-```
-
-⚠️ **qodo UPDATES its review comment in place — `created_at` does not move.**
-Measured on #346: the re-review was `updated_at` 09:11:55Z on a comment created
-08:35:48Z. Filter on `updated_at`, or the watcher reports TIMEOUT on a PR qodo has
-just re-reviewed. It also posts a `Qodo is busy working` placeholder first, and
-can REVISE the report minutes later — on #346 `Bugs (0)` became `Bugs (3)`. Settle
-on the timestamp holding steady, never on first sight.
-
-This matters most exactly where the gate is weakest: a rebased PR whose only qodo
-evidence is a review of code no longer in it. *Waiting* on a re-review is still
-not allowed, and a timeout AFTER the toggle is still "qodo did not re-review",
-never "qodo is clean". Full procedure in `.claude/skills/mmp-qodo-cycle`.
-
-**Spend fewer codex rounds.** Two independent reviewers coming back clean is
-stronger evidence than one doing so, so when qodo is also clean you should reach
-the bar in **fewer codex rounds** than the §2c cap allows — spend the cap only
-when the reviewers disagree, when findings keep landing, or on a plan-gated
-change. The cap is a ceiling, never a target.
-
-`gh pr checks <n>` (CI) is required and gates independently of both.
-
-`.claude/skills/mmp-qodo-cycle/SKILL.md` carries the absorption loop — watch the
-PR, pull all three surfaces, make a validity call on every finding BEFORE fixing,
-rerun the full gate set, report a per-finding verdict table. It is **LIVE again
-from 2026-09-01** (dormant 2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-01).
 
 ## 2c. Cross-model review is REQUIRED before opening a PR
 
@@ -515,10 +421,14 @@ WHILE CI IS RED.** `.github/workflows/security-scan.yml` runs
 `functions/`, and **`scripts/agent/`** (the Agent SDK loop runner). Reproduce it
 the way CI does, not once from the root:
 
-```
-node scripts/auditGate.mjs                     # root
-cd functions      && node ../scripts/auditGate.mjs
-cd scripts/agent  && node ../auditGate.mjs
+```bash
+# Subshells, NOT bare `cd` — pasted sequentially, a bare `cd functions` leaves
+# you there and the next `cd scripts/agent` resolves to functions/scripts/agent,
+# fails, and SKIPS THE THIRD TREE while the transcript still looks like three
+# runs. (codex caught this in the commit that added this very block.)
+node scripts/auditGate.mjs                          # root
+(cd functions     && node ../scripts/auditGate.mjs) # functions/
+(cd scripts/agent && node ../auditGate.mjs)         # scripts/agent/
 ```
 
 Measured 2026-12-03 on #821: a fix verified once from the root took CI from 11
