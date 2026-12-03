@@ -180,6 +180,10 @@ describe('payout shares in whole cents', () => {
     const shares = propPayoutShares(rows([1, 1, 1]), [100], 10);
     expect(total(shares)).toBe(1000);
   });
+  it('places a hair under 100% still pay the whole pot', async () => {
+    const { propPayoutShares } = await import('./propsBoard');
+    expect(total(propPayoutShares(rows([1, 2, 3]), [33.3331, 33.3331, 33.3331], 100))).toBe(10000);
+  });
   it('whole-dollar splits are not changed', async () => {
     const { propPayoutShares } = await import('./propsBoard');
     expect(propPayoutShares(rows([1, 2]), [60, 40], 50).map((s) => s.amount)).toEqual([30, 20]);

@@ -131,3 +131,12 @@ Base for every round: the head of PR 1 (`f799044f`).
   **Accepted, fixed.** Only the 0% places at the end are dropped now
   (`trimPayoutPlaces`); a 0% place in the middle keeps its position. Test in
   `buildPropsPayload.test.ts`.
+
+### Round 5
+
+- **[P2] Places that total a hair under 100% (inside the check's tolerance)
+  leave a cent of the pot unpaid.** **Accepted, fixed in the share sum.** The
+  total to pay is rounded to the nearest cent and capped at the pot, so
+  33.3331 three times pays the whole pot. The tolerance in the 100% check
+  stays: it is there for decimal thirds. Test: "places a hair under 100%
+  still pay the whole pot".

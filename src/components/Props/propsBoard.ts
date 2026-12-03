@@ -183,7 +183,10 @@ export function propPayoutShares<T>(
     // (codex r3).
     const potCents = Math.round(safePot * 100);
     const percentPaid = shares.reduce((sum, share) => sum + share.percent, 0);
-    const toPay = Math.min(potCents, Math.floor((potCents * percentPaid) / 100 + 1e-6));
+    // The total to pay is rounded to the nearest cent (never above the pot):
+    // places that total 99.9993% (33.3331 three times, which the 100% check
+    // allows) still pay the whole pot, not a cent less (codex r5).
+    const toPay = Math.min(potCents, Math.round((potCents * percentPaid) / 100));
     const cents = shares.map((share) => Math.floor((potCents * share.percent) / 100 + 1e-6));
     let left = toPay - cents.reduce((sum, c) => sum + c, 0);
     for (let i = 0; left > 0 && shares.length > 0; i = (i + 1) % shares.length, left--) cents[i]++;
