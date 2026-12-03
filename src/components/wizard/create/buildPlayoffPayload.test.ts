@@ -72,4 +72,26 @@ describe('buildPlayoffPayload', () => {
     expect('estimatedPlayers' in p).toBe(false);
     expect(p.addons).toEqual({ aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false });
   });
+
+  // The pool used to store no limit, and the server then allowed 50 entries
+  // for each player. The toggle is folded the same way as in `buildNFLPayload`.
+  it('stores ONE entry per player when the multi-entry toggle is off, whatever the hidden field holds', () => {
+    const settings = { ...(base.settings as object), maxEntriesPerUser: 7 };
+    const off = buildPlayoffPayload({ ...base, settings }) as Record<string, any>;
+    expect(off.settings.maxEntriesPerUser).toBe(1);
+    expect('multiEntry' in off).toBe(false);
+    expect(playoffCreateInputSchema.safeParse(off).success).toBe(true);
+  });
+
+  it('stores the typed limit when the toggle is on, and at least 2', () => {
+    const settings = { ...(base.settings as object), maxEntriesPerUser: 5 };
+    expect((buildPlayoffPayload({ ...base, multiEntry: true, settings }) as Record<string, any>).settings.maxEntriesPerUser).toBe(5);
+    const low = { ...(base.settings as object), maxEntriesPerUser: 1 };
+    expect((buildPlayoffPayload({ ...base, multiEntry: true, settings: low }) as Record<string, any>).settings.maxEntriesPerUser).toBe(2);
+    expect((buildPlayoffPayload({ ...base, multiEntry: true }) as Record<string, any>).settings.maxEntriesPerUser).toBe(2);
+  });
+
+  it('sends no reminder switches: the server reads none for a playoff pool', () => {
+    expect('reminders' in (buildPlayoffPayload(base) as Record<string, any>)).toBe(false);
+  });
 });

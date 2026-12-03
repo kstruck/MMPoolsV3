@@ -3199,37 +3199,6 @@ export const SuperAdmin: React.FC = () => {
                                     <Trophy size={16} /> Manage Results / Score
                                 </button>
                                 <button
-                                    onClick={async () => {
-                                        const ok = await toast.confirm({
-                                            title: 'Reset Default Teams?',
-                                            message: 'Reset to 2024-25 NFL Playoff Teams?',
-                                            danger: true,
-                                        });
-                                        if (ok) {
-                                            const MOCK = [
-                                                { id: 'KC', name: 'Kansas City Chiefs', conference: 'AFC', seed: 1, eliminated: false },
-                                                { id: 'BUF', name: 'Buffalo Bills', conference: 'AFC', seed: 2, eliminated: false },
-                                                { id: 'BAL', name: 'Baltimore Ravens', conference: 'AFC', seed: 3, eliminated: false },
-                                                { id: 'HOU', name: 'Houston Texans', conference: 'AFC', seed: 4, eliminated: false },
-                                                { id: 'LAC', name: 'Los Angeles Chargers', conference: 'AFC', seed: 5, eliminated: false },
-                                                { id: 'PIT', name: 'Pittsburgh Steelers', conference: 'AFC', seed: 6, eliminated: false },
-                                                { id: 'DEN', name: 'Denver Broncos', conference: 'AFC', seed: 7, eliminated: false },
-                                                { id: 'DET', name: 'Detroit Lions', conference: 'NFC', seed: 1, eliminated: false },
-                                                { id: 'PHI', name: 'Philadelphia Eagles', conference: 'NFC', seed: 2, eliminated: false },
-                                                { id: 'TB', name: 'Tampa Bay Buccaneers', conference: 'NFC', seed: 3, eliminated: false },
-                                                { id: 'ARI', name: 'Arizona Cardinals', conference: 'NFC', seed: 4, eliminated: false },
-                                                { id: 'MIN', name: 'Minnesota Vikings', conference: 'NFC', seed: 5, eliminated: false },
-                                                { id: 'WAS', name: 'Washington Commanders', conference: 'NFC', seed: 6, eliminated: false },
-                                                { id: 'GB', name: 'Green Bay Packers', conference: 'NFC', seed: 7, eliminated: false },
-                                            ];
-                                            setPlayoffTeams(MOCK as PlayoffTeam[]);
-                                        }
-                                    }}
-                                    className="bg-surface hover:bg-card border border-line text-[color:var(--text)] px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors"
-                                >
-                                    Reset Default Teams
-                                </button>
-                                <button
                                     onClick={handleSavePlayoffs}
                                     disabled={isSavingPlayoffs}
                                     className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
@@ -3397,7 +3366,7 @@ export const SuperAdmin: React.FC = () => {
                         {playoffTeams.length === 0 && (
                             <div className="text-center p-12 bg-surface rounded-2xl border border-dashed border-line mt-8">
                                 <Trophy size={48} className="text-faint mx-auto mb-4" />
-                                <p className="text-muted font-body">No teams configured yet. Reset to defaults or add teams manually.</p>
+                                <p className="text-muted font-body">No teams configured yet. Add the 14 playoff teams and their seeds, then save.</p>
                             </div>
                         )}
                     </div>

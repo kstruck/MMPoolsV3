@@ -173,23 +173,23 @@ const poolData: Record<Sport, {
         stepsTitle: 'Playoff Ranking Strategy',
         steps: [
             { title: "1. Rank all 14 Playoff Teams", desc: "Before Wild Card kickoff, rank the 14 playoff teams from 1 (lowest confidence) to 14 (highest confidence)." },
-            { title: "2. Lock Rankings", desc: "All rankings lock permanently before the first game of Wild Card weekend." },
+            { title: "2. Lock Rankings", desc: "Rankings lock at the date and time the commissioner sets. They also lock when the first playoff game has a result. After that they cannot be changed." },
             { title: "3. Earn Round Points", desc: "When one of your ranked teams wins a game, you receive points equal to their assigned rank." },
-            { title: "4. Apply Round Multipliers", desc: "Points are multiplied by the playoff round (Wild Card = 1x, Divisional = 2x, Conference = 4x, Super Bowl = 8x)." },
-            { title: "5. Accumulate and Win", desc: "The player with the highest total points after the Super Bowl is crowned champion." }
+            { title: "4. Apply Round Multipliers", desc: "Points are multiplied by the playoff round. The default is Wild Card = 1x, Divisional = 2x, Conference = 3x, Super Bowl = 4x. The commissioner can change these numbers when the pool is made." },
+            { title: "5. Accumulate and Win", desc: "The player with the highest total points after the Super Bowl is crowned champion. A tie goes to the entry whose guess of the Super Bowl total points is closest." }
         ],
         strategyTitle: 'Winning the Playoff Challenge',
         strategySections: [
             { title: 'The Super Bowl Anchor', content: 'Your 13 and 14-point ranks MUST be reserved for the two teams you predict will reach the Super Bowl. If your 14-point team loses in the Wild Card, you lose a massive chunk of your potential points.' },
-            { title: 'Target Conference Multipliers', content: 'Because the multipliers escalate rapidly (4x and 8x), focus your strategy on the deep rounds. A correct pick in the Conference round is worth far more than multiple first-round picks.' },
-            { title: 'Underdog Seed Bonuses', content: 'If enabled, picking a lower seed to win grants bonus points. Use this to boost your scores if you predict a Wild Card upset.' }
+            { title: 'Target Conference Multipliers', content: 'Because the multipliers grow each round (3x and 4x by default), focus your strategy on the deep rounds. A correct pick in the Conference round is worth more than a first-round pick of the same rank.' },
+            { title: 'Mind the Tiebreaker', content: 'Each entry guesses the total points scored in the Super Bowl. When entries finish level on points, the closest guess ranks first. Entries that are still level share the place.' }
         ],
         faqs: [
             { q: "Do I make new picks each week?", a: "No. You submit one set of rankings for all 14 teams at the beginning, which covers the entire playoffs. The strategy is predicting the entire brackets in advance!" },
             { q: "What happens when a team is eliminated?", a: "That team can no longer earn points. Their rank remains locked, and you collect no further points from them." },
             { q: "How do bye-week teams affect my strategy?", a: "The #1 seeds do not play in the Wild Card round, meaning they cannot earn you Wild Card points. However, they are highly likely to reach deep rounds where multipliers are higher." }
         ],
-        fairness: 'Rankings are locked securely at kickoff of the first Wild Card matchup, preventing any updates once game outcomes are known.',
+        fairness: 'Rankings lock at the time the commissioner sets, and at the first playoff result at the latest, so no entry can change once a game outcome is known.',
         ctaText: 'Create a Playoff Challenge'
     },
     props: {

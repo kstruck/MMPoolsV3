@@ -1,5 +1,5 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { BillingGate } from '../billing';
 import type { PlayoffPool, User } from '../../types';
 import { isPoolManager } from '../../utils/auth';
@@ -14,6 +14,14 @@ import { useToast } from '../ui/Toast';
 import { Badge, Button, RankChip, Tag, YouPill } from '../ui';
 import { HelpRoutePublisher } from '../../help/publish';
 import { useUrlTab } from '../help/useUrlTab';
+import { playoffPicksClosed, resolveRoundMultipliers } from '@shared/playoffRules';
+import { readPaymentHandles } from '@shared/paymentHandles';
+import { brandingStyles } from '../../utils/brandingStyles';
+import { buildPlayoffLeaderboard, entriesLeftForPlayer, knownSuperBowlTotal } from './playoffBoard';
+
+/** The lock time as the reader's own local date and time. */
+const formatLockTime = (ms: number) =>
+    new Date(ms).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
 /** The tab ids, as one list — shared with `src/help/content/pool-pages.ts`. */
 const PLAYOFF_TABS = ['picks', 'leaderboard', 'rules', 'ai', 'commissioner'] as const;
@@ -35,7 +43,21 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
     // const [isSettingsOpen, setIsSettingsOpen] = useState(false); // Deprecated
 
     const isManager = isPoolManager(user, pool);
-    const canViewPicks = pool.isLocked || (pool.results && Object.values(pool.results).some(r => r && r.length > 0)) || isManager;
+    // Picks close at the commissioner's lock, at the lock time, or at the
+    // season's first result: the same rule the server refuses a pick by
+    // (`playoffPicksClosed`). The page used to read `pool.isLocked` alone, so
+    // it offered Edit and Add after the lock time until the lock job ran.
+    // `now` ticks so the page closes at the lock time without a reload.
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 30_000);
+        return () => clearInterval(timer);
+    }, []);
+    const picksClosed = playoffPicksClosed(pool, now);
+    const canViewPicks = picksClosed || isManager;
+    const brand = brandingStyles(pool.branding);
+    const handles = readPaymentHandles(pool);
+    const hasHandles = Object.keys(handles).length > 0;
 
     // T2 / K13: the tab moved into `?tab=` so help search results can link to it
     // and Back works.
@@ -66,17 +88,18 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
         return Object.values(pool.entries || {}).filter(e => e.paid).length;
     }, [pool.entries]);
 
-    // --- Score Calculation Logic ---
-    const getRoundScore = (rankings: Record<string, number>, roundKey: 'WILD_CARD' | 'DIVISIONAL' | 'CONF_CHAMP' | 'SUPER_BOWL') => {
-        const winners = pool.results?.[roundKey] || [];
-        const multiplier = pool.settings?.scoring?.roundMultipliers?.[roundKey] || 1;
+    // --- Scores and ranks: the same rules the server scores with ---
+    const board = useMemo(() => buildPlayoffLeaderboard(pool), [pool]);
+    const multipliers = resolveRoundMultipliers(pool.settings?.scoring?.roundMultipliers);
+    const actualTotal = knownSuperBowlTotal(pool);
+    const entriesLeft = user ? entriesLeftForPlayer(pool, user.id) : 0;
 
-        let score = 0;
-        winners.forEach(winnerId => {
-            const rank = rankings[winnerId] || 0;
-            score += (rank * multiplier);
-        });
-        return score;
+    const deleteEntry = async (entryId: string) => {
+        try {
+            await dbService.managePlayoffEntry(pool.id, entryId, 'delete');
+        } catch (err) {
+            toast.error(err instanceof Error && err.message ? err.message : 'Failed to delete the entry');
+        }
     };
 
     const handleEditEntry = (entryId: string) => {
@@ -98,22 +121,25 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
 
     return (
         <BillingGate pool={pool as any} isCommissioner={isManager}>
-        <div className="min-h-screen bg-page text-[color:var(--text)] font-body pb-20 duration-300" style={{ backgroundColor: pool.branding?.bgColor || undefined }}>
+        <div className="min-h-screen bg-page text-[color:var(--text)] font-body pb-20 duration-300" style={brand.page}>
             {/* T2: the same offered list that gates the URL, so Help lists only
                 what this pool actually renders. One source, two readers. */}
             <HelpRoutePublisher tab={activeTab} isManager={isManager} offeredTabs={offeredTabs} />
             {/* Main Content */}
             <div className="max-w-6xl mx-auto p-4 md:p-6">
                 {/* Pool Header */}
-                <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                {/* The branded band: a solid bar of the pool's primary colour that
+                    paints its own text colour, so it is readable in both themes.
+                    With no primary colour set, nothing here changes. */}
+                <div className={`flex flex-col md:flex-row justify-between items-center mb-8 gap-4 ${brand.themed ? 'rounded-xl px-5 py-4' : ''}`} style={brand.headerBand}>
                     <div className="flex items-center gap-4">
                         {pool.branding?.logoUrl && (
                         <div className="flex-shrink-0">
                             <img src={pool.branding.logoUrl} alt="Pool Logo" className="w-16 h-16 md:w-20 md:h-20 object-contain drop-shadow-lg" />
                         </div>
                     )}    <div>
-                            <h1 className="text-3xl font-display font-extrabold uppercase leading-[0.95] text-[color:var(--text)] mb-2">{pool.name}</h1>
-                            <div className="flex items-center gap-3 text-muted text-sm">
+                            <h1 className={`text-3xl font-display font-extrabold uppercase leading-[0.95] mb-2 ${brand.themed ? '' : 'text-[color:var(--text)]'}`}>{pool.name}</h1>
+                            <div className={`flex items-center gap-3 text-sm flex-wrap ${brand.themed ? '' : 'text-muted'}`} style={brand.headerBandMuted}>
                                 <Tag sport="nfl">
                                     {pool.type === 'NFL_PLAYOFFS' ? 'Playoff Challenge' : 'Pool'}
                                 </Tag>
@@ -133,6 +159,11 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                     {shareCopied ? <><Check size={14} className="text-gold-400" /> Copied!</> : <><Share2 size={14} /> Share</>}
                                 </button>
                             </div>
+                            {typeof pool.lockDate === 'number' && (
+                                <p className={`mt-2 text-xs font-display font-bold uppercase tracking-[0.08em] num ${brand.themed ? '' : 'text-muted'}`} style={brand.headerBandMuted}>
+                                    {picksClosed ? 'Picks closed' : 'Picks lock'} {formatLockTime(pool.lockDate)}
+                                </p>
+                            )}
                         </div>
                     </div>
                     <div className="flex gap-2">
@@ -147,18 +178,21 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                     <button
                         onClick={() => { setActiveTab('picks'); handleCancelEdit(); }}
                         className={`px-6 py-3 font-display font-bold text-sm uppercase tracking-[0.08em] border-b-2 transition-colors duration-150 flex items-center gap-2 whitespace-nowrap ${activeTab === 'picks' ? 'border-gold-500 text-[color:var(--text)]' : 'border-transparent text-muted hover:text-[color:var(--text)]'}`}
+                        style={activeTab === 'picks' ? brand.activeTabUnderline : undefined}
                     >
                         <ListOrdered size={16} /> My Picks
                     </button>
                     <button
                         onClick={() => setActiveTab('leaderboard')}
                         className={`px-6 py-3 font-display font-bold text-sm uppercase tracking-[0.08em] border-b-2 transition-colors duration-150 flex items-center gap-2 whitespace-nowrap ${activeTab === 'leaderboard' ? 'border-gold-500 text-[color:var(--text)]' : 'border-transparent text-muted hover:text-[color:var(--text)]'}`}
+                        style={activeTab === 'leaderboard' ? brand.activeTabUnderline : undefined}
                     >
                         <Trophy size={16} /> Leaderboard
                     </button>
                     <button
                         onClick={() => setActiveTab('rules')}
                         className={`px-6 py-3 font-display font-bold text-sm uppercase tracking-[0.08em] border-b-2 transition-colors duration-150 flex items-center gap-2 whitespace-nowrap ${activeTab === 'rules' ? 'border-gold-500 text-[color:var(--text)]' : 'border-transparent text-muted hover:text-[color:var(--text)]'}`}
+                        style={activeTab === 'rules' ? brand.activeTabUnderline : undefined}
                     >
                         <FileText size={16} /> Rules & Payment Info
                     </button>
@@ -166,6 +200,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                         <button
                             onClick={() => setActiveTab('ai')}
                             className={`px-6 py-3 font-display font-bold text-sm uppercase tracking-[0.08em] border-b-2 transition-colors duration-150 flex items-center gap-2 whitespace-nowrap ${activeTab === 'ai' ? 'border-gold-500 text-[color:var(--text)]' : 'border-transparent text-muted hover:text-[color:var(--text)]'}`}
+                        style={activeTab === 'ai' ? brand.activeTabUnderline : undefined}
                         >
                             <Bot size={16} /> AI Insights
                         </button>
@@ -174,6 +209,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                         <button
                             onClick={() => setActiveTab('commissioner')}
                             className={`px-6 py-3 font-display font-bold text-sm uppercase tracking-[0.08em] border-b-2 transition-colors duration-150 flex items-center gap-2 whitespace-nowrap ${activeTab === 'commissioner' ? 'border-gold-500 text-[color:var(--text)]' : 'border-transparent text-muted hover:text-[color:var(--text)]'}`}
+                        style={activeTab === 'commissioner' ? brand.activeTabUnderline : undefined}
                         >
                             <Settings size={16} /> Commissioner
                         </button>
@@ -217,8 +253,8 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 <div className="space-y-6">
                                     <div className="flex justify-between items-center">
                                         <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)]">Your Entries</h3>
-                                        {!pool.isLocked && (
-                                            <Button size="sm" onClick={handleAddNew}>
+                                        {!picksClosed && entriesLeft > 0 && (
+                                            <Button size="sm" style={brand.primaryButton} onClick={handleAddNew}>
                                                 <Plus size={16} /> Add Entry
                                             </Button>
                                         )}
@@ -232,7 +268,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                         <h4 className="font-body font-bold text-[color:var(--text)] text-lg">{entry.entryName || `Entry #${idx + 1}`}</h4>
                                                         <p className="text-xs text-muted uppercase font-display font-bold tracking-[0.08em] num">Tiebreaker: {entry.tiebreaker}</p>
                                                     </div>
-                                                    {!pool.isLocked ? (
+                                                    {!picksClosed ? (
                                                         <div className="flex gap-2">
                                                             <button
                                                                 onClick={() => handleEditEntry(entry.id || '')}
@@ -245,7 +281,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                 onClick={async () => {
                                                                     const ok = await toast.confirm({ title: 'Delete Entry?', message: 'Delete this entry?', confirmLabel: 'Delete', danger: true });
                                                                     if (!ok) return;
-                                                                    dbService.managePlayoffEntry(pool.id, entry.id!, 'delete');
+                                                                    await deleteEntry(entry.id);
                                                                 }}
                                                                 className="text-white bg-brandred-600 hover:bg-brandred-500 p-2 rounded-lg transition-colors duration-150"
                                                                 title="Delete Entry"
@@ -306,6 +342,12 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 <PlayoffPayoutCard pool={pool} paidEntriesCount={paidEntriesCount} />
                             </div>
 
+                            {actualTotal !== null && (
+                                <p className="text-sm font-body text-muted num">
+                                    Super Bowl total points: <strong className="text-[color:var(--text)]">{actualTotal}</strong>. Entries tied on points are ranked by the closest tiebreaker.
+                                </p>
+                            )}
+
                             {/* Bottom Section: Table */}
                             <div>
                                 <div className="bg-card rounded-xl border border-line shadow-card overflow-hidden overflow-x-auto">
@@ -323,31 +365,17 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {Object.values(pool.entries || {})
-                                                .map(entry => {
-                                                    // Calculate dynamic scores if not already persisted
-                                                    const scoreWC = getRoundScore(entry.rankings, 'WILD_CARD');
-                                                    const scoreDiv = getRoundScore(entry.rankings, 'DIVISIONAL');
-                                                    const scoreConf = getRoundScore(entry.rankings, 'CONF_CHAMP');
-                                                    const scoreSB = getRoundScore(entry.rankings, 'SUPER_BOWL');
-                                                    const total = scoreWC + scoreDiv + scoreConf + scoreSB;
-
-                                                    // Fallback to persisted totalScore if needed, but calculated is better for real-time
-                                                    return { ...entry, scoreWC, scoreDiv, scoreConf, scoreSB, calculatedTotal: total };
-                                                })
-                                                .sort((a, b) => {
-                                                    if (b.calculatedTotal !== a.calculatedTotal) return b.calculatedTotal - a.calculatedTotal;
-                                                    // Secondary: Alphabetical by Entry Name
-                                                    const nameA = a.entryName || a.userName || '';
-                                                    const nameB = b.entryName || b.userName || '';
-                                                    return nameA.localeCompare(nameB);
-                                                })
-                                                .map((entry, index) => {
+                                            {/* Order and rank come from `buildPlayoffLeaderboard`:
+                                                points, then the closest tiebreaker once the
+                                                Super Bowl total is known. Entries still tied
+                                                share a rank. */}
+                                            {board
+                                                .map((entry) => {
                                                     const isMe = user?.id === entry.userId;
                                                     return (
-                                                        <tr key={entry.id || entry.userId} className={`border-b border-line ${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'}`}>
+                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'}`}>
                                                             <td className="p-4 sticky left-0 bg-inherit border-r border-line">
-                                                                <RankChip rank={index + 1} />
+                                                                <RankChip rank={entry.rank} />
                                                             </td>
                                                             <td className="p-4 sticky left-12 bg-inherit border-r border-line">
                                                                 <div className="flex items-center gap-2">
@@ -367,7 +395,12 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                 </div>
                                                                 {/* Status Indicators (Always Visible) */}
                                                                 <div className="text-xs text-muted mt-1 flex items-center gap-2 flex-wrap">
-                                                                    {canViewPicks && <span className="num">Tiebreaker: {entry.tiebreaker}</span>}
+                                                                    {canViewPicks && (
+                                                                        <span className="num">
+                                                                            Tiebreaker: {entry.tiebreaker}
+                                                                            {entry.tiebreakerOff !== null && ` (off by ${entry.tiebreakerOff})`}
+                                                                        </span>
+                                                                    )}
                                                                     {entry.paid && (
                                                                         <Badge status="paid" className="text-[10px] px-2 py-[3px]" />
                                                                     )}
@@ -388,7 +421,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                                     const ok = await toast.confirm({ title: 'Update Payment?', message: `Mark ${entry.entryName} as ${entry.paid ? 'Unpaid' : 'Paid'}?` });
                                                                                     if (!ok) return;
                                                                                     try {
-                                                                                        await dbService.managePlayoffEntry(pool.id, entry.id || '', 'togglePaid', !entry.paid);
+                                                                                        await dbService.managePlayoffEntry(pool.id, entry.entryKey, 'togglePaid', !entry.paid);
                                                                                         // Optimistic update handled by Firestore sub
                                                                                     } catch {
                                                                                         toast.error('Failed to update payment status');
@@ -404,8 +437,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                                     e.stopPropagation();
                                                                                     const ok = await toast.confirm({ title: 'Delete Entry?', message: 'Are you sure you want to delete this entry?', confirmLabel: 'Delete', danger: true });
                                                                                     if (!ok) return;
-                                                                                    // TODO: Implement delete
-                                                                                    dbService.managePlayoffEntry(pool.id, entry.id!, 'delete');
+                                                                                    await deleteEntry(entry.entryKey);
                                                                                 }}
                                                                                 className="p-1.5 rounded hover:bg-brandred-600/10 text-faint hover:text-brandred-600 transition-colors duration-150"
                                                                                 title="Delete Entry"
@@ -417,19 +449,19 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                 </div>
                                                             </td>
                                                             <td className="p-4 text-center num text-[color:var(--text)]">
-                                                                {entry.scoreWC > 0 ? entry.scoreWC : '-'}
+                                                                {entry.roundScores.WILD_CARD > 0 ? entry.roundScores.WILD_CARD : '-'}
                                                             </td>
                                                             <td className="p-4 text-center num text-[color:var(--text)]">
-                                                                {entry.scoreDiv > 0 ? entry.scoreDiv : '-'}
+                                                                {entry.roundScores.DIVISIONAL > 0 ? entry.roundScores.DIVISIONAL : '-'}
                                                             </td>
                                                             <td className="p-4 text-center num text-[color:var(--text)]">
-                                                                {entry.scoreConf > 0 ? entry.scoreConf : '-'}
+                                                                {entry.roundScores.CONF_CHAMP > 0 ? entry.roundScores.CONF_CHAMP : '-'}
                                                             </td>
                                                             <td className="p-4 text-center num text-[color:var(--text)]">
-                                                                {entry.scoreSB > 0 ? entry.scoreSB : '-'}
+                                                                {entry.roundScores.SUPER_BOWL > 0 ? entry.roundScores.SUPER_BOWL : '-'}
                                                             </td>
                                                             <td className="p-4 text-right font-display font-bold num text-gold-600 dark:text-gold-400 text-xl bg-gold-500/10 border-l border-gold-500/20">
-                                                                {entry.calculatedTotal}
+                                                                {entry.totalScore}
                                                             </td>
                                                         </tr>
                                                     );
@@ -450,18 +482,25 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                         <div className="bg-card rounded-xl border border-line shadow-card p-8 space-y-6">
                             <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)]">How to Play</h3>
                             <ul className="list-disc pl-5 space-y-2 text-[color:var(--text)]">
-                                <li>Rank all 14 playoff teams from 14 (Strongest) to 1 (Weakest).</li>
-                                <li>Earn points equal to the assigned rank when a team wins.</li>
+                                <li>Rank all 14 playoff teams from 14 (Strongest) to 1 (Weakest). You give each number to one team.</li>
+                                <li>Each time a team wins, you earn the number you gave that team.</li>
                                 <li>
                                     Points are multiplied in each round:
                                     <ul className="list-none grid grid-cols-2 gap-2 mt-2 num text-sm text-gold-600 dark:text-gold-400">
-                                        <li>Wild Card: {pool.settings?.scoring?.roundMultipliers?.WILD_CARD ?? 1}x</li>
-                                        <li>Divisional: {pool.settings?.scoring?.roundMultipliers?.DIVISIONAL ?? 2}x</li>
-                                        <li>Conference: {pool.settings?.scoring?.roundMultipliers?.CONF_CHAMP ?? 4}x</li>
-                                        <li>Super Bowl: {pool.settings?.scoring?.roundMultipliers?.SUPER_BOWL ?? 8}x</li>
+                                        <li>Wild Card: {multipliers.WILD_CARD}x</li>
+                                        <li>Divisional: {multipliers.DIVISIONAL}x</li>
+                                        <li>Conference: {multipliers.CONF_CHAMP}x</li>
+                                        <li>Super Bowl: {multipliers.SUPER_BOWL}x</li>
                                     </ul>
                                 </li>
                                 <li>Highest total score wins!</li>
+                                <li>Tiebreaker: your guess of the total points scored in the Super Bowl. If entries finish level on points, the guess closest to the real total ranks first. Entries that are still level share the place.</li>
+                                <li>
+                                    {typeof pool.lockDate === 'number'
+                                        ? <>Picks lock <span className="num font-bold">{formatLockTime(pool.lockDate)}</span>. </>
+                                        : null}
+                                    Picks also close when the first playoff game has a result, and they cannot be changed after that.
+                                </li>
                             </ul>
 
                             {pool.settings?.payouts && (
@@ -474,24 +513,24 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 </>
                             )}
 
-                            {(pool.venmo || pool.zelle) && (
+                            {hasHandles && (
                                 <>
                                     <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)] pt-4 border-t border-line">Payment Options</h3>
                                     <div className="flex flex-col gap-2 max-w-sm">
-                                        {pool.venmo && (
-                                            <a href={`https://venmo.com/u/${pool.venmo.replace('@', '')}`} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-4 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 justify-center transition-colors duration-150 shadow-lg shadow-[#008CFF]/20">
-                                                Venmo: {pool.venmo} <ExternalLink size={16} />
+                                        {handles.venmo && (
+                                            <a href={`https://venmo.com/u/${encodeURIComponent(handles.venmo.replace('@', ''))}`} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-4 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 justify-center transition-colors duration-150 shadow-lg shadow-[#008CFF]/20">
+                                                Venmo: {handles.venmo} <ExternalLink size={16} />
                                             </a>
                                         )}
-                                        {pool.zelle && (
+                                        {handles.zelle && (
                                             <div className="bg-surface border border-line text-[color:var(--text)] px-4 py-3 rounded-lg font-bold flex items-center gap-2 justify-between group">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-muted text-xs uppercase font-display font-bold tracking-[0.08em] mr-1">Zelle:</span>
-                                                    {pool.zelle}
+                                                    {handles.zelle}
                                                 </div>
                                                 <button
                                                     onClick={() => {
-                                                        navigator.clipboard.writeText(pool.zelle || '');
+                                                        navigator.clipboard.writeText(handles.zelle || '');
                                                         setZelleCopied(true);
                                                         setTimeout(() => setZelleCopied(false), 2000);
                                                     }}
@@ -502,6 +541,13 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                 </button>
                                             </div>
                                         )}
+                                        {/* The wizard collects five handles. The page used to show two. */}
+                                        {([['Cash App', handles.cashapp], ['PayPal', handles.paypal], ['Google Pay', handles.googlePay]] as const).map(([label, value]) => value ? (
+                                            <div key={label} className="bg-surface border border-line text-[color:var(--text)] px-4 py-3 rounded-lg font-bold flex items-center gap-2">
+                                                <span className="text-muted text-xs uppercase font-display font-bold tracking-[0.08em] mr-1">{label}:</span>
+                                                {value}
+                                            </div>
+                                        ) : null)}
                                     </div>
                                 </>
                             )}
@@ -540,7 +586,9 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                     <p className="text-sm text-muted">
                                         {pool.isLocked
                                             ? "Pool is locked. New entries cannot be added and picks are visible to everyone."
-                                            : "Pool is open. Users can add/edit entries and picks are hidden."
+                                            : picksClosed
+                                                ? "Picks are closed: the lock time has passed or the playoffs have a result. Unlocking does not reopen them."
+                                                : "Pool is open. Users can add/edit entries and picks are hidden. It locks by itself at the lock time."
                                         }
                                     </p>
                                     <Button
@@ -550,7 +598,9 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                             const newStatus = !pool.isLocked;
                                             const ok = await toast.confirm({
                                                 title: newStatus ? 'Lock Pool?' : 'Unlock Pool?',
-                                                message: `Are you sure you want to ${newStatus ? 'LOCK' : 'UNLOCK'} the pool?`,
+                                                message: newStatus
+                                                    ? 'Lock the pool now? Players can no longer add or change entries.'
+                                                    : 'Unlock the pool? Picks reopen only if the lock time has not passed and no playoff game has a result.',
                                                 confirmLabel: newStatus ? 'Lock Pool' : 'Unlock Pool',
                                                 danger: newStatus
                                             });
@@ -581,8 +631,11 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                     <div className="bg-card rounded-xl border border-line shadow-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col">
                         <div className="p-6 border-b border-line flex justify-between items-center sticky top-0 bg-card z-10">
                             <div>
-                                <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)]">{viewingEntry.userName}'s Picks</h3>
-                                <p className="text-sm text-muted num">Tiebreaker Prediction: {viewingEntry.tiebreaker}</p>
+                                <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)]">{viewingEntry.entryName || viewingEntry.userName}</h3>
+                                <p className="text-sm text-muted num">
+                                    {viewingEntry.entryName && viewingEntry.entryName !== viewingEntry.userName ? `${viewingEntry.userName} · ` : ''}
+                                    Tiebreaker Prediction: {viewingEntry.tiebreaker}
+                                </p>
                             </div>
                             <button
                                 onClick={() => setViewingEntry(null)}

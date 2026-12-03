@@ -257,15 +257,17 @@ describe('T12 — the defaults named in the copy are the defaults the code appli
   });
 
   /**
-   * `PlayoffDashboard.tsx:72` reads a multiplier as `... || 1`, so a stored 0
-   * would score 0 on the server and 1 on that screen. The copy says NOTHING
-   * about setting a round to zero for exactly that reason, and this holds it to
-   * that until the two agree.
+   * `PlayoffDashboard.tsx` used to read a multiplier as `... || 1`, so a
+   * stored 0 scored 0 on the server and 1 on that screen. The page now reads
+   * the shared `resolveRoundMultipliers`, the same as the server, and the
+   * create schema refuses a 0. The copy still says nothing about a zero,
+   * because a commissioner cannot set one.
    */
-  it('the round-multiplier copy makes no claim about a zero, while the two sides disagree about one', () => {
-    expect(sourceOf('src/components/PlayoffPool/PlayoffDashboard.tsx')).toMatch(
-      /roundMultipliers\?\.\[roundKey\] \|\| 1/,
-    );
+  it('the pool page reads the shared multipliers, and the copy makes no claim about a zero', () => {
+    const page = sourceOf('src/components/PlayoffPool/PlayoffDashboard.tsx');
+    expect(page).toContain('resolveRoundMultipliers(pool.settings?.scoring?.roundMultipliers)');
+    expect(page).not.toMatch(/roundMultipliers\?\.\[roundKey\] \|\| 1/);
+    expect(page).not.toMatch(/roundMultipliers\?\.\w+ \?\? \d/);
     expect(allCopy(topic('playoff.roundMultipliers')).toLowerCase()).not.toContain('zero');
   });
 });

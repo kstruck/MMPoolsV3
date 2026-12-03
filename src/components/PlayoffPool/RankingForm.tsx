@@ -9,6 +9,8 @@ import { ScheduleDisplay } from './ScheduleDisplay';
 import { AuthModal } from '../modals/AuthModal';
 import { logger } from '../../utils/logger';
 import { Button, Input } from '../ui';
+import { playoffPicksClosed } from '@shared/playoffRules';
+import { playoffFieldReady } from './playoffBoard';
 
 interface RankingFormProps {
     pool: PlayoffPool;
@@ -31,6 +33,18 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
     // Confirmation & Disclaimer State
     const [isConfirming, setIsConfirming] = useState(false);
     const [liabilityAccepted, setLiabilityAccepted] = useState(false);
+
+    // Picks close at the commissioner's lock, at the lock time, or at the
+    // season's first result: the rule the server refuses a pick by. `now`
+    // ticks so the form closes at the lock time without a reload.
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 30_000);
+        return () => clearInterval(timer);
+    }, []);
+    const closed = playoffPicksClosed(pool, now);
+    // The top rank is the number of teams, not a fixed 14.
+    const topRank = rankedTeams.length;
 
     // Initialize state
     useEffect(() => {
@@ -67,13 +81,13 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
 
     // Drag Config
     const handleDragStart = (index: number) => {
-        if (pool.isLocked) return;
+        if (closed) return;
         setDraggedIndex(index);
     };
 
     const handleDragOver = (e: React.DragEvent, index: number) => {
         e.preventDefault();
-        if (pool.isLocked || draggedIndex === null || draggedIndex === index) return;
+        if (closed || draggedIndex === null || draggedIndex === index) return;
 
         const newItems = [...rankedTeams];
         const draggedItem = newItems.splice(draggedIndex, 1)[0];
@@ -89,7 +103,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
 
     // [NEW] Manual Move Helper
     const moveTeam = (index: number, direction: 'up' | 'down') => {
-        if (pool.isLocked) return;
+        if (closed) return;
         const newItems = [...rankedTeams];
         const targetIndex = direction === 'up' ? index - 1 : index + 1;
 
@@ -102,9 +116,9 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
 
     // [NEW] Dropdown Move Helper
     const moveToRank = (currentIndex: number, newRank: number) => {
-        if (pool.isLocked) return;
+        if (closed) return;
         const newItems = [...rankedTeams];
-        const targetIndex = 14 - newRank; // Rank 14 = Index 0, Rank 1 = Index 13
+        const targetIndex = topRank - newRank; // Top rank = Index 0, Rank 1 = last index
 
         if (targetIndex < 0 || targetIndex >= newItems.length || targetIndex === currentIndex) return;
 
@@ -116,7 +130,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
     };
 
     const handleInitSave = () => {
-        if (pool.isLocked) {
+        if (closed) {
             return;
         }
 
@@ -149,7 +163,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
             // Convert list to map: { teamId: Rank }
             const rankingsMap: Record<string, number> = {};
             rankedTeams.forEach((team, index) => {
-                const points = 14 - index;
+                const points = rankedTeams.length - index;
                 rankingsMap[team.id] = points;
             });
 
@@ -179,6 +193,23 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
         }
     };
 
+    // The server refuses picks until all 14 teams are set. Say so, instead of
+    // showing a ranking that cannot be saved.
+    if (!playoffFieldReady(pool.teams)) {
+        return (
+            <div className="bg-card border border-line rounded-xl p-8 text-center shadow-card">
+                <Lock className="mx-auto mb-3 text-muted" size={28} />
+                <p className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1">Picks open when the playoff field is set</p>
+                <p className="text-sm font-body text-muted">All 14 playoff teams are not known yet. Come back when the field is final.</p>
+                {onCancel && (
+                    <button onClick={onCancel} className="mt-4 text-muted hover:text-[color:var(--text)] text-sm font-display font-bold uppercase tracking-[0.05em]">
+                        &larr; Back to Entry List
+                    </button>
+                )}
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-6">
             {onCancel && (
@@ -199,14 +230,14 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                         <AlertTriangle className="text-gold-500 shrink-0" size={24} />
                         <div className="text-sm font-body text-[color:var(--text)]">
                             <p className="font-display font-bold uppercase tracking-[0.05em] text-navy-800 dark:text-gold-400 mb-1">How to Rank</p>
-                            <p>Drag and drop, use the arrows, or <strong>select a rank number</strong> to set your order. The top team (Rank 14) earns the most points.</p>
+                            <p>Drag and drop, use the arrows, or <strong>select a rank number</strong> to set your order. The top team (Rank {topRank}) earns the most points.</p>
                         </div>
                     </div>
 
-                    {pool.isLocked && (
+                    {closed && (
                         <div className="bg-brandred-600/10 border border-brandred-600/30 rounded-lg p-4 flex items-center gap-3 text-brandred-600 font-display font-bold uppercase tracking-[0.05em] mb-4">
                             <Lock size={20} />
-                            Picks are locked. No further changes allowed.
+                            Picks are closed. No further changes allowed.
                         </div>
                     )}
 
@@ -217,7 +248,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                             type="text"
                             value={entryName}
                             onChange={(e) => setEntryName(e.target.value)}
-                            disabled={pool.isLocked}
+                            disabled={closed}
                             className="disabled:opacity-50"
                             placeholder="My Winning Entry"
                         />
@@ -226,7 +257,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                     {/* Draggable List */}
                     <div className="space-y-2">
                         {rankedTeams.map((team, index) => {
-                            const rank = 14 - index;
+                            const rank = topRank - index;
                             let rankColor = "text-muted";
                             if (rank >= 11) rankColor = "text-gold-600 dark:text-gold-400"; // Top tier
                             if (rank <= 4) rankColor = "text-brandred-600"; // Bottom tier
@@ -236,18 +267,18 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                             return (
                                 <div
                                     key={team.id}
-                                    draggable={!pool.isLocked}
+                                    draggable={!closed}
                                     onDragStart={() => handleDragStart(index)}
                                     onDragOver={(e) => handleDragOver(e, index)}
                                     onDragEnd={handleDragEnd}
                                     className={`
                                         flex items-center gap-3 p-3 md:p-4 rounded-lg border transition-ui duration-150 select-none
-                                        ${pool.isLocked ? 'bg-surface border-line cursor-default opacity-75' : 'bg-card border-line hover:border-navy-600 cursor-grab active:cursor-grabbing hover:bg-surface'}
+                                        ${closed ? 'bg-surface border-line cursor-default opacity-75' : 'bg-card border-line hover:border-navy-600 cursor-grab active:cursor-grabbing hover:bg-surface'}
                                         ${draggedIndex === index ? 'opacity-50 ring-2 ring-navy-600 dark:ring-gold-500' : ''}
                                     `}
                                 >
                                     {/* Mobile Sort Controls */}
-                                    {!pool.isLocked && (
+                                    {!closed && (
                                         <div className="flex flex-col gap-1 md:mr-2">
                                             <button
                                                 onClick={(e) => { e.preventDefault(); moveTeam(index, 'up'); }}
@@ -267,7 +298,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                                     )}
 
                                     {/* Grip Handle (Hidden on small mobile, kept for desktop) */}
-                                    {!pool.isLocked && (
+                                    {!closed && (
                                         <div className="text-faint hidden md:block" style={{ touchAction: 'none' }}>
                                             <GripVertical size={20} />
                                         </div>
@@ -275,13 +306,13 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
 
                                     {/* Rank Number / Dropdown */}
                                     <div className="relative">
-                                        {!pool.isLocked ? (
+                                        {!closed ? (
                                             <select
                                                 value={rank}
                                                 onChange={(e) => moveToRank(index, parseInt(e.target.value))}
                                                 className={`appearance-none bg-page border-[1.5px] ${rank >= 11 ? 'border-gold-500/50 text-gold-600 dark:text-gold-400' : rank <= 4 ? 'border-brandred-500/50 text-brandred-600' : 'border-line text-muted'} rounded-lg py-1 pl-3 pr-8 font-display font-bold text-xl num w-20 text-center outline-none focus:border-navy-600 cursor-pointer`}
                                             >
-                                                {Array.from({ length: 14 }, (_, i) => 14 - i).map(r => (
+                                                {Array.from({ length: topRank }, (_, i) => topRank - i).map(r => (
                                                     <option key={r} value={r} className="bg-page text-[color:var(--text)] font-bold">
                                                         #{r}
                                                     </option>
@@ -293,7 +324,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                                             </div>
                                         )}
                                         {/* Custom Down Arrow for Select */}
-                                        {!pool.isLocked && (
+                                        {!closed && (
                                             <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-faint">
                                                 <ChevronDown size={14} />
                                             </div>
@@ -331,7 +362,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                                 type="number"
                                 value={tiebreaker}
                                 onChange={(e) => setTiebreaker(Number(e.target.value))}
-                                disabled={pool.isLocked}
+                                disabled={closed}
                                 className="w-full bg-page border-[1.5px] border-line rounded-md px-4 py-3 font-body text-[color:var(--text)] text-lg font-bold num focus:border-navy-600 focus:bg-surface outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                                 placeholder="e.g. 45"
                             />
@@ -352,7 +383,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                     )}
 
                     {/* Submit Button */}
-                    {!pool.isLocked && (
+                    {!closed && (
                         <div className="sticky bottom-4 z-10 pt-4 pb-2">
                             <Button
                                 size="lg"

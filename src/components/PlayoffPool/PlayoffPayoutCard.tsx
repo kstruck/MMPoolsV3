@@ -55,6 +55,18 @@ export const PlayoffPayoutCard: React.FC<PlayoffPayoutCardProps> = ({ pool, paid
                                 <p className="text-sm font-body text-[color:var(--text)] font-medium">Winner Takes All / Manager Discretion</p>
                             </div>
                         )}
+                        {/* Bonus payouts the commissioner set in the wizard. */}
+                        {(pool.settings?.payouts?.bonuses ?? []).filter((bonus) => bonus.percentage > 0).map((bonus, idx) => (
+                            <div key={`bonus-${idx}`} className="flex justify-between items-center text-sm font-body">
+                                <span className="text-muted font-bold num">
+                                    {bonus.name || 'Bonus'}
+                                    <span className="text-faint font-normal ml-1">({bonus.percentage}%)</span>
+                                </span>
+                                <span className="text-[color:var(--text)] num font-display font-bold">
+                                    ${Math.floor(netPot * (bonus.percentage / 100)).toLocaleString()}
+                                </span>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>

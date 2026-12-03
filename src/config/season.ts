@@ -34,6 +34,32 @@ export const POOLS_OPEN = true;
 export const SQUARES_CREATION_OPEN = true;
 
 /**
+ * PLAYOFF CHALLENGE POOL CREATION (PLAN-PLAYOFF-CHALLENGE-READY C2).
+ *
+ * `false` until Kevin opens it. Before this switch the pool picker showed a
+ * card that was a plain `<div>` reading "Opens December 2026", while the
+ * `/create/playoff` route behind it was open to anyone who typed the address.
+ * Now the card and the route read this one switch.
+ *
+ * BEFORE SETTING IT TO `true`, all three must be done:
+ *   1. The server half (PR #828) is deployed: functions, then rules.
+ *   2. Super-Admin has saved the Playoff Challenge Configuration for this
+ *      season with the new `www`. Until then a new pool gets no teams, and
+ *      picks stay closed.
+ *   3. `system/config.poolTypeFlags.NFL_PLAYOFFS` is not `false`.
+ *
+ * While `false`, a SUPER_ADMIN can still create one (`canAccessPlayoffCreation`
+ * in `utils/auth.ts`), so the whole flow can be tested before it is sold.
+ *
+ * It is its OWN switch, apart from `POOLS_OPEN`: opening or closing it touches
+ * no other pool type. Once the playoffs start the server refuses a new pool
+ * for the season whatever this says.
+ *
+ * BUILD-TIME constant: a change needs a Coolify `www` rebuild.
+ */
+export const PLAYOFF_CREATION_OPEN = false;
+
+/**
  * The homepage "Squares are FREE" promo (Kevin, 2026-11-19). It opened as a
  * Thanksgiving special; on 2026-12-02 Kevin extended it through the end of
  * the year, and the card now reads "Holiday special · free through Dec 31".

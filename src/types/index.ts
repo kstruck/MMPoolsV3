@@ -99,6 +99,10 @@ export interface PlayoffPool {
     entryFee: number;
     paymentInstructions: string;
     isListedPublic: boolean;
+    /** Entries one player may hold. The server reads 50 when this is not stored. */
+    maxEntriesPerUser?: number;
+    /** Entries the whole pool may hold. Not stored means no pool-wide limit. */
+    maxEntriesTotal?: number;
     payouts: PayoutSettings;
     scoring: {
       roundMultipliers: {
@@ -119,6 +123,8 @@ export interface PlayoffPool {
   zelle?: string;
   cashapp?: string;
   paypal?: string;
+  /** The canonical handles. The four fields above are the legacy copies; Google Pay lives only here. */
+  paymentHandles?: { venmo?: string; zelle?: string; cashapp?: string; paypal?: string; googlePay?: string };
 
   // NEW: Branding Customization
   branding?: {
@@ -157,7 +163,10 @@ export interface PlayoffPool {
   };
 
   isLocked: boolean;
+  /** When picks close, in milliseconds. Required on a pool made since PLAN-PLAYOFF-CHALLENGE-READY. */
   lockDate?: number;
+  /** Both Super Bowl scores added together, once known. Written by the server; the tiebreaker answer. */
+  superBowlTotal?: number | null;
   billing?: PoolBilling;
   entryCount?: number;
 }

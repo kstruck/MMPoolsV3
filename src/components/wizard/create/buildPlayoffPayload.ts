@@ -9,6 +9,16 @@ function dropUndefined<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj));
 }
 
+// The Yes/No toggle is a wizard-only key. Off means exactly ONE entry per
+// player, whatever a now-hidden number field still holds; on means at least 2.
+// The same fold as `buildNFLPayload`. Without it the pool stored no limit and
+// the server used its own default of 50.
+function maxEntriesFrom(v: Record<string, unknown>): number {
+  if (!v.multiEntry) return 1;
+  const n = Number((v.settings as { maxEntriesPerUser?: unknown } | undefined)?.maxEntriesPerUser);
+  return Number.isFinite(n) && n >= 2 ? n : 2;
+}
+
 export function buildPlayoffPayload(values: Record<string, unknown>): Record<string, unknown> {
   const v = values as Record<string, any>;
 
@@ -34,12 +44,11 @@ export function buildPlayoffPayload(values: Record<string, unknown>): Record<str
     paymentHandles: hp.paymentHandles,
     paymentInstructions: v.paymentInstructions || undefined,
     branding: v.branding,
-    reminders: v.reminders,
     isPublic: v.isPublic ?? true,
     settings: {
       entryFee: Number(v.settings?.entryFee ?? 0),
       maxEntriesTotal: v.settings?.maxEntriesTotal,
-      maxEntriesPerUser: v.settings?.maxEntriesPerUser,
+      maxEntriesPerUser: maxEntriesFrom(values),
       paymentInstructions: v.paymentInstructions || undefined,
       isListedPublic: v.isPublic ?? true,
       payouts: v.settings?.payouts,
