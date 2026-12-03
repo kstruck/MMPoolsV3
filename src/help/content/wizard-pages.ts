@@ -103,8 +103,8 @@ export const WIZARDS: readonly WizardDef[] = [
     title: 'Create a props pool',
     shortName: 'Props wizard',
     summary:
-      'Set up a card of questions players answer before one game. Five steps: the basics, the questions, what a card costs, your branding, and launch.',
-    steps: ['basics', 'setup', 'fee', 'branding', 'launch'],
+      'Set up a card of questions players answer before one game. Six steps: the basics, the questions, what a card costs, the prize split, your branding, and launch.',
+    steps: ['basics', 'setup', 'fee', 'payouts', 'branding', 'launch'],
   },
 ];
 

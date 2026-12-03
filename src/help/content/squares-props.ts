@@ -321,6 +321,28 @@ export const SQUARES_PROPS_TOPICS: readonly HelpTopic[] = [
     audience: EVERYONE,
     related: ['props.maxCards'],
   },
+
+  // ---- Props: the payout places ------------------------------------------
+  // PLAN-SIDE-HUSTLE-READY, PR 2. `props.payouts` is a list of percentages by
+  // place; `propPayoutsProblem` (`shared/propsRules.ts`) requires a total of
+  // 100, in the wizard and in the create schema.
+  {
+    id: 'props.payouts',
+    title: 'Payout places',
+    fields: ['props.payouts'],
+    short: 'The share of the pot for each place, in percent. The places must add up to 100. One place at 100 means the winner takes all.',
+    long: [
+      'Each row is one place: 1st, 2nd, and so on. Give each place a percentage of the pot. The total must be 100 before you can go on.',
+      // `propPayoutShares` (`src/components/Props/propsBoard.ts`).
+      'Cards level on a place share it. Two cards level on 1st take the 1st and 2nd shares together and split them, and the next card is 3rd.',
+      'The pool page shows each winner and their share when every question is graded. You pay the winners: this site never holds entry money and never moves it for you.',
+      'A free pool has no pot, so the places do nothing there.',
+    ].join('\n\n'),
+    poolTypes: PROPS,
+    audience: EVERYONE,
+    terms: ['entry-fee'],
+    related: ['props.cost'],
+  },
 ];
 
 /**
@@ -355,6 +377,9 @@ export const SQUARES_PROPS_PLACEMENTS: readonly HelpPlacement[] = [
   { topic: 'matchup.teams', page: PROPS_STEP, section: 'matchup', order: 0 },
   { topic: 'props.maxCards', page: PROPS_STEP, section: 'cards', order: 2 },
   { topic: 'props.lockDate', page: PROPS_STEP, section: 'cards', order: 3 },
+
+  // Create wizard — the props "Payouts" step.
+  { topic: 'props.payouts', page: 'wizard.props.payouts', section: 'payouts', order: 0 },
 
   // What a squares member reads to find out what they joined. `pool.squares`
   // has no tabs of its own, so the root page carries both grid rules.
