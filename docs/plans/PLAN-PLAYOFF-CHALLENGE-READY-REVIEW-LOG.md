@@ -82,3 +82,12 @@ Reviewed against the head of PR 1 (`cd86df7b`), so only PR 2's own diff is read.
 |---|---|---|---|
 | 1 | P2 | The new entries-per-player setting had no upper bound: the builder kept a typed 100 and the create schema accepted it, while the wizard offers 10 at most. | ACCEPTED. The create schema now bounds it 1 to `MAX_ENTRIES_PER_USER_CAP` (10), the same as the NFL pools, and the builder clamps. `maxEntriesTotal` must be 1 or more. Test: "never stores more than the shared cap of 10, and the schema refuses more". |
 
+### Round 3 (head 6d2e220a)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | The lock time picker's minimum was the current minute, which the server refuses as not in the future. | ACCEPTED. The minimum is now ten minutes ahead, on a whole minute. A form left open past that is still refused by the server, and the wizard shows the server's message. No test: it is one `min` attribute on an input; the server check it mirrors is tested ("refuses a lock time that is missing or already past"). |
+
+Found by the gates in the same round: `tests/help-content-bracket.test.ts`
+pinned the old text of `maxEntriesTotal` in the schema; it now pins the new one.
+

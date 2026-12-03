@@ -29,7 +29,12 @@ async function createPlayoffPool(values: Record<string, unknown>): Promise<strin
 function StepPlayoffDetails() {
   const { register } = useFormContext();
   // The server refuses a lock time in the past. Read the clock once, at mount.
-  const [earliest] = useState(() => toLocalInputValue(new Date()));
+  // Ten minutes ahead, on a whole minute. The picker gives whole minutes, and
+  // the server refuses a time that is not in the future when the request
+  // arrives: "now" as the minimum offered a minute that had already begun
+  // (codex, PR 2 r3). A form left open past this is still caught by the
+  // server, and its message is shown.
+  const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
   const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
   return (
     <div>

@@ -135,7 +135,7 @@ describe('T12 — every path this ticket owns is explained for the type that car
     // assertion would keep passing on a fiction. (The generic
     // "no allowlist row names a path that no schema has" guard covers the
     // union; this names the file.)
-    expect(sourceOf('shared/schemas/playoff.ts')).toMatch(/maxEntriesTotal:\s*z\.number\(\)\.int\(\)\.optional\(\)/);
+    expect(sourceOf('shared/schemas/playoff.ts')).toMatch(/maxEntriesTotal:\s*z\.number\(\)\.int\(\)\.min\(1\)\.optional\(\)/);
   });
 
   it('every T12 placement names a page that already exists', () => {
