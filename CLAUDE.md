@@ -318,7 +318,8 @@ node scripts/agent/pre-review.mjs             # exit 0 CLEAN, 1 FINDINGS, 2 INCO
 ```
 
 It does not change the stopping rule, and it never substitutes for codex or
-qodo. The reason is the one this section is built on: a second model does not
+for whichever second reviewer §2b names (Greptile today; qodo until its
+2026-12-02 cancellation). The reason is the one this section is built on: a second model does not
 share the first one's blind spots, and this reviewer is the same model family
 as the author, so it shares them. A clean pre-review is not a clean round. Exit
 2 means the review did not complete (no key, credit exhausted, budget or turn
