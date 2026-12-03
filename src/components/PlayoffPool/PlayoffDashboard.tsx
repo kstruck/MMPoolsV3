@@ -86,10 +86,15 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
     // Kept with the uid they were read for: after a sign-out or a change of
     // account, picks read for the last account are not shown.
     const [loadedPicks, setLoadedPicks] = useState<{ uid: string; picks: Record<string, OwnPlayoffPicks> } | null>(null);
+    // The uid whose picks could NOT be read. An entry whose picks are not
+    // here yet (slow read) or not readable (failed read) cannot be edited:
+    // the form would start from the default order and a save would replace
+    // the saved picks (codex PR 3 r1).
+    const [picksFailedFor, setPicksFailedFor] = useState<string | null>(null);
     const userId = user?.id;
     useEffect(() => {
         if (!userId) return;
-        return dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }));
+        return dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }), () => setPicksFailedFor(userId));
     }, [pool.id, userId]);
     const myPicks = useMemo(
         () => (loadedPicks && loadedPicks.uid === userId ? loadedPicks.picks : {}),
@@ -299,8 +304,9 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                         <div className="flex gap-2">
                                                             <button
                                                                 onClick={() => handleEditEntry(entry.id || '')}
-                                                                className="text-muted hover:text-[color:var(--text)] bg-card hover:bg-page border border-line p-2 rounded-lg transition-colors duration-150"
-                                                                title="Edit Entry"
+                                                                disabled={!entryPicksShown(entry)}
+                                                                className="text-muted hover:text-[color:var(--text)] bg-card hover:bg-page border border-line p-2 rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                title={entryPicksShown(entry) ? 'Edit Entry' : 'Your picks are not loaded'}
                                                             >
                                                                 <Edit2 size={16} />
                                                             </button>
@@ -329,6 +335,14 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                         </div>
                                                     )}
                                                 </div>
+
+                                                {!picksClosed && !entryPicksShown(entry) && (
+                                                    <p className="text-xs text-muted mb-3" role="status">
+                                                        {picksFailedFor === userId
+                                                            ? 'Your picks did not load. Reload the page to edit this entry.'
+                                                            : 'Loading your picks...'}
+                                                    </p>
+                                                )}
 
                                                 {/* Preview top 3 picks? */}
                                                 <div className="space-y-2">

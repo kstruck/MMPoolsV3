@@ -1103,12 +1103,15 @@ export const dbService = {
      * While picks are open they are not on the pool document. A query on
      * `userId`, not a read by entry id: the rules allow a read only of the
      * player's own documents, and a read of a missing document is refused.
-     * On an error the player gets no picks, not a broken page.
+     * On an error `onError` runs and `callback` does NOT: "the read failed"
+     * and "the player has no picks" are different, and the page must not
+     * open an edit form with default picks over picks it could not read.
      */
     subscribeToMyPlayoffPicks: (
         poolId: string,
         userId: string,
         callback: (picks: Record<string, { rankings: Record<string, number>; tiebreaker: number }>) => void,
+        onError: () => void,
     ) => {
         const q = query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId));
         return onSnapshot(q, (snapshot) => {
@@ -1121,7 +1124,7 @@ export const dbService = {
             callback(picks);
         }, (error) => {
             logger.error('subscribeToMyPlayoffPicks failed', error);
-            callback({});
+            onError();
         });
     },
 

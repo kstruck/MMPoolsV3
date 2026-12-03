@@ -149,7 +149,7 @@ describe('picks are private until they close', () => {
   const service = read('src/services/dbService.ts');
 
   it('the page reads the player\'s own picks from their picks documents', () => {
-    expect(page).toContain('dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }))');
+    expect(page).toContain('dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }), () => setPicksFailedFor(userId))');
     expect(page).toContain('loadedPicks.uid === userId ? loadedPicks.picks : {}');
     expect(page).toContain('ownEntriesWithPicks(pool, userId, myPicks)');
     expect(page).toContain('ownEntry={editingEntryId ? myEntries.find(e => e.id === editingEntryId) : undefined}');
@@ -161,6 +161,20 @@ describe('picks are private until they close', () => {
     expect(form).toContain('ownEntry ?? pool.entries?.[entryId]');
     expect(page).not.toMatch(/\.rankings\[/);
     expect(form).not.toMatch(/\.rankings\[/);
+  });
+
+  // codex PR 3 r1: with the picks not read yet (slow) or not readable
+  // (failed), the form would start from the default order and a save would
+  // replace the saved picks.
+  it('an entry cannot be edited until its picks are loaded, and a failed read is not "no picks"', () => {
+    expect(page).toContain('disabled={!entryPicksShown(entry)}');
+    expect(page).toContain('Your picks did not load. Reload the page to edit this entry.');
+    expect(page).toContain("picksFailedFor === userId");
+    // The service reports a failed read apart from an empty one.
+    const fn = service.slice(service.indexOf('subscribeToMyPlayoffPicks:'));
+    const body = fn.slice(0, fn.indexOf('subscribeToAllPropCards'));
+    expect(body).toContain('onError();');
+    expect(body).not.toContain('callback({})');
   });
 
   it('the Unlock button is off once the picks are revealed, and the Lock prompt says it is final', () => {
