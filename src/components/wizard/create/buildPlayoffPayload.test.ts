@@ -91,6 +91,16 @@ describe('buildPlayoffPayload', () => {
     expect((buildPlayoffPayload({ ...base, multiEntry: true }) as Record<string, any>).settings.maxEntriesPerUser).toBe(2);
   });
 
+  it('never stores more than the shared cap of 10, and the schema refuses more', () => {
+    const settings = { ...(base.settings as object), maxEntriesPerUser: 100 };
+    const built = buildPlayoffPayload({ ...base, multiEntry: true, settings }) as Record<string, any>;
+    expect(built.settings.maxEntriesPerUser).toBe(10);
+    // A direct call that skips the wizard is refused by the schema the server runs.
+    const direct = { ...built, settings: { ...built.settings, maxEntriesPerUser: 100 } };
+    expect(playoffCreateInputSchema.safeParse(direct).success).toBe(false);
+    expect(playoffCreateInputSchema.safeParse({ ...built, settings: { ...built.settings, maxEntriesPerUser: 0 } }).success).toBe(false);
+  });
+
   it('sends no reminder switches: the server reads none for a playoff pool', () => {
     expect('reminders' in (buildPlayoffPayload(base) as Record<string, any>)).toBe(false);
   });

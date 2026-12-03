@@ -1,4 +1,5 @@
 import { writePaymentHandles, CLEAR } from '@shared/paymentHandles';
+import { MAX_ENTRIES_PER_USER_CAP } from '@shared/multiEntry';
 import { readLaunchFields } from './launchFields';
 
 // Maps validated wizard form values to the NFL_PLAYOFFS pool payload for
@@ -16,7 +17,7 @@ function dropUndefined<T>(obj: T): T {
 function maxEntriesFrom(v: Record<string, unknown>): number {
   if (!v.multiEntry) return 1;
   const n = Number((v.settings as { maxEntriesPerUser?: unknown } | undefined)?.maxEntriesPerUser);
-  return Number.isFinite(n) && n >= 2 ? n : 2;
+  return Number.isFinite(n) && n >= 2 ? Math.min(Math.floor(n), MAX_ENTRIES_PER_USER_CAP) : 2;
 }
 
 export function buildPlayoffPayload(values: Record<string, unknown>): Record<string, unknown> {

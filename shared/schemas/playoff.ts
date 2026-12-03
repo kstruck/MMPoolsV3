@@ -3,6 +3,7 @@
 // (createPool doesn't enforce it; only createNFLPool does).
 import { z } from 'zod';
 import { contactFieldsSchema, brandingSchema, payoutsSchema, optionalDateMillis } from './common';
+import { MAX_ENTRIES_PER_USER_CAP } from '../multiEntry';
 
 // A multiplier is a whole number from 1 to 100. Zero, fractions and negative
 // numbers were accepted before; a 0 scored a round as nothing.
@@ -23,8 +24,11 @@ export const playoffCreateInputSchema = contactFieldsSchema.extend({
     entryFee: z.number().min(0),
     paymentInstructions: z.string().optional(),
     isListedPublic: z.boolean().optional(),
-    maxEntriesTotal: z.number().int().optional(),
-    maxEntriesPerUser: z.number().int().optional(),
+    maxEntriesTotal: z.number().int().min(1).optional(),
+    // Bounded like the NFL pools (`shared/schemas/nfl.ts`). The server uses
+    // the stored number as the limit, so with no upper bound a direct call
+    // could store 100 where the wizard offers 10 at most (codex, PR 2 r2).
+    maxEntriesPerUser: z.number().int().min(1).max(MAX_ENTRIES_PER_USER_CAP).optional(),
     payouts: payoutsSchema,
     scoring: z.object({ roundMultipliers: roundMultipliersSchema }),
   }),

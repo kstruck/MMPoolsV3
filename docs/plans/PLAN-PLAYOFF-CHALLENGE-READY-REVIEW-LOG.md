@@ -76,3 +76,9 @@ Reviewed against the head of PR 1 (`cd86df7b`), so only PR 2's own diff is read.
 |---|---|---|---|
 | 1 | P2 | `PlayoffDashboard`: a player with no entry still got the ranking form after picks closed, read-only and with no way out. | ACCEPTED. Closed with no entry now shows "Picks are closed"; closed with entries shows the entry list, also when an edit was open at the moment of lock. Pinned in `tests/playoff-client-invariants.test.ts`. |
 
+### Round 2 (head 5f29d5ad)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | The new entries-per-player setting had no upper bound: the builder kept a typed 100 and the create schema accepted it, while the wizard offers 10 at most. | ACCEPTED. The create schema now bounds it 1 to `MAX_ENTRIES_PER_USER_CAP` (10), the same as the NFL pools, and the builder clamps. `maxEntriesTotal` must be 1 or more. Test: "never stores more than the shared cap of 10, and the schema refuses more". |
+
