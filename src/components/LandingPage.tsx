@@ -5,10 +5,11 @@ import { Trophy, LayoutGrid, CheckCircle2, Heart, Users, Shield, Zap, Percent, T
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { SquaresFreePromo, FreeTag } from './landing/SquaresFreePromo';
+import { HeroGameShowcase } from './landing/HeroGameShowcase';
 import { useSquaresFreeOffer } from '../hooks/useSquaresFreeOffer';
 import { canAccessPoolCreation, canAccessSquaresCreation, POOL_CREATION_ENABLED } from '../utils/auth';
 import { cn } from './ui/cn';
-import { NFL_KICKOFF_MS, SUPER_BOWL_MS, SUPER_BOWL_TITLE, milestoneLabel, SQUARES_FREE_PROMO, SQUARES_CREATION_OPEN } from '../config/season';
+import { SQUARES_FREE_PROMO, SQUARES_CREATION_OPEN } from '../config/season';
 
 interface LandingPageProps {
   user?: User | null;
@@ -135,7 +136,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
 
           <h1 className="font-display font-extrabold uppercase text-4xl md:text-[74px] text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
             The Ultimate Platform for <br />
-            <span className="text-gold-400">NFL Survivor & Pick'em Pools</span>
+            <span className="text-gold-400">Super Bowl Squares Pools</span>
           </h1>
 
           {/* Trust-stat row */}
@@ -162,41 +163,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
           </div>
 
           <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
-            Host standard, high-stakes, or charity office pools. Seamlessly featuring <strong className="text-white">used-team locking</strong>, confidence weight systems, and Margin of victory cascades.
+            {/* Kevin, 2026-12-02: with the season past halfway, Survivor and
+                Pick'em are no longer viable to start, so the hero pushes the
+                games that still are: Squares for the Super Bowl, the Playoff
+                Challenge, and Side Hustle Props. */}
+            The Super Bowl is only a few months away. Host a <strong className="text-white">100-square Super Bowl grid</strong>, rank all 14 teams in the <strong className="text-white">Playoff Challenge</strong>, or write your own prop sheet with <strong className="text-white">Side Hustle Props</strong>.
           </p>
 
           {/* Hero Visual */}
-          <div className="mt-16 md:mt-20 relative mx-auto max-w-5xl animate-in fade-in slide-in-from-bottom-20 duration-500 delay-150">
-            <div className="absolute inset-0 bg-gradient-to-b from-navy-950 via-transparent to-transparent z-20"></div>
-            <div className={cn(heroCardCls, 'rounded-3xl p-2 shadow-panel')}>
-              <div className="rounded-xl overflow-hidden relative group bg-navy-950">
-                <img
-                  src="/nfl-pools-hero.webp"
-                  alt="March Melee Pools NFL Survivor and Weekly Pick'em Dashboard"
-                  loading="lazy"
-                  width={1024}
-                  height={1024}
-                  className="w-full h-auto object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-navy-950 via-transparent to-transparent opacity-60"></div>
-              </div>
-            </div>
-            <div className="absolute -bottom-6 md:-bottom-10 left-1/2 transform -translate-x-1/2 bg-navy-900/90 backdrop-blur-md border border-[rgba(230,206,150,0.16)] rounded-full py-3 px-8 shadow-panel z-30 flex gap-8 whitespace-nowrap overflow-x-auto max-w-[90vw]">
-              <div className="flex flex-col items-center">
-                <span className="font-display font-bold uppercase text-xs tracking-[0.08em] text-[#9FB0CC]">NFL Kickoff</span>
-                <span className="font-display font-bold text-gold-400 num">{milestoneLabel(NFL_KICKOFF_MS)}</span>
-              </div>
-              <div className="w-px h-8 bg-[rgba(230,206,150,0.16)]"></div>
-              <div className="flex flex-col items-center">
-                <span className="font-display font-bold uppercase text-xs tracking-[0.08em] text-[#9FB0CC]">Mid-Season Rebuy</span>
-                <span className="font-display font-bold text-white num">Week 4-6 Cutoff</span>
-              </div>
-              <div className="w-px h-8 bg-[rgba(230,206,150,0.16)]"></div>
-              <div className="flex flex-col items-center">
-                <span className="font-display font-bold uppercase text-xs tracking-[0.08em] text-[#9FB0CC]">{SUPER_BOWL_TITLE}</span>
-                <span className="font-display font-bold text-white num">{milestoneLabel(SUPER_BOWL_MS)}</span>
-              </div>
-            </div>
+          <div className="mt-12 md:mt-16 mx-auto max-w-5xl animate-in fade-in slide-in-from-bottom-20 duration-500 delay-150">
+            <HeroGameShowcase onHostSquares={canCreateSquares ? onCreateSquaresPool : undefined} />
           </div>
         </div>
       </section>

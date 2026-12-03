@@ -34,12 +34,14 @@ export const POOLS_OPEN = true;
 export const SQUARES_CREATION_OPEN = true;
 
 /**
- * The homepage "Squares are FREE for a limited time" promo (Kevin, 2026-11-19).
+ * The homepage "Squares are FREE" promo (Kevin, 2026-11-19). It opened as a
+ * Thanksgiving special; on 2026-12-02 Kevin extended it through the end of
+ * the year, and the card now reads "Holiday special · free through Dec 31".
  *
  * It is a CLAIM about price, and the price lives somewhere else: Super-Admin's
- * squares tier is one band, 11-9999 at $0, until after Thanksgiving (plan K10),
- * and a $0 squares pool launches free at any size since #786. When Kevin sets
- * the post-Thanksgiving prices (PLAN-SQUARES-PRICING option B), set this to
+ * squares tier is one band, 11-9999 at $0, through 2026-12-31 (plan K10,
+ * extended), and a $0 squares pool launches free at any size since #786. When
+ * Kevin sets the 2027 prices (PLAN-SQUARES-PRICING option B), set this to
  * `false` IN THE SAME SITTING, or the homepage promises a price that is gone.
  *
  * Off, the hero falls back to the "Create an NFL Pool" button. It also needs
