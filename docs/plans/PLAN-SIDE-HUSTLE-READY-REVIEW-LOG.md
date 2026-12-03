@@ -148,3 +148,9 @@ Base for every round: the head of PR 1 (`f799044f`).
   amounts from `propPlaceAmounts`, which is `propPayoutShares` with nobody
   tied, so both cards show the same money. Test: "the amounts by place are
   the winners' amounts".
+
+### Round 7
+
+Clean: "No discrete, actionable regressions were identified."
+
+**PR 2 total: 7 rounds, 7 findings, all fixed; round 7 clean.**
