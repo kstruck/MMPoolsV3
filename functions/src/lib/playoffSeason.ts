@@ -9,6 +9,7 @@
 import { FieldPath } from "firebase-admin/firestore";
 import type { PlayoffPool, PlayoffTeam } from "../types";
 import {
+    PLAYOFF_ROUNDS,
     PlayoffResults,
     eliminatedPlayoffTeams,
     hasAnyPlayoffResult,
@@ -62,9 +63,12 @@ export function playoffPoolUpdate(pool: PlayoffPool, stored: StoredPlayoffResult
         if (entry?.totalScore !== score) args.push(new FieldPath('entries', entryId, 'totalScore'), score);
     }
 
-    if (JSON.stringify(pool.results ?? null) !== JSON.stringify(stored.results)) {
-        args.push('results', stored.results);
-    }
+    // Compared round by round: the key order of a stored map is not ours to
+    // rely on, and a pool that is in line must produce NO write, because the
+    // score job now runs this against every pool on every run.
+    const sameResults = PLAYOFF_ROUNDS.every((round) =>
+        JSON.stringify(roundWinners(pool.results, round)) === JSON.stringify(roundWinners(stored.results, round)));
+    if (!sameResults) args.push('results', stored.results);
 
     const poolTotal = (pool as { superBowlTotal?: number | null }).superBowlTotal ?? null;
     if (poolTotal !== stored.superBowlTotal) args.push('superBowlTotal', stored.superBowlTotal);

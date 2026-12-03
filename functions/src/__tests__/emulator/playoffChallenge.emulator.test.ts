@@ -16,6 +16,7 @@ import { autoLockPools } from '../../autoLock';
 import {
   managePlayoffEntry,
   saveAndPropagateResults,
+  propagatePlayoffResults,
   submitPlayoffPicks,
   syncPlayoffPools,
 } from '../../playoffPools';
@@ -292,6 +293,51 @@ describe('results reach this season\'s pools only', () => {
     const second = await db.collection('pools').doc(id).get();
     expect(second.data()).toEqual(first.data());
     expect(second.updateTime?.toMillis()).toBe(first.updateTime?.toMillis());
+  });
+
+  it('refuses picks while the field is only part saved', async () => {
+    const id = await createPlayoff();
+    const ten = TEAMS.slice(0, 10);
+    await db.collection('pools').doc(id).update({ teams: ten });
+    const ranking = Object.fromEntries(ten.map((t, i) => [t.id, 10 - i]));
+    expect(await code(pick(id, ann, { rankings: ranking }))).toBe('failed-precondition');
+  });
+
+  // codex r2: the season's document is written before the pools are brought
+  // in line. In that gap the pool's own results are still empty.
+  it('closes picks and owner deletes as soon as the season has a result, before the pool has it', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await db.doc('system/playoff_results').set({ season: SEASON, results: { WILD_CARD: ['SEA'] } });
+    expect((await poolDoc(id)).results).toEqual({});
+
+    expect(await code(pick(id, bob))).toBe('failed-precondition');
+    expect(await code(pick(id, ann, { entryId }))).toBe('failed-precondition');
+    expect(await code(manage({ data: { poolId: id, entryId, action: 'delete' }, auth: ann } as never))).toBe('failed-precondition');
+    // The commissioner may still remove an entry.
+    expect(await code(manage({ data: { poolId: id, entryId, action: 'delete' }, auth: owner } as never))).toBe('ok');
+  });
+
+  it('last season\'s results document does not close this season\'s picks', async () => {
+    const id = await createPlayoff();
+    await db.doc('system/playoff_results').set({ season: LAST_SEASON, results: { WILD_CARD: ['SEA'] } });
+    expect(await code(pick(id, ann))).toBe('ok');
+  });
+
+  // codex r2: a run that saved the results and then failed part-way through
+  // the pools leaves some pools behind, with nothing new in the feed to
+  // trigger another save. The repair pass must not depend on new results.
+  it('brings a pool that was left behind in line, and writes nothing when all are in line', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    const stored = { results: { WILD_CARD: ['SEA'] }, losers: ['GB'], superBowlTotal: null };
+    await db.doc('system/playoff_results').set({ ...stored, season: SEASON });
+
+    expect(await propagatePlayoffResults(stored, SEASON)).toEqual({ pools: 1, written: 1 });
+    const pool = await poolDoc(id);
+    expect(pool.entries[entryId].totalScore).toBe(RANKING.SEA);
+    expect(pool.results).toEqual({ WILD_CARD: ['SEA'] });
+    expect(await propagatePlayoffResults(stored, SEASON)).toEqual({ pools: 1, written: 0 });
   });
 });
 

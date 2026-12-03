@@ -1,7 +1,7 @@
 import { HttpsError } from "firebase-functions/v2/https";
 import { ESPN_SITE_API } from './lib/espnHost';
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
-import type { Firestore, DocumentReference } from "firebase-admin/firestore";
+import type { Firestore, DocumentReference, Transaction } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
@@ -21,7 +21,9 @@ import { hasConfirmedRole } from "./lib/confirmedRole";
 import { FREE_PLAN_PARTICIPANT_CAP, FREE_PLAN_FULL_MESSAGE } from "./shared/freePlanCap";
 import {
     PLAYOFF_ENTRY_ID_PATTERN,
+    PLAYOFF_FIELD_SIZE,
     eliminatedPlayoffTeams,
+    hasAnyPlayoffResult,
     isPlayoffSeason,
     playoffPicksClosed,
     playoffSeasonFor,
@@ -63,10 +65,23 @@ async function commitInChunks(db: Firestore, writes: Array<{ ref: DocumentRefere
 }
 
 /**
- * Save the season's results and bring every pool OF THAT SEASON in line with
- * them. A full recompute from the results each time, so running it twice
- * changes nothing the second time.
+ * Bring every pool OF ONE SEASON in line with the results. A full recompute
+ * from the results each time: a pool that is already in line gets no write, so
+ * running it twice changes nothing the second time.
  */
+export const propagatePlayoffResults = async (stored: StoredPlayoffResults, season: string): Promise<{ pools: number; written: number }> => {
+    const db = admin.firestore();
+    const pools = await seasonPlayoffPools(db, season);
+    const writes: Array<{ ref: DocumentReference; args: Array<string | FieldPath | unknown> }> = [];
+    for (const doc of pools) {
+        const args = playoffPoolUpdate(doc.data() as PlayoffPool, stored);
+        if (args) writes.push({ ref: doc.ref, args });
+    }
+    await commitInChunks(db, writes);
+    return { pools: pools.length, written: writes.length };
+};
+
+/** Save the season's results, then bring every pool of that season in line. */
 export const saveAndPropagateResults = async (stored: StoredPlayoffResults, season: string): Promise<number> => {
     const db = admin.firestore();
     await db.collection('system').doc('playoff_results').set({
@@ -76,16 +91,24 @@ export const saveAndPropagateResults = async (stored: StoredPlayoffResults, seas
         season,
         updatedAt: Date.now(),
     });
-
-    const pools = await seasonPlayoffPools(db, season);
-    const writes: Array<{ ref: DocumentReference; args: Array<string | FieldPath | unknown> }> = [];
-    for (const doc of pools) {
-        const args = playoffPoolUpdate(doc.data() as PlayoffPool, stored);
-        if (args) writes.push({ ref: doc.ref, args });
-    }
-    await commitInChunks(db, writes);
-    return pools.length;
+    return (await propagatePlayoffResults(stored, season)).pools;
 };
+
+/**
+ * Are picks closed for this pool, read inside a transaction?
+ *
+ * The pool's own copy of the results is not enough. The season's results
+ * document is written FIRST and the pools are brought in line after it, in
+ * batches; a pick sent in that gap would be a pick made after a result is
+ * known (codex r2). So the season's document is read in the same transaction.
+ */
+async function picksClosedInTransaction(t: Transaction, db: Firestore, pool: PlayoffPool): Promise<boolean> {
+    if (playoffPicksClosed(pool, Date.now())) return true;
+    const season = (pool as { season?: unknown }).season;
+    if (season === undefined || season === null) return false;
+    const snap = await t.get(db.collection('system').doc('playoff_results'));
+    return hasAnyPlayoffResult(readStoredPlayoffResults(snap.data(), String(season)).results);
+}
 
 export const submitPlayoffPicks = validated(
     // Gate bounds shape only; team membership and the full-ranking rule need
@@ -120,7 +143,16 @@ export const submitPlayoffPicks = validated(
         pool = fresh;
 
         // Closed by the commissioner, by the lock time, or by the first result.
-        if (playoffPicksClosed(fresh, Date.now())) throw new HttpsError('failed-precondition', 'Pool is locked');
+        if (await picksClosedInTransaction(t, db, fresh)) throw new HttpsError('failed-precondition', 'Pool is locked');
+
+        // The field must be COMPLETE before anyone ranks it. The teams are
+        // saved in Super Admin as they clinch; a ranking made on 10 teams
+        // cannot be compared with one made on 14, and it would be refused as
+        // an edit once the other four are added.
+        const teamCount = (fresh.teams || []).length;
+        if (teamCount > 0 && teamCount !== PLAYOFF_FIELD_SIZE) {
+            throw new HttpsError('failed-precondition', `The playoff field is not complete yet (${teamCount} of ${PLAYOFF_FIELD_SIZE} teams). Picks open when every team is set.`);
+        }
 
         // VALIDATION: a ranking gives every team exactly one of the values
         // 1..N. Scoring multiplies rankings[teamId] directly, so anything
@@ -316,7 +348,7 @@ export const managePlayoffEntry = validated(
             if (!isOwner && !isManager) {
                 throw new HttpsError('permission-denied', 'You do not have permission to delete this entry');
             }
-            if (isOwner && !isManager && playoffPicksClosed(fresh, Date.now())) {
+            if (isOwner && !isManager && await picksClosedInTransaction(t, db, fresh)) {
                 throw new HttpsError('failed-precondition', 'Cannot delete entry after pool is locked');
             }
 
@@ -428,17 +460,26 @@ export const checkPlayoffScores = onSchedule("every 30 minutes", withHeartbeat('
             || losers.length !== previous.losers.length
             || superBowlTotal !== previous.superBowlTotal;
 
-        // 3. Propagate if updates found
+        // 3. Save when the feed has something new. Then bring the pools in
+        // line EVERY run, new results or not: if an earlier run saved the
+        // results and then failed part-way through the pools, the feed has
+        // nothing new for the next run, and the pools it missed would stay
+        // stale for good (codex r2). A pool already in line gets no write.
+        const stored: StoredPlayoffResults = { results: merged.results, losers, superBowlTotal };
+        let repaired = 0;
         if (hasUpdates) {
             logger.info("Propagating new playoff results...");
-            await saveAndPropagateResults({ results: merged.results, losers, superBowlTotal }, season);
+            await saveAndPropagateResults(stored, season);
+        } else if (hasAnyPlayoffResult(stored.results)) {
+            repaired = (await propagatePlayoffResults(stored, season)).written;
+            if (repaired > 0) logger.warn(`checkPlayoffScores: ${repaired} pool(s) were behind the stored results and were brought in line.`);
         } else {
             logger.info("No new playoff results found.");
         }
         if (failures.length > 0) {
-            return { ok: false, error: `ESPN scoreboard failed for ${failures.join('; ')}`, detail: { hasUpdates } };
+            return { ok: false, error: `ESPN scoreboard failed for ${failures.join('; ')}`, detail: { hasUpdates, repaired } };
         }
-        return { detail: { hasUpdates, season, unmapped: found.unmapped.length } };
+        return { detail: { hasUpdates, repaired, season, unmapped: found.unmapped.length } };
 
     } catch (error) {
         // Caught so a scheduled run does not become an unhandled rejection —

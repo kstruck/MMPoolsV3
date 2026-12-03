@@ -65,6 +65,12 @@ describe('playoffPoolUpdate', () => {
         (p as unknown as { superBowlTotal: null }).superBowlTotal = null;
         expect(playoffPoolUpdate(p, stored)).toBeNull();
     });
+    it('treats the same winners in another key order, or with empty rounds, as the same results', () => {
+        const stored = { results: { WILD_CARD: ['SEA'], DIVISIONAL: [], CONF_CHAMP: [], SUPER_BOWL: [] }, losers: [], superBowlTotal: null };
+        const p = pool({ results: { SUPER_BOWL: [], WILD_CARD: ['SEA'] } });
+        p.entries.e1.totalScore = ranking.SEA;
+        expect(playoffPoolUpdate(p, stored)).toBeNull();
+    });
     it('uses the pool\'s own multipliers', () => {
         const p = pool({ settings: { scoring: { roundMultipliers: { WILD_CARD: 10, DIVISIONAL: 12, CONF_CHAMP: 15, SUPER_BOWL: 20 } } } });
         const got = pairs(playoffPoolUpdate(p, { results: { SUPER_BOWL: ['SEA'] }, losers: [], superBowlTotal: 42 }));
