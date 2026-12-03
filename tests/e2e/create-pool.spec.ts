@@ -108,8 +108,24 @@ test.describe('unified create-pool wizard — all 7 pool types', () => {
     const email = `e2e-playoff-${RUN_ID}@example.com`;
     await registerAsAdmin(page, email);
     await gotoCreateRoute(page, email, '/create/playoff');
-    await fillBasicsAndAdvanceToReview(page, 'E2E Playoff');
-    await submitAndExpectPoolCreated(page, /Launch free pool|Start \d+-day trial/i);
+    await page.locator('#name').fill('E2E Playoff');
+    await page.getByRole('button', { name: 'Next', exact: true }).click(); // Basics -> Playoff details
+    // The lock time is required, and the server refuses one that is not in
+    // the future (PLAN-PLAYOFF-CHALLENGE-READY). Without it the wizard stays
+    // on this step and the Terms checkbox never shows.
+    const lock = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    await page.locator('#lockDate').fill(
+      `${lock.getFullYear()}-${pad(lock.getMonth() + 1)}-${pad(lock.getDate())}T${pad(lock.getHours())}:${pad(lock.getMinutes())}`,
+    );
+    await advanceToReview(page);
+    const poolId = await submitAndExpectPoolCreated(page, /Launch free pool|Start \d+-day trial/i);
+
+    // The server stamps the season on the pool.
+    const pool = await readDoc(`pools/${poolId}`);
+    expect(pool).not.toBeNull();
+    expect(pool!.type).toBe('NFL_PLAYOFFS');
+    expect(typeof pool!.season).toBe('string');
   });
 
   test('NFL_PICKEM', async ({ page }) => {
