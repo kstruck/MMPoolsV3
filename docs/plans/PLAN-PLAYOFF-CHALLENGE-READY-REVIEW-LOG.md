@@ -55,3 +55,10 @@ Clean: "No discrete correctness issues were identified in the changes relative
 to the supplied merge base." Own read of the diff agrees. Five rounds, six
 findings, all closed. PR 1 stops here.
 
+### After the PR opened: Greptile (bot) on PR #828
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| G1 | P1 | `playoffPoolUpdate` writes `entries.<id>.totalScore`. An entry deleted between the read and the batch commit is re-created as `{ totalScore }`, and the leaderboard fails on its missing rankings. | ACCEPTED. Each pool is now read and written in one transaction (`propagateResultsToPool`), 10 pools at a time; one pool's failure does not stop the others and is thrown at the end. Emulator test "does not bring back an entry that is deleted while the scores are written"; with the transaction removed it fails with `expected { totalScore: 7 } to be undefined`. Same class, found by sweep: `managePlayoffEntry` `togglePaid` wrote `entries.<id>.paid` after a plain read; it is now a transaction that refuses a missing entry. |
+| G2 | P1 security | Picks are readable before lock: entries are a map on the pool document and `allow get: if true`. | TRUE, NOT FIXED IN THIS PR. It was already named in the PR body and the plan (C8). It is not new with this PR. The fix (rankings in a server-only subcollection until picks close) is ACP task #49, a PR of its own. |
+

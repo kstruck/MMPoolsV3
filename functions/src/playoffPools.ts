@@ -73,21 +73,71 @@ async function commitInChunks(db: Firestore, writes: Array<{ ref: DocumentRefere
     }
 }
 
+/** How many pools are brought in line at the same time. */
+const POOLS_AT_ONCE = 10;
+
+/**
+ * Bring ONE pool in line with the results, in a transaction. Returns true
+ * when it wrote.
+ *
+ * The scores are written as `entries.<id>.totalScore`. Written from an
+ * earlier read, that path RE-CREATES an entry the commissioner deleted in
+ * between, as an object with a score and nothing else, and the leaderboard
+ * then fails on its missing rankings (Greptile, PR #828). Read and write in
+ * one transaction, so a delete or a "mark paid" either lands before the read
+ * or waits for the commit.
+ *
+ * `afterRead` exists for the test only: it runs between the read and the
+ * write, which is the moment the race needs.
+ */
+export const propagateResultsToPool = async (
+    ref: DocumentReference,
+    stored: StoredPlayoffResults,
+    afterRead?: () => Promise<void> | void,
+): Promise<boolean> => {
+    return admin.firestore().runTransaction(async (t) => {
+        const snap = await t.get(ref);
+        if (!snap.exists) return false;
+        if (afterRead) await afterRead();
+        const args = playoffPoolUpdate(snap.data() as PlayoffPool, stored);
+        if (!args) return false;
+        const [field, value, ...rest] = args;
+        t.update(ref, field as string | FieldPath, value, ...rest);
+        return true;
+    });
+};
+
 /**
  * Bring every pool OF ONE SEASON in line with the results. A full recompute
  * from the results each time: a pool that is already in line gets no write, so
  * running it twice changes nothing the second time.
+ *
+ * One pool that fails does not stop the others. The failure is thrown at the
+ * end, so the job reports itself unhealthy; the next run brings that pool in
+ * line.
  */
 export const propagatePlayoffResults = async (stored: StoredPlayoffResults, season: string): Promise<{ pools: number; written: number }> => {
     const db = admin.firestore();
     const pools = await seasonPlayoffPools(db, season);
-    const writes: Array<{ ref: DocumentReference; args: Array<string | FieldPath | unknown> }> = [];
-    for (const doc of pools) {
-        const args = playoffPoolUpdate(doc.data() as PlayoffPool, stored);
-        if (args) writes.push({ ref: doc.ref, args });
+    let written = 0;
+    const failed: string[] = [];
+    for (let i = 0; i < pools.length; i += POOLS_AT_ONCE) {
+        const settled = await Promise.allSettled(
+            pools.slice(i, i + POOLS_AT_ONCE).map((doc) => propagateResultsToPool(doc.ref, stored)),
+        );
+        settled.forEach((outcome, index) => {
+            if (outcome.status === 'fulfilled') {
+                if (outcome.value) written++;
+            } else {
+                failed.push(pools[i + index].id);
+                logger.error(`propagatePlayoffResults: pool ${pools[i + index].id} failed`, outcome.reason);
+            }
+        });
     }
-    await commitInChunks(db, writes);
-    return { pools: pools.length, written: writes.length };
+    if (failed.length > 0) {
+        throw new Error(`Playoff results did not reach ${failed.length} of ${pools.length} pool(s): ${failed.slice(0, 10).join(', ')}`);
+    }
+    return { pools: pools.length, written };
 };
 
 /** Save the season's results, then bring every pool of that season in line. */
@@ -302,8 +352,16 @@ export const managePlayoffEntry = validated(
     if (action === 'togglePaid') {
         if (!isManager) throw new HttpsError('permission-denied', 'Only managers can update payment status');
 
-        // Update status
-        await poolRef.update(new FieldPath('entries', entryId, 'paid'), value);
+        // Update status. In a transaction, and only if the entry is still
+        // there: a nested-field write to an entry deleted a moment ago would
+        // bring it back as `{ paid }` and nothing else (same class as the
+        // score write; Greptile, PR #828).
+        await db.runTransaction(async (t) => {
+            const freshSnap = await t.get(poolRef);
+            const stillThere = (freshSnap.data() as PlayoffPool | undefined)?.entries?.[entryId];
+            if (!stillThere) throw new HttpsError('not-found', 'Entry not found');
+            t.update(poolRef, new FieldPath('entries', entryId, 'paid'), value);
+        });
 
         // SEND RECEIPT EMAIL (If paid)
         if (value === true) {

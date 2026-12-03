@@ -17,6 +17,7 @@ import {
   managePlayoffEntry,
   saveAndPropagateResults,
   propagatePlayoffResults,
+  propagateResultsToPool,
   submitPlayoffPicks,
   syncPlayoffPools,
 } from '../../playoffPools';
@@ -328,6 +329,31 @@ describe('results reach this season\'s pools only', () => {
     const id = await createPlayoff();
     await db.doc('system/playoff_results').set({ season: LAST_SEASON, results: { WILD_CARD: ['SEA'] } });
     expect(await code(pick(id, ann))).toBe('ok');
+  });
+
+  // Greptile, PR #828: the score is written as `entries.<id>.totalScore`. An
+  // entry deleted between the read and the write must stay deleted, and not
+  // come back as an object that holds a score and nothing else.
+  it('does not bring back an entry that is deleted while the scores are written', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    const ref = db.collection('pools').doc(id);
+    const stored = { results: { WILD_CARD: ['SEA'] }, losers: [], superBowlTotal: null };
+
+    let deleted: Promise<unknown> | null = null;
+    await propagateResultsToPool(ref, stored, async () => {
+      // Started between the read and the write, once (the transaction may
+      // run again). The delete is given time to land: with no transaction it
+      // lands here, and the write that follows brings the entry back. With a
+      // transaction it either waits for the commit or makes this run again.
+      deleted ??= manage({ data: { poolId: id, entryId, action: 'delete' }, auth: owner } as never) as Promise<unknown>;
+      await Promise.race([deleted, new Promise((resolve) => setTimeout(resolve, 1500))]);
+    });
+    await deleted;
+
+    const pool = await poolDoc(id);
+    expect(pool.entries[entryId]).toBeUndefined();
+    expect(pool.results).toEqual({ WILD_CARD: ['SEA'] });
   });
 
   // codex r2: a run that saved the results and then failed part-way through
