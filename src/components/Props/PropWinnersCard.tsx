@@ -1,7 +1,7 @@
 import React from 'react';
 import { Trophy } from 'lucide-react';
 import type { PropCard, PropQuestion } from '../../types';
-import { buildPropLeaderboard, propAllGraded, propPayoutShares } from './propsBoard';
+import { buildPropLeaderboard, propAllGraded, propNetPot, propPayoutShares, propTiebreakerKnown } from './propsBoard';
 
 interface PropWinnersCardProps {
     questions: PropQuestion[];
@@ -10,7 +10,9 @@ interface PropWinnersCardProps {
     cost: number | undefined;
     /** The card count the server keeps. The pot is this many entry fees. */
     cardCount: number;
-    actualTiebreaker: number | undefined;
+    actualTiebreaker: number | null | undefined;
+    /** The pool's charity setting: the donation comes off the pot first. */
+    charity?: { enabled?: boolean; percentage?: number } | null;
     picksClosed: boolean;
 }
 
@@ -28,14 +30,14 @@ const money = (amount: number): string =>
  * entry fees; the commissioner pays the winners. Shown once picks are closed
  * and every question is graded or void.
  */
-export const PropWinnersCard: React.FC<PropWinnersCardProps> = ({ questions, cards, payouts, cost, cardCount, actualTiebreaker, picksClosed }) => {
+export const PropWinnersCard: React.FC<PropWinnersCardProps> = ({ questions, cards, payouts, cost, cardCount, actualTiebreaker, charity, picksClosed }) => {
     if (!picksClosed || !propAllGraded(questions) || cards.length === 0) return null;
 
-    const fee = typeof cost === 'number' && cost > 0 ? cost : 0;
-    const pot = fee * cardCount;
-    const rows = buildPropLeaderboard(cards, questions, actualTiebreaker);
+    const pot = propNetPot(cost, cardCount, charity);
+    const known = propTiebreakerKnown(actualTiebreaker);
+    const rows = buildPropLeaderboard(cards, questions, known ? actualTiebreaker : undefined);
     const shares = propPayoutShares(rows, payouts, pot);
-    const tieOpen = actualTiebreaker === undefined && shares.some((s) => s.tiedWith > 1);
+    const tieOpen = !known && shares.some((s) => s.tiedWith > 1);
 
     return (
         <div className="bg-card border border-gold-500/40 rounded-xl shadow-card p-6 font-body" data-testid="props-winners">

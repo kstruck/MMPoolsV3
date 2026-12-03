@@ -238,6 +238,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             cost={pool.props.cost}
                             cardCount={cardCount}
                             actualTiebreaker={pool.propTiebreakerActual}
+                            charity={pool.charity}
                             picksClosed={picksClosed}
                         />
 

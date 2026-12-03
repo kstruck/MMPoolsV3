@@ -89,3 +89,18 @@ only this PR's diff is read.
 part, two rejected with reasons above (both are the planned split or a rollout
 step, not a fault in this diff). No round came back with nothing; the two
 findings that remain are named in the PR body.
+
+## PR 2 (client)
+
+Base for every round: the head of PR 1 (`f799044f`).
+
+### Round 1
+
+- **[P1] The Winners card shares the whole pot; the payout summary takes the
+  charity donation off first.** **Accepted, fixed.** New `propNetPot` in
+  `propsBoard.ts` does the same sum as `PayoutSummaryCard`; the card takes the
+  pool's charity setting. Tests: "the pot the winners share".
+- **[P2] A cleared tiebreaker result is shown as known.** **Accepted, fixed.**
+  The callable deletes the field on a clear, so the page gets `undefined`
+  today; the card now uses `propTiebreakerKnown` (a finite number), so `null`
+  from any other writer reads the same.

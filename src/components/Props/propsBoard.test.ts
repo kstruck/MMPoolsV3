@@ -141,3 +141,26 @@ describe('payouts', () => {
         expect(propPayoutShares([row('a', 1)], [100], 0)[0].amount).toBe(0);
     });
 });
+
+// codex r1: the winners card and the payout summary must show the same pot.
+describe('the pot the winners share', () => {
+  it('is every entry fee when there is no charity', async () => {
+    const { propNetPot } = await import('./propsBoard');
+    expect(propNetPot(5, 10)).toBe(50);
+    expect(propNetPot(5, 10, { enabled: false, percentage: 20 })).toBe(50);
+    expect(propNetPot(0, 10)).toBe(0);
+    expect(propNetPot(undefined, 10)).toBe(0);
+  });
+  it('is less the donation, rounded down to whole dollars, when charity is on', async () => {
+    const { propNetPot } = await import('./propsBoard');
+    expect(propNetPot(5, 10, { enabled: true, percentage: 20 })).toBe(40);
+    expect(propNetPot(5, 3, { enabled: true, percentage: 10 })).toBe(14); // 15 less floor(1.5)
+  });
+  it('a cleared tiebreaker result is not a result', async () => {
+    const { propTiebreakerKnown } = await import('./propsBoard');
+    expect(propTiebreakerKnown(41)).toBe(true);
+    expect(propTiebreakerKnown(0)).toBe(true);
+    expect(propTiebreakerKnown(null)).toBe(false);
+    expect(propTiebreakerKnown(undefined)).toBe(false);
+  });
+});

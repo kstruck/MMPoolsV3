@@ -122,6 +122,30 @@ export interface PropPayoutShare<T> {
  * Display only: entry fees move between players and the commissioner, never
  * through the platform.
  */
+/**
+ * The pot the winners share: every entry fee, less the charity donation when
+ * the pool has one. The same sum as `PayoutSummaryCard` (whole dollars of
+ * donation, rounded down), so the two cards never show different money
+ * (codex r1).
+ */
+export function propNetPot(
+  cost: unknown,
+  cardCount: number,
+  charity?: { enabled?: boolean; percentage?: number } | null,
+): number {
+  const fee = typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? cost : 0;
+  const total = fee * Math.max(0, cardCount);
+  const percent = charity?.enabled && typeof charity.percentage === 'number' && Number.isFinite(charity.percentage)
+    ? Math.min(100, Math.max(0, charity.percentage))
+    : 0;
+  return total - Math.floor(total * (percent / 100));
+}
+
+/** True when the commissioner has entered the tiebreaker result. A cleared one (null) is not a result. */
+export function propTiebreakerKnown(actual: unknown): actual is number {
+  return typeof actual === 'number' && Number.isFinite(actual);
+}
+
 export function propPayoutShares<T>(
     rows: readonly { card: T; rank: number }[],
     payouts: unknown,
