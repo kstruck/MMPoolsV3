@@ -26,27 +26,93 @@ Each skill carries a "When NOT to use this skill" routing table to its
 siblings and provenance/re-verify commands — trust the commands over the
 prose if they disagree; skills are point-in-time snapshots.
 
-## 2b. qodo — LIVE (Kevin, 2026-09-01: "Qodo back on, go ahead and start using for each PR going forward")
+## 2b. The second reviewer — qodo is CANCELLED; Greptile is on trial (Kevin, 2026-12-02)
 
 <!-- Dates in this repo are ET (#259). Commits from a late-evening session stamp
      the PREVIOUS day in local MT (-0600) — e.g. 07-24 22:24 MT is 07-25 00:24 ET.
      A git date one day behind a doc date is expected, not a defect. -->
 
-🟢 **RESTORED 2026-09-01.** Credits are topped up — qodo posted a full real
-review on #653 (4 bug findings, 5 skill insights) before Kevin's ruling landed,
-and its first two class-instance findings there were both valid. The 2026-08-19
-pause (credits exhausted; billing notices blocking #483–#485) is over. With the
-restore:
+🛑 **qodo IS CANCELLED. THE SUBSCRIPTION IS GONE — IT CAN NEVER REPORT AGAIN.**
+Kevin, 2026-12-02: *"Qodo subscription cancelled. No longer active. I am testing
+greptile (https://www.greptile.com/) as a replacement."*
 
-- **The stopping rule is THREE conditions again** — qodo clean AND a codex round
-  clean AND your own read of the diff agrees.
-- **The §2c over-cap exception is live again** — a §2b-forced round may go up to
-  5 past the 10-round cap, recorded in the PR body, per the 2026-08-18 ruling.
-- **`mmp-qodo-cycle` is LIVE** — arm the watcher, pull all three surfaces,
-  verdict every finding before fixing.
+**Do not wait for qodo. Do not arm its watcher. Do not open `mmp-qodo-cycle`.**
+This is not a pause like 2026-07-25 or 2026-08-19; there is no restore coming.
 
-Dormancy history, kept for the record: paused 2026-07-25 → 2026-07-30, and
-again 2026-08-19 → 2026-09-01.
+⚠️ **THIS SECTION SAID "LIVE" FOR A DAY AFTER THE CANCELLATION, AND IT COST A
+PR.** On 2026-12-02 a session read the stale text, marked #820 ready so qodo
+could review it, waited out the 1–17 minute window, spent the one permitted
+draft-toggle re-review trigger, and then had to report that qodo never posted —
+because it could not. A mandatory gate that no longer has a reviewer behind it
+is unsatisfiable, and a PR parked at it waits forever. That is the whole reason
+this section is rewritten rather than annotated.
+
+### The stopping rule is TWO conditions plus a named second reviewer
+
+Stop when **a codex round comes back clean AND your own read of the diff agrees**
+(§2c), and when the second reviewer currently on trial has **reported and had
+every finding absorbed or rejected with written evidence**. Greptile fills that
+seat today. If no second reviewer is working, say so in the PR body in those
+words and let Kevin decide — never report the gate as satisfied.
+
+### Greptile — on trial, and these are its measured limits
+
+Greptile reviews automatically on a non-draft PR; it **skips drafts**, so a PR
+opened as a draft gets no review until it is marked ready. Measured over #820
+and #821, 2026-12-02/03:
+
+- **It is a good reviewer.** It found a real attribution hole codex's three
+  rounds and a hand enumeration both missed (`testSmsHttp` passing an empty
+  context, so every `sms.test` event landed with no user), and a real latency
+  defect (the usage recorder awaiting `batch.commit()` unbounded while twelve
+  call sites awaited it). It also corrected a *wrong claim in a PR description*
+  about which packages were production-reachable — it read the lockfiles while
+  the claim had been made from an installed `node_modules`.
+- **It escalates well.** It raised one finding across three heads, and the third
+  raise — arguing from the PR's own history that the class of step does get
+  missed — was the one that should have changed the author's mind, and did.
+- 🛑 **BUT IT HANDS OUT AN APPROVAL BADGE WHILE ITS OWN REVIEW IS PAUSED.** On
+  2026-12-03 its credits ran out. `Greptile Security` returned **`neutral`**
+  with *"Your organization has run out of review credits"* — started and
+  completed inside one second — `Greptile Review` **did not appear as a check at
+  all**, and an `APPROVED` review still sat on the PR. **Verify the check runs,
+  never the badge:** `Greptile Security` must be `success` (not `neutral`), and
+  `Greptile Review` must be present and `success`. A review stamped before your
+  trigger is stale, and GitHub re-points a review's `commit_id` to the current
+  head, so **judge freshness by `submitted_at`, never by the SHA printed beside
+  it**.
+- **To force a re-review** at the current head, toggle draft (this is also the
+  old qodo trick, and it still works):
+
+```bash
+SINCE=$(date -u -d '1 second ago' +%Y-%m-%dT%H:%M:%SZ)
+gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/convert_to_draft -X POST
+gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/ready_for_review  -X POST
+```
+
+  Move `SINCE` forward FIRST, or the pre-existing artifacts satisfy you
+  instantly and you read an old review as a fresh one.
+
+⚠️ **A push can dismiss its approval, and that is an accepted cost.** Never hold
+a push the PR needs in order to keep an approval — say once whose approval went.
+Dismissal is not consistent: on #820 a push on 2026-12-03 left the approval
+standing, so check rather than predict.
+
+### The §2c over-cap exception is INERT again
+
+It existed only to serve a qodo finding. With qodo gone nothing can force a
+round past the cap, so **the cap is 10, flat.** Past 10, ask Kevin.
+
+### `mmp-qodo-cycle` is DEAD, not dormant
+
+The skill is kept only as the historical record of how the qodo loop worked.
+Do not load it on a PR. Its calibration data is still worth reading once if you
+ever evaluate another reviewer: qodo's defect findings were 17/17 valid on this
+repo, and its style findings 7/7 rejected as miscalibrated to a camelCase
+TypeScript codebase.
+
+Dormancy history, kept for the record: paused 2026-07-25 → 2026-07-30, paused
+2026-08-19 → 2026-09-01, restored 2026-09-01, **cancelled 2026-12-02.**
 
 ---
 
@@ -363,8 +429,11 @@ unresolved on #311, and resolving them turned out to need six more rounds — th
 new code written to close a finding has never been reviewed, so it earns its own
 round. Codex runs are paid, so do not burn rounds on trivial diffs.
 
-🟢 **THE EXCEPTION BELOW IS LIVE AGAIN (§2b restored 2026-09-01).** It was
-inert 2026-08-19 → 2026-09-01 while qodo was off.
+🛑 **THE EXCEPTION BELOW IS INERT (qodo CANCELLED 2026-12-02, §2b).** It exists
+only to serve a qodo finding, and qodo can no longer report, so nothing can
+force a round past the cap. **The cap is 10, flat.** It was also inert
+2026-08-19 → 2026-09-01; this time there is no restore coming. Kept because the
+defect it caught on #472 is still the reason the overage existed at all.
 
 ⚠️ **EXCEPTION — a §2b-forced round may go up to 5 PAST the cap, no ask needed
 (Kevin, 2026-08-18).** §2b requires a codex round on any code written to close a
@@ -390,11 +459,14 @@ unreachable, and `buildRegistry` accepted it. Do not treat the extra rounds as
 a formality to skip; the overage exists because the code most likely to be
 wrong is the code written last, to close somebody else's finding.
 
-**The stopping rule is evidence, not the counter**: stop when **qodo is clean
-AND a codex round comes back clean AND your own read of the diff agrees** —
-THREE conditions again since §2b's 2026-09-01 restore ("qodo is clean" is
-defined in §2b: reported, every finding fixed or rejected with written
-reasoning). If you stop with findings still open, write them into the PR body as named, unresolved
+**The stopping rule is evidence, not the counter**: stop when **a codex round
+comes back clean AND your own read of the diff agrees**, plus the second
+reviewer §2b currently names — Greptile today — having **reported** with every
+finding absorbed or rejected in writing. The qodo condition is gone with the
+subscription (2026-12-02), so do not hold a PR for it; and an unavailable
+reviewer is never a clean reviewer, so if the named one cannot report, write
+that into the PR body in those words rather than counting the gate satisfied.
+If you stop with findings still open, write them into the PR body as named, unresolved
 findings, say plainly that the PR carries them, and let Kevin decide. Never report
 a PR as done while silently holding findings.
 
@@ -436,6 +508,43 @@ npm --prefix functions run typecheck           # FUNCTIONS typecheck (tsconfig.t
 npm --prefix functions run build               # FUNCTIONS build (tsconfig.json)
 npm run lint:ratchet                           # --max-warnings 993; exits 1 ABOVE THE CAP (see below)
 ```
+
+🛑 **THE AUDIT GATE RUNS IN **THREE** TREES, AND A ROOT-ONLY RUN LOOKS CLEAN
+WHILE CI IS RED.** `.github/workflows/security-scan.yml` runs
+`scripts/auditGate.mjs` three times, each after its own `npm ci` — root,
+`functions/`, and **`scripts/agent/`** (the Agent SDK loop runner). Reproduce it
+the way CI does, not once from the root:
+
+```
+node scripts/auditGate.mjs                     # root
+cd functions      && node ../scripts/auditGate.mjs
+cd scripts/agent  && node ../auditGate.mjs
+```
+
+Measured 2026-12-03 on #821: a fix verified once from the root took CI from 11
+blocking advisories to 1, and the survivor was a **critical** cross-spawn pinned
+in `scripts/agent/package-lock.json` — a tree the author did not know existed.
+The tell is in the output and is easy to read past: the allow-list note prints
+**once per tree**, so three copies means three trees.
+
+⚠️ **THE LOCKFILE IS THE EVIDENCE, NOT `npm ls`.** `npm audit` — and therefore
+this gate — reads the lockfile. `npm ls <pkg>` reads `node_modules`, which can
+be absent (it prints `(empty)` in `scripts/agent`, where the lockfile still
+pinned a vulnerable version) or stale after a lockfile is reverted. Both of
+2026-12-03's wrong answers on #821 came from trusting an installed tree: a
+"dev-only" claim that was false in both trees, and a gate believed green while
+CI disagreed. Read the lockfile:
+
+```
+python3 -c "import json;d=json.load(open('package-lock.json'));print(sorted({v.get('version') for k,v in d['packages'].items() if k.endswith('node_modules/<pkg>')}))"
+```
+
+⚠️ **`npm audit fix` CAN MAKE IT WORSE — CHECK, DO NOT ASSUME.** On #821 it
+bumped `tar` 7.5.22 → 7.5.24 and took the count from 11 blocking to 16: the
+newer version carried a fresh batch of node-tar advisories, one of them a
+regression. Take each floor from the advisory's own affected range and raise an
+`overrides` entry (both `package.json` files already use that mechanism), rather
+than letting `audit fix` choose.
 
 **Why the last two are on the list.** On 2026-08-27, PR #612 shipped a change
 that added a fifth literal to a four-literal union in
