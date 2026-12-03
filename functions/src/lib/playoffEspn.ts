@@ -50,7 +50,8 @@ export const TEAM_MAPPING: Record<string, string> = {
  * the nickname, then the full name, and the city LAST: two cities have two
  * teams ("Los Angeles", "New York"), so a city alone must never decide.
  */
-export const getTeamId = (espnTeam: any): string | null => {
+export const getTeamId = (competitor: unknown): string | null => {
+    const espnTeam = competitor as { team?: { abbreviation?: string; name?: string; location?: string; displayName?: string } } | null | undefined;
     if (!espnTeam) return null;
     const abbrev = espnTeam.team?.abbreviation || '';
     const name = espnTeam.team?.name || ''; // e.g. "Packers"
@@ -81,6 +82,17 @@ export function playoffScoreboardUrl(host: string, season: string, week: number)
     return `${host}/football/nfl/scoreboard?seasontype=3&week=${week}&dates=${encodeURIComponent(season)}`;
 }
 
+interface EspnCompetitor {
+    winner?: boolean;
+    score?: string | number;
+    team?: { abbreviation?: string; name?: string; location?: string; displayName?: string };
+}
+interface EspnEvent {
+    season?: { year?: number | string; type?: number };
+    week?: { number?: number };
+    competitions?: Array<{ status?: { type?: { name?: string } }; competitors?: EspnCompetitor[] }>;
+}
+
 export interface ParsedPlayoffFeed {
     winners: PlayoffResults;
     losers: string[];
@@ -103,7 +115,8 @@ export function parsePlayoffEvents(events: unknown, season: string): ParsedPlayo
     const unmapped: string[] = [];
     let superBowlTotal: number | null = null;
 
-    for (const event of Array.isArray(events) ? events : []) {
+    for (const raw of Array.isArray(events) ? events : []) {
+        const event = raw as EspnEvent | null | undefined;
         const game = event?.competitions?.[0];
         if (!game) continue;
         if (event?.season?.type !== 3) continue; // Only Postseason
@@ -113,7 +126,7 @@ export function parsePlayoffEvents(events: unknown, season: string): ParsedPlayo
         if (!round) continue;
         if (game?.status?.type?.name !== 'STATUS_FINAL') continue;
 
-        const competitors: any[] = Array.isArray(game.competitors) ? game.competitors : [];
+        const competitors: EspnCompetitor[] = Array.isArray(game.competitors) ? game.competitors : [];
         const winner = competitors.find((c) => c?.winner === true);
         if (!winner) continue;
 

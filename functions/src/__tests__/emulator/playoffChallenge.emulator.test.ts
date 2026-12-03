@@ -30,7 +30,6 @@ const syncTeams = test.wrap(syncPlayoffPools);
 const runAutoLock = () =>
   (autoLockPools as unknown as { run: (event: unknown) => Promise<unknown> }).run({ scheduleTime: new Date().toISOString() });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a raw Firestore document, read field by field
 type Doc = Record<string, any>;
 
 const SEASON = playoffSeasonFor(Date.now());
@@ -104,6 +103,16 @@ describe('createPool for NFL_PLAYOFFS', () => {
     expect((await poolDoc(await createPlayoff())).teams).toEqual([]);
     await db.doc('config/playoffs').set({ teams: TEAMS });
     expect((await poolDoc(await createPlayoff())).teams).toEqual([]);
+  });
+
+  it('refuses a new pool once this season has a result; last season\'s results do not count', async () => {
+    await db.doc('system/playoff_results').set({ season: LAST_SEASON, results: { WILD_CARD: ['SEA'] } });
+    expect(await code(createPlayoff())).toBe('ok');
+    await db.doc('system/playoff_results').set({ results: { WILD_CARD: ['SEA'] } });
+    expect(await code(createPlayoff())).toBe('ok');
+    await db.doc('system/playoff_results').set({ season: SEASON, results: { WILD_CARD: ['SEA'] } });
+    expect(await code(createPlayoff())).toBe('failed-precondition');
+    expect((await db.collection('pools').get()).size).toBe(2);
   });
 
   it('refuses a lock time that is missing or already past', async () => {

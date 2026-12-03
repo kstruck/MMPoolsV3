@@ -7,7 +7,7 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { playoffSyncInWindow } from "./lib/scanBounds";
-import { PlayoffPool, PlayoffEntry } from "./types";
+import { PlayoffPool, PlayoffEntry, PlayoffTeam } from "./types";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { sendEmail } from "./reminders";
 import { assertPaidParticipantCeiling } from "./poolOps";
@@ -452,7 +452,7 @@ export const checkPlayoffScores = onSchedule("every 30 minutes", withHeartbeat('
  * Copy the season's teams onto every pool of that season, with `eliminated`
  * set from the stored results. Pools of other seasons are left alone.
  */
-async function syncTeamsToSeasonPools(db: Firestore, teams: any[], season: string): Promise<number> {
+async function syncTeamsToSeasonPools(db: Firestore, teams: PlayoffTeam[], season: string): Promise<number> {
     const resultsSnap = await db.collection('system').doc('playoff_results').get();
     const stored = readStoredPlayoffResults(resultsSnap.data(), season);
     const marked = withEliminated(teams, eliminatedPlayoffTeams(teams, stored.results, stored.losers));

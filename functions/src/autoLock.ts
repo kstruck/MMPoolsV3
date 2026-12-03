@@ -136,10 +136,11 @@ export const autoLockPools = functions.scheduler.onSchedule(
 
         for (const doc of playoffSnapshot.docs) {
             const pool = { id: doc.id, ...doc.data() } as GameState;
-            const verdict = playoffLockDue((pool as any).lockDate, now);
+            const lockDate: unknown = doc.get('lockDate');
+            const verdict = playoffLockDue(lockDate, now);
             if (verdict === 'invalid') {
                 invalidDeadlines++;
-                console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, (pool as any).lockDate);
+                console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, lockDate);
             } else if (verdict === 'due') {
                 duePools.push(pool);
             }

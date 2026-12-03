@@ -55,7 +55,7 @@ describe('the wizard tells the commissioner what happens at the wall', () => {
     const GATES: ReadonlyArray<readonly [string, string]> = [
       ['functions/src/nflPools.ts', 'participantCount >= FREE_PLAN_PARTICIPANT_CAP'],
       ['functions/src/bracketEntries.ts', 'currentEntriesCount >= FREE_PLAN_PARTICIPANT_CAP'],
-      ['functions/src/playoffPools.ts', 'entries || {}).length >= FREE_PLAN_PARTICIPANT_CAP'],
+      ['functions/src/playoffPools.ts', 'Object.keys(entries).length >= FREE_PLAN_PARTICIPANT_CAP'],
       ['functions/src/propBets.ts', 'currentEntriesCount >= FREE_PLAN_PARTICIPANT_CAP'],
     ];
     for (const [file, comparison] of GATES) {

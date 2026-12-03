@@ -251,9 +251,9 @@ describe('T12 — the defaults named in the copy are the defaults the code appli
     const copy = allCopy(topic('playoff.roundMultipliers'));
     expect(copy).toContain('1 for the Wild Card round, 2 for the Divisional round, 3 for the Conference Championships and 4 for the Super Bowl');
     // The rank×multiplier rule the copy describes.
-    expect(sourceOf('functions/src/playoffPools.ts')).toMatch(
-      /score \+= \(entry\.rankings\[teamId\] \|\| 0\) \* MULTIPLIERS\.WILD_CARD/,
-    );
+    // It lives in the shared rules file, which the server scores with.
+    expect(sourceOf('shared/playoffRules.ts')).toMatch(/score \+= points \* multipliers\[round\]/);
+    expect(sourceOf('functions/src/lib/playoffSeason.ts')).toContain('scorePlayoffEntry(');
   });
 
   /**

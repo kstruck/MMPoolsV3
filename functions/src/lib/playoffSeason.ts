@@ -7,7 +7,7 @@
  * PLAN-PLAYOFF-CHALLENGE-READY.
  */
 import { FieldPath } from "firebase-admin/firestore";
-import type { PlayoffPool } from "../types";
+import type { PlayoffPool, PlayoffTeam } from "../types";
 import {
     PlayoffResults,
     eliminatedPlayoffTeams,
@@ -102,8 +102,8 @@ export function manualPlayoffResults(
  * is missing, has no teams, or belongs to another season. Last year's field
  * must never be stamped on this year's pools.
  */
-export function seasonPlayoffTeams(config: unknown, season: string): any[] | null {
+export function seasonPlayoffTeams(config: unknown, season: string): PlayoffTeam[] | null {
     const c = (config && typeof config === 'object' ? config : {}) as Record<string, unknown>;
     if (!isPlayoffSeason(c.season, season)) return null;
-    return Array.isArray(c.teams) && c.teams.length > 0 ? c.teams : null;
+    return Array.isArray(c.teams) && c.teams.length > 0 ? (c.teams as PlayoffTeam[]) : null;
 }

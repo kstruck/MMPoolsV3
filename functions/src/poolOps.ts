@@ -36,8 +36,8 @@ import { memberLiableEntries } from './shared/memberRecord';
 import { leaseIsLive, readScoringLease, readLockRevision, retryWhileScoring } from './lib/scoringLease';
 import { confirmedAdminClaim } from './lib/confirmedRole';
 import { rethrowOrInternal } from "./lib/safeError";
-import { playoffMillis, playoffSeasonFor } from './shared/playoffRules';
-import { seasonPlayoffTeams } from './lib/playoffSeason';
+import { hasAnyPlayoffResult, playoffMillis, playoffSeasonFor } from './shared/playoffRules';
+import { readStoredPlayoffResults, seasonPlayoffTeams } from './lib/playoffSeason';
 
 /**
  * Is `uid` the pool's owner or its legacy designated manager?
@@ -431,7 +431,17 @@ export const createPool = validated(
             if (lockAt === null || lockAt <= now.toMillis()) {
                 throw new HttpsError('invalid-argument', 'Lock date and time must be in the future.');
             }
-            const configSnap = await db.doc('config/playoffs').get();
+            // Once this season has a result the playoffs have started. A pool
+            // made now would open with empty results, so it would take picks
+            // on games already played and miss the scores already stored
+            // (codex r1). It is refused instead: there is nothing left to pick.
+            const [configSnap, resultsSnap] = await Promise.all([
+                db.doc('config/playoffs').get(),
+                db.doc('system/playoff_results').get(),
+            ]);
+            if (hasAnyPlayoffResult(readStoredPlayoffResults(resultsSnap.data(), playoffSeason).results)) {
+                throw new HttpsError('failed-precondition', 'The playoffs have started. A Playoff Challenge pool can no longer be created this season.');
+            }
             newPool.season = playoffSeason;
             newPool.lockDate = lockAt;
             newPool.teams = seasonPlayoffTeams(configSnap.data(), playoffSeason) ?? [];
