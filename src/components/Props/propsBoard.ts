@@ -194,6 +194,19 @@ export function propPayoutShares<T>(
     return shares;
 }
 
+/**
+ * What each PLACE pays when nobody is tied, by position: the same cents
+ * `propPayoutShares` gives the winners, so the payout summary and the Winners
+ * card never show different money. A 0% place pays 0.
+ */
+export function propPlaceAmounts(payouts: unknown, pot: number): number[] {
+    const places = propPayoutPlaces(payouts);
+    const amounts = places.map(() => 0);
+    const rows = places.map((_, index) => ({ card: index, rank: index + 1 }));
+    for (const share of propPayoutShares(rows, places, pot)) amounts[share.card] = share.amount;
+    return amounts;
+}
+
 /** How many cards are paid, as "2 of 5". */
 export function propPaidSummary(cards: readonly { isPaid?: boolean }[]): string {
     return `${cards.filter((c) => c.isPaid === true).length} of ${cards.length}`;

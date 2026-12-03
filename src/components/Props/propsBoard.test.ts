@@ -184,6 +184,13 @@ describe('payout shares in whole cents', () => {
     const { propPayoutShares } = await import('./propsBoard');
     expect(total(propPayoutShares(rows([1, 2, 3]), [33.3331, 33.3331, 33.3331], 100))).toBe(10000);
   });
+  // codex r6: the payout summary shows the same cents as the Winners card.
+  it('the amounts by place are the winners’ amounts, and a 0% place pays 0', async () => {
+    const { propPlaceAmounts } = await import('./propsBoard');
+    expect(propPlaceAmounts([33.3, 33.3, 33.4], 5)).toEqual([1.67, 1.66, 1.67]);
+    expect(propPlaceAmounts([0, 100], 40)).toEqual([0, 40]);
+    expect(propPlaceAmounts([60, 40], 50)).toEqual([30, 20]);
+  });
   it('whole-dollar splits are not changed', async () => {
     const { propPayoutShares } = await import('./propsBoard');
     expect(propPayoutShares(rows([1, 2]), [60, 40], 50).map((s) => s.amount)).toEqual([30, 20]);

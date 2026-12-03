@@ -140,3 +140,11 @@ Base for every round: the head of PR 1 (`f799044f`).
   33.3331 three times pays the whole pot. The tolerance in the 100% check
   stays: it is there for decimal thirds. Test: "places a hair under 100%
   still pay the whole pot".
+
+### Round 6
+
+- **[P2] The payout summary rounds each place down to whole dollars; the
+  Winners card pays cents.** **Accepted, fixed.** The summary takes its
+  amounts from `propPlaceAmounts`, which is `propPayoutShares` with nobody
+  tied, so both cards show the same money. Test: "the amounts by place are
+  the winners' amounts".

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import type { GameState, Winner } from '../types';
 import { calculateQuarterlyPayouts } from '../utils/payouts';
 import { Heart, Trophy } from 'lucide-react';
-import { propPayoutPlaces } from './Props/propsBoard';
+import { propPayoutPlaces, propPlaceAmounts } from './Props/propsBoard';
 
 interface PayoutSummaryCardProps {
     gameState: GameState;
@@ -84,7 +84,8 @@ export const PayoutSummaryCard: React.FC<PayoutSummaryCardProps> = ({ gameState,
                         <div className="space-y-1">
                             {(propPlaces.length > 1) ? (
                                 propPlaces.map((percent: number, idx: number) => {
-                                    const amount = Math.floor(netPot * (percent / 100));
+                                    // The same cents as the Winners card (codex r6).
+                                    const amount = propPlaceAmounts(propPlaces, netPot)[idx];
                                     if (percent === 0) return null;
                                     return (
                                         <div key={idx} className="flex justify-between items-center text-sm font-body">
@@ -93,7 +94,7 @@ export const PayoutSummaryCard: React.FC<PayoutSummaryCardProps> = ({ gameState,
                                                 <span className="text-faint font-normal ml-1 num">({percent}%)</span>
                                             </span>
                                             <span className="font-display font-bold text-gold-700 dark:text-gold-400 num">
-                                                ${amount.toLocaleString()}
+                                                ${amount.toLocaleString(undefined, { minimumFractionDigits: amount % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                     );
