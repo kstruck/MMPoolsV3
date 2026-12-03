@@ -66,9 +66,9 @@ const homeSchemas = [
 // Path → metadata. Keys are exact pathnames (no trailing slash except root).
 export const SEO_CONFIG: Record<string, RouteSeo> = {
     '/': {
-        title: "March Melee Pools - Free NFL Survivor, Pick'em & Margin Pools",
-        description: 'Host free NFL Survivor, Weekly Pick\'em, and Margin of Victory pools online. Real-time scoreboard integrations, automated tiebreaker sorting, and commission-free charity trackers.',
-        keywords: "NFL Survivor Pool, Weekly Pick'em, Margin of Victory Pool, Super Bowl Squares, Office Football Pools, Online Pool Manager, free survivor pool host",
+        title: 'Super Bowl Squares, Playoff Challenge & Props - March Melee Pools',
+        description: 'Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group.',
+        keywords: 'Super Bowl Squares, football squares, NFL Playoff Challenge, Side Hustle Props, Super Bowl prop bets, Office Football Pools, Online Pool Manager',
         schemas: homeSchemas,
     },
     '/gameday-squares': {
