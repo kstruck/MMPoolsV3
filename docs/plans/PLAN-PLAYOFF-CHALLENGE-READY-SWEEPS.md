@@ -48,3 +48,30 @@ No client code writes `entries`, `results`, `teams`, `superBowlTotal` or
 | `CreatePlayoffPool.tsx:63` | 1/2/3/4 literal default | same values as the shared default |
 | `PlayoffDashboard.tsx:72` | `|| 1` every round | PR 2 (C4) |
 | `PlayoffDashboard.tsx:458-461` | `?? 1 / 2 / 4 / 8` | PR 2 (C4) |
+
+## Sweep 4 (PR 3) — every reader or writer of an entry's `rankings` or `tiebreaker`
+
+`grep -rnE "\.rankings|rankings[,:]|'rankings'|\.tiebreaker\b|'tiebreaker'|tiebreaker:" functions/src src shared --include=*.ts --include=*.tsx`
+(tests, the `functions/src/shared` mirror, and the NFL, bracket and props files left out)
+
+| Site | Reads or writes | After PR 3 |
+|---|---|---|
+| `functions/src/playoffPools.ts` `submitPlayoffPicks` | writes picks | writes the picks document; removes `rankings` and `tiebreaker` from the entry on an edit |
+| `functions/src/playoffPools.ts` `managePlayoffEntry` delete | removes the entry | also deletes the picks document |
+| `functions/src/playoffPools.ts` `propagateResultsToPool` | scores | reveals first, in the same write |
+| `functions/src/lib/playoffSeason.ts` `playoffPoolUpdate` | reads `entry.rankings` to score | given the pool as it is after the reveal |
+| `functions/src/lib/playoffSeason.ts` `playoffRevealUpdate` | writes `entries.<id>.rankings`, `.tiebreaker` | new: the one writer of picks to the pool document |
+| `functions/src/lib/playoffPicks.ts` | reads picks documents | new |
+| `functions/src/autoLock.ts`, `statsTrigger.ts` | call the reveal | new |
+| `functions/src/schemas/playoffEntries.ts` | input schema | unchanged |
+| `shared/playoffRules.ts` `scorePlayoffEntry`, `rankPlayoffEntries` | read rankings and tiebreaker | already take `undefined`; unchanged |
+| `playoffBoard.ts` `buildPlayoffLeaderboard` | reads both, optional | unchanged; an entry with no rankings shows 0, and there is no result before the reveal |
+| `PlayoffDashboard.tsx` my entries (tiebreaker, Top Picks) | reads both | from the player's own picks documents (`ownEntriesWithPicks`) |
+| `PlayoffDashboard.tsx` leaderboard eye and tiebreaker | reads both | shown only when picks are closed and the entry has rankings |
+| `PlayoffDashboard.tsx` view modal | reads both | opens only from the eye; `?.` on rankings |
+| `RankingForm.tsx` | reads the entry being edited | takes `ownEntry` from the page |
+| `dbService.ts` `subscribeToMyPlayoffPicks` | reads picks documents | new |
+| `src/utils/testing/simulators/playoffSimulator.ts`, `simpleTestRunner.ts` | super-admin test tools; write whole entries to a pool | unchanged: an entry with rankings and no picks document is left as it is |
+
+No other server code reads an entry's rankings: `reminders.ts`, `userProfile.ts`
+and `simHarness.ts` do not.

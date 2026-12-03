@@ -102,3 +102,42 @@ export function entriesLeftForPlayer(
   if (total > 0) left = Math.min(left, total - entries.length);
   return Math.max(0, left);
 }
+
+/**
+ * A player's picks for one entry, from `pools/{id}/playoffPicks/{entryId}`.
+ * While picks are open the pool document holds no rankings (anyone with the
+ * link can read it); the player's own picks come from these documents.
+ */
+export interface OwnPlayoffPicks {
+  rankings: Record<string, number>;
+  tiebreaker: number;
+}
+
+/** True when this entry's rankings are on the pool document, so they may be shown. */
+export function entryPicksShown(entry: { rankings?: Record<string, number> }): boolean {
+  return !!entry.rankings && Object.keys(entry.rankings).length > 0;
+}
+
+/**
+ * One player's entries, each with its picks.
+ *
+ * Open pool: the picks come from the player's own picks documents. Revealed
+ * pool: the pool document is the record, so its rankings are used as they are.
+ * An entry with no picks document (a pool from before picks were private)
+ * keeps what the pool document has.
+ */
+export function ownEntriesWithPicks<T extends BoardEntry>(
+  pool: { entries?: Record<string, T>; picksRevealed?: boolean },
+  userId: string | undefined,
+  picks: Record<string, OwnPlayoffPicks>,
+): Array<T & { id: string }> {
+  if (!userId || !pool.entries) return [];
+  return Object.entries(pool.entries)
+    .filter(([, entry]) => entry.userId === userId)
+    .map(([id, entry]) => {
+      const own = pool.picksRevealed === true ? undefined : picks[id];
+      return own
+        ? { ...entry, id, rankings: own.rankings, tiebreaker: own.tiebreaker }
+        : { ...entry, id };
+    });
+}

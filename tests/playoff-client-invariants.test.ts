@@ -32,7 +32,12 @@ describe('the pool page', () => {
 
   it('closes picks by the server rule, and has no check on isLocked alone for add, edit or view', () => {
     expect(page).toContain('const picksClosed = playoffPicksClosed(pool, now);');
-    expect(page).toContain('const canViewPicks = picksClosed || isManager;');
+    // PR 3: a commissioner sees no picks before the lock. Picks are shown only
+    // when they are closed AND the entry has them on the pool document.
+    expect(page).toContain('const canViewPicks = picksClosed;');
+    expect(page).not.toContain('picksClosed || isManager');
+    expect(page.match(/\{canViewPicks && entryPicksShown\(entry\) && \(/g)?.length).toBe(2);
+    expect(page).not.toMatch(/\{canViewPicks && \(/);
     expect(page).not.toContain('!pool.isLocked &&');
     expect(page).not.toContain('{!pool.isLocked ? (');
     expect(page).toContain('{!picksClosed && entriesLeft > 0 && (');
@@ -134,5 +139,32 @@ describe('copy and admin tools that were not true', () => {
     const schedule = read('src/components/PlayoffPool/ScheduleDisplay.tsx');
     expect(schedule).toContain('wildCardMatchups(teams)');
     expect(schedule).not.toContain('DEMO_SCHEDULE');
+  });
+});
+
+// PR 3 (C8): picks are private until they close.
+describe('picks are private until they close', () => {
+  const page = read(DASHBOARD);
+  const form = read(FORM);
+  const service = read('src/services/dbService.ts');
+
+  it('the page reads the player\'s own picks from their picks documents', () => {
+    expect(page).toContain('dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }))');
+    expect(page).toContain('loadedPicks.uid === userId ? loadedPicks.picks : {}');
+    expect(page).toContain('ownEntriesWithPicks(pool, userId, myPicks)');
+    expect(page).toContain('ownEntry={editingEntryId ? myEntries.find(e => e.id === editingEntryId) : undefined}');
+    // A query on the player's own uid: a read by id of a missing document is refused.
+    expect(service).toContain("query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId))");
+  });
+
+  it('the form takes the picks it edits from the page, and no screen reads rankings unguarded', () => {
+    expect(form).toContain('ownEntry ?? pool.entries?.[entryId]');
+    expect(page).not.toMatch(/\.rankings\[/);
+    expect(form).not.toMatch(/\.rankings\[/);
+  });
+
+  it('the Unlock button is off once the picks are revealed, and the Lock prompt says it is final', () => {
+    expect(page).toContain('disabled={pool.isLocked && pool.picksRevealed === true}');
+    expect(page).toContain('You cannot undo this.');
   });
 });

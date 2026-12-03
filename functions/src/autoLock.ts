@@ -9,7 +9,9 @@ import { autoLockVerdict } from "./lib/heartbeatVerdicts";
 import { isUsableAxis } from "./lib/squaresGame";
 import { randomInt } from "crypto";
 import { SQUARES_LOCK_LEAD_MS } from "./shared/squaresDefaults";
-import { playoffLockDue, playoffSeasonFor } from "./shared/playoffRules";
+import { playoffLockDue, playoffPicksClosed, playoffSeasonFor } from "./shared/playoffRules";
+import { readPlayoffPicks, revealPlayoffPicks } from "./lib/playoffPicks";
+import { playoffRevealUpdate } from "./lib/playoffSeason";
 import { propLockDue } from "./shared/propsRules";
 
 const db = admin.firestore();
@@ -181,13 +183,36 @@ export const autoLockPools = functions.scheduler.onSchedule(
         }
 
         console.log(`[AutoLock] Locking ${duePools.length} due pool(s) with bounded concurrency`);
-        const failed = await lockAllWithConcurrency(duePools);
+        let failed = await lockAllWithConcurrency(duePools);
+
+        // PLAYOFF PICKS STILL TO REVEAL (PLAN-PLAYOFF-CHALLENGE-READY PR 3).
+        // The lock above reveals a pool's picks in its own transaction, and
+        // so does the pool trigger when a commissioner locks. This is the
+        // repair for a reveal that did not happen: a trigger that failed, or
+        // a pool closed some other way. Three EQUALITY filters, so no
+        // composite index. A pool leaves this set when it is revealed.
+        const unrevealedSnapshot = await db.collection("pools")
+            .where("type", "==", "NFL_PLAYOFFS")
+            .where("season", "==", playoffSeasonFor(now))
+            .where("picksRevealed", "==", false)
+            .get();
+        let revealsDue = 0;
+        for (const doc of unrevealedSnapshot.docs) {
+            if (!playoffPicksClosed(doc.data(), now)) continue;
+            revealsDue++;
+            try {
+                if (await revealPlayoffPicks(doc.ref)) console.log(`[AutoLock] Revealed picks: ${doc.id}`);
+            } catch (e) {
+                failed++;
+                console.error(`[AutoLock] Failed to reveal picks for pool ${doc.id}:`, e);
+            }
+        }
 
         console.log(`[AutoLock] Completed auto-lock check`);
         // A pool that failed to lock leaves picks OPEN past its deadline. The
         // per-pool catch stops one failure taking the batch down, which meant a
         // run where none of the due pools locked still reported healthy.
-        return autoLockVerdict({ duePools: duePools.length, failed, invalidDeadlines });
+        return autoLockVerdict({ duePools: duePools.length + revealsDue, failed, invalidDeadlines });
     } catch (error) {
         // Caught so a scheduled run cannot become an unhandled rejection — but
         // NO pool was locked, and this job runs every minute on the path that
@@ -270,7 +295,18 @@ export async function executeAutoLock(pool: GameState): Promise<boolean> {
             }
             // PROPS and NFL_PLAYOFFS just use isLocked: true
 
+            // A Playoff Challenge pool's picks go on the pool document in the
+            // same transaction as the lock (lib/playoffPicks.ts). The read is
+            // here because a transaction does all its reads before its writes.
+            const revealArgs = type === 'NFL_PLAYOFFS' && currentPool.picksRevealed !== true
+                ? playoffRevealUpdate(currentPool, await readPlayoffPicks(t, poolRef)).args
+                : [];
+
             t.update(poolRef, updates);
+            if (revealArgs.length > 0) {
+                const [field, value, ...rest] = revealArgs;
+                t.update(poolRef, field as string, value, ...rest);
+            }
 
             // Generic Audit Log
             await writeAuditEvent({

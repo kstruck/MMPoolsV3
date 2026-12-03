@@ -16,11 +16,17 @@ interface RankingFormProps {
     pool: PlayoffPool;
     user: User | null;
     entryId?: string | null; // Optional: ID of entry being edited
+    /**
+     * The entry being edited, WITH the player's own picks. While picks are
+     * open the pool document has no rankings, so the page reads them from the
+     * player's picks document and passes them here.
+     */
+    ownEntry?: { rankings?: Record<string, number>; tiebreaker?: number; entryName?: string };
     onSaved?: () => void;
     onCancel?: () => void;
 }
 
-export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, onSaved, onCancel }) => {
+export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, ownEntry, onSaved, onCancel }) => {
     const [rankedTeams, setRankedTeams] = useState<PlayoffTeam[]>([]);
     const [entryName, setEntryName] = useState<string>(''); // NEW: Entry Name
     const [tiebreaker, setTiebreaker] = useState<number>(0);
@@ -49,22 +55,20 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
     // Initialize state
     useEffect(() => {
         if (pool && pool.teams) {
-            let existingEntry = null;
-            if (entryId) {
-                existingEntry = pool.entries?.[entryId];
-            } else if (entryId === undefined && user) {
-                // Legacy support if needed, but strict entryId is preferred
-            }
+            // `ownEntry` first: it has the picks. The pool's own copy of the
+            // entry has rankings only on a pool from before picks were private.
+            const existingEntry = entryId ? (ownEntry ?? pool.entries?.[entryId] ?? null) : null;
+            const existingRankings = existingEntry?.rankings;
 
-            if (existingEntry) {
+            if (existingEntry && existingRankings) {
                 // Reconstruct order from rankings
                 const sorted = [...pool.teams].sort((a, b) => {
-                    const rankA = existingEntry!.rankings[a.id] || 0;
-                    const rankB = existingEntry!.rankings[b.id] || 0;
+                    const rankA = existingRankings[a.id] || 0;
+                    const rankB = existingRankings[b.id] || 0;
                     return rankB - rankA; // Descending (14 first)
                 });
                 setRankedTeams(sorted);
-                setTiebreaker(existingEntry.tiebreaker);
+                setTiebreaker(existingEntry.tiebreaker ?? 0);
                 setEntryName(existingEntry.entryName || '');
             } else {
                 // Default order (New Entry)
@@ -74,10 +78,10 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                 });
                 setRankedTeams(initial);
                 setTiebreaker(0);
-                setEntryName(user?.name || ''); // Default to username for new entries
+                setEntryName(existingEntry?.entryName || user?.name || ''); // Default to username for new entries
             }
         }
-    }, [pool, user, entryId]);
+    }, [pool, user, entryId, ownEntry]);
 
     // Drag Config
     const handleDragStart = (index: number) => {

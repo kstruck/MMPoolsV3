@@ -592,8 +592,17 @@ service cloud.firestore {
                         || request.resource.data.get('type', '') == 'NFL_PLAYOFFS';
         let oldLock = resource.data.get('lockDate', null);
         let newLock = request.resource.data.get('lockDate', null);
+        // PICKS REVEALED (PR 3). When picks close the server puts every
+        // entry's rankings on this document and sets `picksRevealed`. After
+        // that an unlock would let a player change picks that everyone has
+        // seen, so `isLocked` cannot go from true to anything else. Only the
+        // server writes `picksRevealed`.
+        let unlockAfterReveal = resource.data.get('picksRevealed', false) == true
+                                && resource.data.get('isLocked', false) == true
+                                && request.resource.data.get('isLocked', false) != true;
         return !isPlayoff || (
-          !changed.hasAny(['entries', 'results', 'teams', 'superBowlTotal', 'season'])
+          !changed.hasAny(['entries', 'results', 'teams', 'superBowlTotal', 'season', 'picksRevealed'])
+          && !unlockAfterReveal
           && (!changed.hasAny(['lockDate']) || (
             (oldLock == null || (oldLock is number && request.time.toMillis() < oldLock))
             && newLock is number && request.time.toMillis() < newLock
@@ -705,6 +714,19 @@ service cloud.firestore {
       // laxer default.
       match /private/{docId} {
         allow read: if false;
+        allow write: if false;
+      }
+
+      // PLAYOFF CHALLENGE PICKS (PLAN-PLAYOFF-CHALLENGE-READY PR 3).
+      // One document per entry: its rankings and tiebreaker while picks are
+      // open. The pool document is public, so they are kept here until the
+      // server reveals them. Read: the player who owns the entry, and a super
+      // admin. NOT the commissioner: a commissioner can play in the pool, and
+      // would see every pick before the lock. Write: the server only
+      // (`submitPlayoffPicks`).
+      match /playoffPicks/{entryId} {
+        allow read: if request.auth != null
+                    && (resource.data.get('userId', '') == request.auth.uid || isSuperAdmin());
         allow write: if false;
       }
 

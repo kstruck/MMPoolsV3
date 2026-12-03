@@ -503,8 +503,14 @@ export interface PlayoffEntry {
     userId: string;
     userName: string;
     entryName?: string; // NEW: Custom entry name
-    rankings: Record<string, number>; // teamId -> rank (1-14)
-    tiebreaker: number;
+    /**
+     * teamId -> rank (1-14). NOT on the pool document while picks are open:
+     * until the reveal it lives in `pools/{id}/playoffPicks/{entryId}`
+     * (`lib/playoffPicks.ts`). Optional for that reason.
+     */
+    rankings?: Record<string, number>;
+    /** Super Bowl total guess. Kept with the rankings until the reveal. */
+    tiebreaker?: number;
     totalScore: number;
     submittedAt: number;
     paid?: boolean; // NEW: Payment status
@@ -519,6 +525,11 @@ export interface PlayoffPool {
     ownerId: string;
     urlSlug?: string;
     season: string;
+    /**
+     * True once the picks are on this document (lib/playoffPicks.ts). Written
+     * by the server only. A revealed pool is closed for good.
+     */
+    picksRevealed?: boolean;
     createdAt: number;
 
     settings: {

@@ -138,12 +138,17 @@ export function playoffMillis(value: unknown): number | null {
  * Are picks closed? Closed when the commissioner locked the pool, when the
  * lock time has passed, or when any playoff result exists. The last two hold
  * whatever `isLocked` says, so unlocking a pool after kickoff reopens nothing.
+ *
+ * Closed for good once the picks are REVEALED (`picksRevealed`): from then on
+ * every player's rankings are on the pool document for all to read, so a pick
+ * made or changed after that would be a pick made with the others in view.
  */
 export function playoffPicksClosed(
-  pool: { isLocked?: unknown; lockDate?: unknown; results?: unknown } | undefined | null,
+  pool: { isLocked?: unknown; lockDate?: unknown; results?: unknown; picksRevealed?: unknown } | undefined | null,
   nowMs: number,
 ): boolean {
   if (!pool) return true;
+  if (pool.picksRevealed === true) return true;
   if (pool.isLocked === true) return true;
   const lockAt = playoffMillis(pool.lockDate);
   if (lockAt !== null && nowMs >= lockAt) return true;

@@ -102,3 +102,6 @@ pinned the old text of `maxEntriesTotal` in the schema; it now pins the new one.
 Clean: "No discrete, actionable correctness regressions were identified."
 Own read of the diff agrees. Five rounds, four findings, all closed.
 
+## PR 3 (picks private)
+
+No round has run yet.

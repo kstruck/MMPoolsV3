@@ -76,8 +76,14 @@ export interface PlayoffEntry {
   userId: string;
   userName: string; // Denormalized for display
   entryName?: string; // NEW: Custom entry name
-  rankings: Record<string, number>; // teamId -> rank (1-14)
-  tiebreaker: number; // Super Bowl Total Score
+  /**
+   * teamId -> rank (1-14). NOT on the pool document while picks are open: the
+   * player's own picks come from `pools/{id}/playoffPicks/{entryId}`. The
+   * server puts them here when picks close (`picksRevealed`).
+   */
+  rankings?: Record<string, number>;
+  /** Super Bowl total score. Absent while picks are open, like `rankings`. */
+  tiebreaker?: number;
   totalScore: number;
   submittedAt: number;
   paid?: boolean; // NEW: Payment status
@@ -163,6 +169,8 @@ export interface PlayoffPool {
   };
 
   isLocked: boolean;
+  /** True once the server has put every entry's picks on this document. Server-only. Then the pool cannot be unlocked. */
+  picksRevealed?: boolean;
   /** When picks close, in milliseconds. Required on a pool made since PLAN-PLAYOFF-CHALLENGE-READY. */
   lockDate?: number;
   /** Both Super Bowl scores added together, once known. Written by the server; the tiebreaker answer. */

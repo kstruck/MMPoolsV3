@@ -14,6 +14,7 @@ import { NFL_SEASON_TYPES } from "./shared/poolTypes";
 import { computeRosterSummary, type DuesInputs, type MemberRecord } from "./shared/memberRecord";
 import { isTestPool } from "./shared/testPool";
 import { PROJECT_ID, SITE_ORIGIN } from "./lib/siteConfig";
+import { revealPlayoffPicks } from "./lib/playoffPicks";
 
 /**
  * Dues actually COLLECTED, read from a pool's Member Records — the money in the pot.
@@ -193,6 +194,20 @@ export const onPoolLocked = onDocumentUpdated("pools/{poolId}", async (event) =>
     try {
         const before = event.data.before.data();
         const after = event.data.after.data();
+
+        // A Playoff Challenge pool that was just locked gets its picks put on
+        // the pool document (lib/playoffPicks.ts). A commissioner's Lock is a
+        // write from the browser, so this trigger is the place that sees it.
+        // It is before the admin-close return: a closed pool is locked too.
+        // It has its own catch: a failure here must not stop the stats below,
+        // and `autoLockPools` reveals the pool within a minute if this did not.
+        if (after.type === 'NFL_PLAYOFFS' && !before.isLocked && after.isLocked) {
+            try {
+                await revealPlayoffPicks(admin.firestore().collection('pools').doc(event.params.poolId));
+            } catch (e) {
+                console.error(`[onPoolLocked] Failed to reveal playoff picks for pool ${event.params.poolId}:`, e);
+            }
+        }
 
         // T2: an admin close dual-writes isLocked/isFinal/scores.gameStatus to make
         // the pool leave open/live lists — but must NOT fire member emails or stat

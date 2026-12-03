@@ -3,6 +3,7 @@ import { FieldPath } from 'firebase-admin/firestore';
 import {
     manualPlayoffResults,
     playoffPoolUpdate,
+    playoffRevealUpdate,
     readStoredPlayoffResults,
     seasonPlayoffTeams,
 } from '../lib/playoffSeason';
@@ -115,5 +116,48 @@ describe('seasonPlayoffTeams', () => {
         expect(seasonPlayoffTeams({ teams: TEAMS }, '2026')).toBeNull();
         expect(seasonPlayoffTeams({ season: '2026', teams: [] }, '2026')).toBeNull();
         expect(seasonPlayoffTeams(undefined, '2026')).toBeNull();
+    });
+});
+
+// PR 3: what a reveal writes, and the pool the scores are then worked out from.
+describe('playoffRevealUpdate', () => {
+    const open = () => pool({
+        picksRevealed: false,
+        entries: {
+            e1: { id: 'e1', userId: 'u1', userName: 'One', totalScore: 0, submittedAt: 1, paid: true },
+            e2: { id: 'e2', userId: 'u2', userName: 'Two', totalScore: 0, submittedAt: 2 },
+        },
+    });
+    const picks = new Map([
+        ['e1', { rankings: ranking, tiebreaker: 40 }],
+        ['gone', { rankings: ranking, tiebreaker: 9 }],
+    ]);
+
+    it('writes the picks of entries on the pool only, by nested path, and the marker', () => {
+        const { args } = playoffRevealUpdate(open(), picks);
+        expect(pairs(args)).toEqual([
+            ['entries/e1/rankings', ranking],
+            ['entries/e1/tiebreaker', 40],
+            ['picksRevealed', true],
+        ]);
+    });
+
+    it('returns the pool as it will be, so the scores use the revealed picks', () => {
+        const { pool: merged } = playoffRevealUpdate(open(), picks);
+        expect(merged.entries.e1.rankings).toEqual(ranking);
+        expect(merged.entries.e1.paid).toBe(true);
+        expect(merged.entries.e2.rankings).toBeUndefined();
+        expect(merged.entries).not.toHaveProperty('gone');
+        const update = playoffPoolUpdate(merged, { results: { WILD_CARD: ['SEA'] }, losers: [], superBowlTotal: null });
+        expect(pairs(update)).toContainEqual(['entries/e1/totalScore', ranking.SEA]);
+    });
+
+    it('writes nothing for a pool that is revealed and in line', () => {
+        const revealed = pool({ picksRevealed: true });
+        expect(playoffRevealUpdate(revealed, new Map([['e1', { rankings: ranking, tiebreaker: 40 }]])).args).toEqual([]);
+    });
+
+    it('leaves an entry with no picks document as it is (a pool from before)', () => {
+        expect(pairs(playoffRevealUpdate(pool(), new Map()).args)).toEqual([['picksRevealed', true]]);
     });
 });
