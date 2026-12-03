@@ -1,0 +1,158 @@
+// Side Hustle client wiring (PLAN-SIDE-HUSTLE-READY, PR 2). The pure rules have
+// unit tests beside them; this file pins that the screens USE them, in the way
+// `tests/playoff-client-invariants.test.ts` does for the Playoff Challenge.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const read = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8');
+
+const superAdmin = read('src/components/SuperAdmin.tsx');
+const leaderboard = read('src/components/Props/PropLeaderboard.tsx');
+const grading = read('src/components/Props/PropGradingDashboard.tsx');
+const cardForm = read('src/components/Props/PropCardForm.tsx');
+const statusCard = read('src/components/StatusCard.tsx');
+const manager = read('src/components/Props/PropsManager.tsx');
+const wizard = read('src/components/PropsWizard/PropsWizard.tsx');
+const dashboard = read('src/components/PropsPoolDashboard/PropsPoolDashboard.tsx');
+const createWizard = read('src/components/wizard/create/CreatePropsPool.tsx');
+const repairPanel = read('src/components/admin/PropsRepairPanel.tsx');
+const adminPanel = read('src/components/AdminPanel.tsx');
+
+describe('Super Admin: seed library and repair', () => {
+    it('has no "Seed NCAA Props" button and none of its code', () => {
+        expect(superAdmin).not.toMatch(/Seed NCAA/i);
+        expect(superAdmin).not.toContain('handleSeedNCAAProps');
+    });
+
+    it('renders the 2-to-10 answer seed form and the repair panel', () => {
+        expect(superAdmin).toContain('<SeedQuestionForm');
+        expect(superAdmin).toContain('<PropsRepairPanel');
+        expect(superAdmin).not.toContain('seedOpt2');
+    });
+
+    it('the repair panel: Apply is off until a dry run of the same target, and asks first', () => {
+        expect(repairPanel).toContain('report.dryRun && reportTarget === target && report.needingRepair > 0');
+        expect(repairPanel).toContain('disabled={!canApply}');
+        expect(repairPanel).toMatch(/if \(apply\) \{\s*if \(!canApply\) return;\s*const ok = await toast\.confirm/);
+    });
+});
+
+describe('scores and ranks come from the shared rules', () => {
+    it('the leaderboard and the grading screen rank with buildPropLeaderboard', () => {
+        expect(leaderboard).toContain('buildPropLeaderboard(');
+        expect(grading).toContain('buildPropLeaderboard(');
+    });
+
+    it('no screen sums a score by hand', () => {
+        for (const source of [leaderboard, grading, cardForm]) {
+            expect(source).not.toMatch(/score \+= \(?q\.points/);
+        }
+        expect(cardForm).toContain('scorePropCard(card.answers, questions)');
+    });
+
+    it('grading: tiebreaker result, clear and void go through the callables', () => {
+        expect(grading).toContain('dbService.setPropTiebreakerResult(');
+        expect(grading).toMatch(/setPropQuestionState\([^)]*'clear'/);
+        expect(grading).toMatch(/setPropQuestionState\([^)]*'void'/);
+        expect(grading).toContain('toast.confirm(');
+    });
+});
+
+describe('a free pool says "Free"', () => {
+    it('no screen falls back to a made-up $5', () => {
+        for (const source of [cardForm, statusCard, dashboard, wizard]) {
+            expect(source).not.toMatch(/cost \|\| 5/);
+        }
+        expect(statusCard).toContain('propEntryFeeLine(gameState.props?.cost)');
+        expect(cardForm).toContain('propEntryFeeLine(cost)');
+    });
+
+    it('the tiebreaker prompt is not hardcoded to a game total', () => {
+        expect(cardForm).not.toContain('>Total points scored in the game');
+        expect(cardForm).toContain('propTiebreakerPrompt(gameState)');
+        expect(dashboard).toContain('tiebreakerPrompt={propTiebreakerPrompt(pool)}');
+    });
+});
+
+describe('the pool page', () => {
+    it('subscribes to cards again when picks close', () => {
+        expect(dashboard).toContain('}, [pool.id, picksClosed, viewerId]);');
+    });
+
+    it('opens Stats with the lock, by the server rule, and marks own-only numbers', () => {
+        expect(dashboard).toContain('const showStats = picksClosed || canManage;');
+        expect(dashboard).toContain('ownOnly={!picksClosed && !canManage}');
+    });
+
+    it('shows no scoreboard and no ESPN repair on a pool with no game', () => {
+        expect(dashboard).toContain('{hasGame && <GameScoreboard');
+        expect(dashboard).toMatch(/\{hasGame && <div className="bg-card[^>]*>\s*<div>\s*<h3[^>]*>\s*<Shield[^>]*\/> Score Sync Repair/);
+    });
+
+    it('has the players panel and the winners card, and counts cards with the server count', () => {
+        expect(dashboard).toContain('<PropPlayersPanel');
+        expect(dashboard).toContain('<PropWinnersCard');
+        expect(dashboard).toContain("typeof pool.propCardCount === 'number' ? pool.propCardCount : allCards.length");
+    });
+
+    it('shares /pool/:id, not the old hash link', () => {
+        expect(dashboard).not.toContain('/#pool/');
+        expect(wizard).not.toContain('/#pool/');
+        expect(dashboard).toContain('/pool/${pool.id}');
+    });
+});
+
+describe('the edit screen (PropsWizard)', () => {
+    it('is edit-only: no create call, no trial copy, no terms gate, no reminders step', () => {
+        expect(wizard).not.toContain('createPool');
+        expect(wizard).not.toContain('100% Free Trial Setup');
+        expect(wizard).not.toContain('tosAccepted');
+        expect(wizard).not.toContain('BillingInvoiceCard');
+        expect(wizard).not.toContain('WizardStepReminders');
+        expect(wizard).not.toMatch(/reminders!/);
+    });
+
+    it('saves only the changed fields, from any step', () => {
+        expect(wizard).toContain('changedPropsPoolFields(');
+        expect(wizard).toContain('dbService.updatePool(initialData.id, changes)');
+        expect(wizard).toContain('data-testid="props-wizard-save"');
+    });
+
+    it('still renders the branding step (the help topics point at it) and has no year in the placeholder', () => {
+        expect(wizard).toContain('<WizardStepBranding');
+        expect(wizard).not.toMatch(/placeholder="[^"]*20\d\d/);
+    });
+});
+
+describe('the question editor', () => {
+    it('is read-only when frozen, and a live save writes the questions by path with current grades', () => {
+        expect(manager).toContain('data-testid="props-questions-frozen"');
+        expect(manager).toContain("{ 'props.questions': questionsToSave }");
+        expect(manager).toContain('mergeQuestionGrades(questions, latestQuestions)');
+    });
+
+    it('sets categories on edit and keeps points in range', () => {
+        expect(manager).toContain('categories: [category]');
+        expect(manager).not.toMatch(/parseInt\(e\.target\.value\) \|\| 1/);
+    });
+
+    it('the edit screen and the add-on step pass the frozen state', () => {
+        expect(wizard).toContain('frozen={questionsFrozen}');
+        expect(read('src/components/admin/WizardStepSideHustle.tsx')).toContain('frozen={propQuestionsFrozen(');
+    });
+});
+
+describe('the create wizard', () => {
+    it('has a payouts step and a lock time field', () => {
+        expect(createWizard).toContain("{ id: 'payouts', title: 'Payouts', fields: ['props.payouts'], Component: StepPropsPayouts }");
+        expect(createWizard).toContain('id="lockDate"');
+    });
+});
+
+describe('the squares admin player editor', () => {
+    it('does not send an email for a prop card: a card stores none', () => {
+        expect(adminPanel).not.toContain('userEmail: details.email');
+        expect(adminPanel).toContain('data-testid="props-player-name-only"');
+    });
+});

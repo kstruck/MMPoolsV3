@@ -5,6 +5,8 @@ import type { GameState, PropCard, PropsPool, User } from '../../types';
 import { dbService } from '../../services/dbService';
 import { Check, Lock, Trophy, Plus, Eye, Edit2, Save, Loader } from 'lucide-react';
 import { Button } from '../ui';
+import { scorePropCard } from '@shared/propsRules';
+import { propCorrectCount, propCostLabel, propEntryFeeLine, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
 
 interface PropCardFormProps {
     gameState?: GameState;
@@ -15,9 +17,11 @@ interface PropCardFormProps {
     isLocked?: boolean;
     userCards?: PropCard[];
     onOpenAuth?: () => void;
+    /** What the tiebreaker box asks for. Left out, it follows the pool: a game total only when the pool has a game. */
+    tiebreakerPrompt?: string;
 }
 
-export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUser, poolId, config, isLocked, userCards, onOpenAuth }) => {
+export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUser, poolId, config, isLocked, userCards, onOpenAuth, tiebreakerPrompt }) => {
     const effectivePoolId = poolId || gameState?.id;
     const effectiveConfig = config || gameState?.props;
     const effectiveIsLocked = isLocked ?? gameState?.isLocked ?? false;
@@ -41,7 +45,10 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
     const [liabilityAccepted, setLiabilityAccepted] = useState(false);
 
     const questions = effectiveConfig?.questions || [];
-    const cost = effectiveConfig?.cost || 5;
+    // The pool's own fee. A pool with no fee is free: no made-up $5.
+    const cost = typeof effectiveConfig?.cost === 'number' && effectiveConfig.cost > 0 ? effectiveConfig.cost : 0;
+    const costLabel = propCostLabel(cost);
+    const isFree = cost === 0;
     const maxCards = effectiveConfig?.maxCards || 1;
 
     // Subscribe to cards if not provided via props
@@ -178,20 +185,14 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
         }
     };
 
-    // Calculate score for a card
-    const getCardScore = (card: PropCard) => {
-        let score = 0;
-        let correctCount = 0;
-        questions.forEach(q => {
-            if (q.correctOption !== undefined && card.answers?.[q.id] === q.correctOption) {
-                score += (q.points || 1);
-                correctCount++;
-            }
-        });
-        return { score, correctCount };
-    };
+    // A card's score, by the shared rule the server scores with (points and
+    // void respected).
+    const getCardScore = (card: PropCard) => ({
+        score: scorePropCard(card.answers, questions),
+        correctCount: propCorrectCount(card.answers, questions),
+    });
 
-    const getTotalPoints = () => questions.reduce((sum, q) => sum + (q.points || 1), 0);
+    const getTotalPoints = () => propTotalPoints(questions);
     const displayAnswers = viewingCard ? viewingCard.answers : answers;
 
     if (!effectivePoolId || !effectiveConfig) return null;
@@ -203,7 +204,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                     <Trophy className="text-gold-500" />
                     Side Hustle Props
                 </h2>
-                <p className="text-muted">Entry Fee: <span className="text-gold-600 dark:text-gold-400 font-bold num">${cost}</span> per card</p>
+                <p className="text-muted">Entry Fee: <span className="text-gold-600 dark:text-gold-400 font-bold num">{propEntryFeeLine(cost)}</span></p>
             </div>
 
             {/* Existing Cards */}
@@ -257,7 +258,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                             onClick={() => { setViewingCardId(null); setShowNewCardForm(true); setAnswers({}); setTiebreaker(''); }}
                             className="mt-3 w-full"
                         >
-                            <Plus size={16} /> Buy Another Card (${cost})
+                            <Plus size={16} /> {isFree ? 'Add another card' : `Buy another card (${costLabel})`}
                         </Button>
                     )}
                 </div>
@@ -369,7 +370,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                 <>
                     <div className="bg-card p-5 rounded-xl border border-line shadow-card">
                         <h4 className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] text-lg mb-2">Tiebreaker</h4>
-                        <p className="text-muted text-sm mb-3">Total points scored in the game (both teams combined).</p>
+                        <p className="text-muted text-sm mb-3">{tiebreakerPrompt ?? propTiebreakerPrompt(gameState)}</p>
                         <input
                             type="number"
                             placeholder="e.g. 45"
@@ -410,7 +411,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                         ) : editingCardId ? (
                             <><Save size={20} /> Save Changes</>
                         ) : (
-                            <><Plus size={20} /> Purchase Card (${cost})</>
+                            <><Plus size={20} /> {isFree ? 'Submit card' : `Purchase card (${costLabel})`}</>
                         )}
                     </Button>
 
@@ -521,7 +522,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                             </div>
                             <div className="border-t border-line pt-3 flex justify-between text-lg">
                                 <span className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em]">Total Due:</span>
-                                <span className="text-gold-600 dark:text-gold-400 num font-display font-bold">${cost}</span>
+                                <span className="text-gold-600 dark:text-gold-400 num font-display font-bold">{costLabel}</span>
                             </div>
                         </div>
 

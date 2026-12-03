@@ -8,6 +8,7 @@ import { TextField, NumberField, Field } from '../fields';
 import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
 import { buildPropsPayload } from './buildPropsPayload';
+import { StepPropsPayouts } from './StepPropsPayouts';
 
 // Creates the PROPS pool and RESOLVES its poolId (no navigation) for LaunchStep.
 async function createPropsPool(values: Record<string, unknown>): Promise<string> {
@@ -102,7 +103,7 @@ const defaultValues: Record<string, unknown> = {
   // Empty array, not a pre-seeded blank question: a blank question fails the
   // schema's min(1)-text/min(2)-options validation, which would silently
   // block "Next" on the setup step before the commissioner touches anything.
-  props: { cost: 0, maxCards: 1, questions: [] },
+  props: { cost: 0, maxCards: 1, payouts: [100], questions: [] },
   // Launch inputs (LaunchStep): player estimate + add-ons drive free vs trial.
   estimatedPlayers: 0,
   addons: { aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false },
@@ -126,6 +127,7 @@ export function CreatePropsPool(props: { user: User; onComplete: (poolId: string
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
     { id: 'setup', title: 'Props setup', fields: ['lockDate', 'props.maxCards', 'props.questions'], Component: StepPropsSetup },
     { id: 'fee', title: 'Fee & Payment', Component: () => <StepFeeAndPayment feeField="props.cost" feeLabel="Cost per card ($)" /> },
+    { id: 'payouts', title: 'Payouts', fields: ['props.payouts'], Component: StepPropsPayouts },
     { id: 'branding', title: 'Branding', Component: StepBranding },
     {
       id: 'launch', title: 'Launch', ownsSubmit: true,

@@ -52,6 +52,10 @@ export function buildPropsPayload(values: Record<string, unknown>): Record<strin
     props: {
       cost: Number(v.props?.cost ?? 0),
       maxCards: Number(v.props?.maxCards ?? 1),
+      // Percent of the pot by place. A place of 0% pays nobody and is dropped.
+      payouts: Array.isArray(v.props?.payouts)
+        ? v.props.payouts.map((p: unknown) => Number(p)).filter((p: number) => Number.isFinite(p) && p > 0)
+        : undefined,
       questions,
     },
     lockDate: toMillis(v.lockDate),

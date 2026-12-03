@@ -1,0 +1,143 @@
+import { describe, it, expect } from 'vitest';
+import {
+    buildPropLeaderboard,
+    propAllGraded,
+    propCorrectCount,
+    propCostLabel,
+    propEntryFeeLine,
+    propPayoutPlaces,
+    propPayoutShares,
+    propPayoutsProblem,
+    propPoolHasGame,
+    propTiebreakerPrompt,
+    propTotalPoints,
+} from './propsBoard';
+
+const QUESTIONS = [
+    { id: 'a', text: 'A?', options: ['x', 'y'], points: 2, correctOption: 0 },
+    { id: 'b', text: 'B?', options: ['x', 'y', 'z'], points: 3, correctOption: 2 },
+    { id: 'c', text: 'C?', options: ['x', 'y'], points: 5, correctOption: 1, void: true },
+    { id: 'd', text: 'D?', options: ['x', 'y'] },
+];
+
+describe('cost labels', () => {
+    it('a pool with no fee is "Free", never "$0" and never a made-up $5', () => {
+        expect(propCostLabel(0)).toBe('Free');
+        expect(propCostLabel(undefined)).toBe('Free');
+        expect(propEntryFeeLine(0)).toBe('Free');
+    });
+    it('a paid pool shows its own fee', () => {
+        expect(propCostLabel(5)).toBe('$5');
+        expect(propEntryFeeLine(20)).toBe('$20 per card');
+    });
+});
+
+describe('points', () => {
+    it('the total leaves out a void question and defaults missing points to 1', () => {
+        expect(propTotalPoints(QUESTIONS)).toBe(2 + 3 + 1);
+    });
+    it('counts correct answers on graded questions only; void counts for nobody', () => {
+        expect(propCorrectCount({ a: 0, b: 2, c: 1, d: 0 }, QUESTIONS)).toBe(2);
+        expect(propCorrectCount(undefined, QUESTIONS)).toBe(0);
+    });
+    it('all graded: every question graded or void, and at least one question', () => {
+        expect(propAllGraded(QUESTIONS)).toBe(false);
+        expect(propAllGraded(QUESTIONS.slice(0, 3))).toBe(true);
+        expect(propAllGraded([])).toBe(false);
+    });
+});
+
+describe('buildPropLeaderboard', () => {
+    const cards = [
+        { id: 'low', answers: { a: 1, b: 2, c: 1, d: 0 }, tiebreakerVal: 10 },   // 3
+        { id: 'far', answers: { a: 0, b: 2, c: 0, d: 0 }, tiebreakerVal: 10 },   // 5, 30 off
+        { id: 'near', answers: { a: 0, b: 2, c: 0, d: 0 }, tiebreakerVal: 44 },  // 5, 4 off
+    ];
+
+    it('scores with points and void, not one point a question', () => {
+        const rows = buildPropLeaderboard(cards, QUESTIONS, undefined);
+        expect(rows.map((r) => [r.card.id, r.score, r.correctCount])).toEqual([
+            ['far', 5, 2], ['near', 5, 2], ['low', 3, 1],
+        ]);
+    });
+
+    it('with no actual tiebreaker, level cards share a rank and the next rank skips', () => {
+        const rows = buildPropLeaderboard(cards, QUESTIONS, undefined);
+        expect(rows.map((r) => r.rank)).toEqual([1, 1, 3]);
+    });
+
+    it('with the actual tiebreaker, the closest guess wins the tie (not the lowest)', () => {
+        const rows = buildPropLeaderboard(cards, QUESTIONS, 40);
+        expect(rows.map((r) => [r.card.id, r.rank, r.tiebreakerDiff])).toEqual([
+            ['near', 1, 4], ['far', 2, 30], ['low', 3, 30],
+        ]);
+    });
+
+    it('cards level on score and on distance still share a rank', () => {
+        const rows = buildPropLeaderboard([
+            { id: 'one', answers: { a: 0 }, tiebreakerVal: 38 },
+            { id: 'two', answers: { a: 0 }, tiebreakerVal: 42 },
+        ], QUESTIONS, 40);
+        expect(rows.map((r) => r.rank)).toEqual([1, 1]);
+    });
+});
+
+describe('tiebreaker prompt', () => {
+    it('names the game total only when the pool has a game', () => {
+        expect(propPoolHasGame({ homeTeam: 'Chiefs', awayTeam: 'Eagles' })).toBe(true);
+        expect(propPoolHasGame({ gameId: '401' })).toBe(true);
+        expect(propPoolHasGame({ homeTeam: 'Chiefs' })).toBe(false);
+        expect(propPoolHasGame({})).toBe(false);
+        expect(propTiebreakerPrompt({ homeTeam: 'Chiefs', awayTeam: 'Eagles' })).toMatch(/Total points scored in the game/);
+        expect(propTiebreakerPrompt({})).not.toMatch(/game/i);
+    });
+});
+
+describe('payouts', () => {
+    it('no stored places means winner takes all', () => {
+        expect(propPayoutPlaces(undefined)).toEqual([100]);
+        expect(propPayoutPlaces([])).toEqual([100]);
+        expect(propPayoutPlaces([0, 0])).toEqual([100]);
+        expect(propPayoutPlaces([60, 40])).toEqual([60, 40]);
+    });
+
+    it('the places must add up to 100', () => {
+        expect(propPayoutsProblem(undefined)).toBeNull();
+        expect(propPayoutsProblem([])).toBeNull();
+        expect(propPayoutsProblem([100])).toBeNull();
+        expect(propPayoutsProblem([50, 30, 20])).toBeNull();
+        expect(propPayoutsProblem([33.3, 33.3, 33.4])).toBeNull();
+        expect(propPayoutsProblem([50, 30])).toMatch(/80%/);
+        expect(propPayoutsProblem([70, 40])).toMatch(/110%/);
+        expect(propPayoutsProblem([120, -20])).toMatch(/0 to 100/);
+        expect(propPayoutsProblem(new Array(11).fill(0))).toMatch(/10 places/);
+    });
+
+    const row = (id: string, rank: number) => ({ card: { id }, rank });
+
+    it('pays each place with no tie', () => {
+        const shares = propPayoutShares([row('a', 1), row('b', 2), row('c', 3), row('d', 4)], [50, 30, 20], 200);
+        expect(shares.map((s) => [s.card.id, s.percent, s.amount])).toEqual([['a', 50, 100], ['b', 30, 60], ['c', 20, 40]]);
+    });
+
+    it('two cards level on 1st take 1st and 2nd and split them; the next card is 3rd', () => {
+        const shares = propPayoutShares([row('a', 1), row('b', 1), row('c', 3)], [50, 30, 20], 200);
+        expect(shares.map((s) => [s.card.id, s.rank, s.percent, s.amount, s.tiedWith])).toEqual([
+            ['a', 1, 40, 80, 2], ['b', 1, 40, 80, 2], ['c', 3, 20, 40, 1],
+        ]);
+    });
+
+    it('a tie that runs past the last place splits only the places that exist', () => {
+        const shares = propPayoutShares([row('a', 1), row('b', 2), row('c', 2), row('d', 2)], [60, 40], 90);
+        expect(shares.map((s) => [s.card.id, s.amount])).toEqual([['a', 54], ['b', 12], ['c', 12], ['d', 12]]);
+    });
+
+    it('winner takes all when no places are stored; a tie splits the pot', () => {
+        expect(propPayoutShares([row('a', 1), row('b', 2)], undefined, 50).map((s) => [s.card.id, s.amount])).toEqual([['a', 50]]);
+        expect(propPayoutShares([row('a', 1), row('b', 1)], undefined, 25).map((s) => s.amount)).toEqual([12.5, 12.5]);
+    });
+
+    it('a free pool has shares of nothing', () => {
+        expect(propPayoutShares([row('a', 1)], [100], 0)[0].amount).toBe(0);
+    });
+});

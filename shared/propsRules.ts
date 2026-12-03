@@ -280,3 +280,25 @@ export function repairPropQuestionIds(questions: unknown, makeId: () => string):
     ambiguous: fresh.length > 1,
   };
 }
+
+/** The most places a Side Hustle pool can pay. */
+export const PROP_MAX_PAYOUT_PLACES = 10;
+
+/**
+ * Null when the payout places (`props.payouts`: percent of the pot by place)
+ * are good: each from 0 to 100, and 100 in total. None stored is good, and
+ * means winner takes all. Else a message for the person. One rule for the
+ * create wizard, the edit screen and the create schema.
+ */
+export function propPayoutsProblem(payouts: unknown): string | null {
+  if (payouts === undefined || payouts === null) return null;
+  if (!Array.isArray(payouts)) return 'Payouts must be a list of percentages.';
+  if (payouts.length === 0) return null;
+  if (payouts.length > PROP_MAX_PAYOUT_PLACES) return `A pool can pay at most ${PROP_MAX_PAYOUT_PLACES} places.`;
+  let total = 0;
+  for (const p of payouts) {
+    if (typeof p !== 'number' || !Number.isFinite(p) || p < 0 || p > 100) return 'Each place needs a percentage from 0 to 100.';
+    total += p;
+  }
+  return Math.abs(total - 100) < 0.001 ? null : `The places add up to ${Math.round(total * 100) / 100}%. They must add up to 100%.`;
+}

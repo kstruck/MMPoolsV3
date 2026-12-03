@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { contactFieldsSchema, brandingSchema, optionalDateMillis } from './common';
 import {
   propOptionsProblem,
+  propPayoutsProblem,
   PROP_MAX_CARDS_PER_PLAYER,
   PROP_MAX_POINTS,
   PROP_MAX_QUESTIONS,
@@ -35,7 +36,13 @@ export const propsCreateInputSchema = contactFieldsSchema.extend({
   props: z.object({
     cost: z.number().min(0),
     maxCards: z.number().int().min(1).max(PROP_MAX_CARDS_PER_PLAYER),
-    payouts: z.array(z.number()).optional(),
+    // Percent of the pot by place. The places add up to 100 (`propPayoutsProblem`,
+    // the same rule the wizard shows). The server ran no check, so a pool
+    // could store 50/30 and the page paid out 80% of the pot.
+    payouts: z.array(z.number()).optional().superRefine((payouts, ctx) => {
+      const problem = propPayoutsProblem(payouts);
+      if (problem) ctx.addIssue({ code: 'custom', message: problem });
+    }),
     questions: z.array(propQuestionSchema).max(PROP_MAX_QUESTIONS).default([]),
   }),
   theme: z.string().optional(),

@@ -1,0 +1,161 @@
+// What the Side Hustle pages show, as pure functions (PLAN-SIDE-HUSTLE-READY,
+// PR 2). The leaderboard, the grading screen and the card form each had their
+// own sum, and all three ignored `points` caps and `void`; ties were ordered by
+// the LOWEST tiebreaker guess. Everything here goes through the shared rules
+// (`shared/propsRules.ts`) the server scores with.
+import {
+    propPayoutsProblem,
+    propPoints,
+    propQuestionGraded,
+    propQuestionId,
+    rankPropCards,
+    scorePropCard,
+    type PropQuestionLike,
+} from '@shared/propsRules';
+
+// The payout rule is the shared one: the create schema uses it too.
+export { propPayoutsProblem };
+
+/** "Free" for a pool with no entry fee, else the dollar amount. Never "$0", never a made-up $5. */
+export function propCostLabel(cost: unknown): string {
+    const value = typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? cost : 0;
+    return value === 0 ? 'Free' : `$${value.toLocaleString()}`;
+}
+
+/** The entry-fee line: "Free", or "$5 per card". */
+export function propEntryFeeLine(cost: unknown): string {
+    const label = propCostLabel(cost);
+    return label === 'Free' ? label : `${label} per card`;
+}
+
+/** The most a card can score: the points of every question that is not void. */
+export function propTotalPoints(questions: readonly PropQuestionLike[]): number {
+    return questions.reduce((sum, q) => sum + (q.void === true ? 0 : propPoints(q.points)), 0);
+}
+
+/** How many graded questions a card got right. A void question counts for nobody. */
+export function propCorrectCount(answers: unknown, questions: readonly PropQuestionLike[]): number {
+    const given = (answers && typeof answers === 'object' ? answers : {}) as Record<string, unknown>;
+    let correct = 0;
+    for (const question of questions) {
+        const id = propQuestionId(question);
+        if (id !== null && propQuestionGraded(question) && given[id] === question.correctOption) correct++;
+    }
+    return correct;
+}
+
+/** Every question is graded or void, and there is at least one question. */
+export function propAllGraded(questions: readonly PropQuestionLike[]): boolean {
+    return questions.length > 0 && questions.every((q) => q.void === true || typeof q.correctOption === 'number');
+}
+
+export interface PropBoardRow<T> {
+    card: T;
+    rank: number;
+    score: number;
+    correctCount: number;
+    /** Distance from the actual tiebreaker, or null when it is not known or the card has none. */
+    tiebreakerDiff: number | null;
+}
+
+/**
+ * The leaderboard. Each card is scored from the questions as they are now, then
+ * ranked by the shared rule: score, then closest to the actual tiebreaker once
+ * the commissioner has set it; cards still level share a rank.
+ */
+export function buildPropLeaderboard<T extends { answers?: unknown; tiebreakerVal?: unknown }>(
+    cards: readonly T[],
+    questions: readonly PropQuestionLike[],
+    actualTiebreaker: unknown,
+): PropBoardRow<T>[] {
+    const scored = cards.map((card) => ({
+        card,
+        score: scorePropCard(card.answers, questions),
+        tiebreakerVal: card.tiebreakerVal,
+    }));
+    return rankPropCards(scored, actualTiebreaker).map((row) => ({
+        card: row.card.card,
+        rank: row.rank,
+        score: row.card.score,
+        correctCount: propCorrectCount(row.card.card.answers, questions),
+        tiebreakerDiff: row.tiebreakerDiff,
+    }));
+}
+
+/** Does the pool follow a game? Only then is the tiebreaker "total points in the game". */
+export function propPoolHasGame(pool: { gameId?: unknown; homeTeam?: unknown; awayTeam?: unknown } | null | undefined): boolean {
+    if (!pool) return false;
+    const text = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+    return text(pool.gameId) || (text(pool.homeTeam) && text(pool.awayTeam));
+}
+
+/** What the tiebreaker box asks for. */
+export function propTiebreakerPrompt(pool: { gameId?: unknown; homeTeam?: unknown; awayTeam?: unknown } | null | undefined): string {
+    return propPoolHasGame(pool)
+        ? 'Total points scored in the game (both teams combined).'
+        : 'A number to break a tie. Your commissioner tells you what to guess. Closest to the real number wins the tie.';
+}
+
+/** The payout places as stored (`props.payouts`): percent of the pot by place. None stored means winner takes all. */
+export function propPayoutPlaces(payouts: unknown): number[] {
+    const list = Array.isArray(payouts)
+        ? payouts.filter((p): p is number => typeof p === 'number' && Number.isFinite(p) && p >= 0)
+        : [];
+    return list.length > 0 && list.some((p) => p > 0) ? list : [100];
+}
+
+export interface PropPayoutShare<T> {
+    card: T;
+    rank: number;
+    /** This card's share of the pot, in percent. */
+    percent: number;
+    /** This card's share in dollars, to the cent. */
+    amount: number;
+    /** How many cards share this rank. */
+    tiedWith: number;
+}
+
+/**
+ * Who is owed what. Cards level on a rank take as many places as there are
+ * cards (as far as the places go) and split those places evenly: two cards
+ * level on 1st with places 50/30/20 get 40% each, and the next card is 3rd.
+ * Display only: entry fees move between players and the commissioner, never
+ * through the platform.
+ */
+export function propPayoutShares<T>(
+    rows: readonly { card: T; rank: number }[],
+    payouts: unknown,
+    pot: number,
+): PropPayoutShare<T>[] {
+    const places = propPayoutPlaces(payouts);
+    const safePot = Number.isFinite(pot) && pot > 0 ? pot : 0;
+    const shares: PropPayoutShare<T>[] = [];
+    let position = 0;
+    while (position < rows.length && position < places.length) {
+        const rank = rows[position].rank;
+        let end = position;
+        while (end < rows.length && rows[end].rank === rank) end++;
+        const tied = end - position;
+        let percentTotal = 0;
+        for (let place = position; place < end && place < places.length; place++) percentTotal += places[place];
+        const percent = percentTotal / tied;
+        if (percent > 0) {
+            for (let i = position; i < end; i++) {
+                shares.push({
+                    card: rows[i].card,
+                    rank,
+                    percent,
+                    amount: Math.round(safePot * percent) / 100,
+                    tiedWith: tied,
+                });
+            }
+        }
+        position = end;
+    }
+    return shares;
+}
+
+/** How many cards are paid, as "2 of 5". */
+export function propPaidSummary(cards: readonly { isPaid?: boolean }[]): string {
+    return `${cards.filter((c) => c.isPaid === true).length} of ${cards.length}`;
+}

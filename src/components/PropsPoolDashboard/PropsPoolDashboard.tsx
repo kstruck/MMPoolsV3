@@ -7,6 +7,9 @@ import { AICommissioner } from '../AICommissioner';
 import { PropGradingDashboard } from '../Props/PropGradingDashboard';
 import { PropLeaderboard } from '../Props/PropLeaderboard';
 import { PropStats } from '../Props/PropStats';
+import { PropPlayersPanel } from '../Props/PropPlayersPanel';
+import { PropWinnersCard } from '../Props/PropWinnersCard';
+import { propPoolHasGame, propTiebreakerPrompt } from '../Props/propsBoard';
 import { GameScoreboard } from '../GameScoreboard';
 import { StatusCard } from '../StatusCard';
 import { PayoutSummaryCard } from '../PayoutSummaryCard';
@@ -56,7 +59,20 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
     // Help may link to; one source for "which tabs exist right now".
     const canManage = !!isManager || !!isAdmin;
     const aiUnlocked = !!(pool as any).billing?.featuresUnlocked?.aiCommissioner;
-    const showStats = !!pool.isLocked || canManage;
+    // Picks close at the lock time on the server, up to a minute before the
+    // auto-lock job writes `isLocked`. The page uses the server's rule and
+    // looks at the clock again every 15 seconds, so it does not offer a card
+    // the server will refuse (codex r5).
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 15_000);
+        return () => clearInterval(timer);
+    }, []);
+    const picksClosed = propPicksClosed(pool, now);
+    // Before the lock a player can read only their own cards. The Stats tab
+    // opens with the lock, when the rules open every card.
+    const showStats = picksClosed || canManage;
+    const hasGame = propPoolHasGame(pool);
     const offeredTabs = PROPS_TABS.filter((t) =>
         (t !== 'ai' || aiUnlocked)
         && (t !== 'stats' || showStats)
@@ -69,24 +85,23 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
     );
     const [allCards, setAllCards] = useState<PropCard[]>([]);
     const [showShareModal, setShowShareModal] = useState(false);
-    // Picks close at the lock time on the server, up to a minute before the
-    // auto-lock job writes `isLocked`. The page uses the server's rule and
-    // looks at the clock again every 15 seconds, so it does not offer a card
-    // the server will refuse (codex r5).
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 15_000);
-        return () => clearInterval(timer);
-    }, []);
-    const picksClosed = propPicksClosed(pool, now);
 
+    // Subscribed again when picks close: before the lock a player's listener
+    // is on their own cards only, and at the lock the rules open every card.
+    // Without `picksClosed` here the page showed only the viewer's cards until
+    // a reload.
+    const viewerId = user?.id;
     useEffect(() => {
         if (!pool.id) return;
         const unsub = dbService.subscribeToPropCards(pool.id, (cards) => {
             setAllCards(cards);
         });
         return () => unsub();
-    }, [pool.id]);
+    }, [pool.id, picksClosed, viewerId]);
+
+    // The card count the server keeps. Before the lock a player's own cards
+    // are not the pool's count.
+    const cardCount = typeof pool.propCardCount === 'number' ? pool.propCardCount : allCards.length;
 
 
     const [locking, setLocking] = useState(false); // Add state
@@ -196,8 +211,8 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
             <main className="max-w-7xl mx-auto px-4 py-8">
                 {activeTab === 'cards' && (
                     <div className="max-w-6xl mx-auto space-y-8">
-                        {/* Scoreboard */}
-                        <GameScoreboard
+                        {/* Scoreboard: only for a pool that follows a game. */}
+                        {hasGame && <GameScoreboard
                             gameState={pool as any}
                             onRepair={(isManager || isAdmin) ? async () => {
                                 const ok = await toast.confirm({ title: 'Repair Scoreboard?', message: 'Repair/Re-sync Scoreboard from ESPN?', confirmLabel: 'Repair' });
@@ -214,6 +229,16 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                     toast.error(getUserMessage(e, 'Repair failed. Please try again.'));
                                 }
                             } : undefined}
+                        />}
+
+                        <PropWinnersCard
+                            questions={pool.props.questions}
+                            cards={allCards}
+                            payouts={pool.props.payouts}
+                            cost={pool.props.cost}
+                            cardCount={cardCount}
+                            actualTiebreaker={pool.propTiebreakerActual}
+                            picksClosed={picksClosed}
                         />
 
                         {/* Status Grid */}
@@ -221,13 +246,13 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             <StatusCard
                                 gameState={pool as any}
                                 mode="props"
-                                totalEntries={allCards.length}
+                                totalEntries={cardCount}
                             />
                             <PayoutSummaryCard
                                 gameState={pool as any}
-                                winners={[]} // Prop winners are handled differently or TBD
+                                winners={[]} // Side Hustle winners are in PropWinnersCard above
                                 mode="props"
-                                totalEntries={allCards.length}
+                                totalEntries={cardCount}
                             />
                         </div>
 
@@ -241,6 +266,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                     currentUser={user}
                                     userCards={allCards.filter(c => c.userId === user?.id)}
                                     onOpenAuth={onOpenAuth}
+                                    tiebreakerPrompt={propTiebreakerPrompt(pool)}
                                 />
                             </div>
 
@@ -250,6 +276,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                     gameState={pool as any}
                                     currentUser={user}
                                     cards={allCards}
+                                    picksClosed={picksClosed}
                                     isManager={false} // Read only view here
                                     isAdmin={false} // Read only view here
                                 />
@@ -267,6 +294,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             gameState={pool as any}
                             currentUser={user}
                             cards={allCards}
+                            picksClosed={picksClosed}
                             isManager={isManager}
                             isAdmin={isAdmin}
                         />
@@ -281,7 +309,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
 
                 {activeTab === 'stats' && (
                     <div className="max-w-4xl mx-auto">
-                        <PropStats questions={pool.props.questions} cards={allCards} />
+                        <PropStats questions={pool.props.questions} cards={allCards} ownOnly={!picksClosed && !canManage} />
                     </div>
                 )}
 
@@ -324,8 +352,10 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             </div>
                         )}
 
-                        {/* Fix Sync Tool */}
-                        <div className="bg-card border border-line rounded-xl shadow-card p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <PropPlayersPanel poolId={pool.id} cards={allCards} cost={pool.props.cost} />
+
+                        {/* Fix Sync Tool: only for a pool that follows a game. */}
+                        {hasGame && <div className="bg-card border border-line rounded-xl shadow-card p-6 flex flex-col md:flex-row justify-between items-center gap-4">
                             <div>
                                 <h3 className="text-[color:var(--text)] font-display font-bold uppercase text-lg flex items-center gap-2">
                                     <Shield className="text-gold-500" size={20} /> Score Sync Repair
@@ -357,7 +387,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9" /><path d="M17.64 15 22 10.64" /><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25V7.86c0-.55-.45-1-1-1H16.4c-.84 0-1.65-.33-2.25-.93L12.9 4.68" /><path d="M16.25 16.25 9 9" /></svg>
                                 Run Repair
                             </button>
-                        </div>
+                        </div>}
 
                         <div className="bg-card border border-line rounded-xl shadow-card p-6">
                             <PropWizard
@@ -370,6 +400,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                 }}
                                 initialData={pool as any}
                                 embedded={true}
+                                isSuperAdmin={!!isAdmin}
                             />
                         </div>
                     </div>
@@ -377,7 +408,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
 
                 {activeTab === 'grading' && (
                     <div className="max-w-4xl mx-auto">
-                        <PropGradingDashboard gameState={pool as any} />
+                        <PropGradingDashboard gameState={pool as any} picksClosed={picksClosed} />
                     </div>
                 )}
             </main>
@@ -386,7 +417,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
             <ShareModal
                 isOpen={showShareModal}
                 onClose={() => setShowShareModal(false)}
-                shareUrl={`${window.location.origin}/#pool/${pool.id}`}
+                shareUrl={`${window.location.origin}/pool/${pool.id}`}
                 poolId={(isManager || isAdmin) ? pool.id : undefined}
             />
         </div>

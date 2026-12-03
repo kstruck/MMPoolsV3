@@ -21,6 +21,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { HelpRoutePublisher } from '../help/publish';
 import type { GameState, Pool, User, SystemSettings, PropSeed, PlayoffTeam, PoolTheme, LoyaltyTier } from '../types';
+import { SeedQuestionForm } from './admin/SeedQuestionForm';
+import { PropsRepairPanel } from './admin/PropsRepairPanel';
 import { dbService, type GlobalStats } from '../services/dbService';
 import { isTestPool } from '@shared/testPool';
 import { settingsService } from '../services/settingsService';
@@ -127,9 +129,6 @@ export const SuperAdmin: React.FC = () => {
     // Prop Seeds State
     const [propSeeds, setPropSeeds] = useState<PropSeed[]>([]);
     const [editingSeed, setEditingSeed] = useState<PropSeed | null>(null);
-    const [seedText, setSeedText] = useState('');
-    const [seedOpt1, setSeedOpt1] = useState('');
-    const [seedOpt2, setSeedOpt2] = useState('');
 
     // Playoff State
     const [playoffTeams, setPlayoffTeams] = useState<PlayoffTeam[]>([]);
@@ -504,19 +503,11 @@ export const SuperAdmin: React.FC = () => {
 
     // --- Categories State ---
     // --- Categories State ---
-    const [seedCategories, setSeedCategories] = useState<string[]>(['Game']);
     const [seedCategoryFilter, setSeedCategoryFilter] = useState<string>('All');
     const [newCategoryName, setNewCategoryName] = useState('');
 
     const availableCategories = settings?.propCategories || ['Game', 'Player', 'Offense', 'Defense', 'Yards', 'TD', 'FG', 'Fun'];
 
-    const toggleCategory = (cat: string) => {
-        if (seedCategories.includes(cat)) {
-            setSeedCategories(seedCategories.filter(c => c !== cat));
-        } else {
-            setSeedCategories([...seedCategories, cat]);
-        }
-    };
 
     const handleAddCategory = () => {
         if (!newCategoryName || !settings) return;
@@ -543,82 +534,15 @@ export const SuperAdmin: React.FC = () => {
         });
     };
 
-    const handleSeedNCAAProps = async () => {
-        const okSeed = await toast.confirm({
-            title: 'Seed NCAA props?',
-            message: 'Seed NCAA March Madness props into the library?',
-        });
-        if (!okSeed) return;
-
-        const ncaaProps = [
-            { text: "Who will win the National Championship?", options: ["Favorite", "Field"], categories: ["NCAA"] },
-            { text: "Will a 1-seed win the tournament?", options: ["Yes", "No"], categories: ["NCAA", "Tournament"] },
-            { text: "How many 1-seeds reach the Final Four?", options: ["Over 1.5", "Under 1.5"], categories: ["NCAA", "Final Four"] },
-            { text: "Will there be a buzzer-beater in the Round of 64?", options: ["Yes", "No"], categories: ["NCAA", "Game"] },
-            { text: "Will a 12-seed or lower reach the Sweet 16?", options: ["Yes", "No"], categories: ["NCAA", "Upset"] },
-            { text: "Which conference will have more teams in the Final Four?", options: ["Big East/Big Ten/ACC", "SEC/Big 12/Other"], categories: ["NCAA", "Conference"] },
-            { text: "Will the Championship game go to overtime?", options: ["Yes", "No"], categories: ["NCAA", "Finals"] },
-            { text: "Total points in the Championship Game?", options: ["Over 145.5", "Under 145.5"], categories: ["NCAA", "Finals"] },
-            { text: "Will any player score 40+ points in a single game?", options: ["Yes", "No"], categories: ["NCAA", "Player"] },
-            { text: "Will the Most Outstanding Player be a guard or a forward/center?", options: ["Guard", "Forward/Center"], categories: ["NCAA", "Player"] }
-        ];
-
-        let added = 0;
-        for (const p of ncaaProps) {
-            const exists = propSeeds.some(s => s.text === p.text);
-            if (!exists) {
-                await dbService.savePropSeed({
-                    text: p.text,
-                    options: p.options,
-                    categories: p.categories,
-                    category: p.categories[0] // Legacy fallback
-                });
-                added++;
-            }
-        }
-
-        if (settings) {
-            const currentCats = settings.propCategories || [];
-            const newCats = ['NCAA', 'Tournament', 'Final Four', 'Upset', 'Conference', 'Finals'];
-            const combined = [...currentCats, ...newCats].filter((v, idx, arr) => arr.indexOf(v) === idx);
-            if (combined.length !== currentCats.length) {
-                settingsService.update({ propCategories: combined });
-            }
-        }
-
-        toast.success(`Seeded ${added} NCAA props!`);
-    };
-
-
-
-    const handleSaveSeed = async () => {
-        if (!seedText || !seedOpt1 || !seedOpt2) return;
-
-        const seed: Partial<PropSeed> = {
-            text: seedText,
-            options: [seedOpt1, seedOpt2],
-            category: seedCategories[0] || 'General',   // Legacy back-compat
-            categories: seedCategories                 // New Array
-        };
-
-        if (editingSeed) {
-            seed.id = editingSeed.id;
-        }
-
+    // One seed question, added or changed. The form (`SeedQuestionForm`) owns
+    // the boxes: 2 to 10 answers.
+    const handleSaveSeed = async (seed: Partial<PropSeed>) => {
         await dbService.savePropSeed(seed);
         setEditingSeed(null);
-        setSeedText('');
-        setSeedOpt1('');
-        setSeedOpt2('');
-        setSeedCategories(['Game']);
     };
 
     const handleEditSeed = (seed: PropSeed) => {
         setEditingSeed(seed);
-        setSeedText(seed.text);
-        setSeedOpt1(seed.options[0]);
-        setSeedOpt2(seed.options[1]);
-        setSeedCategories(seed.categories || (seed.category ? [seed.category] : ['Game']));
     };
 
     // --- PLAYOFF LOGIC ---
@@ -3045,82 +2969,28 @@ export const SuperAdmin: React.FC = () => {
                         {/* When editing (gear clicked), the form floats as a modal so a
                             low seed in the list can be edited without scrolling to the top.
                             When adding, it stays inline. */}
-                        <OverlayRoot id="sa-edit-seed" label="Edit seed question" active={!!editingSeed} onEscape={() => { setEditingSeed(null); setSeedText(''); setSeedOpt1(''); setSeedOpt2(''); }}
+                        <OverlayRoot id="sa-edit-seed" label="Edit seed question" active={!!editingSeed} onEscape={() => setEditingSeed(null)}
                             className={editingSeed ? "fixed inset-0 z-50 bg-black/70 flex items-start justify-center overflow-y-auto p-6" : ""}
-                            onClick={editingSeed ? (e) => { if (e.target === e.currentTarget) { setEditingSeed(null); setSeedText(''); setSeedOpt1(''); setSeedOpt2(''); } } : undefined}
+                            onClick={editingSeed ? (e) => { if (e.target === e.currentTarget) setEditingSeed(null); } : undefined}
                         >
                         <div className={`bg-card p-6 rounded-xl border border-line shadow-card${editingSeed ? ' max-w-2xl w-full mt-10 shadow-2xl' : ''}`}>
                             <h3 className="text-xl font-display font-bold uppercase tracking-[0.05em] mb-4">{editingSeed ? 'Edit Seed Question' : 'Add New Seed Question'}</h3>
-                            <div className="grid gap-4 bg-surface border border-line p-4 rounded-lg">
-                                <input
-                                    className="w-full bg-card border border-line p-2 rounded font-body text-[color:var(--text)]"
-                                    placeholder="Question Text (e.g. Who wins the coin toss?)"
-                                    value={seedText}
-                                    onChange={e => setSeedText(e.target.value)}
-                                />
-                                <div className="grid grid-cols-2 gap-4">
-                                    <input
-                                        className="w-full bg-card border border-line p-2 rounded font-body text-[color:var(--text)]"
-                                        placeholder="Option 1 (e.g. Heads)"
-                                        value={seedOpt1}
-                                        onChange={e => setSeedOpt1(e.target.value)}
-                                    />
-                                    <input
-                                        className="w-full bg-card border border-line p-2 rounded font-body text-[color:var(--text)]"
-                                        placeholder="Option 2 (e.g. Tails)"
-                                        value={seedOpt2}
-                                        onChange={e => setSeedOpt2(e.target.value)}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] mb-2 block">Categories</label>
-                                    <div className="flex flex-wrap gap-2">
-                                        {availableCategories.map(cat => (
-                                            <button
-                                                key={cat}
-                                                onClick={() => toggleCategory(cat)}
-                                                className={`px-3 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui border ${seedCategories.includes(cat)
-                                                    ? 'bg-navy-800 text-white border-navy-700'
-                                                    : 'bg-card text-muted border-line hover:border-navy-600'
-                                                    }`}
-                                            >
-                                                {cat}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="flex justify-end gap-2">
-                                    {editingSeed && (
-                                        <button
-                                            onClick={() => { setEditingSeed(null); setSeedText(''); setSeedOpt1(''); setSeedOpt2(''); }}
-                                            className="px-4 py-2 text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em]"
-                                        >
-                                            Cancel
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={handleSaveSeed}
-                                        disabled={!seedText || !seedOpt1 || !seedOpt2}
-                                        className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
-                                    >
-                                        {editingSeed ? 'Update Seed' : 'Add Seed'}
-                                    </button>
-                                </div>
-                            </div>
+                            <SeedQuestionForm
+                                key={editingSeed?.id ?? 'new'}
+                                seed={editingSeed}
+                                availableCategories={availableCategories}
+                                onSave={handleSaveSeed}
+                                onCancel={() => setEditingSeed(null)}
+                            />
                         </div>
                         </OverlayRoot>
+
+                        <PropsRepairPanel />
 
                         <div className="bg-card rounded-xl border border-line overflow-hidden">
                             <div className="p-4 border-b border-line bg-surface flex flex-col md:flex-row gap-4 justify-between items-center">
                                 <div className="flex items-center gap-4">
                                     <h3 className="font-display font-bold uppercase tracking-[0.05em] num">Seed Library ({propSeeds.length})</h3>
-                                    <button
-                                        onClick={handleSeedNCAAProps}
-                                        className="bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-card"
-                                    >
-                                        Seed NCAA Props
-                                    </button>
                                 </div>
                                 <div className="flex gap-2 text-xs overflow-x-auto max-w-full pb-2 md:pb-0">
                                     <button
@@ -3147,7 +3017,7 @@ export const SuperAdmin: React.FC = () => {
                                         <div key={seed.id} className="p-4 hover:bg-surface flex justify-between items-center group">
                                             <div>
                                                 <p className="font-medium text-[color:var(--text)]">{seed.text}</p>
-                                                <p className="text-sm text-muted mb-1">{seed.options.join(' vs ')}</p>
+                                                <p className="text-sm text-muted mb-1">{seed.options.join(' / ')}</p>
                                                 <div className="flex gap-1 flex-wrap">
                                                     {seed.categories?.map(c => (
                                                         <span key={c} className="text-[10px] uppercase font-display font-bold tracking-[0.08em] px-1.5 py-0.5 rounded bg-surface border border-line text-muted">
