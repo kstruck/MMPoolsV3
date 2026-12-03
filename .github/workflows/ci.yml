@@ -126,6 +126,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: nginx -t
         run: docker run --rm -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t
+      # 2026-12-03 outage: Cloudflare cached 404s for new bundles. A missing
+      # static file must be no-store; a real one must stay cacheable.
+      - name: Missing assets are never cacheable, real ones are
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/html/assets"
+          echo ok > "$RUNNER_TEMP/html/index.html"
+          echo ok > "$RUNNER_TEMP/html/assets/real.js"
+          echo ok > "$RUNNER_TEMP/html/assets/real.png"
+          docker run -d --name mmp-nginx -p 8080:80 \
+            -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$RUNNER_TEMP/html:/usr/share/nginx/html:ro" nginx:alpine
+          curl -sS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8080/
+          check() { # path, expected status, expected Cache-Control, forbidden text
+            headers=$(curl -sS -o /dev/null -D - "http://localhost:8080$1" | tr -d '\r')
+            echo "--- $1"; echo "$headers" | grep -iE '^(HTTP|cache-control|expires)'
+            grep -qE "^HTTP/[0-9.]+ $2" <<<"$headers"
+            grep -iE '^cache-control:' <<<"$headers" | grep -q "$3"
+            if grep -iE '^cache-control:' <<<"$headers" | grep -q "$4"; then echo "unexpected: $4"; exit 1; fi
+          }
+          check /assets/real.js     200 'max-age=31536000' 'no-store'
+          check /assets/real.js     200 'immutable'        'no-store'
+          check /assets/real.png    200 'max-age=604800'   'no-store'
+          check /assets/missing.js  404 'no-store'         'max-age\|immutable'
+          check /assets/missing.css 404 'no-store'         'max-age\|immutable'
+          check /assets/missing.png 404 'no-store'         'max-age\|public'
 
   # Required on every pull request. Any lint failure blocks the merge via the
   # repository ruleset's `lint` required status check.
