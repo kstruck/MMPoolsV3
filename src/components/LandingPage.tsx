@@ -134,8 +134,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
           </div>
 
           <h1 className="font-display font-extrabold uppercase text-4xl md:text-[74px] text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
-            The Ultimate Platform for <br />
-            <span className="text-gold-400">NFL Survivor & Pick'em Pools</span>
+            Less Math. <br />
+            <span className="text-gold-400">More Trash Talk.</span>
           </h1>
 
           {/* Trust-stat row */}
@@ -162,7 +162,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
           </div>
 
           <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
-            Host standard, high-stakes, or charity office pools. Seamlessly featuring <strong className="text-white">used-team locking</strong>, confidence weight systems, and Margin of victory cascades.
+            <strong className="text-white">Run the pool. Skip the spreadsheet.</strong> Host NFL Survivor, Pick'em, Margin, Squares, and Bracket pools with live scoring, automatic standings, and built-in charity tracking.
           </p>
 
           {/* Hero Visual */}
