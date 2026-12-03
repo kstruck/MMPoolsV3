@@ -10,6 +10,7 @@ import { isUsableAxis } from "./lib/squaresGame";
 import { randomInt } from "crypto";
 import { SQUARES_LOCK_LEAD_MS } from "./shared/squaresDefaults";
 import { playoffLockDue, playoffSeasonFor } from "./shared/playoffRules";
+import { propLockDue } from "./shared/propsRules";
 
 const db = admin.firestore();
 
@@ -108,7 +109,22 @@ export const autoLockPools = functions.scheduler.onSchedule(
             .where("season", "==", playoffSeasonFor(now))
             .get();
 
-        console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools, ${playoffSnapshot.size} unlocked NFL_PLAYOFFS pools`);
+        // Query stand-alone PROPS pools: they lock at the root-level
+        // `lockDate` too (PLAN-SIDE-HUSTLE-READY item 3). Two EQUALITY
+        // filters, so no composite index; the lock time is compared below.
+        //
+        // What bounds it: a pool leaves this set the minute it is locked, and
+        // every pool made from now on has a lock time, so the set is the pools
+        // still open for cards. A pool from before lock times existed has no
+        // `lockDate`; while its commissioner leaves it unlocked it stays in
+        // the set and is read each run. There is no season to filter on, and
+        // a `lockDate <=` range filter here would need a composite index.
+        const propsSnapshot = await db.collection("pools")
+            .where("type", "==", "PROPS")
+            .where("isLocked", "==", false)
+            .get();
+
+        console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools, ${playoffSnapshot.size} unlocked NFL_PLAYOFFS pools, ${propsSnapshot.size} unlocked PROPS pools`);
 
         // Collect the pools that are actually due (lockAt within 30s), then lock
         // them with bounded concurrency below.
@@ -147,6 +163,18 @@ export const autoLockPools = functions.scheduler.onSchedule(
             if (verdict === 'invalid') {
                 invalidDeadlines++;
                 console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, lockDate);
+            } else if (verdict === 'due') {
+                duePools.push(pool);
+            }
+        }
+
+        for (const doc of propsSnapshot.docs) {
+            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const lockDate: unknown = doc.get('lockDate');
+            const verdict = propLockDue(lockDate, now);
+            if (verdict === 'invalid') {
+                invalidDeadlines++;
+                console.warn(`[AutoLock] Invalid lockDate for PROPS pool ${pool.id}:`, lockDate);
             } else if (verdict === 'due') {
                 duePools.push(pool);
             }

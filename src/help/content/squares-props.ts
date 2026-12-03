@@ -297,6 +297,30 @@ export const SQUARES_PROPS_TOPICS: readonly HelpTopic[] = [
     terms: ['entry-fee'],
     related: ['props.cost'],
   },
+
+  // ---- Props: the lock time ----------------------------------------------
+  // PLAN-SIDE-HUSTLE-READY item 3. Its own topic, not the playoff `lockDate`
+  // one: that copy speaks of playoff kickoffs, results and an unpaid-entry
+  // email, and none of those is true of a props pool.
+  {
+    id: 'props.lockDate',
+    title: 'Lock date and time',
+    fields: ['lockDate'],
+    // Required: `shared/schemas/props.ts` refuses a payload without it, and
+    // `createPool` refuses one that is not in the future.
+    short: 'When cards close. Required, and it must be in the future. The pool locks itself at this time.',
+    long: [
+      'Up to this moment a player can buy a card and change the answers on it. After it no card can be bought or changed.',
+      'There is no automatic value. Set it to kickoff, so that everyone answers on the same information.',
+      // `firestore.rules` `match /propCards/{cardId}`: a card is read by its
+      // player and the commissioner only, until picks are closed.
+      'Until the lock, a player sees only their own cards. After it, everyone in the pool can see every card.',
+      'You can lock the pool earlier with the Lock button. You must lock it, or wait for this time, before you grade a question.',
+    ].join('\n\n'),
+    poolTypes: PROPS,
+    audience: EVERYONE,
+    related: ['props.maxCards'],
+  },
 ];
 
 /**
@@ -330,6 +354,7 @@ export const SQUARES_PROPS_PLACEMENTS: readonly HelpPlacement[] = [
   // already placed here by T1, at orders 0 and 1.
   { topic: 'matchup.teams', page: PROPS_STEP, section: 'matchup', order: 0 },
   { topic: 'props.maxCards', page: PROPS_STEP, section: 'cards', order: 2 },
+  { topic: 'props.lockDate', page: PROPS_STEP, section: 'cards', order: 3 },
 
   // What a squares member reads to find out what they joined. `pool.squares`
   // has no tabs of its own, so the root page carries both grid rules.

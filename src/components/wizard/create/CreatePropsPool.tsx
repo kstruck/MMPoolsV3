@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useFieldArray, useFormContext, Controller } from 'react-hook-form';
 import type { User } from '../../../types';
 import { dbService } from '../../../services/dbService';
@@ -14,6 +14,12 @@ async function createPropsPool(values: Record<string, unknown>): Promise<string>
   return dbService.createPool(buildPropsPayload(values));
 }
 
+/** A Date as the value a `datetime-local` input takes, in the reader's own time zone. */
+function toLocalInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
 
 // Props questions builder. Each question keeps its options as a real string[]
@@ -22,6 +28,9 @@ const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py
 function StepPropsSetup() {
   const { register, control } = useFormContext();
   const { fields, append, remove } = useFieldArray({ control, name: 'props.questions' });
+  // The server refuses a lock time that is not in the future. Ten minutes
+  // ahead, on a whole minute, read once at mount (the Playoff wizard's rule).
+  const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
 
   return (
     <div>
@@ -35,6 +44,12 @@ function StepPropsSetup() {
         <TextField name="awayTeam" label="Away team" placeholder="Optional" helpId="matchup.teams" />
       </div>
       <NumberField name="props.maxCards" label="Max cards per player" min={1} />
+      <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="props.lockDate">
+        <input id="lockDate" type="datetime-local" min={earliest} className={inputCls} {...register('lockDate')} />
+      </Field>
+      <p className="-mt-2 mb-4 text-xs text-slate-400">
+        Required, and in your own time zone. Set it to kickoff. The pool locks itself at this time: no card can be bought or changed after it, and every player&apos;s answers stay hidden from the others until then.
+      </p>
 
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">Questions</p>
       <div className="space-y-4">
@@ -51,7 +66,7 @@ function StepPropsSetup() {
               control={control}
               name={`props.questions.${i}.options`}
               render={({ field }) => (
-                <Field label="Options (comma-separated, 2–4)" htmlFor={`q-${i}-opts`} helpId="props.questions.*.options">
+                <Field label="Options (comma-separated, 2 or more)" htmlFor={`q-${i}-opts`} helpId="props.questions.*.options">
                   <input
                     id={`q-${i}-opts`}
                     className={inputCls}
@@ -80,7 +95,7 @@ function StepPropsSetup() {
 const defaultValues: Record<string, unknown> = {
   type: 'PROPS',
   name: '', managerName: '', contactEmail: '', isPublic: true,
-  homeTeam: '', awayTeam: '', theme: 'default',
+  homeTeam: '', awayTeam: '', theme: 'default', lockDate: '',
   paymentInstructions: '',
   paymentHandles: { venmo: '', zelle: '', cashapp: '', paypal: '', googlePay: '' },
   branding: { logoUrl: '', primaryColor: '', secondaryColor: '' },
@@ -109,7 +124,7 @@ export function CreatePropsPool(props: { user: User; onComplete: (poolId: string
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
-    { id: 'setup', title: 'Props setup', fields: ['props.questions'], Component: StepPropsSetup },
+    { id: 'setup', title: 'Props setup', fields: ['lockDate', 'props.maxCards', 'props.questions'], Component: StepPropsSetup },
     { id: 'fee', title: 'Fee & Payment', Component: () => <StepFeeAndPayment feeField="props.cost" feeLabel="Cost per card ($)" /> },
     { id: 'branding', title: 'Branding', Component: StepBranding },
     {

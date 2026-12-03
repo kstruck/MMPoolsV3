@@ -212,6 +212,10 @@ export interface PropsPool {
   status?: 'active' | 'archived';
   isPublic?: boolean;
   entryCount?: number;
+  /** Server-owned: how many prop cards the pool has (purchase and delete keep it). */
+  propCardCount?: number;
+  /** Server-owned: the actual tiebreaker value, once the commissioner sets it. */
+  propTiebreakerActual?: number;
 
   // Reminders
   reminders?: ReminderSettings;
@@ -344,6 +348,8 @@ export interface PropQuestion {
   correctOption?: number; // 0, 1, 2, or 3
   points?: number; // Point value for correct answer (default: 1)
   type?: 'standard' | 'tiebreaker'; // Question type (default: 'standard')
+  /** A void question scores for nobody (gradeProp, action "void"). */
+  void?: boolean;
   category?: string; // Optional category (e.g. "Q1", "Player", "Fun")
   categories?: string[]; // Multiple categories support
 }
@@ -478,6 +484,10 @@ export interface GameState {
     payouts?: number[]; // Percentage split [1st, 2nd, 3rd...]
     questions: PropQuestion[];
   };
+  /** Server-owned: how many prop cards the pool has (purchase and delete keep it). */
+  propCardCount?: number;
+  /** Server-owned: the actual tiebreaker value, once the commissioner sets it. */
+  propTiebreakerActual?: number;
   lastBroadcastTime?: number; // Timestamp of last mass email
   status?: 'active' | 'archived'; // Pool lifecycle status (default: active)
   waitlist?: WaitlistEntry[]; // Users waiting for squares to open up
@@ -681,6 +691,11 @@ export type AuditEventType =
   | 'ADMIN_OVERRIDE_SQUARE_STATE'
   | 'PROP_CARD_PURCHASED'
   | 'PROP_QUESTION_GRADED'
+  | 'PROP_CARD_UPDATED'
+  | 'PROP_CARD_DELETED'
+  | 'PROP_CARD_PAID'
+  | 'PROP_CARD_RENAMED'
+  | 'PROP_TIEBREAKER_SET'
   | 'AI_ARTIFACT_CREATED'
   | 'SURVIVOR_REBUY'
   | 'SURVIVOR_AUTO_STRIKE'

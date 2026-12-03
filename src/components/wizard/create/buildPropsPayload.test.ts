@@ -5,6 +5,7 @@ import { propsCreateInputSchema } from '@shared/schemas';
 const base: Record<string, unknown> = {
   type: 'PROPS', name: 'SB Props', isPublic: true,
   homeTeam: 'Chiefs', awayTeam: 'Eagles', theme: 'default',
+  lockDate: '2027-02-14T18:30',
   managerName: '', contactEmail: '',
   paymentHandles: { venmo: '@me', zelle: '', cashapp: '', paypal: '', googlePay: '' },
   paymentInstructions: '',
@@ -32,6 +33,37 @@ describe('buildPropsPayload', () => {
     expect(p.props.questions.length).toBe(1);
     expect(p.props.questions[0].text).toBe('Coin toss?');
     expect(p.props.questions[0].options).toEqual(['Heads', 'Tails']);
+  });
+
+  // PLAN-SIDE-HUSTLE-READY item 1: a card stores its answers BY question id.
+  // This builder sent none, so every answer landed under one key.
+  it('gives every question its own id and points, and keeps an id it was given', () => {
+    const p = buildPropsPayload({
+      ...base,
+      props: {
+        cost: 5, maxCards: 1,
+        questions: [
+          { text: 'A?', options: ['1', '2'] },
+          { text: 'B?', options: ['1', '2', '3'], points: 3 },
+          { id: 'mine', text: 'C?', options: ['1', '2'] },
+        ],
+      },
+    }) as Record<string, any>;
+    const [a, b, c] = p.props.questions;
+    expect(a.id).toMatch(/^q_[a-f0-9]{12}$/);
+    expect(b.id).toMatch(/^q_[a-f0-9]{12}$/);
+    expect(a.id).not.toBe(b.id);
+    expect(c.id).toBe('mine');
+    expect([a.points, b.points, c.points]).toEqual([1, 3, 1]);
+    expect(propsCreateInputSchema.safeParse(p).success).toBe(true);
+  });
+
+  it('sends the lock time as milliseconds; with none the schema refuses the payload', () => {
+    const p = buildPropsPayload(base) as Record<string, any>;
+    expect(p.lockDate).toBe(new Date('2027-02-14T18:30').getTime());
+    const none = buildPropsPayload({ ...base, lockDate: '' }) as Record<string, any>;
+    expect('lockDate' in none).toBe(false);
+    expect(propsCreateInputSchema.safeParse(none).success).toBe(false);
   });
 
   it('dual-writes legacy handles', () => {

@@ -95,6 +95,10 @@ const memberRecordsPot = async (
  * has always counted squares SOLD rather than squares paid — squares and prop
  * cards are both per-unit purchases, so that is the closer analogue.
  *
+ * UPDATE (PLAN-SIDE-HUSTLE-READY): `managePropCard` now writes `isPaid` for
+ * the commissioner, and the rules refuse every client write. The pot still
+ * counts every card, for the reasons in the last paragraph above.
+ *
  * FOLLOW-UP OWED, not fixed here: Props has no payment-state path at all. NFL got
  * one (Member Records + `setPaidStatus`); Props never did. Building one is a
  * feature with a UI, a callable and a rules change — its own PR.
