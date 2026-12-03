@@ -47,9 +47,18 @@ import {
 /** One Firestore batch holds 500 writes; each pool is one write. */
 const POOLS_PER_BATCH = 400;
 
-/** Every NFL_PLAYOFFS pool of one season. Other seasons' pools are never returned. */
+/**
+ * Every NFL_PLAYOFFS pool of one season. Other seasons' pools are never
+ * returned, and never READ: the season is part of the query (two equality
+ * filters, no composite index), because the score job calls this every 30
+ * minutes and the count of old pools only grows (codex r4). `createPool`
+ * stamps `season` as a string, which is what the query matches.
+ */
 async function seasonPlayoffPools(db: Firestore, season: string) {
-    const snap = await db.collection('pools').where('type', '==', 'NFL_PLAYOFFS').get();
+    const snap = await db.collection('pools')
+        .where('type', '==', 'NFL_PLAYOFFS')
+        .where('season', '==', season)
+        .get();
     return snap.docs.filter((d) => isPlayoffSeason(d.data().season, season));
 }
 

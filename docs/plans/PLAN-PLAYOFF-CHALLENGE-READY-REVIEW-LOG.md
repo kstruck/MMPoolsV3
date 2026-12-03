@@ -42,3 +42,9 @@ files; functions unit 2619 passed; functions typecheck and build clean; lint
 The 2 failures are `tests/site-environment-invariants.test.ts`, which fails on
 this Windows machine with `sed: cannot rename ... Invalid cross-device link`
 and touches no file of this PR; CI is the judge of it.
+
+### Round 4 (head ed315b11)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | `seasonPlayoffPools` read every `NFL_PLAYOFFS` pool and filtered the season in memory, on every 30-minute run. | ACCEPTED. `season` is now an equality filter in the query. Covered by the existing emulator tests "scores this season's pool ... leaves last season's pool as it was" and "copies the saved field onto this season's pools only". |
