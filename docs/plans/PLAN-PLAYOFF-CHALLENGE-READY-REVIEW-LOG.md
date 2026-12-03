@@ -97,3 +97,8 @@ pinned the old text of `maxEntriesTotal` in the schema; it now pins the new one.
 |---|---|---|---|
 | 1 | P2 | `PlayoffPayoutCard`: with a bonus and no places it showed "Winner Takes All / Manager Discretion" above the bonus. | ACCEPTED. That line now shows only when the pool sets no payout at all. Test: "says winner takes all only when the pool sets no payout at all". |
 
+### Round 5 (head be9d2bf1)
+
+Clean: "No discrete, actionable correctness regressions were identified."
+Own read of the diff agrees. Five rounds, four findings, all closed.
+
