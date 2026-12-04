@@ -1,5 +1,5 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GripVertical, Check, Save, Loader, AlertTriangle, Lock, ChevronUp, ChevronDown } from 'lucide-react';
 import type { PlayoffPool, PlayoffTeam, User } from '../../types';
 import { functions } from '../../firebase';
@@ -52,9 +52,17 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
     // The top rank is the number of teams, not a fixed 14.
     const topRank = rankedTeams.length;
 
-    // Initialize state
+    // Initialize state: ONE time for each edit (the entry, the field of teams
+    // and the signed-in player). The pool document and the player's picks
+    // both arrive by listener, and each new snapshot gives new objects; a
+    // re-run on those would put the saved values back over a draft the
+    // player is still working on (codex PR 3 r2).
+    const draftKey = `${entryId ?? 'new'}|${user?.id ?? ''}|${(pool?.teams ?? []).map((t) => t.id).join(',')}`;
+    const draftFor = useRef<string | null>(null);
     useEffect(() => {
         if (pool && pool.teams) {
+            if (draftFor.current === draftKey) return;
+            draftFor.current = draftKey;
             // `ownEntry` first: it has the picks. The pool's own copy of the
             // entry has rankings only on a pool from before picks were private.
             const existingEntry = entryId ? (ownEntry ?? pool.entries?.[entryId] ?? null) : null;
@@ -81,7 +89,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                 setEntryName(existingEntry?.entryName || user?.name || ''); // Default to username for new entries
             }
         }
-    }, [pool, user, entryId, ownEntry]);
+    }, [pool, user, entryId, ownEntry, draftKey]);
 
     // Drag Config
     const handleDragStart = (index: number) => {

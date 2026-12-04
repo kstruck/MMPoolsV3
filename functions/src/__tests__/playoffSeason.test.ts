@@ -8,6 +8,7 @@ import {
     seasonPlayoffTeams,
 } from '../lib/playoffSeason';
 import type { PlayoffPool } from '../types';
+import { PLAYOFF_MAX_ENTRIES_TOTAL, PLAYOFF_NAME_MAX } from '../shared/playoffRules';
 
 // PLAN-PLAYOFF-CHALLENGE-READY: the season boundary, and what one pool must
 // change to match the results.
@@ -132,6 +133,26 @@ describe('playoffRevealUpdate', () => {
         ['e1', { rankings: ranking, tiebreaker: 40 }],
         ['gone', { rankings: ranking, tiebreaker: 9 }],
     ]);
+
+    // codex PR 3 r2. A Firestore document holds 1 MiB (1,048,576 bytes). A
+    // full pool, with every name at its longest and made of 3-byte characters
+    // (the most bytes a stored character unit takes), must fit when revealed.
+    // The JSON length in bytes is a close stand-in for the stored size: it
+    // counts every key and string, and is larger for numbers.
+    it('a full pool with the longest names stays under the document limit when revealed', () => {
+        const long = '€'.repeat(PLAYOFF_NAME_MAX);
+        const entries: Record<string, unknown> = {};
+        const all = new Map<string, { rankings: Record<string, number>; tiebreaker: number }>();
+        for (let n = 0; n < PLAYOFF_MAX_ENTRIES_TOTAL; n++) {
+            const id = `${'u'.repeat(28)}_${1_800_000_000_000 + n}`;
+            entries[id] = { id, userId: 'u'.repeat(28), userName: long, entryName: long, totalScore: 9999, submittedAt: 1_800_000_000_000, paid: true, paidReminderSentAt: 1_800_000_000_000 };
+            all.set(id, { rankings: ranking, tiebreaker: 999 });
+        }
+        const { pool: merged } = playoffRevealUpdate(pool({ picksRevealed: false, entries }), all);
+        const bytes = Buffer.byteLength(JSON.stringify(merged), 'utf8');
+        expect(Object.keys(merged.entries!)).toHaveLength(500);
+        expect(bytes).toBeLessThan(900_000);
+    });
 
     it('writes the picks of entries on the pool only, by nested path, and the marker', () => {
         const { args } = playoffRevealUpdate(open(), picks);

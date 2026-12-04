@@ -216,6 +216,22 @@ describe('submitPlayoffPicks: an edit is the caller\'s own entry', () => {
     await pick(id, ann);
     expect(await code(pick(id, bob))).toBe('resource-exhausted');
   });
+
+  // codex PR 3 r2: the revealed pool document must hold every entry's picks,
+  // so a pool takes 500 entries at most, whatever its own limit says.
+  it('refuses entry 501, with no pool limit set', async () => {
+    const id = await createPlayoff();
+    await db.collection('pools').doc(id).update({ 'billing.status': 'trial' });
+    const entry = (n: number) => ({ id: `x${n}`, userId: `u${n}`, userName: 'P', entryName: 'P', totalScore: 0, submittedAt: 1 });
+    const fill = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, n) => [`x${n}`, entry(n)]));
+    await db.collection('pools').doc(id).update({ entries: fill(499) });
+    expect(await code(pick(id, ann))).toBe('ok');
+    expect(Object.keys((await poolDoc(id)).entries)).toHaveLength(500);
+    expect(await code(pick(id, bob))).toBe('resource-exhausted');
+    // An edit of an entry in a full pool is still allowed.
+    const annEntry = Object.entries((await poolDoc(id)).entries as Record<string, Doc>).find(([, e]) => e.userId === ANN)![0];
+    expect(await code(pick(id, ann, { entryId: annEntry, tiebreaker: 50 }))).toBe('ok');
+  });
 });
 
 describe('picks close at the lock time and at the first result', () => {

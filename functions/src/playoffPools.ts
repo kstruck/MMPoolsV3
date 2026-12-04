@@ -22,6 +22,8 @@ import { FREE_PLAN_PARTICIPANT_CAP, FREE_PLAN_FULL_MESSAGE } from "./shared/free
 import {
     PLAYOFF_ENTRY_ID_PATTERN,
     PLAYOFF_FIELD_SIZE,
+    PLAYOFF_MAX_ENTRIES_TOTAL,
+    PLAYOFF_NAME_MAX,
     eliminatedPlayoffTeams,
     hasAnyPlayoffResult,
     isPlayoffSeason,
@@ -178,7 +180,9 @@ export const submitPlayoffPicks = validated(
     async (input, request) => {
     const { poolId, rankings, tiebreaker, entryId, entryName } = input;
     const uid = request.auth!.uid;
-    const userName = (request.auth!.token.name as string) || 'Anonymous';
+    // Bounded: the name is stored on the entry, and the size of an entry is
+    // what `PLAYOFF_MAX_ENTRIES_TOTAL` is worked out from.
+    const userName = String((request.auth!.token.name as string) || 'Anonymous').slice(0, PLAYOFF_NAME_MAX);
     const db = admin.firestore();
 
     // An entry id becomes one segment of a field path. It is checked before
@@ -266,6 +270,11 @@ export const submitPlayoffPicks = validated(
         const maxTotal = Number((fresh.settings as { maxEntriesTotal?: number } | undefined)?.maxEntriesTotal) || 0;
         if (maxTotal > 0 && Object.keys(entries).length >= maxTotal) {
             throw new HttpsError('resource-exhausted', `This pool is full (${maxTotal} entries).`);
+        }
+        // The hard limit, for every plan: the revealed pool document must
+        // hold every entry's picks (see PLAYOFF_MAX_ENTRIES_TOTAL).
+        if (Object.keys(entries).length >= PLAYOFF_MAX_ENTRIES_TOTAL) {
+            throw new HttpsError('resource-exhausted', `This pool is full. A Playoff Challenge pool holds ${PLAYOFF_MAX_ENTRIES_TOTAL} entries at most.`);
         }
 
         // Enforce 10-player Free Plan participant lock

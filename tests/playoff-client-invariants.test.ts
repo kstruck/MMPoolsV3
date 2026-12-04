@@ -177,6 +177,13 @@ describe('picks are private until they close', () => {
     expect(body).not.toContain('callback({})');
   });
 
+  // codex PR 3 r2: the pool and the picks arrive by listener, and each
+  // snapshot gives new objects. The form fills its draft one time per edit.
+  it('the form does not put saved values back over a draft on a new snapshot', () => {
+    expect(form).toContain("const draftKey = `${entryId ?? 'new'}|${user?.id ?? ''}|${(pool?.teams ?? []).map((t) => t.id).join(',')}`;");
+    expect(form).toContain('if (draftFor.current === draftKey) return;');
+  });
+
   it('the Unlock button is off once the picks are revealed, and the Lock prompt says it is final', () => {
     expect(page).toContain('disabled={pool.isLocked && pool.picksRevealed === true}');
     expect(page).toContain('You cannot undo this.');
