@@ -23,10 +23,15 @@
 > becomes `main`; if GitHub says it is BEHIND, `gh pr update-branch <N>`.
 >
 > **After the merges, in this order:** `git -C D:\march-melee-pools pull
-> --ff-only origin main`; `npm --prefix functions ci`; deploy functions; deploy
-> rules; rebuild `www` in Coolify AT ONCE (an old bundle shows a player no
-> Side Hustle cards and no Playoff picks of their own, and its Playoff Edit
-> form fails on an entry saved by the new server). No index change. New
+> --ff-only origin main`; `npm --prefix functions ci`; deploy functions;
+> rebuild `www` in Coolify; THEN deploy rules. The rebuild goes BETWEEN the
+> two (`mmp-deploy-and-operate` §1a): the new rules take away a read the old
+> bundle makes (every Side Hustle card before the lock), so rules before the
+> rebuild would show players on the old bundle no cards. The PR bodies say
+> "functions, then rules, then rebuild at once"; this order is the better
+> one. The cost of it: until the rules land, the new bundle cannot read a
+> player's own playoff picks, and no player has an open playoff pool yet.
+> No index change. New
 > callables to verify by name: `managePropCard`, `setPropTiebreakerResult`,
 > `repairPropsPool`, `repairPropsPools`.
 >
