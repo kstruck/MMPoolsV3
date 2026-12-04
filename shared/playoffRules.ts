@@ -237,5 +237,46 @@ export function rankPlayoffEntries<T extends { totalScore: number; tiebreaker?: 
   return out;
 }
 
+/** One Wild Card game: the higher seed hosts. */
+export interface WildCardMatchup<T> {
+  conference: string;
+  home: T;
+  away: T;
+}
+
+/**
+ * The Wild Card round, read from the seeds: in each conference seed 2 hosts
+ * seed 7, 3 hosts 6 and 4 hosts 5, and seed 1 has the bye. Returns null
+ * unless the field is complete: 14 teams, two conferences, seeds 1 to 7 once
+ * each in both. No dates and no times: nothing here knows them.
+ */
+export function wildCardMatchups<T extends { id: string; seed?: number; conference?: string }>(
+  teams: readonly T[] | null | undefined,
+): { matchups: Array<WildCardMatchup<T>>; byes: T[] } | null {
+  if (!Array.isArray(teams) || teams.length !== PLAYOFF_FIELD_SIZE) return null;
+  const byConference = new Map<string, Map<number, T>>();
+  for (const team of teams) {
+    const conference = typeof team?.conference === 'string' ? team.conference : '';
+    const seed = Number(team?.seed);
+    if (!conference || !Number.isInteger(seed) || seed < 1 || seed > 7) return null;
+    const seeds = byConference.get(conference) ?? new Map<number, T>();
+    if (seeds.has(seed)) return null;
+    seeds.set(seed, team);
+    byConference.set(conference, seeds);
+  }
+  if (byConference.size !== 2) return null;
+  const matchups: Array<WildCardMatchup<T>> = [];
+  const byes: T[] = [];
+  for (const conference of [...byConference.keys()].sort()) {
+    const seeds = byConference.get(conference) as Map<number, T>;
+    if (seeds.size !== 7) return null;
+    byes.push(seeds.get(1) as T);
+    for (const [home, away] of [[2, 7], [3, 6], [4, 5]] as const) {
+      matchups.push({ conference, home: seeds.get(home) as T, away: seeds.get(away) as T });
+    }
+  }
+  return { matchups, byes };
+}
+
 /** A playoff entry id: letters, digits, `_` and `-` only, so it is one field-path segment. */
 export const PLAYOFF_ENTRY_ID_PATTERN = /^[A-Za-z0-9_-]{1,200}$/;

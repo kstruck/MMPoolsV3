@@ -304,52 +304,6 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
     audience: HOST_ONLY,
   },
 
-  // ---- Reminders ---------------------------------------------------------
-  {
-    id: 'reminders.auto24h',
-    title: 'Remind 24 hours before lock',
-    short: 'Emails a day before picks lock, to members who have not entered yet. On by default.',
-    long: [
-      'The reminder goes only to members who have not submitted, so nobody is nagged about something they have already done.',
-      'It is sent once. Turn it off if you would rather chase people yourself.',
-    ].join('\n\n'),
-    poolTypes: 'all',
-    audience: EVERYONE,
-  },
-  {
-    id: 'reminders.auto1h',
-    title: 'Remind 1 hour before lock',
-    short: 'A last call an hour before picks lock, to members who have still not entered. On by default.',
-    long: [
-      'An hour is enough to open the pick sheet on a phone and finish, which is why this is the one that catches people.',
-      'Both reminders are on by default; a member who enters after the first one does not get the second.',
-    ].join('\n\n'),
-    poolTypes: 'all',
-    audience: EVERYONE,
-  },
-  {
-    id: 'reminders.autoLock',
-    title: 'Auto-lock at kickoff',
-    short: 'Locks the pool by itself at kickoff instead of waiting for you to do it. On by default.',
-    long: [
-      'With it on — the default — the pool locks at kickoff whether you are watching or not.',
-      'With it off, picks stay editable until you lock the pool yourself, which means a pick can still be made after the game has started.',
-    ].join('\n\n'),
-    poolTypes: 'all',
-    audience: EVERYONE,
-  },
-  {
-    id: 'reminders.announceWinner',
-    title: 'Announce the winner',
-    short: 'Emails everyone the final standings once the pool is finished. On by default.',
-    long: [
-      'It names the winner and the finishing order. It says nothing about who has been paid.',
-      'Turn it off if you would rather tell the group yourself.',
-    ].join('\n\n'),
-    poolTypes: 'all',
-    audience: EVERYONE,
-  },
-
   // ---- Launch (billing, not entry fees) ----------------------------------
   {
     id: 'estimatedPlayers',
@@ -539,7 +493,7 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
   {
     id: 'lockDate',
     title: 'Lock date and time',
-    short: 'When picks stop being editable. Leave it empty and members see "Date TBD" until you set one.',
+    short: 'When picks stop being editable. Required, and it must be in the future. The pool locks itself at this time.',
     long: [
       'Up to this moment, members can change their picks as often as they like. After it the pick sheet is read-only for everyone, and there is no way to reopen it for one player.',
       // The hint this replaced said "Picks lock at Wild Card kickoff by
@@ -548,7 +502,8 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
       // (ManagerDashboard.tsx:754). Voice rule 5 — name the default exactly, or
       // do not claim one.
       'There is no automatic value. Set it to the first playoff kickoff if you want everyone playing on the same information.',
-      'Members see the deadline on their pick sheet, and the reminders on the next step are timed from it.',
+      'Picks also close when the first playoff game has a result, even if that is before the time you set.',
+      'Members see the deadline on the pool page. A player whose entry is still unpaid gets one email in the 2 hours before it.',
     ].join('\n\n'),
     poolTypes: ['NFL_PLAYOFFS'],
     audience: EVERYONE,
@@ -605,14 +560,12 @@ const PAYMENT = ['paymentHandles', 'paymentInstructions'] as const;
 const PAYOUTS = ['settings.payouts.places.*.rank', 'settings.payouts.places.*.percentage'] as const;
 const BRANDING = ['branding.logoUrl', 'branding.primaryColor', 'branding.secondaryColor'] as const;
 const LAUNCH = ['estimatedPlayers', 'launch.addons', 'launch.coupon'] as const;
-const REMINDERS = ['reminders.auto24h', 'reminders.auto1h', 'reminders.autoLock', 'reminders.announceWinner'] as const;
 
 /** The step list of one wizard, as help placements. */
 function wizardPlacements(page: string, opts: {
   rules?: readonly string[];
   fee: string;
   payouts: boolean;
-  reminders?: boolean;
 }): HelpPlacement[] {
   // The step that carries the type-specific rules copy is named by the wizard,
   // not assumed: the playoff wizard calls it `details`, squares calls it
@@ -626,7 +579,6 @@ function wizardPlacements(page: string, opts: {
     ...place(page, 'fee', 'fee', [opts.fee, ...PAYMENT]),
     ...(opts.payouts ? place(page, 'payouts', 'payouts', PAYOUTS) : []),
     ...place(page, 'branding', 'branding', BRANDING),
-    ...(opts.reminders ? place(page, 'reminders', 'reminders', REMINDERS) : []),
     ...place(page, 'launch', 'launch', LAUNCH),
   ];
 }
@@ -648,10 +600,9 @@ export const WIZARD_PLACEMENTS: readonly HelpPlacement[] = [
     payouts: true,
   }),
   ...wizardPlacements('wizard.playoff', {
-    rules: ['wizard.season', 'lockDate'],
+    rules: ['wizard.season', 'lockDate', 'settings.maxEntriesPerUser'],
     fee: 'settings.entryFee',
     payouts: true,
-    reminders: true,
   }),
   ...wizardPlacements('wizard.bracket', { fee: 'settings.entryFee', payouts: true }),
   ...wizardPlacements('wizard.squares', { fee: 'costPerSquare', payouts: false }),

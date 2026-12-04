@@ -61,7 +61,7 @@ const TournamentSimulator = React.lazy(() => import('./components/TournamentSimu
 import { authService } from './services/authService';
 import { dbService, type GlobalStats } from './services/dbService';
 import type { User, Pool } from './types';
-import { isSuperAdmin, canAccessPoolCreation, canAccessSquaresCreation, canAccessSeasonPoolCreation } from './utils/auth';
+import { isSuperAdmin, canAccessPoolCreation, canAccessSquaresCreation, canAccessSeasonPoolCreation, canAccessPlayoffCreation } from './utils/auth';
 import { setPostAuthIntent, takePostAuthIntent, clearPostAuthIntent, hasPostAuthIntent } from './utils/postAuthIntent';
 import { logger } from './utils/logger';
 
@@ -311,7 +311,7 @@ const App: React.FC = () => {
 
           {/* Unified create flow */}
           <Route path="/create/playoff" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessPlayoffCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreatePlayoffPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />

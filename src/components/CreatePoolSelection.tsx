@@ -1,10 +1,10 @@
 import React from 'react';
-import { Grid3X3, Lock, ArrowRight, ArrowLeft, Check } from 'lucide-react';
+import { Trophy, Grid3X3, Lock, ArrowRight, ArrowLeft, Check } from 'lucide-react';
 // import { settingsService } from '../services/settingsService';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import type { User } from '../types';
-import { canAccessPoolCreation, canAccessSquaresCreation } from '../utils/auth';
+import { canAccessPoolCreation, canAccessSquaresCreation, canAccessPlayoffCreation } from '../utils/auth';
 
 interface CreatePoolSelectionProps {
     onSelectSquares: () => void;
@@ -33,14 +33,16 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
     // Squares has its own switch (config/season.ts), so it can be closed
     // without closing the rest. Everything else follows the master switch.
     const canCreateSquares = canAccessSquaresCreation(user);
+    // The Playoff Challenge has its own switch too (`PLAYOFF_CREATION_OPEN`).
+    // The card below and the `/create/playoff` route read the same function.
+    const canCreatePlayoff = canAccessPlayoffCreation(user);
 
     // Prevent unused variable TS errors for offseason options
     React.useEffect(() => {
         if (false) {
             onSelectBracket();
-            onSelectPlayoff();
         }
-    }, [onSelectBracket, onSelectPlayoff]);
+    }, [onSelectBracket]);
 
     return (
         <div className="min-h-screen bg-page text-[color:var(--text)] font-body flex flex-col">
@@ -104,29 +106,30 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                 </span>
                             </div>
 
-                            {/* NFL PLAYOFFS OPTION - DISABLED/OFFSEASON */}
-                            <div
-                                className="group relative border border-line bg-surface rounded-2xl p-8 text-left opacity-60 cursor-not-allowed shadow-none flex flex-col"
+                            {/* NFL PLAYOFF CHALLENGE — a real button, driven by its own
+                                switch (`PLAYOFF_CREATION_OPEN`). It used to be a plain
+                                <div> with a fixed opening month printed on it while the
+                                route behind it was open. */}
+                            <button
+                                onClick={canCreatePlayoff ? onSelectPlayoff : undefined}
+                                disabled={!canCreatePlayoff}
+                                title={canCreatePlayoff ? undefined : 'The Playoff Challenge is coming soon'}
+                                className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-8 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
                             >
-                                <div className="absolute top-4 right-4 bg-card p-3 rounded-xl border border-line">
-                                    <Lock size={24} className="text-faint" />
+                                <div className="absolute top-4 right-4 bg-navy-600/10 dark:bg-navy-600/30 p-3 rounded-xl group-hover:bg-navy-700 transition-colors">
+                                    <Trophy size={24} className="text-navy-700 dark:text-[#9FB0CC] group-hover:text-white" />
                                 </div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Playoff Challenge</h3>
-                                    <span className="bg-navy-600/10 dark:bg-navy-600/30 text-navy-700 dark:text-[#9FB0CC] border border-navy-600/20 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
-                                        Upcoming
-                                    </span>
-                                </div>
-                                <p className="text-muted mb-6 text-sm font-body">Rank all 14 NFL playoff teams. Standard wild card multipliers and underdog seed bonuses reward high-strategy selections.</p>
-                                <ul className="text-xs text-faint space-y-2 mb-8 mt-auto font-body">
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Progressive scoring</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Drag &amp; Drop Rankings</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Strategic multipliers</li>
+                                <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-[color:var(--text)] mb-2 pr-12">Playoff Challenge</h3>
+                                <p className="text-muted mb-6 text-sm font-body">Rank all 14 NFL playoff teams, 14 for the team you trust most down to 1. Each win scores that team&apos;s rank times the round multiplier: 1x, 2x, 3x and 4x unless you change them.</p>
+                                <ul className="text-xs text-muted space-y-2 mb-8 mt-auto font-body">
+                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> One ranking for the whole playoffs</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Round multipliers you set</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Scores update from the results</li>
                                 </ul>
-                                <span className="inline-flex items-center gap-2 text-muted font-display font-bold uppercase tracking-[0.05em] text-sm">
-                                    Opens December 2026
+                                <span className="inline-flex items-center gap-1.5 text-gold-700 dark:text-gold-400 text-sm font-display font-bold uppercase tracking-[0.05em] fine:group-hover:translate-x-1 transition-transform mt-auto">
+                                    {canCreatePlayoff ? <>Setup Playoff Challenge <ArrowRight size={14} /></> : 'Coming Soon'}
                                 </span>
-                            </div>
+                            </button>
 
                             {/* GAMEDAY SQUARES CARD */}
                             <button

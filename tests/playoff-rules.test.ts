@@ -10,6 +10,7 @@ import {
   playoffSeasonFor,
   rankPlayoffEntries,
   resolveRoundMultipliers,
+  wildCardMatchups,
   scorePlayoffEntry,
   validatePlayoffRankings,
   withEliminated,
@@ -172,5 +173,34 @@ describe('PLAYOFF_ENTRY_ID_PATTERN', () => {
     expect(PLAYOFF_ENTRY_ID_PATTERN.test('a.b')).toBe(false);
     expect(PLAYOFF_ENTRY_ID_PATTERN.test('a/b')).toBe(false);
     expect(PLAYOFF_ENTRY_ID_PATTERN.test('')).toBe(false);
+  });
+});
+
+describe('wildCardMatchups', () => {
+  const field = () => (['AFC', 'NFC'] as const).flatMap((conference) =>
+    [1, 2, 3, 4, 5, 6, 7].map((seed) => ({ id: `${conference}${seed}`, conference, seed })));
+
+  it('pairs 2 v 7, 3 v 6 and 4 v 5 in each conference, the higher seed at home, and gives seed 1 the bye', () => {
+    const got = wildCardMatchups(field());
+    expect(got?.matchups.map((m) => `${m.away.id}@${m.home.id}`)).toEqual([
+      'AFC7@AFC2', 'AFC6@AFC3', 'AFC5@AFC4', 'NFC7@NFC2', 'NFC6@NFC3', 'NFC5@NFC4',
+    ]);
+    expect(got?.byes.map((t) => t.id)).toEqual(['AFC1', 'NFC1']);
+  });
+
+  it('does not depend on the order the teams are stored in', () => {
+    expect(wildCardMatchups([...field()].reverse())).toEqual(wildCardMatchups(field()));
+  });
+
+  it('is null while the field is not complete', () => {
+    expect(wildCardMatchups([])).toBeNull();
+    expect(wildCardMatchups(null)).toBeNull();
+    expect(wildCardMatchups(field().slice(0, 13))).toBeNull();
+    const twoSevens = field().map((t) => (t.id === 'AFC6' ? { ...t, seed: 7 } : t));
+    expect(wildCardMatchups(twoSevens)).toBeNull();
+    const noSeed = field().map((t) => (t.id === 'NFC3' ? { ...t, seed: 0 } : t));
+    expect(wildCardMatchups(noSeed)).toBeNull();
+    const oneConference = field().map((t) => ({ ...t, conference: 'AFC' }));
+    expect(wildCardMatchups(oneConference)).toBeNull();
   });
 });
