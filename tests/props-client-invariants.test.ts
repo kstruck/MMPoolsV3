@@ -148,6 +148,30 @@ describe('the create wizard', () => {
         expect(createWizard).toContain("{ id: 'payouts', title: 'Payouts', fields: ['props.payouts'], Component: StepPropsPayouts }");
         expect(createWizard).toContain('id="lockDate"');
     });
+
+    // Kevin, 2026-12-04. The behaviour is tested where it runs
+    // (`StepPropsSetup.dom.test.tsx`, `propsSetup.test.ts`); this holds the
+    // wizard to USING those parts.
+    it('has the game search, the lock choice and the question library on the setup step', () => {
+        expect(createWizard).toContain("useScheduleSearch('nfl')");
+        expect(createWizard).toContain('LOCK_CHOICES.map(');
+        expect(createWizard).toContain('<SeedPicker questions={questions} onAdd={(seed) => append(seedToQuestion(seed))} />');
+        expect(createWizard).toContain('dbService.getPropSeeds()');
+    });
+
+    it('an Options box shows the text as typed, never the stored list joined again', () => {
+        expect(createWizard).toContain('<OptionsInput id={`q-${i}-opts`} value={field.value} onChange={field.onChange} />');
+        expect(createWizard).not.toContain("field.value.join(', ')");
+    });
+
+    it('sends no game id: a props pool is graded by hand, not from the score feed', () => {
+        expect(createWizard).not.toMatch(/set\('gameId'/);
+        expect(createWizard).toContain("set('pickedGame', { id: g.id, kickoff: g.kickoff });");
+    });
+
+    it('is behind the pool-type switch, so a closed type is refused at the door', () => {
+        expect(createWizard).toContain('<PoolTypeGate type="PROPS">');
+    });
 });
 
 describe('the squares admin player editor', () => {
