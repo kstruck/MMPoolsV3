@@ -25,6 +25,13 @@ function toMillis(input: unknown): number | undefined {
   return Number.isFinite(ms) ? ms : undefined;
 }
 
+/** Numbers by place, without the 0% places at the END. A value that is not a number counts as 0. */
+export function trimPayoutPlaces(payouts: readonly unknown[]): number[] {
+  const places = payouts.map((p) => { const n = Number(p); return Number.isFinite(n) && n > 0 ? n : 0; });
+  while (places.length > 0 && places[places.length - 1] === 0) places.pop();
+  return places;
+}
+
 export function buildPropsPayload(values: Record<string, unknown>): Record<string, unknown> {
   const v = values as Record<string, any>;
 
@@ -52,6 +59,11 @@ export function buildPropsPayload(values: Record<string, unknown>): Record<strin
     props: {
       cost: Number(v.props?.cost ?? 0),
       maxCards: Number(v.props?.maxCards ?? 1),
+      // Percent of the pot by place. The POSITION is the place, so a 0% place
+      // in the middle stays (0 / 100 pays second place only); only the 0%
+      // places at the end, which pay nobody and move nothing, are dropped
+      // (codex r4).
+      payouts: Array.isArray(v.props?.payouts) ? trimPayoutPlaces(v.props.payouts) : undefined,
       questions,
     },
     lockDate: toMillis(v.lockDate),

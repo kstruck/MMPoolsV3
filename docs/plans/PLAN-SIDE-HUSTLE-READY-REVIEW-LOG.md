@@ -89,3 +89,68 @@ only this PR's diff is read.
 part, two rejected with reasons above (both are the planned split or a rollout
 step, not a fault in this diff). No round came back with nothing; the two
 findings that remain are named in the PR body.
+
+## PR 2 (client)
+
+Base for every round: the head of PR 1 (`f799044f`).
+
+### Round 1
+
+- **[P1] The Winners card shares the whole pot; the payout summary takes the
+  charity donation off first.** **Accepted, fixed.** New `propNetPot` in
+  `propsBoard.ts` does the same sum as `PayoutSummaryCard`; the card takes the
+  pool's charity setting. Tests: "the pot the winners share".
+- **[P2] A cleared tiebreaker result is shown as known.** **Accepted, fixed.**
+  The callable deletes the field on a clear, so the page gets `undefined`
+  today; the card now uses `propTiebreakerKnown` (a finite number), so `null`
+  from any other writer reads the same.
+
+### Round 2
+
+- **[P1] A question save keeps the grades from when the edit screen opened,
+  so a grade made since then is lost** (`PropsWizard.tsx`). **Accepted,
+  fixed.** The save reads the pool again just before it builds the changes and
+  takes the grades from that read. This reaches a super admin only (a
+  commissioner's questions are frozen once a card exists). The window that is
+  left is the time between that read and the write. Guard:
+  `tests/props-client-invariants.test.ts`, "the edit wizard keeps grades made
+  while it was open".
+
+### Round 3
+
+- **[P2] Shares rounded one by one can add up to a cent more than the pot**
+  (`propsBoard.ts`, `propPayoutShares`). **Accepted, fixed.** Each share is
+  now rounded down to a whole cent and the spare cents are handed out from the
+  top, so the shares add up to the pot exactly. Tests: "payout shares in whole
+  cents".
+
+### Round 4
+
+- **[P1] The create payload drops every 0% place, so 0 / 100 (second place
+  only) is saved as 100 (first place)** (`buildPropsPayload.ts`).
+  **Accepted, fixed.** Only the 0% places at the end are dropped now
+  (`trimPayoutPlaces`); a 0% place in the middle keeps its position. Test in
+  `buildPropsPayload.test.ts`.
+
+### Round 5
+
+- **[P2] Places that total a hair under 100% (inside the check's tolerance)
+  leave a cent of the pot unpaid.** **Accepted, fixed in the share sum.** The
+  total to pay is rounded to the nearest cent and capped at the pot, so
+  33.3331 three times pays the whole pot. The tolerance in the 100% check
+  stays: it is there for decimal thirds. Test: "places a hair under 100%
+  still pay the whole pot".
+
+### Round 6
+
+- **[P2] The payout summary rounds each place down to whole dollars; the
+  Winners card pays cents.** **Accepted, fixed.** The summary takes its
+  amounts from `propPlaceAmounts`, which is `propPayoutShares` with nobody
+  tied, so both cards show the same money. Test: "the amounts by place are
+  the winners' amounts".
+
+### Round 7
+
+Clean: "No discrete, actionable regressions were identified."
+
+**PR 2 total: 7 rounds, 7 findings, all fixed; round 7 clean.**

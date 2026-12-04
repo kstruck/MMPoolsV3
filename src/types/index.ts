@@ -178,6 +178,8 @@ export interface PropsPool {
   ownerId: string;
   managerUid: string;
   participantIds?: string[];
+  /** Optional charity setting. The donation comes off the pot before the winners share it. */
+  charity?: CharityConfig;
   createdAt: number;
 
   // Custom Branding

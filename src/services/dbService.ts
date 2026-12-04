@@ -341,6 +341,28 @@ export interface GlobalStats {
     lastUpdated?: number;
 }
 
+export interface PropsRepairPoolReport {
+    poolId: string;
+    idsAssigned: number;
+    cardsRekeyed: number;
+    cardsUnmatched: number;
+    emailsRemoved: number;
+    scoresChanged: number;
+    cardCount: { stored: number; actual: number } | null;
+    skipped?: string;
+    changed: boolean;
+}
+
+export interface PropsRepairResult {
+    success: boolean;
+    dryRun: boolean;
+    scanned: number;
+    needingRepair: number;
+    nextStartAfter: string | null;
+    pools: PropsRepairPoolReport[];
+    skipped: PropsRepairPoolReport[];
+}
+
 /**
  * The prop cards this viewer may read (PLAN-SIDE-HUSTLE-READY item 4).
  *
@@ -592,6 +614,20 @@ export const dbService = {
     setPropTiebreakerResult: async (poolId: string, value: number | null) => {
         const fn = httpsCallable(functions, 'setPropTiebreakerResult');
         await fn(withCorrelationId({ poolId, value }));
+    },
+
+    /**
+     * Repair props pools saved before question ids existed. SUPER_ADMIN only.
+     * A dry run unless `apply` is true; one page of pools a call.
+     */
+    repairPropsPools: async (args: { apply: boolean; poolId?: string; startAfter?: string }): Promise<PropsRepairResult> => {
+        const fn = httpsCallable(functions, 'repairPropsPools');
+        const res = await fn(withCorrelationId({
+            dryRun: !args.apply,
+            ...(args.poolId ? { poolId: args.poolId } : {}),
+            ...(args.startAfter ? { startAfter: args.startAfter } : {}),
+        }));
+        return res.data as PropsRepairResult;
     },
 
     getPropCards: async (poolId: string) => {

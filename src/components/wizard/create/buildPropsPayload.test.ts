@@ -20,6 +20,27 @@ const base: Record<string, unknown> = {
 };
 
 describe('buildPropsPayload', () => {
+  it('sends the payout places, and the schema refuses places that do not add up to 100', () => {
+    const good = buildPropsPayload({ ...base, props: { ...(base.props as object), payouts: [60, 40, 0] } }) as Record<string, any>;
+    expect(good.props.payouts).toEqual([60, 40]);
+    // codex r4: the position is the place. A 0% place in the middle stays.
+    const second = buildPropsPayload({ ...base, props: { ...(base.props as object), payouts: [0, 100, 0] } }) as Record<string, any>;
+    expect(second.props.payouts).toEqual([0, 100]);
+    expect(propsCreateInputSchema.safeParse(second).success).toBe(true);
+    expect(propsCreateInputSchema.safeParse(good).success).toBe(true);
+
+    const bad = buildPropsPayload({ ...base, props: { ...(base.props as object), payouts: [50, 30] } }) as Record<string, any>;
+    const result = propsCreateInputSchema.safeParse(bad);
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result.error?.issues)).toMatch(/must add up to 100%/);
+  });
+
+  it('a payload with no payout places still passes (winner takes all)', () => {
+    const p = buildPropsPayload(base) as Record<string, any>;
+    expect(p.props.payouts).toBeUndefined();
+    expect(propsCreateInputSchema.safeParse(p).success).toBe(true);
+  });
+
   it('produces a PROPS payload passing the schema gate', () => {
     const p = buildPropsPayload(base) as Record<string, any>;
     expect(p.type).toBe('PROPS');
