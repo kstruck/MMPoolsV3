@@ -104,4 +104,40 @@ Own read of the diff agrees. Five rounds, four findings, all closed.
 
 ## PR 3 (picks private)
 
-No round has run yet.
+Reviewer: `codex exec review --base 05acb3ec -m gpt-6.2-sol` (the head of
+PR #833, so only this PR's diff is read). The model changed on 2026-12-03:
+Kevin logged codex in with an API key that day, and `gpt-6.2-sol` is the model
+the API allows.
+
+### Round 1 (head bfad8bc7)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | With the read of the player's own picks slow or failed, the Edit button was on, the form started from the default order, and a save replaced the saved picks. | ACCEPTED. The Edit button is off until the entry has its picks. A failed read is reported apart from an empty one (`onError`), and the page says "Your picks did not load. Reload the page to edit this entry." Test: "an entry cannot be edited until its picks are loaded, and a failed read is not \"no picks\"". Commit `d4f0e3c7`. |
+
+### Round 2 (head d4f0e3c7)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P1 | An open entry on the pool document is small (no rankings), so a pool could take more entries than its revealed document can hold (1 MiB). The reveal would then fail every time, and the lock and the scores with it. | ACCEPTED. `submitPlayoffPicks` refuses entry 501 on every plan (`PLAYOFF_MAX_ENTRIES_TOTAL`), and the stored player name is bounded (`PLAYOFF_NAME_MAX`). Tests: "refuses entry 501, with no pool limit set" (emulator) and "a full pool with the longest names stays under the document limit when revealed" (unit). Commit `61cc841e`. |
+| 2 | P2 | The ranking form filled its draft again whenever `ownEntry` changed identity, so a snapshot (a save in another tab) could put the saved values back over a draft. | ACCEPTED. The form fills the draft one time per edit (entry, field of teams, player). The same re-run existed before this PR on every pool snapshot; it is closed with it. Test: "the form does not put saved values back over a draft on a new snapshot". Commit `61cc841e`. |
+
+### Round 3 (head 61cc841e)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | After a save, the callable can return before either listener has the new data. The Edit button was still on with the picks of the save before; with the round 2 draft guard, a name-only edit could then save the old picks back. | ACCEPTED. A save writes ONE time to the entry (`submittedAt`) and to its picks document (`updatedAt`) and returns it. The page gives an entry its picks only when the two times agree and are not older than the page's own last save. Tests: "the entry and its picks are not in step" (four cases) and the emulator checks of `savedAt`. Commit `1c705670`. |
+| 2 | P2 | At 500 entries the page still offered the ranking form, and the server then refused the save. | ACCEPTED. `entriesLeftForPlayer` counts against the same limit. Test: "counts against the server limit of 500 entries, whatever the pool says". Commit `1c705670`. |
+
+### Round 4 (head 1c705670)
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P1 | Deploy order: once the functions are deployed, an entry has no rankings on the pool document, and the `www` bundle from before this PR reads `existingEntry.rankings[...]` and would crash on Edit. | REJECTED, with a deploy rule. No player can be on that path: Playoff Challenge creation is closed (`PLAYOFF_CREATION_OPEN = false`; only a super admin can create), the season's field is not saved yet, and last season's pools are closed, so they take no edit. The switch (draft #832) is merged only after the functions, the rules and the `www` rebuild of this chain. The rule is in the PR body and in HANDOFF: rebuild `www` right after the functions and rules, and do not merge #832 before that. A staged rollout (reader first, writer later) would be two more deploys for a state no player can reach. |
+| 2 | P2 | The auto-lock write now carries every ranking, and a Firestore trigger event holds both snapshots; an event over the Eventarc limit (512 KB) would not reach `onPoolLocked`. | REJECTED as a regression, and NAMED as a limit. Before this PR the rankings were on the pool document from the first pick, so BOTH snapshots of every update carried them: the lock event was larger then, not smaller (the "before" snapshot is now the small one). With names of ordinary length a full pool of 500 is about 225 KB revealed. What is lost if an event is dropped: the stats and the lock email of `onPoolLocked`. Picks, the lock and the scores do not depend on it: the lock transaction reveals, and `autoLockPools` repairs. Not measured: the real event limit for this trigger. |
+
+**Stopped at round 4.** Four rounds, seven findings: five accepted and fixed,
+two rejected with the reasons above. No round came back with nothing. The
+code did not change after round 4, so a fifth round would read the same diff.
+Own read of the diff agrees with the verdicts. The two rejected findings are
+named in the PR body.
