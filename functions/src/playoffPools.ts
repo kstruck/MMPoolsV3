@@ -1,7 +1,7 @@
 import { HttpsError } from "firebase-functions/v2/https";
 import { ESPN_SITE_API } from './lib/espnHost';
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
-import type { Firestore, DocumentReference, Transaction } from "firebase-admin/firestore";
+import type { Firestore, DocumentReference } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
@@ -22,6 +22,8 @@ import { FREE_PLAN_PARTICIPANT_CAP, FREE_PLAN_FULL_MESSAGE } from "./shared/free
 import {
     PLAYOFF_ENTRY_ID_PATTERN,
     PLAYOFF_FIELD_SIZE,
+    PLAYOFF_MAX_ENTRIES_TOTAL,
+    PLAYOFF_NAME_MAX,
     eliminatedPlayoffTeams,
     hasAnyPlayoffResult,
     isPlayoffSeason,
@@ -34,9 +36,11 @@ import {
     StoredPlayoffResults,
     manualPlayoffResults,
     playoffPoolUpdate,
+    playoffRevealUpdate,
     readStoredPlayoffResults,
     seasonPlayoffTeams,
 } from "./lib/playoffSeason";
+import { picksClosedInTransaction, playoffPicksRef, readPlayoffPicks } from "./lib/playoffPicks";
 import {
     ESPN_PLAYOFF_WEEKS,
     mergePlayoffResults,
@@ -87,6 +91,14 @@ const POOLS_AT_ONCE = 10;
  * one transaction, so a delete or a "mark paid" either lands before the read
  * or waits for the commit.
  *
+ * REVEAL FIRST, THEN SCORE, IN THIS ONE WRITE (PR 3). While picks are open an
+ * entry has no rankings on the pool document: they are in its picks document
+ * (`lib/playoffPicks.ts`). A result closes picks, so a pool that is not yet
+ * revealed gets its picks put on the entries here, and the scores are worked
+ * out from the pool as it will be after that. Scoring an entry that is not
+ * revealed would give it 0. With no result stored (a reset by hand) an open
+ * pool is NOT revealed: nothing has closed its picks.
+ *
  * `afterRead` exists for the test only: it runs between the read and the
  * write, which is the moment the race needs.
  */
@@ -98,9 +110,17 @@ export const propagateResultsToPool = async (
     return admin.firestore().runTransaction(async (t) => {
         const snap = await t.get(ref);
         if (!snap.exists) return false;
+        let pool = snap.data() as PlayoffPool;
+        let revealArgs: Array<string | FieldPath | unknown> = [];
+        const revealed = (pool as { picksRevealed?: unknown }).picksRevealed === true;
+        if (!revealed && (hasAnyPlayoffResult(stored.results) || playoffPicksClosed(pool, Date.now()))) {
+            const reveal = playoffRevealUpdate(pool, await readPlayoffPicks(t, ref));
+            revealArgs = reveal.args;
+            pool = reveal.pool;
+        }
         if (afterRead) await afterRead();
-        const args = playoffPoolUpdate(snap.data() as PlayoffPool, stored);
-        if (!args) return false;
+        const args = [...revealArgs, ...(playoffPoolUpdate(pool, stored) ?? [])];
+        if (args.length === 0) return false;
         const [field, value, ...rest] = args;
         t.update(ref, field as string | FieldPath, value, ...rest);
         return true;
@@ -153,22 +173,6 @@ export const saveAndPropagateResults = async (stored: StoredPlayoffResults, seas
     return (await propagatePlayoffResults(stored, season)).pools;
 };
 
-/**
- * Are picks closed for this pool, read inside a transaction?
- *
- * The pool's own copy of the results is not enough. The season's results
- * document is written FIRST and the pools are brought in line after it, in
- * batches; a pick sent in that gap would be a pick made after a result is
- * known (codex r2). So the season's document is read in the same transaction.
- */
-async function picksClosedInTransaction(t: Transaction, db: Firestore, pool: PlayoffPool): Promise<boolean> {
-    if (playoffPicksClosed(pool, Date.now())) return true;
-    const season = (pool as { season?: unknown }).season;
-    if (season === undefined || season === null) return false;
-    const snap = await t.get(db.collection('system').doc('playoff_results'));
-    return hasAnyPlayoffResult(readStoredPlayoffResults(snap.data(), String(season)).results);
-}
-
 export const submitPlayoffPicks = validated(
     // Gate bounds shape only; team membership and the full-ranking rule need
     // pool context and stay below.
@@ -176,7 +180,9 @@ export const submitPlayoffPicks = validated(
     async (input, request) => {
     const { poolId, rankings, tiebreaker, entryId, entryName } = input;
     const uid = request.auth!.uid;
-    const userName = (request.auth!.token.name as string) || 'Anonymous';
+    // Bounded: the name is stored on the entry, and the size of an entry is
+    // what `PLAYOFF_MAX_ENTRIES_TOTAL` is worked out from.
+    const userName = String((request.auth!.token.name as string) || 'Anonymous').slice(0, PLAYOFF_NAME_MAX);
     const db = admin.firestore();
 
     // An entry id becomes one segment of a field path. It is checked before
@@ -194,7 +200,7 @@ export const submitPlayoffPicks = validated(
     // Transactional write: the lock, the ranking, the ownership of an edited
     // entry and the caps are all checked against fresh state, so concurrent
     // submits cannot race past any of them.
-    const key = await db.runTransaction(async (t) => {
+    const { key, savedAt: keySavedAt } = await db.runTransaction(async (t) => {
         const freshSnap = await t.get(poolRef);
         if (!freshSnap.exists) throw new HttpsError('not-found', 'Pool not found');
         const fresh = freshSnap.data() as PlayoffPool;
@@ -221,21 +227,43 @@ export const submitPlayoffPicks = validated(
 
         const entries = fresh.entries || {};
 
+        // THE PICKS ARE NOT WRITTEN TO THE POOL DOCUMENT (PR 3). Anyone with
+        // the pool's link can read that document. The rankings and the
+        // tiebreaker go to the entry's own picks document, which only this
+        // player can read, and are put on the pool document when picks close
+        // (`lib/playoffPicks.ts`). The pool is open here (checked above), so
+        // it is not revealed.
+        // ONE time for the picks document and for the entry on the pool
+        // (`submittedAt`). The page gets the two by two listeners; equal
+        // times tell it that the picks it holds are the ones of this save,
+        // not of the save before (codex PR 3 r3).
+        const savedAt = Date.now();
+        const picksDoc = { userId: uid, rankings, tiebreaker: tiebreakerValue, updatedAt: savedAt };
+        // A pool made before the marker existed gets it now, so the job that
+        // looks for closed pools still to reveal can find it.
+        const markerArgs: Array<string | unknown> = (fresh as { picksRevealed?: unknown }).picksRevealed === undefined
+            ? ['picksRevealed', false]
+            : [];
+
         if (entryId) {
-            // EDIT. Only the caller's own, existing entry. Only the pick
-            // fields are written, so `paid` and the reminder marks survive.
+            // EDIT. Only the caller's own, existing entry. Only the name
+            // fields are written on the pool, so `paid` and the reminder
+            // marks survive. Rankings an older build left on the entry are
+            // removed: they are public there.
             const existing = entries[entryId];
             if (!existing) throw new HttpsError('not-found', 'Entry not found');
             if (existing.userId !== uid) throw new HttpsError('permission-denied', 'You can edit only your own entry.');
+            t.set(playoffPicksRef(poolRef, entryId), picksDoc);
             t.update(
                 poolRef,
-                new FieldPath('entries', entryId, 'rankings'), rankings,
-                new FieldPath('entries', entryId, 'tiebreaker'), tiebreakerValue,
+                new FieldPath('entries', entryId, 'rankings'), FieldValue.delete(),
+                new FieldPath('entries', entryId, 'tiebreaker'), FieldValue.delete(),
                 new FieldPath('entries', entryId, 'entryName'), savedName,
                 new FieldPath('entries', entryId, 'userName'), userName,
-                new FieldPath('entries', entryId, 'submittedAt'), Date.now(),
+                new FieldPath('entries', entryId, 'submittedAt'), savedAt,
+                ...markerArgs,
             );
-            return entryId;
+            return { key: entryId, savedAt };
         }
 
         // NEW ENTRY.
@@ -248,6 +276,11 @@ export const submitPlayoffPicks = validated(
         if (maxTotal > 0 && Object.keys(entries).length >= maxTotal) {
             throw new HttpsError('resource-exhausted', `This pool is full (${maxTotal} entries).`);
         }
+        // The hard limit, for every plan: the revealed pool document must
+        // hold every entry's picks (see PLAYOFF_MAX_ENTRIES_TOTAL).
+        if (Object.keys(entries).length >= PLAYOFF_MAX_ENTRIES_TOTAL) {
+            throw new HttpsError('resource-exhausted', `This pool is full. A Playoff Challenge pool holds ${PLAYOFF_MAX_ENTRIES_TOTAL} entries at most.`);
+        }
 
         // Enforce 10-player Free Plan participant lock
         const billingStatus = fresh.billing?.status ?? 'free';
@@ -258,22 +291,23 @@ export const submitPlayoffPicks = validated(
         // exceed its purchased participant ceiling. No-op for free/trial pools.
         assertPaidParticipantCeiling(fresh.billing, Object.keys(entries).length);
 
+        // No rankings and no tiebreaker here: see `picksDoc` above.
         const entryData: PlayoffEntry = {
             userId: uid,
             userName,
             entryName: savedName,
-            rankings,
-            tiebreaker: tiebreakerValue,
             totalScore: 0,
-            submittedAt: Date.now(),
+            submittedAt: savedAt,
             id: newKey,
         };
+        t.set(playoffPicksRef(poolRef, newKey), picksDoc);
         t.update(
             poolRef,
             new FieldPath('entries', newKey), entryData,
             'participantIds', FieldValue.arrayUnion(uid),
+            ...markerArgs,
         );
-        return newKey;
+        return { key: newKey, savedAt };
     });
 
     // 5. Send Confirmation Email
@@ -317,7 +351,9 @@ export const submitPlayoffPicks = validated(
         // Non-blocking
     }
 
-    return { success: true, entryId: key };
+    // `savedAt`: the page waits for an entry with this time before it lets
+    // the player edit again (see `ownEntriesWithPicks`).
+    return { success: true, entryId: key, savedAt: keySavedAt };
     },
 );
 
@@ -418,6 +454,11 @@ export const managePlayoffEntry = validated(
             if (isOwner && !isManager && await picksClosedInTransaction(t, db, fresh)) {
                 throw new HttpsError('failed-precondition', 'Cannot delete entry after pool is locked');
             }
+
+            // The picks document goes with the entry. Left behind, it would
+            // be a ranking with no entry; the reveal ignores those, but it is
+            // the player's data and the entry is gone.
+            t.delete(playoffPicksRef(poolRef, entryId));
 
             // A player with no entry left is no longer a participant.
             const stillIn = Object.entries(fresh.entries || {})

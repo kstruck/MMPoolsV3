@@ -1,5 +1,5 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GripVertical, Check, Save, Loader, AlertTriangle, Lock, ChevronUp, ChevronDown } from 'lucide-react';
 import type { PlayoffPool, PlayoffTeam, User } from '../../types';
 import { functions } from '../../firebase';
@@ -16,11 +16,18 @@ interface RankingFormProps {
     pool: PlayoffPool;
     user: User | null;
     entryId?: string | null; // Optional: ID of entry being edited
-    onSaved?: () => void;
+    /**
+     * The entry being edited, WITH the player's own picks. While picks are
+     * open the pool document has no rankings, so the page reads them from the
+     * player's picks document and passes them here.
+     */
+    ownEntry?: { rankings?: Record<string, number>; tiebreaker?: number; entryName?: string };
+    /** `saved`: the entry and the time of the save, as the server returned them. */
+    onSaved?: (saved?: { entryId: string; savedAt: number }) => void;
     onCancel?: () => void;
 }
 
-export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, onSaved, onCancel }) => {
+export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, ownEntry, onSaved, onCancel }) => {
     const [rankedTeams, setRankedTeams] = useState<PlayoffTeam[]>([]);
     const [entryName, setEntryName] = useState<string>(''); // NEW: Entry Name
     const [tiebreaker, setTiebreaker] = useState<number>(0);
@@ -46,25 +53,31 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
     // The top rank is the number of teams, not a fixed 14.
     const topRank = rankedTeams.length;
 
-    // Initialize state
+    // Initialize state: ONE time for each edit (the entry, the field of teams
+    // and the signed-in player). The pool document and the player's picks
+    // both arrive by listener, and each new snapshot gives new objects; a
+    // re-run on those would put the saved values back over a draft the
+    // player is still working on (codex PR 3 r2).
+    const draftKey = `${entryId ?? 'new'}|${user?.id ?? ''}|${(pool?.teams ?? []).map((t) => t.id).join(',')}`;
+    const draftFor = useRef<string | null>(null);
     useEffect(() => {
         if (pool && pool.teams) {
-            let existingEntry = null;
-            if (entryId) {
-                existingEntry = pool.entries?.[entryId];
-            } else if (entryId === undefined && user) {
-                // Legacy support if needed, but strict entryId is preferred
-            }
+            if (draftFor.current === draftKey) return;
+            draftFor.current = draftKey;
+            // `ownEntry` first: it has the picks. The pool's own copy of the
+            // entry has rankings only on a pool from before picks were private.
+            const existingEntry = entryId ? (ownEntry ?? pool.entries?.[entryId] ?? null) : null;
+            const existingRankings = existingEntry?.rankings;
 
-            if (existingEntry) {
+            if (existingEntry && existingRankings) {
                 // Reconstruct order from rankings
                 const sorted = [...pool.teams].sort((a, b) => {
-                    const rankA = existingEntry!.rankings[a.id] || 0;
-                    const rankB = existingEntry!.rankings[b.id] || 0;
+                    const rankA = existingRankings[a.id] || 0;
+                    const rankB = existingRankings[b.id] || 0;
                     return rankB - rankA; // Descending (14 first)
                 });
                 setRankedTeams(sorted);
-                setTiebreaker(existingEntry.tiebreaker);
+                setTiebreaker(existingEntry.tiebreaker ?? 0);
                 setEntryName(existingEntry.entryName || '');
             } else {
                 // Default order (New Entry)
@@ -74,10 +87,10 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                 });
                 setRankedTeams(initial);
                 setTiebreaker(0);
-                setEntryName(user?.name || ''); // Default to username for new entries
+                setEntryName(existingEntry?.entryName || user?.name || ''); // Default to username for new entries
             }
         }
-    }, [pool, user, entryId]);
+    }, [pool, user, entryId, ownEntry, draftKey]);
 
     // Drag Config
     const handleDragStart = (index: number) => {
@@ -168,7 +181,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
             });
 
             const submitPicks = httpsCallable(functions, 'submitPlayoffPicks');
-            await submitPicks({
+            const res = await submitPicks({
                 poolId: pool.id,
                 rankings: rankingsMap,
                 tiebreaker: Number(tiebreaker),
@@ -179,7 +192,12 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
 
             setSuccess(true);
             setIsConfirming(false); // Close modal
-            if (onSaved) onSaved();
+            const data = res.data as { entryId?: unknown; savedAt?: unknown } | null;
+            if (onSaved) {
+                onSaved(typeof data?.entryId === 'string' && typeof data?.savedAt === 'number'
+                    ? { entryId: data.entryId, savedAt: data.savedAt }
+                    : undefined);
+            }
 
             // Clear success after 3s
             setTimeout(() => setSuccess(false), 3000);

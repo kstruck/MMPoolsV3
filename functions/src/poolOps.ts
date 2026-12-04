@@ -449,6 +449,10 @@ export const createPool = validated(
             newPool.teams = seasonPlayoffTeams(configSnap.data(), playoffSeason) ?? [];
             newPool.results = {};
             newPool.entries = {};
+            // Picks are kept off this document until they close
+            // (lib/playoffPicks.ts). `false`, not absent: the job that looks
+            // for closed pools still to reveal finds them by this value.
+            newPool.picksRevealed = false;
             delete newPool.superBowlTotal;
         }
 

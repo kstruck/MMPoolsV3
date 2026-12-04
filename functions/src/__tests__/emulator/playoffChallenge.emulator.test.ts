@@ -22,6 +22,8 @@ import {
   syncPlayoffPools,
 } from '../../playoffPools';
 import { playoffSeasonFor } from '../../shared/playoffRules';
+import { onPoolLocked } from '../../statsTrigger';
+import { revealPlayoffPicks } from '../../lib/playoffPicks';
 
 const test = ftest();
 const db = admin.firestore();
@@ -53,6 +55,17 @@ const TEAMS = IDS.map((id, i) => ({ id, name: `Team ${id}`, conference: i < 7 ? 
 const RANKING: Record<string, number> = Object.fromEntries(IDS.map((id, i) => [id, 14 - i]));
 
 const poolDoc = async (id: string): Promise<Doc> => (await db.collection('pools').doc(id).get()).data() as Doc;
+/** The entry's picks document: where the rankings are while picks are open. */
+const picksOf = async (poolId: string, entryId: string): Promise<Doc | undefined> =>
+  (await db.collection('pools').doc(poolId).collection('playoffPicks').doc(entryId).get()).data();
+const wLocked = test.wrap(onPoolLocked) as (event: unknown) => Promise<unknown>;
+/** The commissioner's Lock: a client write of `isLocked`, then the pool trigger. */
+async function commissionerLock(poolId: string): Promise<void> {
+  const before = await poolDoc(poolId);
+  await db.collection('pools').doc(poolId).update({ isLocked: true });
+  const snap = (d: Doc) => test.firestore.makeDocumentSnapshot(d, `pools/${poolId}`);
+  await wLocked({ data: test.makeChange(snap(before), snap({ ...before, isLocked: true })), params: { poolId } });
+}
 const code = async (p: Promise<unknown>): Promise<string> => {
   try { await p; return 'ok'; } catch (e) { return (e as { code?: string }).code ?? String(e); }
 };
@@ -129,7 +142,8 @@ describe('submitPlayoffPicks: a pick is a full ranking', () => {
     const id = await createPlayoff();
     const res = await pick(id, ann);
     const pool = await poolDoc(id);
-    expect(pool.entries[res.entryId].rankings).toEqual(RANKING);
+    // The picks are in the entry's own document, not on the public pool.
+    expect((await picksOf(id, res.entryId))?.rankings).toEqual(RANKING);
     expect(pool.entries[res.entryId].userId).toBe(ANN);
     expect(pool.participantIds).toContain(ANN);
   });
@@ -164,7 +178,9 @@ describe('submitPlayoffPicks: an edit is the caller\'s own entry', () => {
     expect(await code(pick(id, bob, { entryId: annEntry, rankings: reversed }))).toBe('permission-denied');
     const entry = (await poolDoc(id)).entries[annEntry];
     expect(entry.userId).toBe(ANN);
-    expect(entry.rankings).toEqual(RANKING);
+    const picks = await picksOf(id, annEntry);
+    expect(picks?.rankings).toEqual(RANKING);
+    expect(picks?.userId).toBe(ANN);
   });
 
   it('refuses a made-up entry id, so it cannot be used to skip the entry caps', async () => {
@@ -183,13 +199,22 @@ describe('submitPlayoffPicks: an edit is the caller\'s own entry', () => {
 
   it('an edit changes the picks and keeps the paid flag', async () => {
     const id = await createPlayoff();
-    const entryId = (await pick(id, ann)).entryId;
+    const first = await pick(id, ann);
+    const entryId = first.entryId;
+    // One time for the entry, its picks document and the reply (codex PR 3
+    // r3): the page tells by it that the picks it holds are of this save.
+    expect(typeof first.savedAt).toBe('number');
+    expect((await poolDoc(id)).entries[entryId].submittedAt).toBe(first.savedAt);
+    expect((await picksOf(id, entryId))?.updatedAt).toBe(first.savedAt);
     await manage({ data: { poolId: id, entryId, action: 'togglePaid', value: true }, auth: owner } as never);
     const reversed = Object.fromEntries(IDS.map((t, i) => [t, i + 1]));
-    await pick(id, ann, { entryId, rankings: reversed, tiebreaker: 51, entryName: 'Ann Two' });
+    const second = await pick(id, ann, { entryId, rankings: reversed, tiebreaker: 51, entryName: 'Ann Two' });
     const entry = (await poolDoc(id)).entries[entryId];
-    expect(entry.rankings).toEqual(reversed);
-    expect(entry.tiebreaker).toBe(51);
+    expect(entry.submittedAt).toBe(second.savedAt);
+    expect((await picksOf(id, entryId))?.updatedAt).toBe(second.savedAt);
+    const picks = await picksOf(id, entryId);
+    expect(picks?.rankings).toEqual(reversed);
+    expect(picks?.tiebreaker).toBe(51);
     expect(entry.entryName).toBe('Ann Two');
     expect(entry.paid).toBe(true);
   });
@@ -198,6 +223,22 @@ describe('submitPlayoffPicks: an edit is the caller\'s own entry', () => {
     const id = await createPlayoff({ settings: { ...payload().settings, maxEntriesTotal: 1 } });
     await pick(id, ann);
     expect(await code(pick(id, bob))).toBe('resource-exhausted');
+  });
+
+  // codex PR 3 r2: the revealed pool document must hold every entry's picks,
+  // so a pool takes 500 entries at most, whatever its own limit says.
+  it('refuses entry 501, with no pool limit set', async () => {
+    const id = await createPlayoff();
+    await db.collection('pools').doc(id).update({ 'billing.status': 'trial' });
+    const entry = (n: number) => ({ id: `x${n}`, userId: `u${n}`, userName: 'P', entryName: 'P', totalScore: 0, submittedAt: 1 });
+    const fill = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, n) => [`x${n}`, entry(n)]));
+    await db.collection('pools').doc(id).update({ entries: fill(499) });
+    expect(await code(pick(id, ann))).toBe('ok');
+    expect(Object.keys((await poolDoc(id)).entries)).toHaveLength(500);
+    expect(await code(pick(id, bob))).toBe('resource-exhausted');
+    // An edit of an entry in a full pool is still allowed.
+    const annEntry = Object.entries((await poolDoc(id)).entries as Record<string, Doc>).find(([, e]) => e.userId === ANN)![0];
+    expect(await code(pick(id, ann, { entryId: annEntry, tiebreaker: 50 }))).toBe('ok');
   });
 });
 
@@ -390,5 +431,183 @@ describe('syncPlayoffPools', () => {
   it('refuses to copy a field saved for another season', async () => {
     await db.doc('config/playoffs').set({ teams: TEAMS, season: LAST_SEASON });
     expect(await code(syncTeams({ data: {}, auth: superAdmin } as never))).toBe('failed-precondition');
+  });
+});
+
+// PR 3 (C8). The pool document is readable by anyone with its link, so the
+// picks are kept off it until they close.
+describe('picks are private until they close', () => {
+  const reversed = Object.fromEntries(IDS.map((t, i) => [t, i + 1]));
+  const noPicksOnPool = (pool: Doc) => {
+    for (const entry of Object.values(pool.entries as Record<string, Doc>)) {
+      expect(entry).not.toHaveProperty('rankings');
+      expect(entry).not.toHaveProperty('tiebreaker');
+    }
+    expect(JSON.stringify(pool)).not.toContain('"rankings"');
+  };
+
+  it('a new pool is marked not revealed', async () => {
+    expect((await poolDoc(await createPlayoff())).picksRevealed).toBe(false);
+  });
+
+  it('a pick and an edit put no rankings and no tiebreaker on the pool document', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    noPicksOnPool(await poolDoc(id));
+    expect(await picksOf(id, entryId)).toMatchObject({ userId: ANN, rankings: RANKING, tiebreaker: 44 });
+
+    await pick(id, ann, { entryId, rankings: reversed, tiebreaker: 51 });
+    const pool = await poolDoc(id);
+    noPicksOnPool(pool);
+    expect(pool.picksRevealed).toBe(false);
+    expect(await picksOf(id, entryId)).toMatchObject({ userId: ANN, rankings: reversed, tiebreaker: 51 });
+  });
+
+  it('an edit takes rankings an older build left on the pool document off it', async () => {
+    const id = await createPlayoff();
+    await db.collection('pools').doc(id).update({
+      picksRevealed: admin.firestore.FieldValue.delete(),
+      entries: { old1: { id: 'old1', userId: ANN, userName: 'Ann', rankings: RANKING, tiebreaker: 40, totalScore: 0, submittedAt: 1 } },
+    });
+    await pick(id, ann, { entryId: 'old1', rankings: reversed, tiebreaker: 51 });
+    const pool = await poolDoc(id);
+    noPicksOnPool(pool);
+    expect(pool.picksRevealed).toBe(false);
+    expect((await picksOf(id, 'old1'))?.rankings).toEqual(reversed);
+  });
+
+  it('deleting an entry deletes its picks document', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    const keep = (await pick(id, bob)).entryId;
+    await manage({ data: { poolId: id, entryId, action: 'delete' }, auth: ann } as never);
+    expect(await picksOf(id, entryId)).toBeUndefined();
+    expect(await picksOf(id, keep)).toBeDefined();
+  });
+
+  it('the auto-lock reveals the picks in the same write as the lock', async () => {
+    const id = await createPlayoff();
+    const a = (await pick(id, ann)).entryId;
+    const b = (await pick(id, bob, { rankings: reversed, tiebreaker: 30 })).entryId;
+    await db.collection('pools').doc(id).update({ lockDate: Date.now() - 1000 });
+    await runAutoLock();
+    const pool = await poolDoc(id);
+    expect(pool.isLocked).toBe(true);
+    expect(pool.picksRevealed).toBe(true);
+    expect(pool.entries[a]).toMatchObject({ rankings: RANKING, tiebreaker: 44, userId: ANN });
+    expect(pool.entries[b]).toMatchObject({ rankings: reversed, tiebreaker: 30, userId: BOB });
+  });
+
+  it('the commissioner\'s lock reveals the picks, and an open pool is not revealed', async () => {
+    const id = await createPlayoff();
+    const open = await createPlayoff();
+    const a = (await pick(id, ann)).entryId;
+    await pick(open, ann);
+    await commissionerLock(id);
+    const pool = await poolDoc(id);
+    expect(pool.picksRevealed).toBe(true);
+    expect(pool.entries[a].rankings).toEqual(RANKING);
+    expect(pool.entries[a].tiebreaker).toBe(44);
+
+    expect(await revealPlayoffPicks(db.collection('pools').doc(open))).toBe(false);
+    noPicksOnPool(await poolDoc(open));
+  });
+
+  it('a revealed pool stays closed when the commissioner unlocks it', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await commissionerLock(id);
+    await db.collection('pools').doc(id).update({ isLocked: false });
+    expect(await code(pick(id, bob))).toBe('failed-precondition');
+    expect(await code(pick(id, ann, { entryId, rankings: reversed }))).toBe('failed-precondition');
+    expect((await poolDoc(id)).entries[entryId].rankings).toEqual(RANKING);
+  });
+
+  it('the first result reveals the picks and scores them in one run', async () => {
+    const id = await createPlayoff();
+    const a = (await pick(id, ann)).entryId;
+    const b = (await pick(id, bob, { rankings: reversed })).entryId;
+    await saveAndPropagateResults({ results: { WILD_CARD: ['SEA', 'NE'] }, losers: [], superBowlTotal: null }, SEASON);
+    const pool = await poolDoc(id);
+    expect(pool.picksRevealed).toBe(true);
+    expect(pool.entries[a].rankings).toEqual(RANKING);
+    expect(pool.entries[a].totalScore).toBe(RANKING.SEA + RANKING.NE);
+    expect(pool.entries[b].rankings).toEqual(reversed);
+    expect(pool.entries[b].totalScore).toBe(reversed.SEA + reversed.NE);
+    expect(pool.entries[a].totalScore).toBeGreaterThan(0);
+  });
+
+  it('results after a reveal score the revealed picks', async () => {
+    const id = await createPlayoff();
+    const a = (await pick(id, ann)).entryId;
+    await db.collection('pools').doc(id).update({ lockDate: Date.now() - 1000 });
+    await runAutoLock();
+    await saveAndPropagateResults({ results: { WILD_CARD: ['SEA'], DIVISIONAL: ['SEA'] }, losers: [], superBowlTotal: null }, SEASON);
+    expect((await poolDoc(id)).entries[a].totalScore).toBe(RANKING.SEA * 3);
+  });
+
+  it('a results reset with no result does not reveal an open pool', async () => {
+    const id = await createPlayoff();
+    await pick(id, ann);
+    await propagateResultsToPool(db.collection('pools').doc(id), { results: {}, losers: [], superBowlTotal: null });
+    const pool = await poolDoc(id);
+    expect(pool.picksRevealed).toBe(false);
+    noPicksOnPool(pool);
+  });
+
+  it('a reveal runs once: a second one writes nothing', async () => {
+    const id = await createPlayoff();
+    await pick(id, ann);
+    const ref = db.collection('pools').doc(id);
+    await ref.update({ isLocked: true });
+    expect(await revealPlayoffPicks(ref)).toBe(true);
+    const first = await ref.get();
+    expect(await revealPlayoffPicks(ref)).toBe(false);
+    await runAutoLock();
+    const second = await ref.get();
+    expect(second.data()).toEqual(first.data());
+    expect(second.updateTime?.toMillis()).toBe(first.updateTime?.toMillis());
+  });
+
+  it('the lock job reveals a locked pool that a missed trigger left unrevealed', async () => {
+    const id = await createPlayoff();
+    const a = (await pick(id, ann)).entryId;
+    await db.collection('pools').doc(id).update({ isLocked: true });
+    expect((await poolDoc(id)).picksRevealed).toBe(false);
+    await runAutoLock();
+    const pool = await poolDoc(id);
+    expect(pool.picksRevealed).toBe(true);
+    expect(pool.entries[a].rankings).toEqual(RANKING);
+  });
+
+  it('does not bring back an entry that is deleted while the picks are revealed', async () => {
+    const id = await createPlayoff();
+    const gone = (await pick(id, ann)).entryId;
+    const kept = (await pick(id, bob)).entryId;
+    const ref = db.collection('pools').doc(id);
+    await ref.update({ isLocked: true });
+
+    let deleted: Promise<unknown> | null = null;
+    await revealPlayoffPicks(ref, async () => {
+      deleted ??= manage({ data: { poolId: id, entryId: gone, action: 'delete' }, auth: owner } as never) as Promise<unknown>;
+      await Promise.race([deleted, new Promise((resolve) => setTimeout(resolve, 1500))]);
+    });
+    await deleted;
+
+    const pool = await poolDoc(id);
+    expect(pool.entries[gone]).toBeUndefined();
+    expect(pool.entries[kept].rankings).toEqual(RANKING);
+    expect(pool.picksRevealed).toBe(true);
+  });
+
+  it('a picks document with no entry is not put on the pool', async () => {
+    const id = await createPlayoff();
+    const ref = db.collection('pools').doc(id);
+    await ref.collection('playoffPicks').doc('ghost').set({ userId: BOB, rankings: RANKING, tiebreaker: 1 });
+    await ref.update({ isLocked: true });
+    await revealPlayoffPicks(ref);
+    const pool = await poolDoc(id);
+    expect(pool.picksRevealed).toBe(true);
+    expect(pool.entries).toEqual({});
   });
 });

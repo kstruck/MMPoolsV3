@@ -80,6 +80,53 @@ export function playoffPoolUpdate(pool: PlayoffPool, stored: StoredPlayoffResult
     return args.length > 0 ? args : null;
 }
 
+/** One entry's picks, as the picks document holds them until picks close. */
+export interface PlayoffPicks {
+    rankings: Record<string, number>;
+    tiebreaker: number;
+}
+
+/** The same ranking, whatever order the keys are stored in. */
+function sameRankings(a: unknown, b: Record<string, number>): boolean {
+    if (!a || typeof a !== 'object') return false;
+    const left = a as Record<string, unknown>;
+    const keys = Object.keys(b);
+    return Object.keys(left).length === keys.length && keys.every((k) => left[k] === b[k]);
+}
+
+/**
+ * What one pool document must change to REVEAL its picks: each entry that is
+ * on the pool document gets the rankings and the tiebreaker from its picks
+ * document, and the pool is marked `picksRevealed`.
+ *
+ * Returns the field/value list `update()` takes (empty when nothing differs)
+ * and the pool AS IT WILL BE, so a caller can score the revealed entries in
+ * the same write. Scoring must never read an entry before this ran: until the
+ * reveal an entry has no rankings on the pool document and would score 0.
+ *
+ * Only entries the pool document holds are touched. A picks document with no
+ * entry (its entry was deleted) is ignored, so a deleted entry never comes
+ * back. An entry with no picks document keeps what it has: that is a pool
+ * from before picks were kept apart.
+ */
+export function playoffRevealUpdate(
+    pool: PlayoffPool,
+    picks: ReadonlyMap<string, PlayoffPicks>,
+): { args: Array<string | FieldPath | unknown>; pool: PlayoffPool } {
+    const args: Array<string | FieldPath | unknown> = [];
+    const entries: PlayoffPool['entries'] = { ...(pool.entries || {}) };
+    for (const [entryId, entry] of Object.entries(pool.entries || {})) {
+        const own = picks.get(entryId);
+        if (!own) continue;
+        if (sameRankings(entry?.rankings, own.rankings) && entry?.tiebreaker === own.tiebreaker) continue;
+        args.push(new FieldPath('entries', entryId, 'rankings'), own.rankings);
+        args.push(new FieldPath('entries', entryId, 'tiebreaker'), own.tiebreaker);
+        entries[entryId] = { ...entry, rankings: own.rankings, tiebreaker: own.tiebreaker };
+    }
+    if ((pool as { picksRevealed?: unknown }).picksRevealed !== true) args.push('picksRevealed', true);
+    return { args, pool: { ...pool, entries, picksRevealed: true } as PlayoffPool };
+}
+
 /**
  * What a hand-entered save becomes. The feed's loser list is kept while any
  * winner remains, and dropped with a full reset. The tiebreaker total is the

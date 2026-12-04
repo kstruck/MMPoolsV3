@@ -1097,6 +1097,37 @@ export const dbService = {
         });
     },
 
+    /**
+     * The signed-in player's own Playoff Challenge picks, by entry id.
+     *
+     * While picks are open they are not on the pool document. A query on
+     * `userId`, not a read by entry id: the rules allow a read only of the
+     * player's own documents, and a read of a missing document is refused.
+     * On an error `onError` runs and `callback` does NOT: "the read failed"
+     * and "the player has no picks" are different, and the page must not
+     * open an edit form with default picks over picks it could not read.
+     */
+    subscribeToMyPlayoffPicks: (
+        poolId: string,
+        userId: string,
+        callback: (picks: Record<string, { rankings: Record<string, number>; tiebreaker: number; updatedAt?: number }>) => void,
+        onError: () => void,
+    ) => {
+        const q = query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId));
+        return onSnapshot(q, (snapshot) => {
+            const picks: Record<string, { rankings: Record<string, number>; tiebreaker: number; updatedAt?: number }> = {};
+            snapshot.docs.forEach((d) => {
+                const data = d.data() as { rankings?: Record<string, number>; tiebreaker?: number; updatedAt?: number };
+                if (!data.rankings) return;
+                picks[d.id] = { rankings: data.rankings, tiebreaker: typeof data.tiebreaker === 'number' ? data.tiebreaker : 0, updatedAt: data.updatedAt };
+            });
+            callback(picks);
+        }, (error) => {
+            logger.error('subscribeToMyPlayoffPicks failed', error);
+            onError();
+        });
+    },
+
     subscribeToAllPropCards: (poolId: string, callback: (cards: PropCard[]) => void) =>
         subscribeToVisiblePropCards(poolId, callback),
 
