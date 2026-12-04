@@ -39,7 +39,11 @@ const stranger = { uid: STRANGER, token: { role: 'MEMBER' } };
 const superAdmin = { uid: ADMIN, token: { role: 'SUPER_ADMIN' } };
 
 const IDENTITY = { home: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], away: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
-const KICKOFF = '2026-11-26T17:30:00.000Z';
+// Yesterday, not a fixed date. This was '2026-11-26T17:30:00.000Z', and from
+// 2026-12-03 seven tests failed on every branch: the score sync skips a pool
+// whose game is still "pre" more than 7 days after its start time
+// (`isDeadSyncPool`), so the pools seeded here were never synced.
+const KICKOFF = new Date(Date.now() - 24 * 3600_000).toISOString();
 
 type Doc = Record<string, unknown>;
 type Square = { id: number; owner: string | null };
