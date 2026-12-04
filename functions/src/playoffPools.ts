@@ -200,7 +200,7 @@ export const submitPlayoffPicks = validated(
     // Transactional write: the lock, the ranking, the ownership of an edited
     // entry and the caps are all checked against fresh state, so concurrent
     // submits cannot race past any of them.
-    const key = await db.runTransaction(async (t) => {
+    const { key, savedAt: keySavedAt } = await db.runTransaction(async (t) => {
         const freshSnap = await t.get(poolRef);
         if (!freshSnap.exists) throw new HttpsError('not-found', 'Pool not found');
         const fresh = freshSnap.data() as PlayoffPool;
@@ -233,7 +233,12 @@ export const submitPlayoffPicks = validated(
         // player can read, and are put on the pool document when picks close
         // (`lib/playoffPicks.ts`). The pool is open here (checked above), so
         // it is not revealed.
-        const picksDoc = { userId: uid, rankings, tiebreaker: tiebreakerValue, updatedAt: Date.now() };
+        // ONE time for the picks document and for the entry on the pool
+        // (`submittedAt`). The page gets the two by two listeners; equal
+        // times tell it that the picks it holds are the ones of this save,
+        // not of the save before (codex PR 3 r3).
+        const savedAt = Date.now();
+        const picksDoc = { userId: uid, rankings, tiebreaker: tiebreakerValue, updatedAt: savedAt };
         // A pool made before the marker existed gets it now, so the job that
         // looks for closed pools still to reveal can find it.
         const markerArgs: Array<string | unknown> = (fresh as { picksRevealed?: unknown }).picksRevealed === undefined
@@ -255,10 +260,10 @@ export const submitPlayoffPicks = validated(
                 new FieldPath('entries', entryId, 'tiebreaker'), FieldValue.delete(),
                 new FieldPath('entries', entryId, 'entryName'), savedName,
                 new FieldPath('entries', entryId, 'userName'), userName,
-                new FieldPath('entries', entryId, 'submittedAt'), Date.now(),
+                new FieldPath('entries', entryId, 'submittedAt'), savedAt,
                 ...markerArgs,
             );
-            return entryId;
+            return { key: entryId, savedAt };
         }
 
         // NEW ENTRY.
@@ -292,7 +297,7 @@ export const submitPlayoffPicks = validated(
             userName,
             entryName: savedName,
             totalScore: 0,
-            submittedAt: Date.now(),
+            submittedAt: savedAt,
             id: newKey,
         };
         t.set(playoffPicksRef(poolRef, newKey), picksDoc);
@@ -302,7 +307,7 @@ export const submitPlayoffPicks = validated(
             'participantIds', FieldValue.arrayUnion(uid),
             ...markerArgs,
         );
-        return newKey;
+        return { key: newKey, savedAt };
     });
 
     // 5. Send Confirmation Email
@@ -346,7 +351,9 @@ export const submitPlayoffPicks = validated(
         // Non-blocking
     }
 
-    return { success: true, entryId: key };
+    // `savedAt`: the page waits for an entry with this time before it lets
+    // the player edit again (see `ownEntriesWithPicks`).
+    return { success: true, entryId: key, savedAt: keySavedAt };
     },
 );
 

@@ -22,7 +22,8 @@ interface RankingFormProps {
      * player's picks document and passes them here.
      */
     ownEntry?: { rankings?: Record<string, number>; tiebreaker?: number; entryName?: string };
-    onSaved?: () => void;
+    /** `saved`: the entry and the time of the save, as the server returned them. */
+    onSaved?: (saved?: { entryId: string; savedAt: number }) => void;
     onCancel?: () => void;
 }
 
@@ -180,7 +181,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
             });
 
             const submitPicks = httpsCallable(functions, 'submitPlayoffPicks');
-            await submitPicks({
+            const res = await submitPicks({
                 poolId: pool.id,
                 rankings: rankingsMap,
                 tiebreaker: Number(tiebreaker),
@@ -191,7 +192,12 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
 
             setSuccess(true);
             setIsConfirming(false); // Close modal
-            if (onSaved) onSaved();
+            const data = res.data as { entryId?: unknown; savedAt?: unknown } | null;
+            if (onSaved) {
+                onSaved(typeof data?.entryId === 'string' && typeof data?.savedAt === 'number'
+                    ? { entryId: data.entryId, savedAt: data.savedAt }
+                    : undefined);
+            }
 
             // Clear success after 3s
             setTimeout(() => setSuccess(false), 3000);

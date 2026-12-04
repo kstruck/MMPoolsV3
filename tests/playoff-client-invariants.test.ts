@@ -151,7 +151,10 @@ describe('picks are private until they close', () => {
   it('the page reads the player\'s own picks from their picks documents', () => {
     expect(page).toContain('dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }), () => setPicksFailedFor(userId))');
     expect(page).toContain('loadedPicks.uid === userId ? loadedPicks.picks : {}');
-    expect(page).toContain('ownEntriesWithPicks(pool, userId, myPicks)');
+    expect(page).toContain('ownEntriesWithPicks(pool, userId, myPicks, savedMarks)');
+    // The reply of a save marks the entry, so an edit waits for that save.
+    expect(page).toContain('if (saved) setSavedMarks((marks) => ({ ...marks, [saved.entryId]: saved.savedAt }));');
+    expect(form).toContain('{ entryId: data.entryId, savedAt: data.savedAt }');
     expect(page).toContain('ownEntry={editingEntryId ? myEntries.find(e => e.id === editingEntryId) : undefined}');
     // A query on the player's own uid: a read by id of a missing document is refused.
     expect(service).toContain("query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId))");

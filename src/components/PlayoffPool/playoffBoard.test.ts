@@ -96,6 +96,13 @@ describe('entriesLeftForPlayer', () => {
     expect(entriesLeftForPlayer({ settings: { maxEntriesPerUser: 5, maxEntriesTotal: 3 }, entries }, 'u2')).toBe(0);
     expect(entriesLeftForPlayer({ settings: { maxEntriesPerUser: 5, maxEntriesTotal: 4 }, entries }, 'u2')).toBe(1);
   });
+  // codex PR 3 r3: the server refuses entry 501 on every pool.
+  it('counts against the server limit of 500 entries, whatever the pool says', () => {
+    const many = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, n) => [`e${n}`, { userId: `p${n}` }]));
+    expect(entriesLeftForPlayer({ entries: many(500) }, 'u9')).toBe(0);
+    expect(entriesLeftForPlayer({ settings: { maxEntriesTotal: 900 }, entries: many(500) }, 'u9')).toBe(0);
+    expect(entriesLeftForPlayer({ entries: many(499) }, 'u9')).toBe(1);
+  });
 });
 
 // PR 3: while picks are open the pool document holds no rankings.
@@ -120,6 +127,38 @@ describe('ownEntriesWithPicks', () => {
   it('keeps the pool document\'s rankings on an old pool with no picks document', () => {
     const old = { entries: { a1: { ...bare('ann', 'Ann'), rankings: { SEA: 7 }, tiebreaker: 33 } } };
     expect(ownEntriesWithPicks(old, 'ann', {})[0]).toMatchObject({ rankings: { SEA: 7 }, tiebreaker: 33 });
+  });
+
+  // codex PR 3 r3. The entry and its picks come by two listeners; a save
+  // writes one time to both.
+  describe('the entry and its picks are not in step', () => {
+    const at = (submittedAt: number) => ({
+      entries: { a1: { ...bare('ann', 'Ann'), submittedAt, rankings: undefined as Record<string, number> | undefined } },
+      picksRevealed: false,
+    });
+    const saved = (updatedAt: number) => ({ a1: { rankings: { SEA: 14 }, tiebreaker: 41, updatedAt } });
+
+    it('gives the picks when both have the time of the same save', () => {
+      expect(ownEntriesWithPicks(at(100), 'ann', saved(100))[0]).toMatchObject({ rankings: { SEA: 14 }, tiebreaker: 41 });
+    });
+
+    it('gives NO picks when one of the two is from an older save', () => {
+      expect(ownEntriesWithPicks(at(200), 'ann', saved(100))[0].rankings).toBeUndefined();
+      expect(ownEntriesWithPicks(at(100), 'ann', saved(200))[0].rankings).toBeUndefined();
+    });
+
+    it('gives NO picks while neither has this page\'s own last save yet', () => {
+      // Both are in step with each other (100), but the page saved at 200.
+      expect(ownEntriesWithPicks(at(100), 'ann', saved(100), { a1: 200 })[0].rankings).toBeUndefined();
+      expect(ownEntriesWithPicks(at(200), 'ann', saved(200), { a1: 200 })[0]).toMatchObject({ rankings: { SEA: 14 } });
+      // A later save from another tab is newer than this page's own: in step.
+      expect(ownEntriesWithPicks(at(300), 'ann', saved(300), { a1: 200 })[0]).toMatchObject({ rankings: { SEA: 14 } });
+    });
+
+    it('does not fall back to old public rankings when the picks are behind', () => {
+      const legacy = { entries: { a1: { ...bare('ann', 'Ann'), submittedAt: 100, rankings: { SEA: 1 }, tiebreaker: 9 } } };
+      expect(ownEntriesWithPicks(legacy, 'ann', saved(200))[0].rankings).toBeUndefined();
+    });
   });
 
   it('uses the pool document once the picks are revealed', () => {

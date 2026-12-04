@@ -9,6 +9,7 @@
 import {
   PLAYOFF_ROUNDS,
   PLAYOFF_FIELD_SIZE,
+  PLAYOFF_MAX_ENTRIES_TOTAL,
   rankPlayoffEntries,
   resolveRoundMultipliers,
   roundWinners,
@@ -100,6 +101,8 @@ export function entriesLeftForPlayer(
   let left = perPlayer - entries.filter((e) => e.userId === userId).length;
   const total = Number(pool.settings?.maxEntriesTotal) || 0;
   if (total > 0) left = Math.min(left, total - entries.length);
+  // The server's hard limit for every pool, whatever the pool's own says.
+  left = Math.min(left, PLAYOFF_MAX_ENTRIES_TOTAL - entries.length);
   return Math.max(0, left);
 }
 
@@ -111,6 +114,8 @@ export function entriesLeftForPlayer(
 export interface OwnPlayoffPicks {
   rankings: Record<string, number>;
   tiebreaker: number;
+  /** The time of the save. The entry on the pool has the same time as `submittedAt`. */
+  updatedAt?: number;
 }
 
 /** True when this entry's rankings are on the pool document, so they may be shown. */
@@ -125,19 +130,34 @@ export function entryPicksShown(entry: { rankings?: Record<string, number> }): b
  * pool: the pool document is the record, so its rankings are used as they are.
  * An entry with no picks document (a pool from before picks were private)
  * keeps what the pool document has.
+ *
+ * NOT IN STEP. The entry and its picks come by two listeners. A save writes
+ * one time to both (`submittedAt` on the entry, `updatedAt` on the picks).
+ * When the two times differ, one listener is behind: the picks in hand may be
+ * the ones of the save before. The entry then gets NO picks, so the page
+ * shows "loading" and does not open an edit on old picks (codex PR 3 r3).
+ * The same holds while NEITHER listener has the page's own last save yet
+ * (`savedAt`, from the reply of the save).
  */
 export function ownEntriesWithPicks<T extends BoardEntry>(
   pool: { entries?: Record<string, T>; picksRevealed?: boolean },
   userId: string | undefined,
   picks: Record<string, OwnPlayoffPicks>,
+  savedAt: Record<string, number> = {},
 ): Array<T & { id: string }> {
   if (!userId || !pool.entries) return [];
   return Object.entries(pool.entries)
     .filter(([, entry]) => entry.userId === userId)
     .map(([id, entry]) => {
       const own = pool.picksRevealed === true ? undefined : picks[id];
-      return own
+      if (!own) return { ...entry, id };
+      const submittedAt = (entry as { submittedAt?: unknown }).submittedAt;
+      // `savedAt[id]`: this page saved the entry at that time. An entry that
+      // is older than that has not arrived yet, and its picks are old too.
+      const behindOwnSave = id in savedAt && !(typeof submittedAt === 'number' && submittedAt >= savedAt[id]);
+      const inStep = own.updatedAt === submittedAt && !behindOwnSave;
+      return inStep
         ? { ...entry, id, rankings: own.rankings, tiebreaker: own.tiebreaker }
-        : { ...entry, id };
+        : { ...entry, id, rankings: undefined, tiebreaker: undefined };
     });
 }

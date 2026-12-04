@@ -199,11 +199,19 @@ describe('submitPlayoffPicks: an edit is the caller\'s own entry', () => {
 
   it('an edit changes the picks and keeps the paid flag', async () => {
     const id = await createPlayoff();
-    const entryId = (await pick(id, ann)).entryId;
+    const first = await pick(id, ann);
+    const entryId = first.entryId;
+    // One time for the entry, its picks document and the reply (codex PR 3
+    // r3): the page tells by it that the picks it holds are of this save.
+    expect(typeof first.savedAt).toBe('number');
+    expect((await poolDoc(id)).entries[entryId].submittedAt).toBe(first.savedAt);
+    expect((await picksOf(id, entryId))?.updatedAt).toBe(first.savedAt);
     await manage({ data: { poolId: id, entryId, action: 'togglePaid', value: true }, auth: owner } as never);
     const reversed = Object.fromEntries(IDS.map((t, i) => [t, i + 1]));
-    await pick(id, ann, { entryId, rankings: reversed, tiebreaker: 51, entryName: 'Ann Two' });
+    const second = await pick(id, ann, { entryId, rankings: reversed, tiebreaker: 51, entryName: 'Ann Two' });
     const entry = (await poolDoc(id)).entries[entryId];
+    expect(entry.submittedAt).toBe(second.savedAt);
+    expect((await picksOf(id, entryId))?.updatedAt).toBe(second.savedAt);
     const picks = await picksOf(id, entryId);
     expect(picks?.rankings).toEqual(reversed);
     expect(picks?.tiebreaker).toBe(51);

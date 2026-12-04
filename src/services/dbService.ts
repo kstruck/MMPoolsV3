@@ -1110,16 +1110,16 @@ export const dbService = {
     subscribeToMyPlayoffPicks: (
         poolId: string,
         userId: string,
-        callback: (picks: Record<string, { rankings: Record<string, number>; tiebreaker: number }>) => void,
+        callback: (picks: Record<string, { rankings: Record<string, number>; tiebreaker: number; updatedAt?: number }>) => void,
         onError: () => void,
     ) => {
         const q = query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId));
         return onSnapshot(q, (snapshot) => {
-            const picks: Record<string, { rankings: Record<string, number>; tiebreaker: number }> = {};
+            const picks: Record<string, { rankings: Record<string, number>; tiebreaker: number; updatedAt?: number }> = {};
             snapshot.docs.forEach((d) => {
-                const data = d.data() as { rankings?: Record<string, number>; tiebreaker?: number };
+                const data = d.data() as { rankings?: Record<string, number>; tiebreaker?: number; updatedAt?: number };
                 if (!data.rankings) return;
-                picks[d.id] = { rankings: data.rankings, tiebreaker: typeof data.tiebreaker === 'number' ? data.tiebreaker : 0 };
+                picks[d.id] = { rankings: data.rankings, tiebreaker: typeof data.tiebreaker === 'number' ? data.tiebreaker : 0, updatedAt: data.updatedAt };
             });
             callback(picks);
         }, (error) => {

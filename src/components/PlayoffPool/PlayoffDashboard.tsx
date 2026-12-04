@@ -100,9 +100,13 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
         () => (loadedPicks && loadedPicks.uid === userId ? loadedPicks.picks : {}),
         [loadedPicks, userId],
     );
+    // The time of this page's own last save, by entry. Until the pool and the
+    // picks both show that save, the entry has no picks here, so an edit
+    // cannot open on the picks of the save before (codex PR 3 r3).
+    const [savedMarks, setSavedMarks] = useState<Record<string, number>>({});
     const myEntries = useMemo(
-        () => ownEntriesWithPicks(pool, userId, myPicks),
-        [pool, userId, myPicks],
+        () => ownEntriesWithPicks(pool, userId, myPicks, savedMarks),
+        [pool, userId, myPicks, savedMarks],
     );
 
     // [NEW] Calculate Paid Entries Count
@@ -273,7 +277,8 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                     user={user}
                                     entryId={editingEntryId || undefined}
                                     ownEntry={editingEntryId ? myEntries.find(e => e.id === editingEntryId) : undefined}
-                                    onSaved={() => {
+                                    onSaved={(saved) => {
+                                        if (saved) setSavedMarks((marks) => ({ ...marks, [saved.entryId]: saved.savedAt }));
                                         setEditingEntryId(null);
                                         setIsAddingNew(false);
                                         // Refresh is handled by snapshot
