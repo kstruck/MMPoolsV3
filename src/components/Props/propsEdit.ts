@@ -36,6 +36,13 @@ export function mergeQuestionGrades<T extends EditableQuestion>(edited: readonly
     const byId = new Map((latest ?? []).map((q) => [q.id, q]));
     return edited.map((question) => {
         const merged: T = { ...question };
+        // NO KEY WITH THE VALUE `undefined` IS SAVED (Kevin, 2026-12-04: "The
+        // pool did not save"). Firestore refuses a write that holds one. A
+        // question made in the create wizard has no `category`; an edit of its
+        // points set `category: undefined`, and the whole save failed.
+        for (const key of Object.keys(merged) as (keyof T)[]) {
+            if (merged[key] === undefined) delete merged[key];
+        }
         delete merged.correctOption;
         delete merged.void;
         const now = byId.get(question.id);
