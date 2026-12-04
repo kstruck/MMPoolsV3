@@ -18,7 +18,9 @@ vi.mock('../../../services/espnSchedule', async (original) => ({
   fetchGamesOn: (league: ScheduleLeague, date: string) => fetchGamesOn(league, date),
 }));
 const NOW = new Date(2026, 11, 4, 9, 0).getTime();
-vi.mock('../../../utils/serverClock', () => ({ now: () => NOW }));
+// The server-corrected clock. A test moves it forward with `clock.ms`.
+const clock = vi.hoisted(() => ({ ms: 0 }));
+vi.mock('../../../utils/serverClock', () => ({ now: () => clock.ms }));
 const getPropSeeds = vi.fn<() => Promise<PropSeed[]>>();
 vi.mock('../../../services/dbService', () => ({ dbService: { getPropSeeds: () => getPropSeeds() } }));
 // The `?` beside a label opens the help panel, which needs its own providers.
@@ -35,8 +37,8 @@ vi.mock('./StepPropsPayouts', () => ({ StepPropsPayouts: () => null }));
 import { StepPropsSetup } from './CreatePropsPool';
 import { toLocalInputValue } from './propsSetup';
 
-afterEach(cleanup);
-beforeEach(() => { fetchGamesOn.mockReset(); getPropSeeds.mockReset(); getPropSeeds.mockResolvedValue([]); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+beforeEach(() => { clock.ms = NOW; fetchGamesOn.mockReset(); getPropSeeds.mockReset(); getPropSeeds.mockResolvedValue([]); });
 
 let form: UseFormReturn<Record<string, unknown>>;
 function Harness(props: { questions?: unknown[] }) {
@@ -243,6 +245,21 @@ describe('the game and the lock time', () => {
     await findAndPick(game({ kickoff: NOW + 3 * 60_000 }));
     const choice = document.getElementById('props-lock-choice') as HTMLSelectElement;
     await act(async () => { fireEvent.change(choice, { target: { value: '15' } }); });
+    expect(form.getValues('lockDate')).toBe('');
+    expect(screen.getByTestId('props-lock-at').textContent).toContain('has passed');
+  });
+
+  // codex r2: with no key pressed the step did not draw again, so a lock time
+  // that passed while the screen sat open stayed on the form and Next went on.
+  it('a lock time that passes while the screen sits open is taken off the form', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    render(<Harness />);
+    await findAndPick(game({ kickoff: NOW + 3 * 60_000 }));
+    expect(form.getValues('lockDate')).toBe(NOW + 2 * 60_000);
+
+    clock.ms = NOW + 2 * 60_000 + 1;
+    await act(async () => { vi.advanceTimersByTime(15_000); });
+
     expect(form.getValues('lockDate')).toBe('');
     expect(screen.getByTestId('props-lock-at').textContent).toContain('has passed');
   });

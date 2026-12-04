@@ -228,7 +228,17 @@ export function StepPropsSetup() {
   };
 
   // Time passes while the step is open, or the commissioner comes back to it
-  // later: a chosen lock time that has now passed is taken off the form.
+  // later: a chosen lock time that has now passed is taken off the form. The
+  // step draws itself again every 15 seconds while a game is picked, so this
+  // happens with no key pressed (codex r2): Next cannot go on with a time
+  // that passed while the screen sat open.
+  const [, redraw] = useState(0);
+  const hasPick = picked !== null;
+  useEffect(() => {
+    if (!hasPick) return undefined;
+    const timer = setInterval(() => redraw((n) => n + 1), 15_000);
+    return () => clearInterval(timer);
+  }, [hasPick]);
   const lockPassed = lockAt !== null && lockAt <= serverNow();
   const storedLock = watch('lockDate');
   useEffect(() => {
