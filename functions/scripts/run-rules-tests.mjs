@@ -41,7 +41,7 @@ process.chdir(repoRoot);
 // only does its job when it tracks the real number.
 // 14 as of PLAN-SPLIT-POT-SETTLEMENT (poolSettlement.rules.test.mjs).
 // 15 as of PLAN-SQUARES-SERVER-FIELDS (squaresServerFields.rules.test.mjs).
-const MIN_FILES = 16; // 16 as of PLAN-PLAYOFF-CHALLENGE-READY (playoffServerFields.rules.test.mjs)
+const MIN_FILES = 17; // 17 as of PLAN-SIDE-HUSTLE-READY (propCards.rules.test.mjs)
 // Every test file initialises rules-unit-testing with this project id.
 const PROJECT_ID = 'gridiron-gamble-uzuqo';
 const host = process.env.FIRESTORE_EMULATOR_HOST;

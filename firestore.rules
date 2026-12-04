@@ -601,6 +601,59 @@ service cloud.firestore {
         );
       }
 
+      // SIDE HUSTLE (props): what only the server may write
+      // (PLAN-SIDE-HUSTLE-READY).
+      //
+      // `propCardCount` is how many cards the pool has; purchase and delete
+      // keep it. `propTiebreakerActual` decides a tie. Both are written by
+      // callables only, on a stand-alone PROPS pool and on a props add-on
+      // alike, so they are locked on every pool type.
+      //
+      // THE QUESTIONS ARE FROZEN ONCE A CARD EXISTS. A card stores one answer
+      // per question id. A commissioner who removed a question, re-ordered the
+      // answers of one, or saved the list from a stale tab (which drops a
+      // grade) would change what cards already bought mean. Grading still
+      // works: `gradeProp` writes with the Admin SDK. A write that carries the
+      // SAME questions passes, so the settings screens' whole-object saves are
+      // not refused.
+      //
+      // The lock time of a stand-alone pool: the same rule as the Playoff
+      // Challenge above. It may move only while it is still in the future, to
+      // a time in the future. `isLocked` stays writable for the Lock button;
+      // the server closes cards at the lock time whatever it says.
+      //
+      // `.get(field, default)` throughout: a missing field read bare is an
+      // ERROR, and an error denies the whole update.
+      //
+      // TWO GUARDS, ON PURPOSE (codex r2, r3). The card count and the
+      // tiebreaker result are for the callables alone, a super admin's browser
+      // included: `propsCountersUnchanged()` is outside the manager / super
+      // admin choice in the update rule. A count set by hand to zero would
+      // lift the question freeze. The question freeze and the lock-time rule
+      // stay in the manager branch, as the Squares and Playoff guards do: the
+      // super admin is the one who can correct a typo in a question after the
+      // first card.
+      function propsCountersUnchanged() {
+        return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['propCardCount', 'propTiebreakerActual']);
+      }
+
+      function propsServerFieldsUnchanged() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        let isProps = resource.data.get('type', '') == 'PROPS'
+                      || request.resource.data.get('type', '') == 'PROPS';
+        let hasCards = resource.data.get('propCardCount', 0) > 0;
+        let oldLock = resource.data.get('lockDate', null);
+        let newLock = request.resource.data.get('lockDate', null);
+        return (!hasCards
+              || request.resource.data.get('props', {}).get('questions', [])
+                 == resource.data.get('props', {}).get('questions', []))
+          && (!isProps || !changed.hasAny(['lockDate']) || (
+            (oldLock == null || (oldLock is number && request.time.toMillis() < oldLock))
+            && newLock is number && request.time.toMillis() < newLock
+          ));
+      }
+
       function poolIsEditable() {
         return resource.data.get('status', 'DRAFT') in ['DRAFT', 'OPEN'];
       }
@@ -624,8 +677,8 @@ service cloud.firestore {
       // disjunction, so it applies to the super-admin branch too. Every other
       // settings protection — `nflSettingsWriteBlocked()` included — is inside
       // the manager branch and is short-circuited by `isSuperAdmin()`.
-      allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && (
-        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && poolIsEditable())
+      allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && propsCountersUnchanged() && (
+        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && poolIsEditable())
         || isSuperAdmin()
       );
                     
@@ -809,10 +862,45 @@ service cloud.firestore {
         );
       }
 
-      // PROP CARDS
-      match /propCards/{userId} {
-        allow read: if request.auth != null;
-        allow write: if isSuperAdmin();
+      // PROP CARDS (Side Hustle) — PLAN-SIDE-HUSTLE-READY.
+      //
+      // READ: a card is its player's secret until picks close. Before that,
+      // only the player, the pool's commissioner (owner or manager) and a
+      // super admin may read it; once picks are closed, any signed-in user
+      // may. This rule was `request.auth != null`: any account could read
+      // every player's answers, and copy the best card, before the lock.
+      //
+      // "Closed" is the server's rule (`shared/propsRules.ts`
+      // `propPicksClosed`): the pool is locked, or — on a stand-alone PROPS
+      // pool — its lock time has passed. An add-on has no lock time of its
+      // own; it closes when its host pool locks.
+      //
+      // A LIST must prove itself from its own filters: before the lock a
+      // player's query needs `where('userId', '==', <their uid>)`. A query
+      // for the whole collection passes only for the commissioner, a super
+      // admin, or anyone once picks are closed.
+      //
+      // WRITE: nobody, super admin included. Every card write is a callable
+      // (`functions/src/propBets.ts`), which checks the lock, the answers and
+      // the per-player limit in a transaction and keeps the pool's card count.
+      match /propCards/{cardId} {
+        function propPool() {
+          return get(/databases/$(database)/documents/pools/$(poolId)).data;
+        }
+        function propPicksAreClosed(pool) {
+          return pool.get('isLocked', false) == true
+            || (pool.get('type', '') == 'PROPS'
+                && pool.get('lockDate', null) is number
+                && request.time.toMillis() >= pool.get('lockDate', 0));
+        }
+        allow read: if request.auth != null && (
+          resource.data.get('userId', '') == request.auth.uid
+          || isSuperAdmin()
+          || propPool().get('ownerId', '') == request.auth.uid
+          || propPool().get('managerUid', '') == request.auth.uid
+          || propPicksAreClosed(propPool())
+        );
+        allow write: if false;
       }
 
       // WEEKLY RECAPS

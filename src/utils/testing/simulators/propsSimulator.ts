@@ -1,9 +1,9 @@
 // Props Pool Test Simulator
 // Creates a props pool, adds test users with prop cards, grades questions, and verifies results
 
-import { getFirestore, doc, getDoc, getDocs, collection, updateDoc } from 'firebase/firestore';
+import { getFirestore, doc, getDocs, collection, updateDoc } from 'firebase/firestore';
 import { dbService } from '../../../services/dbService';
-import type { PropsPool, PropQuestion, PropCard } from '../../../types';
+import type { PropQuestion, PropCard } from '../../../types';
 import { logger } from '../../logger';
 
 export interface PropsTestResult {
@@ -78,6 +78,8 @@ export async function runScenario(
                 questions: questions
             },
             entryCount: 0,
+            // Required: a stand-alone props pool closes at its lock time.
+            lockDate: Date.now() + 60 * 60 * 1000,
             // Required shims for createPool validation
             costPerSquare: 0,
             maxSquaresPerPlayer: 0
@@ -113,57 +115,27 @@ export async function runScenario(
             addStep('Add Entries', 'success', `Finished adding ${testEntries.length} prop cards`);
         }
 
-        // === C. GRADE QUESTIONS (SuperAdmin can update pool via rules) ===
+        // === C. GRADE QUESTIONS ===
+        // Grading is a callable, and it is refused while cards can still be
+        // bought (PLAN-SIDE-HUSTLE-READY items 3 and 6). So the pool is locked
+        // first, and the server scores the cards: no client can write a card.
         const grading = scenarioGrading || {};
 
         if (Object.keys(grading).length > 0) {
-            addStep('Grade Questions', 'success', 'Grading questions and calculating scores...');
+            addStep('Grade Questions', 'success', 'Locking the pool, then grading questions...');
+            await dbService.lockPool(poolId);
 
-            // Get current questions
-            const poolSnap = await getDoc(doc(db, 'pools', poolId));
-            const currentPool = poolSnap.data() as PropsPool;
-            const currentQuestions = currentPool.props?.questions || [];
-
-            // Update questions with correct answers
-            const updatedQuestions = currentQuestions.map(q => ({
-                ...q,
-                correctOption: grading[q.id] !== undefined ? grading[q.id] : q.correctOption
-            }));
-
-            // Use dbService.updatePool (via Cloud Function) OR direct update if SuperAdmin
-            try {
-                await dbService.updatePool(poolId, {
-                    'props.questions': updatedQuestions
-                } as Record<string, unknown>);
-            } catch {
-                // Fallback to direct update (requires SuperAdmin)
-                await updateDoc(doc(db, 'pools', poolId), {
-                    'props.questions': updatedQuestions
-                });
-            }
-
-            // Recalculate all card scores
-            const cardsSnap = await getDocs(collection(db, 'pools', poolId, 'propCards'));
-
-            for (const cardDoc of cardsSnap.docs) {
-                const card = cardDoc.data() as PropCard;
-                let score = 0;
-
-                for (const q of updatedQuestions) {
-                    if (q.correctOption !== undefined && card.answers[q.id] === q.correctOption) {
-                        score += (q.points || 1);
-                    }
-                }
-
-                // Use gradeProp Cloud Function or direct update
+            let graded = 0;
+            for (const [questionId, correctOption] of Object.entries(grading)) {
                 try {
-                    await updateDoc(cardDoc.ref, { score });
-                } catch {
-                    addStep('Grade Warning', 'skipped', `Could not update score for ${card.userName}`);
+                    await dbService.gradeProp(poolId, questionId, correctOption);
+                    graded++;
+                } catch (err) {
+                    addStep('Grade Warning', 'skipped', `Could not grade ${questionId}: ${err instanceof Error ? err.message : String(err)}`);
                 }
             }
 
-            addStep('Grade Questions', 'success', `Graded ${Object.keys(grading).length} questions, updated ${cardsSnap.size} cards`);
+            addStep('Grade Questions', 'success', `Graded ${graded} of ${Object.keys(grading).length} questions`);
         }
 
         // === D. LOCK POOL ===

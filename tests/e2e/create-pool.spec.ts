@@ -165,6 +165,9 @@ test.describe('unified create-pool wizard — all 7 pool types', () => {
     await page.getByRole('button', { name: '+ Add question' }).click();
     await page.locator('#q-0-text').fill('Who wins the coin toss?');
     await page.locator('#q-0-opts').fill('Heads, Tails');
+    // The lock time is required and must be in the future
+    // (PLAN-SIDE-HUSTLE-READY item 3).
+    await page.locator('#lockDate').fill('2035-02-11T18:30');
     await advanceToReview(page);
     await submitAndExpectPoolCreated(page, /Launch free pool|Start \d+-day trial/i);
   });

@@ -14,6 +14,7 @@ import { PayoutSummaryCard } from '../PayoutSummaryCard';
 import { Share2, Grid3X3, Trophy, ChevronLeft, Shield, BarChart2, Check, Lock, Bot, Dices } from 'lucide-react';
 import { PropsWizard as PropWizard } from '../PropsWizard/PropsWizard';
 import { dbService } from '../../services/dbService';
+import { propPicksClosed } from '@shared/propsRules';
 import { ShareModal } from '../modals/ShareModal';
 import { useToast } from '../ui/Toast';
 import { HelpRoutePublisher } from '../../help/publish';
@@ -68,6 +69,16 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
     );
     const [allCards, setAllCards] = useState<PropCard[]>([]);
     const [showShareModal, setShowShareModal] = useState(false);
+    // Picks close at the lock time on the server, up to a minute before the
+    // auto-lock job writes `isLocked`. The page uses the server's rule and
+    // looks at the clock again every 15 seconds, so it does not offer a card
+    // the server will refuse (codex r5).
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 15_000);
+        return () => clearInterval(timer);
+    }, []);
+    const picksClosed = propPicksClosed(pool, now);
 
     useEffect(() => {
         if (!pool.id) return;
@@ -111,8 +122,8 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                 <div className="flex items-center gap-2 text-xs text-muted">
                                     <Tag sport="props" className="text-[10px] px-2 py-[3px]">Props Pool</Tag>
                                     <span>•</span>
-                                    <Badge status={pool.isLocked ? 'locked' : 'open'} className="text-[10px] px-2 py-[3px]">
-                                        {pool.isLocked ? 'LOCKED' : 'OPEN FOR PICKS'}
+                                    <Badge status={picksClosed ? 'locked' : 'open'} className="text-[10px] px-2 py-[3px]">
+                                        {picksClosed ? 'LOCKED' : 'OPEN FOR PICKS'}
                                     </Badge>
                                 </div>
                             </div>
@@ -226,7 +237,7 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                 <PropCardForm
                                     poolId={pool.id}
                                     config={pool.props}
-                                    isLocked={pool.isLocked}
+                                    isLocked={picksClosed}
                                     currentUser={user}
                                     userCards={allCards.filter(c => c.userId === user?.id)}
                                     onOpenAuth={onOpenAuth}

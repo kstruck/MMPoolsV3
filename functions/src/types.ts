@@ -124,6 +124,10 @@ export interface PropQuestion {
     text: string;
     options: string[];
     correctOption?: number; // 0 or 1, etc.
+    points?: number;
+    type?: 'standard' | 'tiebreaker';
+    /** A void question scores for nobody (gradeProp, action "void"). */
+    void?: boolean;
 }
 
 export interface PropCard {
@@ -134,6 +138,8 @@ export interface PropCard {
     answers: Record<string, number>; // { questionId: optionIndex }
     score: number;
     tiebreakerVal?: number;
+    isPaid?: boolean;
+    updatedAt?: number;
 }
 
 export interface GameState {
@@ -292,6 +298,11 @@ export type AuditEventType =
     | 'ADMIN_OVERRIDE_SQUARE_STATE'
     | 'PROP_CARD_PURCHASED'
     | 'PROP_QUESTION_GRADED'
+    | 'PROP_CARD_UPDATED'
+    | 'PROP_CARD_DELETED'
+    | 'PROP_CARD_PAID'
+    | 'PROP_CARD_RENAMED'
+    | 'PROP_TIEBREAKER_SET'
     | 'SQUARE_MARKED_PAID'
     | 'PAYMENT_CONFIRMED'
     | 'AI_ARTIFACT_CREATED'
