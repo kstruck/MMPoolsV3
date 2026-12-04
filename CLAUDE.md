@@ -202,7 +202,21 @@ the actual fault:
 
 ```bash
 printenv OPENAI_API_KEY | codex login --with-api-key   # the --api-key FLAG is no longer supported
-codex exec review --base origin/main -m gpt-5.6-terra  # codex's default model is not available to this key
+codex exec review --base origin/main -m gpt-6.2-sol    # the model the API allows (Kevin, 2026-12-03)
+```
+
+**The model follows the LOGIN, so run `codex login status` first.** On an API
+key it is `gpt-6.2-sol` (Kevin's ruling, 2026-12-03); this line said
+`gpt-5.6-terra` until then. Measured that day on the Windows box, codex-cli
+0.154.0: on a ChatGPT-account login `-m gpt-6.2-sol` fails with `400 The
+'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account`
+while `-m gpt-5.6-terra` answers; after Kevin logged the box in with an API key,
+`-m gpt-6.2-sol` answers. So the Windows box is on an API key from 2026-12-03
+and its rounds are API-billed. Not measured: the cloud container. Probe before a
+paid round, on either login:
+
+```bash
+codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null
 ```
 
 Measured 2026-11-18 on #699: three rounds ran in the cloud this way, and rounds

@@ -1,5 +1,72 @@
 # HANDOFF — Session entry point
 
+> ## 🟡 2026-12-03 — **PLAYOFF CHALLENGE AND SIDE HUSTLE: SEVEN PRs ARE OPEN. NOTHING IS MERGED OR DEPLOYED.**
+>
+> Kevin asked for both pool types to be made ready to sell (Side Hustle as an
+> add-on AND as a stand-alone pool). All of the work is in open PRs. Plans,
+> sweeps and review logs: `docs/plans/PLAN-PLAYOFF-CHALLENGE-READY*.md` and
+> `docs/plans/PLAN-SIDE-HUSTLE-READY*.md`. ACP board tasks #43, #44, #45, #46,
+> #49.
+>
+> | Order | PR | What |
+> |---|---|---|
+> | 1 | #834 | Test only: `squaresMoney.emulator.test.ts` used a fixed kickoff date, so from 2026-12-03 seven of its tests fail on every branch and CI's `emulator-tests` is red everywhere until this is on `main` |
+> | 2 | #828 | Playoff Challenge, server: season boundary, lock time, server-owned entries and results |
+> | 3 | #829 | Playoff Challenge, client: page, wizard, copy. Adds `PLAYOFF_CREATION_OPEN` (`false`) |
+> | 4 | #831 | Side Hustle, server: private cards before lock, question ids, lock time, new callables, repair |
+> | 5 | #833 | Side Hustle, client: seed form (2 to 10 answers), tiebreaker, payouts, Players panel, repair panel |
+> | 6 | #835 | Playoff Challenge: picks are private until they close (`pools/{id}/playoffPicks/{entryId}`, revealed at lock) |
+> | last | #832 (draft) | One line: `PLAYOFF_CREATION_OPEN = true`. Opens Playoff Challenge creation to commissioners |
+>
+> #828 to #835 are a STACK: each is based on the one above it. Merge in the
+> order of the table, squash, `--admin`. After each merge the next PR's base
+> becomes `main`; if GitHub says it is BEHIND, `gh pr update-branch <N>`.
+>
+> **After the merges, in this order:** `git -C D:\march-melee-pools pull
+> --ff-only origin main`; `npm --prefix functions ci`; deploy functions;
+> rebuild `www` in Coolify; THEN deploy rules. The rebuild goes BETWEEN the
+> two (`mmp-deploy-and-operate` §1a): the new rules take away a read the old
+> bundle makes (every Side Hustle card before the lock), so rules before the
+> rebuild would show players on the old bundle no cards. The PR bodies say
+> "functions, then rules, then rebuild at once"; this order is the better
+> one. The cost of it: until the rules land, the new bundle cannot read a
+> player's own playoff picks, and no player has an open playoff pool yet.
+> No index change. New
+> callables to verify by name: `managePropCard`, `setPropTiebreakerResult`,
+> `repairPropsPool`, `repairPropsPools`.
+>
+> **Then, in Super Admin:** (1) save the Playoff Challenge Configuration once
+> with all 14 teams, so `config/playoffs` gets this season; (2) run the Side
+> Hustle repair panel, "Dry run" first, then "Apply" (until then an older
+> Side Hustle pool with cards has no question freeze).
+>
+> **DO NOT merge #832 before** the deploy, the `www` rebuild, the saved
+> configuration and one test pool that Kevin has looked at. Creation is closed
+> until then; a super admin can still create a pool to test.
+>
+> **Not verified by anyone yet:** nothing was checked in a browser (the
+> worktree has no Firebase web config), and live production state was not read
+> (`system/config.poolTypeFlags.NFL_PLAYOFFS`, `config/playoffs`, the deployed
+> rules).
+>
+> **Behaviour changes Kevin has not seen in the app yet:** a guest can no
+> longer buy a Side Hustle card (sign-in required); before the lock a player
+> sees only their own cards and their own playoff picks; a commissioner sees no
+> playoff picks before the lock; a commissioner's Lock on a Playoff Challenge
+> pool is final (picks are shown to everyone and it cannot be unlocked); a
+> Playoff Challenge pool holds 500 entries at most; Side Hustle questions are
+> frozen for the commissioner after the first card.
+>
+> **Open, named in the PR bodies:** no game link field in the Side Hustle
+> create wizard; reminders are not sent for a PROPS pool; the Side Hustle Lock
+> button reloads the page; deleting a pool does not delete its `playoffPicks`
+> or `propCards` documents; `tests/e2e` has no playoff picks flow.
+>
+> **codex:** from 2026-12-03 the Windows box is logged in with an API key and
+> reviews run on `-m gpt-6.2-sol` (CLAUDE.md §2c). Rounds are API-billed.
+> **qodo is cancelled** (Kevin, 2026-12-02): §2b and the qodo parts of §2c in
+> CLAUDE.md are stale and still owe a docs PR.
+
 > ## 🟡 2026-11-24 — **LOOP 2 (STALE-PR PRUNER) IS BUILT AND APPROVED. IT IS NOT RUNNING YET.**
 >
 > `scripts/agent/run-loop.mjs` runs it through the Claude Agent SDK on a
@@ -897,7 +964,11 @@
   `firebasestorage.buckets.addFirebase`, which links a bucket to Firebase
   Storage, where Security Rules and not only IAM decide access. Whether that
   works on this bucket, and what it would expose, is unmeasured
-  (`PLAN-BACKUPS-PHASE3.md` Step 6a, step 7). The fix for all of it is a
+  (`PLAN-BACKUPS-PHASE3.md` Step 6a, step 7). **One fact that bounds it
+  (Kevin's Firebase console screenshot, 2026-11-25): Firebase Storage was never
+  turned on for this project, and no bucket is linked to it.** So no Security
+  Rules path to the backup bucket exists today; one would exist only if
+  something used `addFirebase` to link it. The fix for all of it is a
   dedicated least-privilege runtime service account, which is its own
   plan-gated change.
 - **`claimMySquares` — fixed in code by #758 (PLAN-SQUARES-REOPEN PR-A,
