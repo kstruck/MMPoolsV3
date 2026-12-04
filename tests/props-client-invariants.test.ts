@@ -159,9 +159,11 @@ describe('the create wizard', () => {
         expect(createWizard).toContain('dbService.getPropSeeds()');
     });
 
-    it('an Options box shows the text as typed, never the stored list joined again', () => {
-        expect(createWizard).toContain('<OptionsInput id={`q-${i}-opts`} value={field.value} onChange={field.onChange} />');
+    it('a question has one box per answer, and no box splits its text on commas', () => {
+        expect(createWizard).toContain('<AnswersInput id={`q-${i}-opts`} value={field.value} onChange={field.onChange} />');
         expect(createWizard).not.toContain("field.value.join(', ')");
+        expect(createWizard).not.toContain(".split(',')");
+        expect(createWizard).not.toContain('comma-separated');
     });
 
     it('sends no game id: a props pool is graded by hand, not from the score feed', () => {

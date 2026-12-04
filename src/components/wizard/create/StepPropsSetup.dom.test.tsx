@@ -2,9 +2,10 @@
 //
 // WHY jsdom: the three defects this guards were all in what the commissioner
 // could TYPE and CLICK on the Props wizard's setup step (Kevin, 2026-12-04):
-// a comma could not be typed in an Options box, the question library was not
-// on the step, and the teams and lock time had to be typed by hand.
+// a second answer could not be typed for a question, the question library was
+// not on the step, and the teams and lock time had to be typed by hand.
 
+import { useEffect } from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
@@ -39,13 +40,14 @@ beforeEach(() => { fetchGamesOn.mockReset(); getPropSeeds.mockReset(); getPropSe
 
 let form: UseFormReturn<Record<string, unknown>>;
 function Harness(props: { questions?: unknown[] }) {
-  form = useForm<Record<string, unknown>>({
+  const made = useForm<Record<string, unknown>>({
     defaultValues: {
       homeTeam: '', awayTeam: '', lockDate: '', pickedGame: null, lockChoice: '5',
       props: { cost: 0, maxCards: 1, payouts: [100], questions: props.questions ?? [] },
     },
   });
-  return <FormProvider {...form}><StepPropsSetup /></FormProvider>;
+  useEffect(() => { form = made; }, [made]);
+  return <FormProvider {...made}><StepPropsSetup /></FormProvider>;
 }
 
 const KICKOFF = new Date(2026, 11, 6, 13, 0).getTime();
@@ -56,34 +58,44 @@ const game = (over: Partial<ScheduleGame> = {}): ScheduleGame => ({
 const seed = (id: string, text: string, options: string[], category = 'Game'): PropSeed =>
   ({ id, text, options, category, createdAt: 1 });
 
-describe('an Options box', () => {
-  it('keeps a comma and a space as they are typed, and stores each answer', async () => {
+describe('the answers of a question', () => {
+  const box = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+
+  it('have one box each, two to start, and each box keeps what is typed', () => {
     render(<Harness questions={[{ text: 'Coin toss?', options: [] }]} />);
-    const box = screen.getByTestId('q-0-opts-input') as HTMLInputElement;
+    expect(screen.getAllByLabelText(/^Answer \d+$/).length).toBe(2);
 
-    fireEvent.change(box, { target: { value: 'Heads' } });
-    fireEvent.change(box, { target: { value: 'Heads,' } });
-    expect(box.value).toBe('Heads,');
-    fireEvent.change(box, { target: { value: 'Heads, ' } });
-    expect(box.value).toBe('Heads, ');
-    fireEvent.change(box, { target: { value: 'Heads, Tails' } });
-    expect(box.value).toBe('Heads, Tails');
-
+    fireEvent.change(box('Answer 1'), { target: { value: 'Heads' } });
+    fireEvent.change(box('Answer 2'), { target: { value: 'Tails ' } });
+    expect(box('Answer 1').value).toBe('Heads');
+    expect(box('Answer 2').value).toBe('Tails ');
     expect(form.getValues('props.questions.0.options')).toEqual(['Heads', 'Tails']);
-    expect(screen.getByTestId('q-0-opts-count').textContent).toBe('2 answers: Heads · Tails');
   });
 
-  it('takes an answer of more than one word', () => {
-    render(<Harness questions={[{ text: 'First touchdown?', options: [] }]} />);
-    const box = screen.getByTestId('q-0-opts-input') as HTMLInputElement;
-    fireEvent.change(box, { target: { value: 'Jahmyr Gibbs, Josh Jacobs, No touchdown' } });
-    expect(box.value).toBe('Jahmyr Gibbs, Josh Jacobs, No touchdown');
-    expect(form.getValues('props.questions.0.options')).toEqual(['Jahmyr Gibbs', 'Josh Jacobs', 'No touchdown']);
+  it('take a comma, a space and more than one word in an answer', () => {
+    render(<Harness questions={[{ text: 'Rushing yards?', options: [] }]} />);
+    fireEvent.change(box('Answer 1'), { target: { value: '1,000 yards or more' } });
+    fireEvent.change(box('Answer 2'), { target: { value: 'Under 1,000 yards' } });
+    expect(box('Answer 1').value).toBe('1,000 yards or more');
+    expect(form.getValues('props.questions.0.options')).toEqual(['1,000 yards or more', 'Under 1,000 yards']);
   });
 
-  it('starts from the stored answers of a question', () => {
-    render(<Harness questions={[{ text: 'Coin toss?', options: ['Heads', 'Tails'] }]} />);
-    expect((screen.getByTestId('q-0-opts-input') as HTMLInputElement).value).toBe('Heads, Tails');
+  it('"+ Add answer" gives a third box, up to ten; Remove takes one away, down to two', () => {
+    render(<Harness questions={[{ text: 'Q?', options: ['A', 'B'] }]} />);
+    expect(box('Answer 1').value).toBe('A');
+    expect((screen.getByRole('button', { name: 'Remove answer 1' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add answer' }));
+    fireEvent.change(box('Answer 3'), { target: { value: 'C' } });
+    expect(form.getValues('props.questions.0.options')).toEqual(['A', 'B', 'C']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove answer 2' }));
+    expect(form.getValues('props.questions.0.options')).toEqual(['A', 'C']);
+    expect(box('Answer 2').value).toBe('C');
+
+    for (let n = 3; n <= 10; n++) fireEvent.click(screen.getByRole('button', { name: '+ Add answer' }));
+    expect(screen.getAllByLabelText(/^Answer \d+$/).length).toBe(10);
+    expect((screen.getByRole('button', { name: '+ Add answer' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -105,7 +117,7 @@ describe('the question library', () => {
     expect(form.getValues('props.questions')).toEqual([
       { text: 'Total field goals?', options: ['0-1', '2-3', '4 or more'] },
     ]);
-    expect((screen.getByTestId('q-0-opts-input') as HTMLInputElement).value).toBe('0-1, 2-3, 4 or more');
+    expect(screen.getAllByLabelText(/^Answer \d+$/).map((el) => (el as HTMLInputElement).value)).toEqual(['0-1', '2-3', '4 or more']);
     // The same seed cannot be added a second time.
     expect(screen.getAllByRole('button', { name: 'Add' }).length).toBe(1);
     expect(screen.getByRole('button', { name: 'Added' })).toBeTruthy();
@@ -163,7 +175,8 @@ describe('the game and the lock time', () => {
     expect(form.getValues('homeTeam')).toBe('Detroit Lions');
     expect(form.getValues('awayTeam')).toBe('Green Bay Packers');
     expect(form.getValues('pickedGame')).toEqual({ id: '401', kickoff: KICKOFF });
-    expect(form.getValues('lockDate')).toBe(toLocalInputValue(new Date(KICKOFF - 5 * 60_000)));
+    // The exact instant, as a number: text has no time zone (codex r1).
+    expect(form.getValues('lockDate')).toBe(KICKOFF - 5 * 60_000);
     expect(screen.getByTestId('props-picked-game').textContent).toContain('Green Bay Packers at Detroit Lions');
     // The team boxes and the typed time are gone: nothing is left to type.
     expect(screen.queryByLabelText('Home team')).toBeNull();
@@ -180,14 +193,15 @@ describe('the game and the lock time', () => {
     ]);
 
     await act(async () => { fireEvent.change(choice, { target: { value: '60' } }); });
-    expect(form.getValues('lockDate')).toBe(toLocalInputValue(new Date(KICKOFF - 60 * 60_000)));
+    expect(form.getValues('lockDate')).toBe(KICKOFF - 60 * 60_000);
     await act(async () => { fireEvent.change(choice, { target: { value: '1' } }); });
-    expect(form.getValues('lockDate')).toBe(toLocalInputValue(new Date(KICKOFF - 60_000)));
+    expect(form.getValues('lockDate')).toBe(KICKOFF - 60_000);
     await act(async () => { fireEvent.change(choice, { target: { value: '0' } }); });
-    expect(form.getValues('lockDate')).toBe(toLocalInputValue(new Date(KICKOFF)));
+    expect(form.getValues('lockDate')).toBe(KICKOFF);
 
     await act(async () => { fireEvent.change(choice, { target: { value: 'custom' } }); });
-    expect(document.getElementById('lockDate')).toBeTruthy();
+    // The typed box takes text: the time the choice had set, as text.
+    expect((document.getElementById('lockDate') as HTMLInputElement).value).toBe(toLocalInputValue(new Date(KICKOFF)));
     expect(form.getValues('lockDate')).toBe(toLocalInputValue(new Date(KICKOFF)));
   });
 
@@ -208,12 +222,28 @@ describe('the game and the lock time', () => {
     expect(form.getValues('pickedGame')).toBeNull();
     expect(screen.getByRole('button', { name: 'Find games' })).toBeTruthy();
     expect((screen.getByLabelText('Home team') as HTMLInputElement).value).toBe('Detroit Lions');
+    expect((document.getElementById('lockDate') as HTMLInputElement).value).toBe(toLocalInputValue(new Date(KICKOFF - 5 * 60_000)));
   });
 
-  it('says so when the chosen lock time has passed', async () => {
+  // codex r1: a game 3 minutes away defaulted to "5 minutes before", a time
+  // that had passed. The warning was only text, and Next still went on.
+  it('a game minutes away gets a choice that is still open, and the passed ones are off', async () => {
     render(<Harness />);
-    // Kickoff 3 minutes after "now": 5 minutes before it is in the past.
     await findAndPick(game({ kickoff: NOW + 3 * 60_000 }));
+    expect(form.getValues('lockChoice')).toBe('1');
+    expect(form.getValues('lockDate')).toBe(NOW + 2 * 60_000);
+    const choice = document.getElementById('props-lock-choice') as HTMLSelectElement;
+    const off = [...choice.options].filter((o) => o.disabled).map((o) => o.value);
+    expect(off).toEqual(['5', '15', '30', '60']);
+    expect(screen.getByTestId('props-lock-at').textContent).not.toContain('has passed');
+  });
+
+  it('a chosen time that has passed stores no lock time, so the step cannot be left with it', async () => {
+    render(<Harness />);
+    await findAndPick(game({ kickoff: NOW + 3 * 60_000 }));
+    const choice = document.getElementById('props-lock-choice') as HTMLSelectElement;
+    await act(async () => { fireEvent.change(choice, { target: { value: '15' } }); });
+    expect(form.getValues('lockDate')).toBe('');
     expect(screen.getByTestId('props-lock-at').textContent).toContain('has passed');
   });
 });

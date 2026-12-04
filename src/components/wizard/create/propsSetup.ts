@@ -6,22 +6,27 @@ import type { PropSeed } from '../../../types';
  */
 
 /**
- * The answers typed into one "Options" box: split on commas, trimmed, blanks
- * dropped. The box keeps the text as typed and stores this list beside it.
+ * ONE ANSWER PER BOX (codex r1 on this step). The answers of a question were
+ * typed into one box, split on commas. Two defects came from that. The box
+ * showed the stored list joined back together, so a comma or a space was
+ * removed the moment it was typed and no second answer could be entered
+ * (Kevin, 2026-12-04). And an answer that HOLDS a comma ("1,000 yards or
+ * more", which the library can have) was cut in two on the first edit.
  *
- * The box used to show this list joined back together, so a comma or a space
- * was removed the moment it was typed: "Heads" + "," gave ["Heads"], shown
- * again as "Heads". No second answer could be typed at all (Kevin, 2026-12-04).
+ * `answerRows` is what the boxes start with; `cleanAnswers` is what is stored.
  */
-export function parseOptionsText(raw: string): string[] {
-  return raw.split(',').map((s) => s.trim()).filter(Boolean);
+export const ANSWER_ROWS_MIN = 2;
+
+/** The boxes for a stored list of answers: each answer as it is, and never fewer than two boxes. */
+export function answerRows(options: unknown): string[] {
+  const rows = Array.isArray(options) ? options.map((o) => String(o ?? '')).filter((o) => o.trim() !== '') : [];
+  while (rows.length < ANSWER_ROWS_MIN) rows.push('');
+  return rows;
 }
 
-/** The text an "Options" box starts with for a stored list of answers. */
-export function optionsText(options: unknown): string {
-  return Array.isArray(options)
-    ? options.map((o) => String(o ?? '').trim()).filter(Boolean).join(', ')
-    : '';
+/** What is stored for the boxes: each answer trimmed, the empty boxes left out. */
+export function cleanAnswers(rows: readonly string[]): string[] {
+  return rows.map((r) => r.trim()).filter(Boolean);
 }
 
 /** A Date as the value a `datetime-local` input takes, in the reader's own time zone. */
@@ -43,13 +48,17 @@ export const LOCK_CHOICES: readonly { value: string; label: string }[] = [
   { value: LOCK_CUSTOM, label: 'A time I set' },
 ];
 
-/** The choice a newly picked game starts with. */
+/** The choice a newly picked game starts with, when that time has not passed. */
 export const LOCK_DEFAULT = '5';
 
 /**
  * The lock time for a picked game and a choice, as epoch ms. `null` for
  * `custom` (the commissioner types it), for a choice that is not on the list,
  * and for a kickoff that is not a time.
+ *
+ * It stays a NUMBER on the form (codex r1). As a `datetime-local` string it
+ * lost its time zone: in the hour a clock is set back, 1:30 a.m. happens
+ * twice, and the string was read as the first one — a lock one hour early.
  */
 export function lockMillisFor(kickoffMs: unknown, choice: unknown): number | null {
   if (typeof kickoffMs !== 'number' || !Number.isFinite(kickoffMs) || kickoffMs <= 0) return null;
@@ -57,6 +66,34 @@ export function lockMillisFor(kickoffMs: unknown, choice: unknown): number | nul
   if (!LOCK_CHOICES.some((c) => c.value === choice)) return null;
   const minutes = Number(choice);
   return kickoffMs - minutes * 60_000;
+}
+
+/** True when that choice gives a lock time that is still in the future. `custom` is always open. */
+export function lockChoiceOpen(kickoffMs: unknown, choice: string, nowMs: number): boolean {
+  if (choice === LOCK_CUSTOM) return true;
+  const at = lockMillisFor(kickoffMs, choice);
+  return at !== null && at > nowMs;
+}
+
+/**
+ * The choice a picked game gets: the one asked for when its time has not
+ * passed, else the longest notice that is still open (a game 3 minutes away
+ * cannot lock 5 minutes before kickoff, so it locks 1 minute before), else
+ * `custom`. The server refuses a lock time that is not in the future, so a
+ * choice that has passed is never the one selected (codex r1).
+ */
+export function openLockChoice(kickoffMs: unknown, wanted: string, nowMs: number): string {
+  if (wanted !== LOCK_CUSTOM && lockChoiceOpen(kickoffMs, wanted, nowMs)) return wanted;
+  const open = LOCK_CHOICES
+    .filter((c) => c.value !== LOCK_CUSTOM && lockChoiceOpen(kickoffMs, c.value, nowMs))
+    .sort((a, b) => Number(b.value) - Number(a.value));
+  return open.length > 0 ? open[0].value : LOCK_CUSTOM;
+}
+
+/** A lock time on the form (epoch ms from a choice, or typed text) as the text the typed box takes. */
+export function lockAsTyped(lockDate: unknown): string {
+  if (typeof lockDate === 'number' && Number.isFinite(lockDate)) return toLocalInputValue(new Date(lockDate));
+  return typeof lockDate === 'string' ? lockDate : '';
 }
 
 /** Every category in the library, sorted, after `All`. */

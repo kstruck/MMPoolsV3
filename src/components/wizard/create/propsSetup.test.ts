@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseOptionsText, optionsText, lockMillisFor, LOCK_CHOICES, LOCK_CUSTOM, LOCK_DEFAULT,
-  seedCategories, filterSeeds, seedIsAdded, seedToQuestion, toLocalInputValue,
+  answerRows, cleanAnswers, lockMillisFor, lockChoiceOpen, openLockChoice, lockAsTyped,
+  LOCK_CHOICES, LOCK_CUSTOM, LOCK_DEFAULT, seedCategories, filterSeeds, seedIsAdded, seedToQuestion, toLocalInputValue,
 } from './propsSetup';
 import { propOptionsProblem } from '@shared/propsRules';
 import type { PropSeed } from '../../../types';
@@ -9,26 +9,31 @@ import type { PropSeed } from '../../../types';
 const seed = (id: string, text: string, options: string[], category?: string, categories?: string[]): PropSeed =>
   ({ id, text, options, category, categories, createdAt: 1 });
 
-describe('parseOptionsText', () => {
-  it('splits on commas, trims, and drops blanks', () => {
-    expect(parseOptionsText('Heads, Tails')).toEqual(['Heads', 'Tails']);
-    expect(parseOptionsText(' Jahmyr Gibbs ,Josh Jacobs,, ')).toEqual(['Jahmyr Gibbs', 'Josh Jacobs']);
-    expect(parseOptionsText('')).toEqual([]);
-    expect(parseOptionsText(',')).toEqual([]);
+describe('the answer boxes', () => {
+  it('start with each stored answer as it is, and never fewer than two boxes', () => {
+    expect(answerRows(['Heads', 'Tails'])).toEqual(['Heads', 'Tails']);
+    expect(answerRows(['Heads'])).toEqual(['Heads', '']);
+    expect(answerRows([])).toEqual(['', '']);
+    expect(answerRows(['', ''])).toEqual(['', '']);
+    expect(answerRows(undefined)).toEqual(['', '']);
+    expect(answerRows(['A', 'B', 'C'])).toEqual(['A', 'B', 'C']);
   });
 
-  it('a half-typed list is one answer, which the shared rule refuses', () => {
-    expect(parseOptionsText('Heads,')).toEqual(['Heads']);
-    expect(propOptionsProblem(parseOptionsText('Heads,'))).not.toBeNull();
-    expect(propOptionsProblem(parseOptionsText('Heads, Tails'))).toBeNull();
+  it('store each answer trimmed, with the empty boxes left out', () => {
+    expect(cleanAnswers([' Heads ', '', 'Tails', '  '])).toEqual(['Heads', 'Tails']);
+    expect(cleanAnswers(['', ''])).toEqual([]);
   });
-});
 
-describe('optionsText', () => {
-  it('joins stored answers and leaves out blanks', () => {
-    expect(optionsText(['Heads', 'Tails'])).toBe('Heads, Tails');
-    expect(optionsText(['', ''])).toBe('');
-    expect(optionsText(undefined)).toBe('');
+  // codex r1: one box split on commas cut this answer in two.
+  it('keep an answer that holds a comma whole, there and back', () => {
+    const stored = ['1,000 yards or more', 'Under 1,000 yards'];
+    expect(cleanAnswers(answerRows(stored))).toEqual(stored);
+    expect(propOptionsProblem(cleanAnswers(answerRows(stored)))).toBeNull();
+  });
+
+  it('one answer is not enough for the shared rule; two are', () => {
+    expect(propOptionsProblem(cleanAnswers(['Heads', '']))).not.toBeNull();
+    expect(propOptionsProblem(cleanAnswers(['Heads', 'Tails']))).toBeNull();
   });
 });
 
@@ -61,6 +66,50 @@ describe('lockMillisFor', () => {
       const at = lockMillisFor(kickoff, c.value);
       if (at !== null) expect(at).toBeLessThanOrEqual(kickoff);
     }
+  });
+});
+
+describe('a lock choice whose time has passed', () => {
+  const kickoff = Date.UTC(2026, 11, 6, 18, 0);
+  const minutes = (n: number) => kickoff - n * 60_000;
+
+  it('is open only while its time is in the future; a typed time is always open', () => {
+    expect(lockChoiceOpen(kickoff, '5', minutes(6))).toBe(true);
+    expect(lockChoiceOpen(kickoff, '5', minutes(5))).toBe(false);
+    expect(lockChoiceOpen(kickoff, '5', minutes(3))).toBe(false);
+    expect(lockChoiceOpen(kickoff, '0', minutes(3))).toBe(true);
+    expect(lockChoiceOpen(kickoff, LOCK_CUSTOM, kickoff + 1)).toBe(true);
+    expect(lockChoiceOpen(kickoff, '7', minutes(60))).toBe(false);
+  });
+
+  it('a picked game gets the wanted choice when it is open', () => {
+    expect(openLockChoice(kickoff, '5', minutes(90))).toBe('5');
+    expect(openLockChoice(kickoff, '60', minutes(90))).toBe('60');
+  });
+
+  it('else the longest notice still open, never one that has passed', () => {
+    // 3 minutes to kickoff: 5 minutes before has passed; 1 minute before has not.
+    expect(openLockChoice(kickoff, '5', minutes(3))).toBe('1');
+    // 40 minutes to kickoff, 1 hour wanted: 30 minutes before is the longest left.
+    expect(openLockChoice(kickoff, '60', minutes(40))).toBe('30');
+    // 30 seconds to kickoff: only "at kickoff" is left.
+    expect(openLockChoice(kickoff, '5', kickoff - 30_000)).toBe('0');
+    // Kickoff has passed: nothing is left, so the time is typed.
+    expect(openLockChoice(kickoff, '5', kickoff)).toBe(LOCK_CUSTOM);
+    for (const now of [minutes(3), minutes(40), kickoff - 30_000]) {
+      expect(lockChoiceOpen(kickoff, openLockChoice(kickoff, '60', now), now)).toBe(true);
+    }
+  });
+});
+
+describe('lockAsTyped', () => {
+  it('turns a stored instant into the text the typed box takes, and keeps text', () => {
+    const at = new Date(2026, 11, 6, 12, 55).getTime();
+    expect(lockAsTyped(at)).toBe('2026-12-06T12:55');
+    expect(lockAsTyped('2026-12-06T12:55')).toBe('2026-12-06T12:55');
+    expect(lockAsTyped('')).toBe('');
+    expect(lockAsTyped(undefined)).toBe('');
+    expect(lockAsTyped(NaN)).toBe('');
   });
 });
 

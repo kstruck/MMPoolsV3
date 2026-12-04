@@ -10,9 +10,10 @@ import type { ScheduleGame, ScheduleLeague } from '../../../services/espnSchedul
 import { useScheduleSearch } from '../../../hooks/useScheduleSearch';
 import { now as serverNow } from '../../../utils/serverClock';
 import {
-  LOCK_CHOICES, LOCK_CUSTOM, LOCK_DEFAULT, lockMillisFor, toLocalInputValue,
-  parseOptionsText, optionsText, seedCategories, filterSeeds, seedIsAdded, seedToQuestion,
+  LOCK_CHOICES, LOCK_CUSTOM, LOCK_DEFAULT, lockMillisFor, lockChoiceOpen, openLockChoice, lockAsTyped,
+  toLocalInputValue, answerRows, cleanAnswers, seedCategories, filterSeeds, seedIsAdded, seedToQuestion,
 } from './propsSetup';
+import { PROP_MAX_OPTIONS } from '@shared/propsRules';
 import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
 import { buildPropsPayload } from './buildPropsPayload';
@@ -33,28 +34,49 @@ const timeText = (ms: number): string =>
 type PickedGame = { id: string; kickoff: number } | null;
 
 /**
- * One "Options" box. It keeps the text AS TYPED and stores the parsed list
- * beside it. The box used to show the stored list joined back together, so a
- * comma or a space was deleted the moment it was typed and no second answer
- * could be entered (Kevin, 2026-12-04).
+ * The answers of one question: ONE BOX PER ANSWER. They were typed into one
+ * box, split on commas, and that box showed the stored list joined back
+ * together — so a comma or a space was deleted the moment it was typed and no
+ * second answer could be entered (Kevin, 2026-12-04). One box each also keeps
+ * an answer that holds a comma ("1,000 yards or more") whole (codex r1).
+ *
+ * The boxes hold the text AS TYPED; the form gets the trimmed, non-empty list.
  */
-function OptionsInput(props: { id: string; value: unknown; onChange: (options: string[]) => void }) {
-  const [text, setText] = useState(() => optionsText(props.value));
-  const answers = parseOptionsText(text);
+function AnswersInput(props: { id: string; value: unknown; onChange: (options: string[]) => void }) {
+  const [rows, setRows] = useState(() => answerRows(props.value));
+  const update = (next: string[]) => { setRows(next); props.onChange(cleanAnswers(next)); };
   return (
-    <>
-      <input
-        id={props.id}
-        className={inputCls}
-        value={text}
-        onChange={(e) => { setText(e.target.value); props.onChange(parseOptionsText(e.target.value)); }}
-        placeholder="Heads, Tails"
-        data-testid={`${props.id}-input`}
-      />
-      <p className="mt-1 text-xs text-slate-400" data-testid={`${props.id}-count`}>
-        {answers.length === 0 ? 'No answers yet. Put a comma between answers.' : `${answers.length} answer${answers.length === 1 ? '' : 's'}: ${answers.join(' · ')}`}
-      </p>
-    </>
+    <div data-testid={`${props.id}-rows`}>
+      {rows.map((row, r) => (
+        <div key={r} className="mb-2 flex items-center gap-2">
+          <input
+            id={r === 0 ? props.id : `${props.id}-${r}`}
+            aria-label={`Answer ${r + 1}`}
+            className={inputCls}
+            value={row}
+            onChange={(e) => update(rows.map((old, at) => (at === r ? e.target.value : old)))}
+            placeholder={r === 0 ? 'Heads' : r === 1 ? 'Tails' : `Answer ${r + 1}`}
+          />
+          <button
+            type="button"
+            aria-label={`Remove answer ${r + 1}`}
+            disabled={rows.length <= 2}
+            onClick={() => update(rows.filter((_, at) => at !== r))}
+            className="shrink-0 rounded-md border border-slate-700 px-2 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        disabled={rows.length >= PROP_MAX_OPTIONS}
+        onClick={() => update([...rows, ''])}
+        className={smallBtnCls + ' disabled:cursor-not-allowed disabled:opacity-40'}
+      >
+        + Add answer
+      </button>
+    </div>
   );
 }
 
@@ -175,17 +197,25 @@ export function StepPropsSetup() {
   const lockAt = picked ? lockMillisFor(picked.kickoff, lockChoice) : null;
   const typedLock = !picked || lockChoice === LOCK_CUSTOM;
 
+  // A choice stores the lock time as epoch ms, the exact instant (see
+  // `lockMillisFor`). A choice whose time has passed stores NOTHING, so the
+  // step cannot be left with it: the schema asks for a lock time.
   const applyLock = (kickoff: number, choice: string) => {
+    if (choice === LOCK_CUSTOM) {
+      // The typed box takes text. What a choice had set is kept, as text.
+      set('lockDate', lockAsTyped(watch('lockDate')));
+      return;
+    }
     const at = lockMillisFor(kickoff, choice);
-    // `custom` keeps what is in the box, so a typed time is not thrown away.
-    if (at !== null) set('lockDate', toLocalInputValue(new Date(at)));
+    set('lockDate', at !== null && at > serverNow() ? at : '');
   };
 
   const pick = (g: ScheduleGame) => {
     set('pickedGame', { id: g.id, kickoff: g.kickoff });
     set('homeTeam', g.homeTeam);
     set('awayTeam', g.awayTeam);
-    const choice = lockChoice === LOCK_CUSTOM ? LOCK_DEFAULT : lockChoice;
+    // Never a choice whose time has passed (a game that is minutes away).
+    const choice = openLockChoice(g.kickoff, lockChoice === LOCK_CUSTOM ? LOCK_DEFAULT : lockChoice, serverNow());
     set('lockChoice', choice);
     applyLock(g.kickoff, choice);
     clear();
@@ -193,7 +223,17 @@ export function StepPropsSetup() {
 
   const unpick = () => {
     set('pickedGame', null);
+    // The typed box comes back, and it takes text.
+    set('lockDate', lockAsTyped(watch('lockDate')));
   };
+
+  // Time passes while the step is open, or the commissioner comes back to it
+  // later: a chosen lock time that has now passed is taken off the form.
+  const lockPassed = lockAt !== null && lockAt <= serverNow();
+  const storedLock = watch('lockDate');
+  useEffect(() => {
+    if (lockPassed && storedLock !== '') setValue('lockDate', '', { shouldDirty: true, shouldValidate: true });
+  }, [lockPassed, storedLock, setValue]);
 
   const questionErrors = (formState.errors as { props?: { questions?: Record<number, { options?: { message?: string; root?: { message?: string } } }> } }).props?.questions;
 
@@ -279,11 +319,14 @@ export function StepPropsSetup() {
             onChange={(e) => { set('lockChoice', e.target.value); applyLock(picked.kickoff, e.target.value); }}
             className={inputCls}
           >
-            {LOCK_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {LOCK_CHOICES.map((c) => {
+              const open = lockChoiceOpen(picked.kickoff, c.value, serverNow());
+              return <option key={c.value} value={c.value} disabled={!open}>{open ? c.label : `${c.label} (passed)`}</option>;
+            })}
           </select>
           {lockAt !== null && (
-            <p className={`mt-1 text-xs ${lockAt <= serverNow() ? 'text-rose-400' : 'text-slate-400'}`} data-testid="props-lock-at">
-              {lockAt <= serverNow()
+            <p role={lockPassed ? 'alert' : undefined} className={`mt-1 text-xs ${lockPassed ? 'text-rose-400' : 'text-slate-400'}`} data-testid="props-lock-at">
+              {lockPassed
                 ? `That time (${timeText(lockAt)}) has passed. Choose a later lock, or a different game.`
                 : `Locks ${timeText(lockAt)}, in your own time zone.`}
             </p>
@@ -322,12 +365,12 @@ export function StepPropsSetup() {
               name={`props.questions.${i}.options`}
               render={({ field }) => (
                 <Field
-                  label="Options (comma-separated, 2 or more)"
+                  label={`Answers (2 to ${PROP_MAX_OPTIONS})`}
                   htmlFor={`q-${i}-opts`}
                   helpId="props.questions.*.options"
                   error={questionErrors?.[i]?.options?.message ?? questionErrors?.[i]?.options?.root?.message}
                 >
-                  <OptionsInput id={`q-${i}-opts`} value={field.value} onChange={field.onChange} />
+                  <AnswersInput id={`q-${i}-opts`} value={field.value} onChange={field.onChange} />
                 </Field>
               )}
             />
