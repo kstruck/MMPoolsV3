@@ -36,10 +36,10 @@ function StepPlayoffDetails() {
             steeply a round outweighs the one before it — and four tooltips
             would be four copies of the same sentence (voice rule 10). None of
             the four paths is the topic's id, so each names it explicitly. */}
-        <NumberField name="settings.scoring.roundMultipliers.WILD_CARD" helpId="playoff.roundMultipliers" label="Wild Card" min={0} />
-        <NumberField name="settings.scoring.roundMultipliers.DIVISIONAL" helpId="playoff.roundMultipliers" label="Divisional" min={0} />
-        <NumberField name="settings.scoring.roundMultipliers.CONF_CHAMP" helpId="playoff.roundMultipliers" label="Conf. Championship" min={0} />
-        <NumberField name="settings.scoring.roundMultipliers.SUPER_BOWL" helpId="playoff.roundMultipliers" label="Super Bowl" min={0} />
+        <NumberField name="settings.scoring.roundMultipliers.WILD_CARD" helpId="playoff.roundMultipliers" label="Wild Card" min={1} />
+        <NumberField name="settings.scoring.roundMultipliers.DIVISIONAL" helpId="playoff.roundMultipliers" label="Divisional" min={1} />
+        <NumberField name="settings.scoring.roundMultipliers.CONF_CHAMP" helpId="playoff.roundMultipliers" label="Conf. Championship" min={1} />
+        <NumberField name="settings.scoring.roundMultipliers.SUPER_BOWL" helpId="playoff.roundMultipliers" label="Super Bowl" min={1} />
       </div>
     </div>
   );
@@ -80,7 +80,7 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
-    { id: 'details', title: 'Playoff details', Component: StepPlayoffDetails },
+    { id: 'details', title: 'Playoff details', fields: ['lockDate', 'settings.scoring.roundMultipliers'], Component: StepPlayoffDetails },
     { id: 'fee', title: 'Fee & Payment', Component: () => <StepFeeAndPayment feeField="settings.entryFee" /> },
     { id: 'payouts', title: 'Payouts', Component: () => <StepPayouts payoutsField="settings.payouts" /> },
     { id: 'branding', title: 'Branding', Component: StepBranding },

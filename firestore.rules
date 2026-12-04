@@ -565,6 +565,42 @@ service cloud.firestore {
 
       // Pool is in an editable state.
       // NOTE: 'PUBLISHED' is removed — status was renamed to 'OPEN'.
+      // NFL PLAYOFF CHALLENGE: what only the server may write
+      // (PLAN-PLAYOFF-CHALLENGE-READY).
+      //
+      // `entries` holds every player's ranking, score and paid flag; `results`
+      // and `superBowlTotal` decide the scores and the tiebreak; `teams` is the
+      // field the rankings are checked against; `season` decides which pools a
+      // result reaches. All are written by callables and the score job. Before
+      // this function a commissioner could rewrite any of them from a browser:
+      // give an entry a score, name a winner, or swap a team.
+      //
+      // The lock time: it may be changed only while it is still in the future,
+      // and only to a time in the future. Once it has passed it is history; a
+      // commissioner who could move it later could reopen picks after kickoff.
+      //
+      // Checks BOTH the stored and the incoming type, like the NFL functions
+      // above. `isLocked` stays writable: the commissioner's Lock button uses
+      // it, and the server closes picks at the lock time and at the first
+      // result whatever it says.
+      function playoffServerFieldsUnchanged() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        // `.get('type', '')`, never `.type`: a pool from before `type` existed
+        // has no such field, reading it is an ERROR, and an error denies the
+        // whole update (codex r3).
+        let isPlayoff = resource.data.get('type', '') == 'NFL_PLAYOFFS'
+                        || request.resource.data.get('type', '') == 'NFL_PLAYOFFS';
+        let oldLock = resource.data.get('lockDate', null);
+        let newLock = request.resource.data.get('lockDate', null);
+        return !isPlayoff || (
+          !changed.hasAny(['entries', 'results', 'teams', 'superBowlTotal', 'season'])
+          && (!changed.hasAny(['lockDate']) || (
+            (oldLock == null || (oldLock is number && request.time.toMillis() < oldLock))
+            && newLock is number && request.time.toMillis() < newLock
+          ))
+        );
+      }
+
       function poolIsEditable() {
         return resource.data.get('status', 'DRAFT') in ['DRAFT', 'OPEN'];
       }
@@ -589,7 +625,7 @@ service cloud.firestore {
       // settings protection — `nflSettingsWriteBlocked()` included — is inside
       // the manager branch and is short-circuited by `isSuperAdmin()`.
       allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && (
-        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && poolIsEditable())
+        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && poolIsEditable())
         || isSuperAdmin()
       );
                     

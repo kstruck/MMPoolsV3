@@ -62,6 +62,7 @@ import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropC
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
 import type { PublicProfile } from "@shared/profile";
+import { playoffSeasonFor } from "@shared/playoffRules";
 import type { PoolSettlement, SettlementPreview } from "@shared/settlement";
 
 /**
@@ -1972,8 +1973,12 @@ export const dbService = {
 
     savePlayoffConfig: async (teams: PlayoffTeam[]) => {
         try {
+            // The season is saved with the teams. The server copies the field
+            // only onto pools of the same season, so last year's saved field
+            // can never reach this year's pools (PLAN-PLAYOFF-CHALLENGE-READY).
             await setDoc(doc(db, "config", "playoffs"), {
                 teams,
+                season: playoffSeasonFor(Date.now()),
                 updatedAt: Date.now()
             });
         } catch (error) {

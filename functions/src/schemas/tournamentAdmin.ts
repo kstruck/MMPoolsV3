@@ -49,6 +49,9 @@ export const updateGlobalPlayoffResultsSchema = z.strictObject({
         CONF_CHAMP: roundWinners,
         SUPER_BOWL: roundWinners,
     }),
+    // The tiebreaker answer: both Super Bowl scores added together. Optional;
+    // the score job fills it in from the feed, and this lets it be set by hand.
+    superBowlTotal: z.number().int().min(0).max(500).nullish(),
 });
 
 export type UpdateTournamentDataInput = z.infer<typeof updateTournamentDataSchema>;
