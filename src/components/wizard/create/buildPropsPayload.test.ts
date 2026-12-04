@@ -109,4 +109,19 @@ describe('buildPropsPayload', () => {
     expect('estimatedPlayers' in p).toBe(false);
     expect(p.addons).toEqual({ aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false });
   });
+  // The setup step keeps the picked game and the lock choice in the form
+  // (Kevin, 2026-12-04). Neither is the pool's: the teams and the lock time are.
+  it('sends the teams and the lock time of a picked game, and not the picker state', () => {
+    const out = buildPropsPayload({
+      name: 'P', props: { cost: 0, maxCards: 1, payouts: [100], questions: [] },
+      homeTeam: 'Detroit Lions', awayTeam: 'Green Bay Packers', lockDate: '2026-12-06T12:55',
+      pickedGame: { id: '401', kickoff: 1 }, lockChoice: '5',
+    }) as Record<string, unknown>;
+    expect(out.homeTeam).toBe('Detroit Lions');
+    expect(out.awayTeam).toBe('Green Bay Packers');
+    expect(out.lockDate).toBe(new Date('2026-12-06T12:55').getTime());
+    expect('pickedGame' in out).toBe(false);
+    expect('lockChoice' in out).toBe(false);
+    expect('gameId' in out).toBe(false);
+  });
 });

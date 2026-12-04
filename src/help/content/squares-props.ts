@@ -311,7 +311,7 @@ export const SQUARES_PROPS_TOPICS: readonly HelpTopic[] = [
     short: 'When cards close. Required, and it must be in the future. The pool locks itself at this time.',
     long: [
       'Up to this moment a player can buy a card and change the answers on it. After it no card can be bought or changed.',
-      'There is no automatic value. Set it to kickoff, so that everyone answers on the same information.',
+      'Pick a game and choose how long before kickoff the pool locks. With no game picked, type the time yourself: set it to kickoff, so that everyone answers on the same information.',
       // `firestore.rules` `match /propCards/{cardId}`: a card is read by its
       // player and the commissioner only, until picks are closed.
       'Until the lock, a player sees only their own cards. After it, everyone in the pool can see every card.',

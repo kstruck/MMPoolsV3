@@ -162,9 +162,13 @@ test.describe('unified create-pool wizard — all 7 pool types', () => {
     // Props setup requires at least one real question before it validates —
     // add one and fill it in (the empty-array default deliberately does not
     // pre-seed an invalid placeholder question).
-    await page.getByRole('button', { name: '+ Add question' }).click();
+    await page.getByRole('button', { name: '+ Write my own question' }).click();
     await page.locator('#q-0-text').fill('Who wins the coin toss?');
-    await page.locator('#q-0-opts').fill('Heads, Tails');
+    // One box per answer (#837). Typed key by key, as a person does: the old
+    // single box passed `fill('Heads, Tails')` and still could not be typed in.
+    await page.locator('#q-0-opts').pressSequentially('Heads');
+    await page.locator('#q-0-opts-1').pressSequentially('Tails, or tails');
+    await expect(page.locator('#q-0-opts-1')).toHaveValue('Tails, or tails');
     // The lock time is required and must be in the future
     // (PLAN-SIDE-HUSTLE-READY item 3).
     await page.locator('#lockDate').fill('2035-02-11T18:30');
