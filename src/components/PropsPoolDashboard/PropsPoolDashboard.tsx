@@ -9,7 +9,8 @@ import { PropLeaderboard } from '../Props/PropLeaderboard';
 import { PropStats } from '../Props/PropStats';
 import { PropPlayersPanel } from '../Props/PropPlayersPanel';
 import { PropWinnersCard } from '../Props/PropWinnersCard';
-import { propPoolHasGame, propTiebreakerPrompt } from '../Props/propsBoard';
+import { propCostLabel, propPoolHasGame, propTiebreakerPrompt } from '../Props/propsBoard';
+import { PropHowToPlayCard, PropScoreboardPanel } from '../Props/PropsOverviewParts';
 import { GameScoreboard } from '../GameScoreboard';
 import { StatusCard } from '../StatusCard';
 import { PayoutSummaryCard } from '../PayoutSummaryCard';
@@ -211,25 +212,33 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
             <main className="max-w-7xl mx-auto px-4 py-8">
                 {activeTab === 'cards' && (
                     <div className="max-w-6xl mx-auto space-y-8">
-                        {/* Scoreboard: only for a pool that follows a game. */}
-                        {hasGame && <GameScoreboard
-                            gameState={pool as any}
-                            onRepair={(isManager || isAdmin) ? async () => {
-                                const ok = await toast.confirm({ title: 'Repair Scoreboard?', message: 'Repair/Re-sync Scoreboard from ESPN?', confirmLabel: 'Repair' });
-                                if (!ok) return;
-                                try {
-                                    const res = await dbService.fixPoolScores(pool.id);
-                                    if (res.success) {
-                                        toast.success("Repair Successful. Reloading...");
-                                        window.location.reload();
-                                    } else {
-                                        toast.error("Repair Failed: " + res.message);
-                                    }
-                                } catch (e: any) {
-                                    toast.error(getUserMessage(e, 'Repair failed. Please try again.'));
-                                }
-                            } : undefined}
-                        />}
+                        {/* THE ENTRY CARD IS THE PAGE (Kevin, 2026-12-05). Players
+                            said they did not know what to do here: the card sat
+                            below a scoreboard and two info cards, beside the
+                            leaderboard. Order now: scoreboard (a bar that opens),
+                            winners, instructions, the card, then everything else. */}
+                        {hasGame && (
+                            <PropScoreboardPanel pool={pool} picksClosed={picksClosed}>
+                                <GameScoreboard
+                                    gameState={pool as any}
+                                    onRepair={(isManager || isAdmin) ? async () => {
+                                        const ok = await toast.confirm({ title: 'Repair Scoreboard?', message: 'Repair/Re-sync Scoreboard from ESPN?', confirmLabel: 'Repair' });
+                                        if (!ok) return;
+                                        try {
+                                            const res = await dbService.fixPoolScores(pool.id);
+                                            if (res.success) {
+                                                toast.success("Repair Successful. Reloading...");
+                                                window.location.reload();
+                                            } else {
+                                                toast.error("Repair Failed: " + res.message);
+                                            }
+                                        } catch (e: any) {
+                                            toast.error(getUserMessage(e, 'Repair failed. Please try again.'));
+                                        }
+                                    } : undefined}
+                                />
+                            </PropScoreboardPanel>
+                        )}
 
                         <PropWinnersCard
                             questions={pool.props.questions}
@@ -242,8 +251,31 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             picksClosed={picksClosed}
                         />
 
-                        {/* Status Grid */}
-                        <div className="grid md:grid-cols-2 gap-6">
+                        {/* Instructions, then the entry card, in the center. */}
+                        <div data-testid="props-entry" className="space-y-2">
+                            <PropHowToPlayCard
+                                picksClosed={picksClosed}
+                                signedIn={!!user?.id}
+                                isFree={!(typeof pool.props.cost === 'number' && pool.props.cost > 0)}
+                                costLabel={propCostLabel(pool.props.cost)}
+                                maxCards={Number(pool.props.maxCards) || 1}
+                                ownCards={user?.id ? allCards.filter(c => c.userId === user.id).length : 0}
+                                hasQuestions={(pool.props.questions ?? []).length > 0}
+                                lockDate={(pool as { lockDate?: unknown }).lockDate}
+                            />
+                            <PropCardForm
+                                poolId={pool.id}
+                                config={pool.props}
+                                isLocked={picksClosed}
+                                currentUser={user}
+                                userCards={allCards.filter(c => c.userId === user?.id)}
+                                onOpenAuth={onOpenAuth}
+                                tiebreakerPrompt={propTiebreakerPrompt(pool)}
+                            />
+                        </div>
+
+                        {/* Below the card: the pool's details and its payouts. */}
+                        <div className="grid md:grid-cols-2 gap-6" data-testid="props-details">
                             <StatusCard
                                 gameState={pool as any}
                                 mode="props"
@@ -257,34 +289,19 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             />
                         </div>
 
-                        <div className="grid lg:grid-cols-2 gap-8 items-start">
-                            {/* Entry Form */}
-                            <div className="order-2 lg:order-1">
-                                <PropCardForm
-                                    poolId={pool.id}
-                                    config={pool.props}
-                                    isLocked={picksClosed}
-                                    currentUser={user}
-                                    userCards={allCards.filter(c => c.userId === user?.id)}
-                                    onOpenAuth={onOpenAuth}
-                                    tiebreakerPrompt={propTiebreakerPrompt(pool)}
-                                />
-                            </div>
-
-                            {/* Leaderboard Condensed */}
-                            <div className="order-1 lg:order-2 space-y-8">
-                                <PropLeaderboard
-                                    gameState={pool as any}
-                                    currentUser={user}
-                                    cards={allCards}
-                                    picksClosed={picksClosed}
-                                    isManager={false} // Read only view here
-                                    isAdmin={false} // Read only view here
-                                />
-                                {(pool as any).billing?.featuresUnlocked?.aiCommissioner && (
-                                    <AICommissioner poolId={pool.id} userId={user?.id} userName={user?.name} poolType={pool.type} />
-                                )}
-                            </div>
+                        {/* Below that: the leaderboard, then the AI Commissioner. */}
+                        <div className="max-w-4xl mx-auto space-y-8" data-testid="props-standings">
+                            <PropLeaderboard
+                                gameState={pool as any}
+                                currentUser={user}
+                                cards={allCards}
+                                picksClosed={picksClosed}
+                                isManager={false} // Read only view here
+                                isAdmin={false} // Read only view here
+                            />
+                            {(pool as any).billing?.featuresUnlocked?.aiCommissioner && (
+                                <AICommissioner poolId={pool.id} userId={user?.id} userName={user?.name} poolType={pool.type} />
+                            )}
                         </div>
                     </div>
                 )}

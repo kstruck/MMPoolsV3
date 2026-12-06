@@ -96,6 +96,70 @@ export function propTiebreakerPrompt(pool: { gameId?: unknown; homeTeam?: unknow
         : 'A number to break a tie. Your commissioner tells you what to guess. Closest to the real number wins the tie.';
 }
 
+/**
+ * The scoreboard on the Overview tab starts CLOSED while picks are open, so the
+ * entry card is the first thing on the page (Kevin, 2026-12-05). When picks
+ * close the game is what a player looks at, so it starts open.
+ */
+export function propScoreboardStartsOpen(picksClosed: boolean): boolean {
+    return picksClosed === true;
+}
+
+/** The title of the scoreboard bar: the two teams when both are known. */
+export function propScoreboardTitle(pool: { homeTeam?: unknown; awayTeam?: unknown } | null | undefined): string {
+    const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+    const away = text(pool?.awayTeam);
+    const home = text(pool?.homeTeam);
+    return away && home ? `Game scoreboard: ${away} at ${home}` : 'Game scoreboard';
+}
+
+export interface PropHowToPlay {
+    title: string;
+    /** Numbered steps. Empty when there is nothing a player can do. */
+    steps: string[];
+    /** One line below the steps. */
+    note: string;
+}
+
+/**
+ * The instructions above the entry card. Players said they did not know what
+ * to do on this page (Kevin, 2026-12-05). The steps name the same button the
+ * card shows, so `isFree` and `costLabel` must come from the same pool.
+ */
+export function propHowToPlay(input: {
+    picksClosed: boolean;
+    signedIn: boolean;
+    isFree: boolean;
+    costLabel: string;
+    maxCards: number;
+    ownCards: number;
+    hasQuestions: boolean;
+}): PropHowToPlay {
+    if (input.picksClosed) {
+        return { title: 'Picks are closed', steps: [], note: 'No card can be added or changed now. The scores are in the leaderboard below.' };
+    }
+    if (!input.hasQuestions) {
+        return { title: 'How to play', steps: [], note: 'The commissioner has not added questions yet. Come back later.' };
+    }
+    const maxCards = Number.isFinite(input.maxCards) && input.maxCards >= 1 ? Math.trunc(input.maxCards) : 1;
+    if (input.signedIn && input.ownCards >= maxCards) {
+        return {
+            title: 'You are in',
+            steps: [],
+            note: `You have ${maxCards === 1 ? 'your card' : `all ${maxCards} of your cards`}. To change an answer, press the pencil on a card. You can do this until picks close.`,
+        };
+    }
+    const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
+    const steps = [
+        ...(input.signedIn ? [] : ['Sign in, or make a free account.']),
+        'Pick one answer for each question.',
+        'Enter your tiebreaker number.',
+        `Press "${button}".`,
+    ];
+    const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
+    return { title: 'How to play', steps, note: `${cards} You can change a card until picks close.` };
+}
+
 /** The payout places as stored (`props.payouts`): percent of the pot by place. None stored means winner takes all. */
 export function propPayoutPlaces(payouts: unknown): number[] {
     const list = Array.isArray(payouts)

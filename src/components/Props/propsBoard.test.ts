@@ -8,7 +8,10 @@ import {
     propPayoutPlaces,
     propPayoutShares,
     propPayoutsProblem,
+    propHowToPlay,
     propPoolHasGame,
+    propScoreboardStartsOpen,
+    propScoreboardTitle,
     propTiebreakerPrompt,
     propTotalPoints,
 } from './propsBoard';
@@ -195,4 +198,50 @@ describe('payout shares in whole cents', () => {
     const { propPayoutShares } = await import('./propsBoard');
     expect(propPayoutShares(rows([1, 2]), [60, 40], 50).map((s) => s.amount)).toEqual([30, 20]);
   });
+});
+
+describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)', () => {
+    const open = { picksClosed: false, signedIn: true, isFree: true, costLabel: 'Free', maxCards: 1, ownCards: 0, hasQuestions: true };
+
+    it('the scoreboard starts closed while picks are open, and open after', () => {
+        expect(propScoreboardStartsOpen(false)).toBe(false);
+        expect(propScoreboardStartsOpen(true)).toBe(true);
+    });
+
+    it('the scoreboard bar names the two teams when both are known', () => {
+        expect(propScoreboardTitle({ awayTeam: 'New York Giants', homeTeam: 'San Francisco 49ers' }))
+            .toBe('Game scoreboard: New York Giants at San Francisco 49ers');
+        expect(propScoreboardTitle({ homeTeam: 'San Francisco 49ers' })).toBe('Game scoreboard');
+        expect(propScoreboardTitle(null)).toBe('Game scoreboard');
+    });
+
+    it('a signed-in player of a free pool gets three steps, and the button the card shows', () => {
+        const h = propHowToPlay(open);
+        expect(h.title).toBe('How to play');
+        expect(h.steps).toEqual(['Pick one answer for each question.', 'Enter your tiebreaker number.', 'Press "Submit card".']);
+        expect(h.note).toBe('You can make 1 card. You can change a card until picks close.');
+    });
+
+    it('a visitor is told to sign in first; a paid pool names the Purchase button', () => {
+        const h = propHowToPlay({ ...open, signedIn: false, isFree: false, costLabel: '$5', maxCards: 3 });
+        expect(h.steps[0]).toBe('Sign in, or make a free account.');
+        expect(h.steps[3]).toBe('Press "Purchase card ($5)".');
+        expect(h.note).toContain('up to 3 cards');
+    });
+
+    it('a player with every card they can have is told how to change one', () => {
+        const h = propHowToPlay({ ...open, ownCards: 1 });
+        expect(h.title).toBe('You are in');
+        expect(h.steps).toEqual([]);
+        expect(h.note).toContain('press the pencil');
+        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1 }).title).toBe('How to play');
+    });
+
+    it('closed picks, and a pool with no questions, give no steps', () => {
+        expect(propHowToPlay({ ...open, picksClosed: true })).toEqual({
+            title: 'Picks are closed', steps: [],
+            note: 'No card can be added or changed now. The scores are in the leaderboard below.',
+        });
+        expect(propHowToPlay({ ...open, hasQuestions: false }).steps).toEqual([]);
+    });
 });
