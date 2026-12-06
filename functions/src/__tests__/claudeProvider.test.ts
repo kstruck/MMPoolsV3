@@ -142,6 +142,19 @@ describe('generateAIResponse (Claude)', () => {
         expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
     });
 
+    it('is a TIMEOUT too when the body stalls after the headers: a bare AbortError, not an SDK class', async () => {
+        // The deadline has fired; what the SDK throws then is a native error
+        // with no status and no type (codex r4).
+        const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+        h.create.mockRejectedValue(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
+        timeoutSpy.mockRestore();
+
+        // The same bare error with the deadline NOT fired is not called a timeout.
+        h.create.mockRejectedValue(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('UNKNOWN');
+    });
+
     it('carries the API error type as the reason (an account with no credit)', async () => {
         h.create.mockRejectedValue(Object.assign(new Error('402 credit balance is too low'), { status: 402, type: 'billing_error' }));
         expect(await reasonOf(generateAIResponse('S', {}))).toBe('BILLING_ERROR');

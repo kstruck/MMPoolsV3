@@ -108,6 +108,10 @@ export const generateAIResponse = async (
     ${JSON.stringify(facts, null, 2)}
     `;
 
+    // The whole-call limit. Kept in scope so the catch below can ask it
+    // whether it fired, whatever shape the resulting error has.
+    const deadline = AbortSignal.timeout(options.deadlineMs ?? DEFAULT_DEADLINE_MS);
+
     try {
         const response = await client.messages.create({
             model: CLAUDE_MODEL,
@@ -121,10 +125,7 @@ export const generateAIResponse = async (
                 effort: "medium",
                 ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
             },
-        }, {
-            // The whole-call limit. An abort here is reported as TIMEOUT below.
-            signal: AbortSignal.timeout(options.deadlineMs ?? DEFAULT_DEADLINE_MS),
-        });
+        }, { signal: deadline });
 
         // The answer is NOT `content[0]`: a response can begin with thinking
         // blocks. Read the text blocks by type.
@@ -173,9 +174,12 @@ export const generateAIResponse = async (
         //
         // Most specific first: a timeout is a kind of connection error, and
         // neither carries an HTTP status for `providerFailureReason` to read.
-        // The whole-call deadline aborts the request, which the SDK reports as
-        // a user abort: for the member that is the same thing as a timeout.
-        const reason = error instanceof Anthropic.APIUserAbortError ? "TIMEOUT"
+        // The whole-call deadline aborts the request. The SDK reports that as
+        // a user abort while it waits for the headers, but as a bare native
+        // `AbortError` when the body stalls after them (codex r4). So the
+        // signal itself is asked first: for the member both are a timeout.
+        const reason = deadline.aborted ? "TIMEOUT"
+            : error instanceof Anthropic.APIUserAbortError ? "TIMEOUT"
             : error instanceof Anthropic.APIConnectionTimeoutError ? "TIMEOUT"
             : error instanceof Anthropic.APIConnectionError ? "CONNECTION_ERROR"
             : providerFailureReason(error);
