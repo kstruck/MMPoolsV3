@@ -51,6 +51,21 @@ describe('mergeQuestionGrades', () => {
         expect(mergeQuestionGrades(edited, [{ id: 'a' }])).toEqual([{ id: 'a' }]);
     });
 
+    it('a key with the value undefined is left out, so Firestore takes the save', () => {
+        // The edit of a question with no category gave `category: undefined`.
+        const edited = [{ id: 'a', text: 'Coin toss', options: ['Heads', 'Tails'], points: 5, category: undefined }];
+        const merged = mergeQuestionGrades(edited, [{ id: 'a' }]);
+        expect(merged).toStrictEqual([{ id: 'a', text: 'Coin toss', options: ['Heads', 'Tails'], points: 5 }]);
+        expect('category' in merged[0]).toBe(false);
+    });
+
+    it('a changed question goes into the save with no undefined key', () => {
+        const before = { props: { questions: [{ id: 'a', text: 'Coin toss', options: ['Heads', 'Tails'], points: 1 }] } };
+        const after = { props: { questions: [{ id: 'a', text: 'Coin toss', options: ['Heads', 'Tails'], points: 5, category: undefined }] } };
+        const changes = changedPropsPoolFields(before, after, before.props.questions);
+        expect(changes).toStrictEqual({ 'props.questions': [{ id: 'a', text: 'Coin toss', options: ['Heads', 'Tails'], points: 5 }] });
+    });
+
     it('a new question has no grade', () => {
         expect(mergeQuestionGrades([{ id: 'new' }], [{ id: 'a', correctOption: 0 }])).toEqual([{ id: 'new' }]);
     });

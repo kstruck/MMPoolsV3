@@ -183,10 +183,11 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                 text: (editForm.text || '').trim(),
                 options,
                 points: clampPropPoints(editForm.points),
-                category,
                 // The list filters on `categories`; an edit that set only the
-                // single field left the question under its old category.
-                ...(category ? { categories: [category] } : {}),
+                // single field left the question under its old category. With
+                // no category, neither key is set: `category: undefined` made
+                // Firestore refuse the whole save.
+                ...(category ? { category, categories: [category] } : {}),
             } as PropQuestion;
         }));
         setEditingId(null);
