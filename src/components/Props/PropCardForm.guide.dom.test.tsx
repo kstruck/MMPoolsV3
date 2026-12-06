@@ -83,6 +83,24 @@ describe('the instructions follow the entry card', () => {
         expect(screen.getByRole('button', { name: /Save Changes/ })).toBeTruthy();
     });
 
+    it('a pool with no questions: the guide says to come back, and no card can be started', () => {
+        const none = { ...config, questions: [] } as PropsPool['props'];
+        render(
+            <PropCardForm
+                poolId="p1"
+                config={none}
+                isLocked={false}
+                currentUser={user}
+                userCards={[]}
+                guide={(mode) => (
+                    <PropHowToPlayCard mode={mode} picksClosed={false} signedIn isFree costLabel="Free" maxCards={2} ownCards={0} hasQuestions={false} />
+                )}
+            />,
+        );
+        expect(screen.getByText('The commissioner has not added questions yet. Come back later.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Submit card|Purchase card|another card/ })).toBeNull();
+    });
+
     it('no card yet: the new-card steps, and the Submit card button is on the page', () => {
         const guide = draw([]);
         expect(guide.getByRole('heading', { name: 'How to make a card' })).toBeTruthy();

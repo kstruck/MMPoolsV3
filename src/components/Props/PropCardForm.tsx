@@ -83,8 +83,11 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
     // they load, so `showNewCardForm` starts true. When the cards of a player
     // at the card limit arrived, the empty new-card form stayed, with a submit
     // button the server refuses (codex r7). A new card needs room for one; a
-    // change to a card does not.
-    const formOpen = showNewCardForm && (editingCardId !== null || canBuyMoreCards);
+    // change to a card does not. A new card also needs a question: a pool
+    // with none showed a tiebreaker box and a submit button for an empty card
+    // (codex r8).
+    const canStartCard = canBuyMoreCards && questions.length > 0;
+    const formOpen = showNewCardForm && (editingCardId !== null || canStartCard);
     const viewingCard = viewingCardId ? activeCards.find(c => c.id === viewingCardId) : null;
 
     useEffect(() => {
@@ -264,7 +267,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                         })}
                     </div>
 
-                    {canBuyMoreCards && !formOpen && !effectiveIsLocked && (
+                    {canStartCard && !formOpen && !effectiveIsLocked && (
                         <Button
                             variant="secondary"
                             size="sm"
