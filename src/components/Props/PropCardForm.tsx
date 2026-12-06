@@ -214,7 +214,9 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
 
     return (
         <div className="max-w-2xl mx-auto p-4 space-y-6 font-body">
-            {guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm: formOpen }))}
+            {/* `view` only for a card that is still there: a viewed card that
+                is gone has no banner and no buttons (codex r9). */}
+            {guide?.(propCardFormMode({ viewingCardId: viewingCard ? viewingCardId : null, editingCardId, showNewCardForm: formOpen }))}
             <div className="text-center mb-8">
                 <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] flex items-center justify-center gap-2">
                     <Trophy className="text-gold-500" />
