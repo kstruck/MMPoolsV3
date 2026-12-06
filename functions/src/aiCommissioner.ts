@@ -1,7 +1,7 @@
 import * as admin from "firebase-admin";
 import { onDocumentWritten, onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as crypto from "crypto";
-import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey } from "./claude";
+import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from "./claude";
 import { writeAuditEvent } from "./audit";
 import { resolveGameSpreads } from "./lib/frozenSpreads";
 import { normalizeBanterMood, banterTextFromAI, isPoolCommissionerUid, banterStandingsRow } from "./lib/banter";
@@ -19,7 +19,9 @@ const computeFactsHash = (facts: any): string => {
 // --- WINNER EXPLANATION TRIGGER (Squares only) ---
 export const onWinnerUpdate = onDocumentWritten({
     document: "pools/{poolId}/winners/{periodId}",
-    secrets: [claudeApiKey]
+    secrets: [claudeApiKey],
+    // Longer than the provider deadline, with room to write a failure (`claude.ts`).
+    timeoutSeconds: AI_TRIGGER_TIMEOUT_SECONDS,
 }, async (event) => {
     const periodId = event.params.periodId;
     const poolId = event.params.poolId;
@@ -125,7 +127,9 @@ export const onWinnerUpdate = onDocumentWritten({
 // --- DISPUTE / INSIGHT RESOLUTION TRIGGER ---
 export const onAIRequest = onDocumentCreated({
     document: "pools/{poolId}/ai_requests/{requestId}",
-    secrets: [claudeApiKey]
+    secrets: [claudeApiKey],
+    // Longer than the provider deadline, with room to write a failure (`claude.ts`).
+    timeoutSeconds: AI_TRIGGER_TIMEOUT_SECONDS,
 }, async (event) => {
     const poolId = event.params.poolId;
     const snapshot = event.data;
@@ -421,7 +425,9 @@ export const onAIRequest = onDocumentCreated({
 // --- PROACTIVE WEEKLY RECAP / TRASH TALK TRIGGER ---
 export const onWeeklyRecapCreated = onDocumentCreated({
     document: "pools/{poolId}/weekly_recaps/{recapId}",
-    secrets: [claudeApiKey]
+    secrets: [claudeApiKey],
+    // Longer than the provider deadline, with room to write a failure (`claude.ts`).
+    timeoutSeconds: AI_TRIGGER_TIMEOUT_SECONDS,
 }, async (event) => {
     const poolId = event.params.poolId;
     const recapSnap = event.data;

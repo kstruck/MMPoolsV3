@@ -20,7 +20,7 @@ export interface AIRequestErrorText {
 
 /**
  * Reason codes that mean the AI service itself is not available: no credit,
- * a spend cap, a rate limit, an overload, a bad key, a timeout. The member can
+ * a spend cap, a rate limit, an overload, a bad or missing key, a timeout. The member can
  * do nothing about any of them. The codes are the Claude API's error types,
  * upper-cased by `providerFailureReason`, plus the two `claude.ts` names for a
  * failure with no HTTP status.
@@ -31,6 +31,7 @@ const SERVICE_NOT_AVAILABLE = new Set([
     'RATE_LIMIT_ERROR',
     'OVERLOADED_ERROR',
     'AUTHENTICATION_ERROR',
+    'NO_API_KEY',
     'PERMISSION_ERROR',
     'API_ERROR',
     'TIMEOUT_ERROR',

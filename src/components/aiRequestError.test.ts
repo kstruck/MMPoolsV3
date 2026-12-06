@@ -14,7 +14,7 @@ describe('aiRequestErrorText', () => {
     });
 
     it('says the same for each failure of the service itself', () => {
-        for (const errorDetail of ['ENFORCED_SPEND_LIMIT_REACHED', 'RATE_LIMIT_ERROR', 'OVERLOADED_ERROR', 'AUTHENTICATION_ERROR', 'TIMEOUT', 'CONNECTION_ERROR']) {
+        for (const errorDetail of ['ENFORCED_SPEND_LIMIT_REACHED', 'RATE_LIMIT_ERROR', 'OVERLOADED_ERROR', 'AUTHENTICATION_ERROR', 'NO_API_KEY', 'TIMEOUT', 'CONNECTION_ERROR']) {
             const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail });
             expect(text?.message, errorDetail).toContain('on our side');
             expect(text?.reason).toBe(errorDetail);

@@ -23,8 +23,7 @@ export const claudeApiKey = defineSecret("CLAUDE_API_KEY");
 export const CLAUDE_MODEL = "claude-haiku-5-5";
 
 /**
- * `onAIRequest` runs with the default 60 s function timeout. A slow provider
- * must end in a written `ERROR`, not in a request left `PENDING` by a killed
+ * A slow provider must end in a written `ERROR`, not in a request left `PENDING` by a killed
  * function, so two limits apply:
  *
  *   - 25 s for one try, with one retry;
@@ -32,9 +31,15 @@ export const CLAUDE_MODEL = "claude-haiku-5-5";
  *
  * The second one is not redundant (codex r1). The per-try timeout does not
  * cover the wait before a retry, and the SDK honours the provider's
- * `Retry-After`, so a rate-limited answer could hold the function past 60 s.
- * The 10 s left is for the Firestore write of the failure.
+ * `Retry-After`, so a rate-limited answer could hold the function past its
+ * own limit.
+ *
+ * The 50 s starts at the provider call, not at function entry, and a trigger
+ * reads Firestore before it and writes after it. So the three commissioner
+ * triggers set `timeoutSeconds: AI_TRIGGER_TIMEOUT_SECONDS` (120): 70 s is
+ * left for their own reads and for the write of the failure (codex r2).
  */
+export const AI_TRIGGER_TIMEOUT_SECONDS = 120;
 const DEFAULT_TIMEOUT_MS = 25_000;
 const DEFAULT_DEADLINE_MS = 50_000;
 
@@ -81,9 +86,12 @@ export const generateAIResponse = async (
     options: GenerateAIOptions = {},
 ): Promise<any> => {
     const apiKey = claudeApiKey.value();
-    // Checked BEFORE any network call, so a missing secret says so.
+    // Checked BEFORE any network call, so a missing secret says so. An
+    // `AIProviderError`, so the reason reaches the request document: a plain
+    // Error was written as UNKNOWN, which the screen does not show (codex r2).
     if (!apiKey) {
-        throw new Error("CLAUDE_API_KEY is not set.");
+        console.error("[claude] request failed (NO_API_KEY): CLAUDE_API_KEY is not set.");
+        throw new AIProviderError("NO_API_KEY", "CLAUDE_API_KEY is not set.");
     }
 
     const client = new Anthropic({

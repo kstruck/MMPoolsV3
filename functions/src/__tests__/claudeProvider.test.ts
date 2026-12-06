@@ -37,7 +37,9 @@ vi.mock('firebase-functions/params', () => ({
     defineSecret: (name: string) => ({ name, value: () => h.secret.value }),
 }));
 
-import { generateAIResponse, AIProviderError, CLAUDE_MODEL, claudeApiKey } from '../claude';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { generateAIResponse, AIProviderError, CLAUDE_MODEL, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from '../claude';
 
 const answer = (content: unknown[], stop_reason = 'end_turn') => ({ content, stop_reason });
 const text = (value: string) => ({ type: 'text', text: value });
@@ -152,10 +154,29 @@ describe('generateAIResponse (Claude)', () => {
         expect(await reasonOf(generateAIResponse('S', {}))).toBe('CONNECTION_ERROR');
     });
 
-    it('a missing secret fails before any request', async () => {
-        h.secret.value = undefined;
-        await expect(generateAIResponse('S', {})).rejects.toThrow('CLAUDE_API_KEY is not set.');
+    it('a missing secret fails before any request, with a reason the screen can show', async () => {
+        for (const missing of [undefined, '']) {
+            h.secret.value = missing;
+            expect(await reasonOf(generateAIResponse('S', {}))).toBe('NO_API_KEY');
+        }
         expect(h.create).not.toHaveBeenCalled();
         expect(h.clientOptions).toHaveLength(0);
+    });
+});
+
+describe('the commissioner triggers leave room to write a failure', () => {
+    // The provider deadline (50 s) starts at the provider call. A trigger reads
+    // Firestore before it and must write the failure after it, so its own
+    // timeout has to be longer than the 60 s default (codex r2).
+    const src = readFileSync(join(__dirname, '..', 'aiCommissioner.ts'), 'utf8');
+
+    it('the trigger timeout is well above the provider deadline', () => {
+        expect(AI_TRIGGER_TIMEOUT_SECONDS).toBe(120);
+    });
+
+    it('every function that binds the key sets that timeout', () => {
+        const bound = src.match(/secrets: \[claudeApiKey\]/g) ?? [];
+        expect(bound).toHaveLength(3);
+        expect(src.match(/secrets: \[claudeApiKey\],\s*(?:\/\/[^\n]*\s*)*timeoutSeconds: AI_TRIGGER_TIMEOUT_SECONDS,/g) ?? []).toHaveLength(3);
     });
 });
