@@ -29,10 +29,16 @@ function parseAiTestingInput<S extends z.ZodType>(schema: S, data: unknown): z.i
 /**
  * These callables run with `timeoutSeconds: 300` and write long answers, so
  * they get a longer per-try timeout than the 25 s default of `generateAIResponse`
- * (that default is sized for the 60 s Firestore triggers). The whole call, tries
- * and the wait between them, is held to 270 s, inside the 300 s.
+ * (that default is sized for the Firestore triggers).
+ *
+ * The limit that matters is the BROWSER's, not the function's 300 s: the three
+ * callers in `src/services/aiTestingService.ts` set no callable timeout, so
+ * they stop waiting after the Firebase default of 70 s. A server that worked on
+ * past that would finish a paid request nobody is waiting for, and a retry from
+ * the screen would pay for it twice (codex r3). So the whole call is held to
+ * 60 s, inside the 70 s.
  */
-const AI_TESTING_OPTIONS = { timeoutMs: 120_000, deadlineMs: 270_000 };
+const AI_TESTING_OPTIONS = { timeoutMs: 55_000, deadlineMs: 60_000 };
 
 // ===== SCENARIO GENERATION =====
 

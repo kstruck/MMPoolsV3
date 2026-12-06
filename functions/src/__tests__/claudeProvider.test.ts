@@ -180,3 +180,22 @@ describe('the commissioner triggers leave room to write a failure', () => {
         expect(src.match(/secrets: \[claudeApiKey\],\s*(?:\/\/[^\n]*\s*)*timeoutSeconds: AI_TRIGGER_TIMEOUT_SECONDS,/g) ?? []).toHaveLength(3);
     });
 });
+
+describe('the admin test callables stay inside the browser wait', () => {
+    // The browser callers set no callable timeout, so they wait the Firebase
+    // default of 70 s. A server deadline past that finishes a paid request
+    // nobody is waiting for (codex r3).
+    const src = readFileSync(join(__dirname, '..', 'aiTesting.ts'), 'utf8');
+
+    it('the whole-call deadline is under 70 s, and the per-try timeout is under the deadline', () => {
+        const m = src.match(/const AI_TESTING_OPTIONS = \{ timeoutMs: ([\d_]+), deadlineMs: ([\d_]+) \};/);
+        expect(m).not.toBeNull();
+        const [timeoutMs, deadlineMs] = [m![1], m![2]].map((n) => Number(n.replace(/_/g, '')));
+        expect(deadlineMs).toBeLessThan(70_000);
+        expect(timeoutMs).toBeLessThan(deadlineMs);
+    });
+
+    it('all three callables pass those options', () => {
+        expect(src.match(/AI_TESTING_OPTIONS\n\s*\);/g) ?? []).toHaveLength(3);
+    });
+});
