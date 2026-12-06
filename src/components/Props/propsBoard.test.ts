@@ -8,7 +8,11 @@ import {
     propPayoutPlaces,
     propPayoutShares,
     propPayoutsProblem,
+    propCardFormMode,
+    propHowToPlay,
     propPoolHasGame,
+    propScoreboardStartsOpen,
+    propScoreboardTitle,
     propTiebreakerPrompt,
     propTotalPoints,
 } from './propsBoard';
@@ -195,4 +199,93 @@ describe('payout shares in whole cents', () => {
     const { propPayoutShares } = await import('./propsBoard');
     expect(propPayoutShares(rows([1, 2]), [60, 40], 50).map((s) => s.amount)).toEqual([30, 20]);
   });
+});
+
+describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)', () => {
+    const open = { mode: 'new' as const, picksClosed: false, signedIn: true, isFree: true, costLabel: 'Free', maxCards: 1, ownCards: 0, hasQuestions: true };
+
+    it('the scoreboard starts closed while picks are open, and open after', () => {
+        expect(propScoreboardStartsOpen(false)).toBe(false);
+        expect(propScoreboardStartsOpen(true)).toBe(true);
+    });
+
+    it('the scoreboard bar names the two teams when both are known', () => {
+        expect(propScoreboardTitle({ awayTeam: 'New York Giants', homeTeam: 'San Francisco 49ers' }))
+            .toBe('Game scoreboard: New York Giants at San Francisco 49ers');
+        expect(propScoreboardTitle({ homeTeam: 'San Francisco 49ers' })).toBe('Game scoreboard');
+        expect(propScoreboardTitle(null)).toBe('Game scoreboard');
+    });
+
+    it("the card form's mode: a viewed card first, then the list, then a change or a new card", () => {
+        expect(propCardFormMode({ viewingCardId: 'c1', editingCardId: null, showNewCardForm: true })).toBe('view');
+        expect(propCardFormMode({ viewingCardId: null, editingCardId: null, showNewCardForm: false })).toBe('list');
+        expect(propCardFormMode({ viewingCardId: null, editingCardId: 'c1', showNewCardForm: true })).toBe('edit');
+        expect(propCardFormMode({ viewingCardId: null, editingCardId: null, showNewCardForm: true })).toBe('new');
+    });
+
+    it('a new card in a free pool: the steps end at the button that enters the card', () => {
+        const h = propHowToPlay(open);
+        expect(h.title).toBe('How to make a card');
+        expect(h.steps).toEqual([
+            'Pick one answer for each question.', 'Enter your tiebreaker number.', 'Press "Submit card".',
+            'Check the box, then press "Submit Prop Card".',
+        ]);
+        expect(h.note).toBe('You can make 1 card. You can change a card until picks close.');
+    });
+
+    it('a visitor is told to sign in first; a paid pool names the Purchase button', () => {
+        const h = propHowToPlay({ ...open, signedIn: false, isFree: false, costLabel: '$5', maxCards: 3 });
+        expect(h.steps[0]).toBe('Sign in, or make a free account.');
+        expect(h.steps[3]).toBe('Press "Purchase card ($5)".');
+        expect(h.note).toContain('up to 3 cards');
+    });
+
+    it('a second new card: the note says how to go back to the cards', () => {
+        const h = propHowToPlay({ ...open, maxCards: 2, ownCards: 1 });
+        expect(h.title).toBe('How to make a card');
+        expect(h.note).toBe('You can make up to 2 cards. You can change a card until picks close. To go back to your cards, press "Cancel".');
+    });
+
+    it('the list, with room for one more: the another-card button and the pencil, no numbered steps', () => {
+        const h = propHowToPlay({ ...open, mode: 'list', maxCards: 2, ownCards: 1 });
+        expect(h.title).toBe('Your cards');
+        expect(h.steps).toEqual([]);
+        expect(h.note).toBe('You can make up to 2 cards. To make one more, press "Add another card". To change a card, press the pencil on it. You can do both until picks close.');
+        expect(propHowToPlay({ ...open, mode: 'list', maxCards: 2, ownCards: 1, isFree: false, costLabel: '$5' }).note)
+            .toContain('press "Buy another card ($5)"');
+    });
+
+    it('the list, with every card the player can have: no another-card button is named', () => {
+        const h = propHowToPlay({ ...open, mode: 'list', ownCards: 1 });
+        expect(h.title).toBe('You are in');
+        expect(h.steps).toEqual([]);
+        expect(h.note).toContain('press the pencil');
+        expect(h.note).not.toContain('another card');
+        // The same in `new` mode: no step tells them to submit a card.
+        expect(propHowToPlay({ ...open, mode: 'new', ownCards: 1 })).toEqual(h);
+    });
+
+    it('a change to a card names Save Changes and Cancel, not the submit buttons', () => {
+        const h = propHowToPlay({ ...open, mode: 'edit', maxCards: 2, ownCards: 1 });
+        expect(h.title).toBe('Change your card');
+        expect(h.steps).toEqual(['Change any answer.', 'Press "Save Changes".']);
+        expect(h.note).toContain('press "Cancel"');
+        expect(JSON.stringify(h)).not.toMatch(/Submit card|another card/);
+    });
+
+    it('a viewed card names Edit Picks and Close View only', () => {
+        const h = propHowToPlay({ ...open, mode: 'view', maxCards: 2, ownCards: 1 });
+        expect(h.steps).toEqual([]);
+        expect(h.note).toBe('To change it, press "Edit Picks". To close it, press "Close View".');
+    });
+
+    it('closed picks, and a pool with no questions, give no steps in any mode', () => {
+        for (const mode of ['list', 'new', 'edit', 'view'] as const) {
+            expect(propHowToPlay({ ...open, mode, picksClosed: true })).toEqual({
+                title: 'Picks are closed', steps: [],
+                note: 'No card can be added or changed now. The scores are in the leaderboard below.',
+            });
+            expect(propHowToPlay({ ...open, mode, hasQuestions: false }).steps).toEqual([]);
+        }
+    });
 });

@@ -96,6 +96,123 @@ export function propTiebreakerPrompt(pool: { gameId?: unknown; homeTeam?: unknow
         : 'A number to break a tie. Your commissioner tells you what to guess. Closest to the real number wins the tie.';
 }
 
+/**
+ * The scoreboard on the Overview tab starts CLOSED while picks are open, so the
+ * entry card is the first thing on the page (Kevin, 2026-12-05). When picks
+ * close the game is what a player looks at, so it starts open.
+ */
+export function propScoreboardStartsOpen(picksClosed: boolean): boolean {
+    return picksClosed === true;
+}
+
+/** The title of the scoreboard bar: the two teams when both are known. */
+export function propScoreboardTitle(pool: { homeTeam?: unknown; awayTeam?: unknown } | null | undefined): string {
+    const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+    const away = text(pool?.awayTeam);
+    const home = text(pool?.homeTeam);
+    return away && home ? `Game scoreboard: ${away} at ${home}` : 'Game scoreboard';
+}
+
+/**
+ * What the entry card shows now. The instructions follow it, so they name
+ * only a button that is on the page (codex r1 to r5).
+ *   list: the player's cards, no questions.
+ *   new:  the questions of a card that is not entered yet.
+ *   edit: the questions of a card the player changes.
+ *   view: one card, read only.
+ */
+export type PropCardMode = 'list' | 'new' | 'edit' | 'view';
+
+/** The card form's mode from its own state. */
+export function propCardFormMode(state: { viewingCardId: string | null; editingCardId: string | null; showNewCardForm: boolean }): PropCardMode {
+    if (state.viewingCardId) return 'view';
+    if (!state.showNewCardForm) return 'list';
+    return state.editingCardId ? 'edit' : 'new';
+}
+
+export interface PropHowToPlay {
+    title: string;
+    /** Numbered steps. Empty when there is nothing to do in order. */
+    steps: string[];
+    /** One line below the steps. */
+    note: string;
+}
+
+/**
+ * The instructions above the entry card. Players said they did not know what
+ * to do on this page (Kevin, 2026-12-05). Each button named here is one the
+ * card shows in that `mode`, so `isFree` and `costLabel` must come from the
+ * same pool as the card.
+ */
+export function propHowToPlay(input: {
+    mode: PropCardMode;
+    picksClosed: boolean;
+    signedIn: boolean;
+    isFree: boolean;
+    costLabel: string;
+    maxCards: number;
+    ownCards: number;
+    hasQuestions: boolean;
+}): PropHowToPlay {
+    if (input.picksClosed) {
+        return { title: 'Picks are closed', steps: [], note: 'No card can be added or changed now. The scores are in the leaderboard below.' };
+    }
+    if (!input.hasQuestions) {
+        return { title: 'How to play', steps: [], note: 'The commissioner has not added questions yet. Come back later.' };
+    }
+    const maxCards = Number.isFinite(input.maxCards) && input.maxCards >= 1 ? Math.trunc(input.maxCards) : 1;
+    const ownCards = input.signedIn ? Math.max(0, input.ownCards) : 0;
+    const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
+
+    if (input.mode === 'edit') {
+        return {
+            title: 'Change your card',
+            steps: ['Change any answer.', 'Press "Save Changes".'],
+            note: 'To keep the card as it was, press "Cancel". You can change a card until picks close.',
+        };
+    }
+    if (input.mode === 'view') {
+        return {
+            title: 'You are looking at a card',
+            steps: [],
+            // "Close View" shows what was there before: the list, or a card
+            // the player was in the middle of (codex r6). So no place is named.
+            note: 'To change it, press "Edit Picks". To close it, press "Close View".',
+        };
+    }
+    // A player with every card they can have is never told to make one, in
+    // any mode but a change or a view (handled above).
+    if (ownCards >= maxCards || (input.mode === 'list' && ownCards > 0)) {
+        if (ownCards >= maxCards) {
+            return {
+                title: 'You are in',
+                steps: [],
+                note: `You have ${maxCards === 1 ? 'your card' : `all ${maxCards} of your cards`}. To change an answer, press the pencil on a card. You can do this until picks close.`,
+            };
+        }
+        const another = input.isFree ? 'Add another card' : `Buy another card (${input.costLabel})`;
+        return {
+            title: 'Your cards',
+            steps: [],
+            note: `${cards} To make one more, press "${another}". To change a card, press the pencil on it. You can do both until picks close.`,
+        };
+    }
+    // A new card. (`list` with no card is the same: the card form opens the
+    // questions by itself when the player has no card.)
+    const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
+    const steps = [
+        ...(input.signedIn ? [] : ['Sign in, or make a free account.']),
+        'Pick one answer for each question.',
+        'Enter your tiebreaker number.',
+        `Press "${button}".`,
+        // That button opens a dialog; the card is entered only by the dialog's
+        // own button, after the box is checked (codex r3).
+        'Check the box, then press "Submit Prop Card".',
+    ];
+    const back = ownCards > 0 ? ' To go back to your cards, press "Cancel".' : '';
+    return { title: 'How to make a card', steps, note: `${cards} You can change a card until picks close.${back}` };
+}
+
 /** The payout places as stored (`props.payouts`): percent of the pot by place. None stored means winner takes all. */
 export function propPayoutPlaces(payouts: unknown): number[] {
     const list = Array.isArray(payouts)

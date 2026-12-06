@@ -86,7 +86,9 @@ describe('the pool page', () => {
     });
 
     it('shows no scoreboard and no ESPN repair on a pool with no game', () => {
-        expect(dashboard).toContain('{hasGame && <GameScoreboard');
+        // The scoreboard is inside the panel that opens and closes, and the
+        // panel is on the page only for a pool that follows a game.
+        expect(dashboard).toMatch(/\{hasGame && \(\s*<PropScoreboardPanel[^>]*>\s*<GameScoreboard/);
         expect(dashboard).toMatch(/\{hasGame && <div className="bg-card[^>]*>\s*<div>\s*<h3[^>]*>\s*<Shield[^>]*\/> Score Sync Repair/);
     });
 
@@ -194,5 +196,37 @@ describe('the edit wizard keeps grades made while it was open', () => {
         expect(build).toBeGreaterThan(read);
         expect(write).toBeGreaterThan(build);
         expect(wizard).not.toContain('next, initialData.props?.questions)');
+    });
+});
+
+describe('the Overview tab puts the entry card first (Kevin, 2026-12-05)', () => {
+    // The order of the `cards` tab, as it is written in the dashboard.
+    const tab = dashboard.slice(dashboard.indexOf("{activeTab === 'cards' && ("), dashboard.indexOf("{activeTab === 'leaderboard' && ("));
+    const at = (needle: string) => {
+        const i = tab.indexOf(needle);
+        expect(i, needle).toBeGreaterThan(-1);
+        return i;
+    };
+
+    it('instructions, then the card, then the details, then the leaderboard and the AI Commissioner', () => {
+        const order = [at('<PropCardForm'), at('guide={(mode) => ('), at('<PropHowToPlayCard'), at('mode={mode}'), at('<StatusCard'), at('<PayoutSummaryCard'), at('<PropLeaderboard'), at('<AICommissioner')];
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+    });
+
+    it('the scoreboard is inside the panel that opens and closes', () => {
+        expect(at('<PropScoreboardPanel')).toBeLessThan(at('<GameScoreboard'));
+        expect(at('<GameScoreboard')).toBeLessThan(at('</PropScoreboardPanel>'));
+        expect(at('</PropScoreboardPanel>')).toBeLessThan(at('<PropCardForm'));
+    });
+
+    it('the card draws the instructions at its top, above its heading', () => {
+        const form = read('src/components/Props/PropCardForm.tsx');
+        const guide = form.indexOf('{guide?.(propCardFormMode({ viewingCardId: viewingCard ? viewingCardId : null, editingCardId, showNewCardForm: formOpen }))}');
+        expect(guide).toBeGreaterThan(-1);
+        expect(guide).toBeLessThan(form.indexOf('Side Hustle Props'));
+    });
+
+    it('the card is not in a two-column grid beside the leaderboard', () => {
+        expect(tab).not.toContain('lg:grid-cols-2');
     });
 });
