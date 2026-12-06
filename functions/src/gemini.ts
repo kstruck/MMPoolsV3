@@ -2,6 +2,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { defineSecret } from "firebase-functions/params";
 import { AIProviderError, providerFailureReason } from "./lib/aiProviderError";
+import { pickGeminiModel } from "./lib/geminiModel";
 
 // Re-exported so existing importers of `./gemini` keep working; the logic is
 // pure and lives in `lib/` so it can be unit-tested without the provider SDK.
@@ -53,20 +54,14 @@ export const generateAIResponse = async (
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
         if (response.ok) {
             const data = await response.json();
-            const modelNames = (data as any).models?.map((m: any) => m.name) || [];
-
-            // Prioritize Flash -> Pro -> standard Gemini
-            const bestModel = modelNames.find((m: string) => m.includes("flash") && !m.includes("8b")) ||
-                modelNames.find((m: string) => m.includes("pro")) ||
-                modelNames.find((m: string) => m.includes("gemini"));
+            // A TEXT model only: Flash -> Flash-Lite -> Pro -> other Gemini. The
+            // first name with "flash" in it was a speech model on 2026-12-06
+            // (`lib/geminiModel.ts`).
+            const bestModel = pickGeminiModel((data as any).models);
 
             if (bestModel) {
-                // The API returns 'models/model-name', SDK expects just 'model-name' usually, 
-                // but sometimes accepts full path. We'll strip 'models/' to be safe if SDK requires it,
-                // or keep it if SDK handles it. SDK usually handles 'models/' prefix fine or needs it.
-                // Let's use the exact name returned by API but strip 'models/' prefix if present just in case the SDK adds it.
-                selectedModelName = bestModel.replace("models/", "");
-                console.log(`[gemini] selected model: ${selectedModelName} (from ${bestModel})`);
+                selectedModelName = bestModel;
+                console.log(`[gemini] selected model: ${selectedModelName}`);
             }
         }
     } catch (e) {

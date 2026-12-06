@@ -7,6 +7,7 @@ import type { AIArtifact, AIRequest } from '../types';
 import { Bot, Gavel, HelpCircle, CheckCircle, ChevronDown, ChevronUp, Loader } from 'lucide-react';
 import { useToast } from './ui/Toast';
 import { Badge, Button } from './ui';
+import { aiRequestErrorText } from './aiRequestError';
 
 interface AICommissionerProps {
     poolId: string;
@@ -205,6 +206,7 @@ export const AICommissioner: React.FC<AICommissionerProps> = ({ poolId, userId, 
                             <h4 className="text-[12px] font-display font-bold uppercase tracking-[0.16em] text-muted">Your History</h4>
                             {userRequests.map(req => {
                                 const response = getArtifactForRequest(req);
+                                const failure = aiRequestErrorText(req);
                                 return (
                                     <div key={req.id} className="border border-line rounded-lg overflow-hidden">
                                         <div className="p-3 bg-surface flex justify-between items-start">
@@ -216,6 +218,12 @@ export const AICommissioner: React.FC<AICommissionerProps> = ({ poolId, userId, 
                                                 >
                                                     {req.status}
                                                 </Badge>
+                                                {failure && (
+                                                    <p className="text-xs font-body text-muted mt-2" data-testid="ai-request-error">
+                                                        {failure.message}
+                                                        {failure.reason && <span className="block text-faint">Reason: {failure.reason}</span>}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                         {response && (

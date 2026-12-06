@@ -404,7 +404,17 @@ export const onAIRequest = onDocumentCreated({
         });
     } catch (e) {
         console.error("AI Request Resolution Failed", e);
-        await snapshot.ref.update({ status: 'ERROR' });
+        // The short reason code goes on the request, as the banter path does
+        // below, so the member's screen can say WHY. A bare `ERROR` took a
+        // production log pull to read on 2026-12-06 (the provider account was
+        // out of credit). Not the provider's full message: that can carry
+        // request text.
+        await snapshot.ref.update({
+            status: 'ERROR',
+            error: 'AI_FAILED',
+            errorDetail: e instanceof AIProviderError ? e.reason : 'UNKNOWN',
+            updatedAt: Date.now(),
+        });
     }
 });
 
