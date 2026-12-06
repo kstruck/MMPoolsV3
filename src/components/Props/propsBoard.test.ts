@@ -238,9 +238,9 @@ describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)'
     });
 
     it('a player with a card and room for one more is told which button opens the questions', () => {
-        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1 }).steps[0]).toBe('To make one more card, press "Add another card".');
+        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1 }).steps[0]).toBe('If you do not see the questions, press "Add another card".');
         expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1, isFree: false, costLabel: '$5' }).steps[0])
-            .toBe('To make one more card, press "Buy another card ($5)".');
+            .toBe('If you do not see the questions, press "Buy another card ($5)".');
         // A visitor has no card yet: the sign-in step is first.
         expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1, signedIn: false }).steps[0]).toBe('Sign in, or make a free account.');
     });

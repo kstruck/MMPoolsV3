@@ -151,11 +151,14 @@ export function propHowToPlay(input: {
     }
     const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
     // A player who has a card sees their cards, not the questions, until they
-    // press the "another card" button (codex r1). The step names that button.
+    // press the "another card" button (codex r1). The first step says so AS A
+    // CONDITION: this text does not know if the form is open, and after the
+    // press the button is gone (codex r2). "If you do not see the questions"
+    // is true in both states.
     const another = input.isFree ? 'Add another card' : `Buy another card (${input.costLabel})`;
     const steps = [
         ...(input.signedIn ? [] : ['Sign in, or make a free account.']),
-        ...(input.signedIn && input.ownCards > 0 ? [`To make one more card, press "${another}".`] : []),
+        ...(input.signedIn && input.ownCards > 0 ? [`If you do not see the questions, press "${another}".`] : []),
         'Pick one answer for each question.',
         'Enter your tiebreaker number.',
         `Press "${button}".`,
