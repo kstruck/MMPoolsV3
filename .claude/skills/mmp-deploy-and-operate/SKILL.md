@@ -241,8 +241,18 @@ Reserve the full-fleet form for a bad deploy that spanned many functions.
    and audit tooling is in §5 and `mmp-diagnostics-and-tooling`.
 3. **Secrets re-pin to CURRENT, not to the old commit's.** v2 `defineSecret`
    binds the secret **version** at deploy time, so redeploying an old commit
-   picks up today's latest version of `GEMINI_API_KEY` / `STRIPE_SECRET_KEY`,
+   picks up today's latest version of `CLAUDE_API_KEY` / `STRIPE_SECRET_KEY`,
    not the one that was live then. Normally what you want; know it anyway.
+
+   ⚠️ **The secret NAME comes from the commit you deploy.** The AI Commissioner
+   moved from Gemini to Claude on 2026-12-06. A commit from before that binds
+   `GEMINI_API_KEY`, not `CLAUDE_API_KEY`. So a rollback across that change
+   fails to deploy if the Gemini secret was deleted, and deploys a commissioner
+   that cannot answer if the Gemini account still has no credit (it had none on
+   2026-12-06). Before such a rollback, check that `GEMINI_API_KEY` still exists
+   (`npx firebase functions:secrets:get GEMINI_API_KEY --project gridiron-gamble-uzuqo`)
+   and that the Gemini account has credit. Do not delete `GEMINI_API_KEY` until
+   a rollback to before 2026-12-06 is no longer wanted.
 
 #### The procedure
 

@@ -1545,13 +1545,13 @@ export const SuperAdmin: React.FC = () => {
                                                                                     onClick={async () => {
                                                                                         // Explain, then confirm. A grant is money-adjacent:
                                                                                         // it hands a pool a paid feature for nothing, and
-                                                                                        // aiCommissioner in particular starts real Gemini
+                                                                                        // aiCommissioner in particular starts real Claude
                                                                                         // spend (PLAN-COST-CONTROLS).
                                                                                         const ok = await toast.confirm({
                                                                                             title: `${on ? 'Turn OFF' : 'Turn ON'} ${ADMIN_FEATURE_LABELS[key]}?`,
                                                                                             message: on
                                                                                                 ? `"${pool.name}" loses ${ADMIN_FEATURE_LABELS[key]} immediately. Nothing is refunded — this only changes the entitlement. Written to admin_audit.`
-                                                                                                : `"${pool.name}" gets ${ADMIN_FEATURE_LABELS[key]} for free, immediately, with no payment recorded.${key === 'aiCommissioner' ? ' The AI Commissioner bills real Gemini usage against the platform.' : ''} Written to admin_audit.`,
+                                                                                                : `"${pool.name}" gets ${ADMIN_FEATURE_LABELS[key]} for free, immediately, with no payment recorded.${key === 'aiCommissioner' ? ' The AI Commissioner bills real Claude usage against the platform.' : ''} Written to admin_audit.`,
                                                                                             danger: on,
                                                                                         });
                                                                                         if (!ok) return;

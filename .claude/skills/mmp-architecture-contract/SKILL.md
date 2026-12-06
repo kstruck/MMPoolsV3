@@ -47,7 +47,7 @@ Jargon used once, defined once:
 React 19 + Vite + TS (src/)                     External services
   |  direct Firestore SDK reads/subscriptions     - ESPN scoreboard API (scores/schedules, no key)
   |  httpsCallable for privileged mutations       - Stripe (commissioner hosting fees ONLY)
-  v                                               - Gemini via @google/genai (AI commissioner, test suite)
+  v                                               - Claude via @anthropic-ai/sdk (AI commissioner, test suite)
 Firestore  <-->  Cloud Functions v2 (functions/src/)   - Trigger Email extension (writes to `mail` collection)
   rules deny nearly all client writes             - Courier/Twilio SMS
   functions (Admin SDK) bypass rules
