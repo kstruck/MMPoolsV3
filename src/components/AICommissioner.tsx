@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger';
 import { getUserMessage } from '../utils/errorMessages';
+import { aiRequestErrorText } from '../utils/aiRequestError';
 import React, { useState, useEffect } from 'react';
 import { db } from '../services/dbService'; // Ensure this uses your shared db instance
 import { collection, query, orderBy, limit, onSnapshot, addDoc, where } from 'firebase/firestore';
@@ -216,6 +217,16 @@ export const AICommissioner: React.FC<AICommissionerProps> = ({ poolId, userId, 
                                                 >
                                                     {req.status}
                                                 </Badge>
+                                                {req.status === 'ERROR' && (
+                                                    <p className="mt-1 text-xs font-body text-brandred-600" role="alert">
+                                                        {aiRequestErrorText(req.error, req.errorDetail)}
+                                                        {req.errorDetail && req.errorDetail !== 'UNKNOWN' && (
+                                                            <span className="block mt-0.5 font-mono text-[10px] text-muted">
+                                                                Reason: {req.errorDetail}
+                                                            </span>
+                                                        )}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                         {response && (

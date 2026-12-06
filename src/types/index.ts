@@ -777,6 +777,9 @@ export interface AIRequest {
   /** Machine-readable reason when status is ERROR (e.g. 'AI_NOT_UNLOCKED',
    *  written by onAIRequest's entitlement gate — PLAN-COST-CONTROLS 0.5.2). */
   error?: string;
+  /** The provider's short reason code when the provider call failed
+   *  (e.g. 'RESOURCE_EXHAUSTED'); 'UNKNOWN' when there was none. */
+  errorDetail?: string;
   responseArtifactId?: string;
   createdAt: number;
   updatedAt?: number;

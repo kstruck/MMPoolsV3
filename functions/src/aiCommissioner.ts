@@ -142,7 +142,7 @@ export const onAIRequest = onDocumentCreated({
     const poolRef = db.collection("pools").doc(poolId);
     const poolSnap = await poolRef.get();
     if (!poolSnap.exists) {
-        await snapshot.ref.update({ status: 'ERROR' });
+        await snapshot.ref.update({ status: 'ERROR', error: 'POOL_NOT_FOUND', updatedAt: Date.now() });
         return;
     }
 
@@ -404,7 +404,16 @@ export const onAIRequest = onDocumentCreated({
         });
     } catch (e) {
         console.error("AI Request Resolution Failed", e);
-        await snapshot.ref.update({ status: 'ERROR' });
+        // A bare `status: 'ERROR'` here is what a player saw as "ERROR" with no
+        // reason. `error` is the stable code the screen branches on;
+        // `errorDetail` is the provider's short reason code (never its full
+        // message, which can carry request text) — same shape as banter.
+        await snapshot.ref.update({
+            status: 'ERROR',
+            error: 'AI_FAILED',
+            errorDetail: e instanceof AIProviderError ? e.reason : 'UNKNOWN',
+            updatedAt: Date.now(),
+        });
     }
 });
 

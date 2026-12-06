@@ -2,6 +2,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { defineSecret } from "firebase-functions/params";
 import { AIProviderError, providerFailureReason } from "./lib/aiProviderError";
+import { DEFAULT_GEMINI_MODEL, pickGeminiModel } from "./lib/geminiModel";
 
 // Re-exported so existing importers of `./gemini` keep working; the logic is
 // pure and lives in `lib/` so it can be unit-tested without the provider SDK.
@@ -45,29 +46,23 @@ export const generateAIResponse = async (
     if (!apiKey) {
         throw new Error("GEMINI_API_KEY is not set.");
     }
-    let selectedModelName = "gemini-1.5-flash"; // Default fallback
+    let selectedModelName = DEFAULT_GEMINI_MODEL;
 
-    // Dynamic Model Discovery
+    // Dynamic Model Discovery. `pickGeminiModel` takes only a model that lists
+    // `generateContent` and is not a speech / image / live / embedding variant:
+    // the old "first name containing flash" rule picked a text-to-speech model,
+    // which cannot answer a text prompt, so every request failed.
     try {
         console.log("[gemini] discovering available models...");
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
+            headers: { "x-goog-api-key": apiKey },
+        });
         if (response.ok) {
-            const data = await response.json();
-            const modelNames = (data as any).models?.map((m: any) => m.name) || [];
-
-            // Prioritize Flash -> Pro -> standard Gemini
-            const bestModel = modelNames.find((m: string) => m.includes("flash") && !m.includes("8b")) ||
-                modelNames.find((m: string) => m.includes("pro")) ||
-                modelNames.find((m: string) => m.includes("gemini"));
-
-            if (bestModel) {
-                // The API returns 'models/model-name', SDK expects just 'model-name' usually, 
-                // but sometimes accepts full path. We'll strip 'models/' to be safe if SDK requires it,
-                // or keep it if SDK handles it. SDK usually handles 'models/' prefix fine or needs it.
-                // Let's use the exact name returned by API but strip 'models/' prefix if present just in case the SDK adds it.
-                selectedModelName = bestModel.replace("models/", "");
-                console.log(`[gemini] selected model: ${selectedModelName} (from ${bestModel})`);
-            }
+            const data = await response.json() as { models?: unknown };
+            selectedModelName = pickGeminiModel(data?.models);
+            console.log(`[gemini] selected model: ${selectedModelName}`);
+        } else {
+            console.warn(`[gemini] model discovery returned HTTP ${response.status}, using ${selectedModelName}`);
         }
     } catch (e) {
         console.warn("[gemini] model discovery failed, using fallback:", e);
