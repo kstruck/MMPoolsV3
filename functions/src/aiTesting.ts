@@ -171,6 +171,37 @@ export const generateTestScenario = onCall(
 
 // ===== RESULT VALIDATION =====
 
+/**
+ * The shape the browser reads (`ValidationResult` in
+ * `src/services/aiTestingService.ts`). With no schema the model's answer was
+ * only ASKED to be JSON, so prose came back as `{ raw_response }` and the
+ * callable reported success with none of these fields (codex r5).
+ */
+const VALIDATION_SCHEMA: JsonSchema = {
+    type: "object",
+    properties: {
+        passed: { type: "boolean" },
+        confidence: { type: "number", description: "0 to 100." },
+        findings: {
+            type: "array",
+            items: {
+                type: "object",
+                properties: {
+                    type: { type: "string", enum: ["success", "warning", "error"] },
+                    message: { type: "string" },
+                    evidence: { type: "string" },
+                },
+                required: ["type", "message"],
+                additionalProperties: false,
+            },
+        },
+        anomalies: { type: "array", items: { type: "string" } },
+        recommendations: { type: "array", items: { type: "string" } },
+    },
+    required: ["passed", "confidence", "findings", "anomalies", "recommendations"],
+    additionalProperties: false,
+};
+
 const buildValidationPrompt = (poolType: string): string => `
 You are a QA expert analyzing test results for a ${poolType} pool.
 
@@ -207,13 +238,10 @@ export const validateTestResults = onCall(
                 timestamp: new Date().toISOString(),
             };
 
-            // Force text-based generation for robustness
-            const textPrompt = systemPrompt + "\n\nRETURN ONLY RAW JSON. NO MARKDOWN. NOCODE BLOCKS.";
-
             const result = await generateAIResponse(
-                textPrompt,
+                systemPrompt,
                 facts,
-                null, // Pass null to bypass schema generation
+                VALIDATION_SCHEMA,
                 AI_TESTING_OPTIONS
             );
 
@@ -225,6 +253,21 @@ export const validateTestResults = onCall(
     });
 
 // ===== REPORT GENERATION =====
+
+/** The shape the browser reads (`TestReport` in `src/services/aiTestingService.ts`). */
+const REPORT_SCHEMA: JsonSchema = {
+    type: "object",
+    properties: {
+        executiveSummary: { type: "string" },
+        testCoverage: { type: "array", items: { type: "string" } },
+        keyFindings: { type: "array", items: { type: "string" } },
+        detailedResults: { type: "string", description: "Markdown." },
+        recommendations: { type: "array", items: { type: "string" } },
+        nextSteps: { type: "array", items: { type: "string" } },
+    },
+    required: ["executiveSummary", "testCoverage", "keyFindings", "detailedResults", "recommendations", "nextSteps"],
+    additionalProperties: false,
+};
 
 const buildReportPrompt = (): string => `
 You are a QA report writer creating comprehensive test reports.
@@ -264,12 +307,10 @@ export const generateTestReport = onCall(
                 timestamp: new Date().toISOString(),
             };
 
-            // Force text-based generation
-            const textPrompt = systemPrompt + "\n\nRETURN ONLY RAW JSON. NO MARKDOWN. NOCODE BLOCKS.";
             const result = await generateAIResponse(
-                textPrompt,
+                systemPrompt,
                 facts,
-                null,
+                REPORT_SCHEMA,
                 AI_TESTING_OPTIONS
             );
 

@@ -208,6 +208,17 @@ describe('the admin test callables stay inside the browser wait', () => {
         expect(timeoutMs).toBeLessThan(deadlineMs);
     });
 
+    it('every callable gives a schema: none asks for JSON in words only', () => {
+        // Prose from a schema-less call came back as `{ raw_response }` and the
+        // callable reported success without the fields the browser reads (codex r5).
+        expect(src).not.toMatch(/generateAIResponse\([^;]*\bnull\b/);
+        for (const name of ['SCENARIO_GENERATION_SCHEMA', 'VALIDATION_SCHEMA', 'REPORT_SCHEMA']) {
+            expect(src, name).toMatch(new RegExp(`facts,\\s*${name},\\s*AI_TESTING_OPTIONS`));
+        }
+        // Structured outputs refuse an open object: one closing line per `required`.
+        expect(src.match(/additionalProperties: false/g) ?? []).toHaveLength((src.match(/\brequired: \[/g) ?? []).length);
+    });
+
     it('all three callables pass those options', () => {
         expect(src.match(/AI_TESTING_OPTIONS\n\s*\);/g) ?? []).toHaveLength(3);
     });
