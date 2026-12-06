@@ -162,9 +162,17 @@ export function propHowToPlay(input: {
         'Pick one answer for each question.',
         'Enter your tiebreaker number.',
         `Press "${button}".`,
+        // That button opens a dialog; the card is entered only by the dialog's
+        // own button, after the box is checked (codex r3).
+        'Check the box, then press "Submit Prop Card".',
     ];
     const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
-    return { title: 'How to play', steps, note: `${cards} You can change a card until picks close.` };
+    // The steps make a NEW card. A change to a card has its own button, so the
+    // title says which one this is and the note gives the other (codex r3).
+    const change = input.signedIn && input.ownCards > 0
+        ? ' To change a card you have, press the pencil on it, then press "Save Changes".'
+        : ' You can change a card until picks close.';
+    return { title: 'How to make a card', steps, note: `${cards}${change}` };
 }
 
 /** The payout places as stored (`props.payouts`): percent of the pot by place. None stored means winner takes all. */

@@ -47,9 +47,9 @@ describe('PropHowToPlayCard', () => {
 
     it('shows the numbered steps and when picks close', () => {
         render(<PropHowToPlayCard {...base} lockDate={Date.UTC(2035, 1, 11, 23, 30)} />);
-        expect(screen.getByRole('heading', { name: 'How to play' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'How to make a card' })).toBeTruthy();
         expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-            'Pick one answer for each question.', 'Enter your tiebreaker number.', 'Press "Submit card".',
+            'Pick one answer for each question.', 'Enter your tiebreaker number.', 'Press "Submit card".', 'Check the box, then press "Submit Prop Card".',
         ]);
         expect(screen.getByText(/Picks close:/)).toBeTruthy();
     });

@@ -217,8 +217,8 @@ describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)'
 
     it('a signed-in player of a free pool gets three steps, and the button the card shows', () => {
         const h = propHowToPlay(open);
-        expect(h.title).toBe('How to play');
-        expect(h.steps).toEqual(['Pick one answer for each question.', 'Enter your tiebreaker number.', 'Press "Submit card".']);
+        expect(h.title).toBe('How to make a card');
+        expect(h.steps).toEqual(['Pick one answer for each question.', 'Enter your tiebreaker number.', 'Press "Submit card".', 'Check the box, then press "Submit Prop Card".']);
         expect(h.note).toBe('You can make 1 card. You can change a card until picks close.');
     });
 
@@ -234,7 +234,9 @@ describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)'
         expect(h.title).toBe('You are in');
         expect(h.steps).toEqual([]);
         expect(h.note).toContain('press the pencil');
-        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1 }).title).toBe('How to play');
+        const more = propHowToPlay({ ...open, maxCards: 2, ownCards: 1 });
+        expect(more.title).toBe('How to make a card');
+        expect(more.note).toBe('You can make up to 2 cards. To change a card you have, press the pencil on it, then press "Save Changes".');
     });
 
     it('a player with a card and room for one more is told which button opens the questions', () => {
