@@ -234,16 +234,16 @@ describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)'
         expect(h.title).toBe('You are in');
         expect(h.steps).toEqual([]);
         expect(h.note).toContain('press the pencil');
-        const more = propHowToPlay({ ...open, maxCards: 2, ownCards: 1 });
-        expect(more.title).toBe('How to make a card');
-        expect(more.note).toBe('You can make up to 2 cards. To change a card you have, press the pencil on it, then press "Save Changes".');
     });
 
-    it('a player with a card and room for one more is told which button opens the questions', () => {
-        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1 }).steps[0]).toBe('If you do not see the questions, press "Add another card".');
-        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1, isFree: false, costLabel: '$5' }).steps[0])
-            .toBe('If you do not see the questions, press "Buy another card ($5)".');
-        // A visitor has no card yet: the sign-in step is first.
+    it('a player with a card and room for one more gets no numbered steps: each action with its button', () => {
+        const more = propHowToPlay({ ...open, maxCards: 2, ownCards: 1 });
+        expect(more.title).toBe('Your cards');
+        expect(more.steps).toEqual([]);
+        expect(more.note).toBe('You can make up to 2 cards. To make one more: press "Add another card", answer each question, then submit. '
+            + 'To change a card: press the pencil on it, then press "Save Changes". You can do both until picks close.');
+        expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1, isFree: false, costLabel: '$5' }).note).toContain('press "Buy another card ($5)"');
+        // A visitor is not known to have a card: the steps start with sign in.
         expect(propHowToPlay({ ...open, maxCards: 2, ownCards: 1, signedIn: false }).steps[0]).toBe('Sign in, or make a free account.');
     });
 

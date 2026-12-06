@@ -150,15 +150,23 @@ export function propHowToPlay(input: {
         };
     }
     const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
-    // A player who has a card sees their cards, not the questions, until they
-    // press the "another card" button (codex r1). The first step says so AS A
-    // CONDITION: this text does not know if the form is open, and after the
-    // press the button is gone (codex r2). "If you do not see the questions"
-    // is true in both states.
-    const another = input.isFree ? 'Add another card' : `Buy another card (${input.costLabel})`;
+    const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
+    // A PLAYER WHO HAS A CARD, WITH ROOM FOR MORE (codex r1 to r4). The card
+    // form then has three states: the list of cards, a new card, and a change
+    // to a card. This text does not know which one is on the page, so it gives
+    // no numbered steps. It names each thing the player can do and the button
+    // that starts it, which is true in all three states.
+    if (input.signedIn && input.ownCards > 0) {
+        const another = input.isFree ? 'Add another card' : `Buy another card (${input.costLabel})`;
+        return {
+            title: 'Your cards',
+            steps: [],
+            note: `${cards} To make one more: press "${another}", answer each question, then submit. `
+                + 'To change a card: press the pencil on it, then press "Save Changes". You can do both until picks close.',
+        };
+    }
     const steps = [
         ...(input.signedIn ? [] : ['Sign in, or make a free account.']),
-        ...(input.signedIn && input.ownCards > 0 ? [`If you do not see the questions, press "${another}".`] : []),
         'Pick one answer for each question.',
         'Enter your tiebreaker number.',
         `Press "${button}".`,
@@ -166,13 +174,7 @@ export function propHowToPlay(input: {
         // own button, after the box is checked (codex r3).
         'Check the box, then press "Submit Prop Card".',
     ];
-    const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
-    // The steps make a NEW card. A change to a card has its own button, so the
-    // title says which one this is and the note gives the other (codex r3).
-    const change = input.signedIn && input.ownCards > 0
-        ? ' To change a card you have, press the pencil on it, then press "Save Changes".'
-        : ' You can change a card until picks close.';
-    return { title: 'How to make a card', steps, note: `${cards}${change}` };
+    return { title: 'How to make a card', steps, note: `${cards} You can change a card until picks close.` };
 }
 
 /** The payout places as stored (`props.payouts`): percent of the pot by place. None stored means winner takes all. */

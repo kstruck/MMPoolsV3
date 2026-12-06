@@ -14,6 +14,10 @@ describe('PropScoreboardPanel', () => {
         const bar = screen.getByRole('button', { name: /Game scoreboard: New York Giants at San Francisco 49ers/ });
         expect(bar.getAttribute('aria-expanded')).toBe('false');
         expect(screen.queryByTestId('board')).toBeNull();
+        // The element the bar controls is on the page, hidden.
+        const body = document.getElementById(bar.getAttribute('aria-controls') ?? '');
+        expect(body).not.toBeNull();
+        expect(body?.hidden).toBe(true);
     });
 
     it('a press opens it, and a second press closes it', () => {

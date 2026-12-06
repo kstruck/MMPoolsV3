@@ -40,11 +40,12 @@ export const PropScoreboardPanel: React.FC<PropScoreboardPanelProps> = ({ pool, 
                     {open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
                 </span>
             </button>
-            {open && (
-                <div id="props-scoreboard-body" className="p-2 pt-0">
-                    {children}
-                </div>
-            )}
+            {/* The wrapper stays on the page, hidden, so `aria-controls` always
+                names an element that exists (codex r4). The scoreboard itself
+                is on the page only while the panel is open. */}
+            <div id="props-scoreboard-body" hidden={!open} className={open ? 'p-2 pt-0' : undefined}>
+                {open && children}
+            </div>
         </section>
     );
 };
