@@ -274,7 +274,7 @@ describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)'
     it('a viewed card names Edit Picks and Close View only', () => {
         const h = propHowToPlay({ ...open, mode: 'view', maxCards: 2, ownCards: 1 });
         expect(h.steps).toEqual([]);
-        expect(h.note).toBe('To change it, press "Edit Picks". To go back to your cards, press "Close View".');
+        expect(h.note).toBe('To change it, press "Edit Picks". To close it, press "Close View".');
     });
 
     it('closed picks, and a pool with no questions, give no steps in any mode', () => {

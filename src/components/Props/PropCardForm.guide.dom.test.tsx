@@ -96,5 +96,16 @@ describe('the instructions follow the entry card', () => {
         // The banner's own button (the pencil in the list has the same name as a title).
         expect(screen.getByText('Edit Picks')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Close View' })).toBeTruthy();
+        expect(guide.getByText('To change it, press "Edit Picks". To close it, press "Close View".')).toBeTruthy();
+    });
+
+    it('a card viewed from a new card in progress: Close View shows the new card again, and its steps', () => {
+        const guide = draw([card]);
+        fireEvent.click(screen.getByRole('button', { name: /Add another card/ }));
+        fireEvent.click(screen.getByText('Card #1'));
+        expect(guide.getByRole('heading', { name: 'You are looking at a card' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Close View' }));
+        expect(guide.getByRole('heading', { name: 'How to make a card' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /Submit card/ })).toBeTruthy();
     });
 });

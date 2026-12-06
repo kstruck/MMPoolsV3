@@ -175,7 +175,9 @@ export function propHowToPlay(input: {
         return {
             title: 'You are looking at a card',
             steps: [],
-            note: 'To change it, press "Edit Picks". To go back to your cards, press "Close View".',
+            // "Close View" shows what was there before: the list, or a card
+            // the player was in the middle of (codex r6). So no place is named.
+            note: 'To change it, press "Edit Picks". To close it, press "Close View".',
         };
     }
     if (input.mode === 'list' && ownCards > 0) {
