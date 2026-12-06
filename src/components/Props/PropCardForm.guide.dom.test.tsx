@@ -56,6 +56,33 @@ function draw(userCards: PropCard[]) {
 }
 
 describe('the instructions follow the entry card', () => {
+    it("a player at the card limit, when their cards load after the page: no new-card form stays", () => {
+        const one = { ...config, maxCards: 1 } as PropsPool['props'];
+        const view = (userCards: PropCard[]) => (
+            <PropCardForm
+                poolId="p1"
+                config={one}
+                isLocked={false}
+                currentUser={user}
+                userCards={userCards}
+                guide={(mode) => (
+                    <PropHowToPlayCard mode={mode} picksClosed={false} signedIn isFree costLabel="Free" maxCards={1} ownCards={userCards.length} hasQuestions />
+                )}
+            />
+        );
+        // The page starts with no cards: the new-card form is open.
+        const { rerender } = render(view([]));
+        expect(screen.getByRole('button', { name: /Submit card/ })).toBeTruthy();
+        // The player's card arrives.
+        rerender(view([card]));
+        expect(screen.queryByRole('button', { name: /Submit card/ })).toBeNull();
+        expect(screen.getByRole('heading', { name: 'You are in' })).toBeTruthy();
+        expect(screen.getByText(/Maximum entries reached/)).toBeTruthy();
+        // A change to the card still opens.
+        fireEvent.click(screen.getByTitle('Edit Picks'));
+        expect(screen.getByRole('button', { name: /Save Changes/ })).toBeTruthy();
+    });
+
     it('no card yet: the new-card steps, and the Submit card button is on the page', () => {
         const guide = draw([]);
         expect(guide.getByRole('heading', { name: 'How to make a card' })).toBeTruthy();

@@ -180,7 +180,9 @@ export function propHowToPlay(input: {
             note: 'To change it, press "Edit Picks". To close it, press "Close View".',
         };
     }
-    if (input.mode === 'list' && ownCards > 0) {
+    // A player with every card they can have is never told to make one, in
+    // any mode but a change or a view (handled above).
+    if (ownCards >= maxCards || (input.mode === 'list' && ownCards > 0)) {
         if (ownCards >= maxCards) {
             return {
                 title: 'You are in',

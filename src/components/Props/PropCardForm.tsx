@@ -79,6 +79,12 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
     }, [effectivePoolId, currentUser?.id, userCards, effectiveIsLocked]);
 
     const canBuyMoreCards = activeCards.length < maxCards;
+    // IS THE QUESTION FORM ON THE PAGE? The page starts with no cards while
+    // they load, so `showNewCardForm` starts true. When the cards of a player
+    // at the card limit arrived, the empty new-card form stayed, with a submit
+    // button the server refuses (codex r7). A new card needs room for one; a
+    // change to a card does not.
+    const formOpen = showNewCardForm && (editingCardId !== null || canBuyMoreCards);
     const viewingCard = viewingCardId ? activeCards.find(c => c.id === viewingCardId) : null;
 
     useEffect(() => {
@@ -205,7 +211,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
 
     return (
         <div className="max-w-2xl mx-auto p-4 space-y-6 font-body">
-            {guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm }))}
+            {guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm: formOpen }))}
             <div className="text-center mb-8">
                 <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] flex items-center justify-center gap-2">
                     <Trophy className="text-gold-500" />
@@ -258,7 +264,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                         })}
                     </div>
 
-                    {canBuyMoreCards && !showNewCardForm && !effectiveIsLocked && (
+                    {canBuyMoreCards && !formOpen && !effectiveIsLocked && (
                         <Button
                             variant="secondary"
                             size="sm"
@@ -298,7 +304,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* New Card Form - Card Naming */}
-            {showNewCardForm && !viewingCardId && (
+            {formOpen && !viewingCardId && (
                 <div className={`p-4 rounded-xl mb-6 ${editingCardId ? 'bg-navy-600/10 border border-navy-600/30 dark:border-gold-500/40' : 'bg-gold-500/10 border border-gold-500/30'}`}>
                     <h3 className={`${editingCardId ? 'text-navy-800 dark:text-gold-400' : 'text-gold-700 dark:text-gold-400'} font-display font-bold uppercase tracking-[0.05em] text-lg mb-2`}>
                         {editingCardId ? 'Edit Card' : 'New Card'}
@@ -314,7 +320,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* Questions - Show if creating new card OR viewing existing */}
-            {(showNewCardForm || viewingCardId) && (
+            {(formOpen || viewingCardId) && (
                 <div className="space-y-6">
                     {questions.map((q, idx) => (
                         <div key={q.id} className="bg-card p-5 rounded-xl border border-line shadow-card">
@@ -373,7 +379,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* Tiebreaker - Only for new cards */}
-            {showNewCardForm && !viewingCardId && (
+            {formOpen && !viewingCardId && (
                 <>
                     <div className="bg-card p-5 rounded-xl border border-line shadow-card">
                         <h4 className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] text-lg mb-2">Tiebreaker</h4>
@@ -440,7 +446,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* Locked / Max Reached Message */}
-            {!showNewCardForm && !viewingCardId && (
+            {!formOpen && !viewingCardId && (
                 <div className="text-center p-6 text-muted">
                     {effectiveIsLocked ? (
                         <>

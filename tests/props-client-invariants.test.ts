@@ -221,7 +221,7 @@ describe('the Overview tab puts the entry card first (Kevin, 2026-12-05)', () =>
 
     it('the card draws the instructions at its top, above its heading', () => {
         const form = read('src/components/Props/PropCardForm.tsx');
-        const guide = form.indexOf('{guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm }))}');
+        const guide = form.indexOf('{guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm: formOpen }))}');
         expect(guide).toBeGreaterThan(-1);
         expect(guide).toBeLessThan(form.indexOf('Side Hustle Props'));
     });

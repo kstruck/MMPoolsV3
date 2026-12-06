@@ -261,6 +261,8 @@ describe('the Overview tab: scoreboard bar and instructions (Kevin, 2026-12-05)'
         expect(h.steps).toEqual([]);
         expect(h.note).toContain('press the pencil');
         expect(h.note).not.toContain('another card');
+        // The same in `new` mode: no step tells them to submit a card.
+        expect(propHowToPlay({ ...open, mode: 'new', ownCards: 1 })).toEqual(h);
     });
 
     it('a change to a card names Save Changes and Cancel, not the submit buttons', () => {
