@@ -23,11 +23,20 @@ export const claudeApiKey = defineSecret("CLAUDE_API_KEY");
 export const CLAUDE_MODEL = "claude-haiku-5-5";
 
 /**
- * `onAIRequest` runs with the default 60 s function timeout. One try of 25 s
- * plus one retry stays inside it, so a slow provider ends in a written
- * `ERROR` and not in a request left `PENDING` by a killed function.
+ * `onAIRequest` runs with the default 60 s function timeout. A slow provider
+ * must end in a written `ERROR`, not in a request left `PENDING` by a killed
+ * function, so two limits apply:
+ *
+ *   - 25 s for one try, with one retry;
+ *   - 50 s for the WHOLE call, tries and the wait between them together.
+ *
+ * The second one is not redundant (codex r1). The per-try timeout does not
+ * cover the wait before a retry, and the SDK honours the provider's
+ * `Retry-After`, so a rate-limited answer could hold the function past 60 s.
+ * The 10 s left is for the Firestore write of the failure.
  */
 const DEFAULT_TIMEOUT_MS = 25_000;
+const DEFAULT_DEADLINE_MS = 50_000;
 
 /** JSON Schema, in the subset structured outputs accept: every object closed. */
 export type JsonSchema = Record<string, unknown>;
@@ -60,6 +69,9 @@ const OUTPUT_SCHEMA: JsonSchema = {
 export interface GenerateAIOptions {
     /** Per-try timeout. Raise it only in a function with a longer timeout of its own. */
     timeoutMs?: number;
+    /** Limit for the whole call: every try and the wait between tries. Keep it
+     *  below the function's own timeout, with room to write the failure. */
+    deadlineMs?: number;
 }
 
 export const generateAIResponse = async (
@@ -101,6 +113,9 @@ export const generateAIResponse = async (
                 effort: "medium",
                 ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
             },
+        }, {
+            // The whole-call limit. An abort here is reported as TIMEOUT below.
+            signal: AbortSignal.timeout(options.deadlineMs ?? DEFAULT_DEADLINE_MS),
         });
 
         // The answer is NOT `content[0]`: a response can begin with thinking
@@ -150,7 +165,10 @@ export const generateAIResponse = async (
         //
         // Most specific first: a timeout is a kind of connection error, and
         // neither carries an HTTP status for `providerFailureReason` to read.
-        const reason = error instanceof Anthropic.APIConnectionTimeoutError ? "TIMEOUT"
+        // The whole-call deadline aborts the request, which the SDK reports as
+        // a user abort: for the member that is the same thing as a timeout.
+        const reason = error instanceof Anthropic.APIUserAbortError ? "TIMEOUT"
+            : error instanceof Anthropic.APIConnectionTimeoutError ? "TIMEOUT"
             : error instanceof Anthropic.APIConnectionError ? "CONNECTION_ERROR"
             : providerFailureReason(error);
         // The SDK has already retried what a retry can help. No second request here.

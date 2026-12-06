@@ -29,10 +29,10 @@ function parseAiTestingInput<S extends z.ZodType>(schema: S, data: unknown): z.i
 /**
  * These callables run with `timeoutSeconds: 300` and write long answers, so
  * they get a longer per-try timeout than the 25 s default of `generateAIResponse`
- * (that default is sized for the 60 s Firestore triggers). Two tries of 120 s
- * stay inside the 300 s.
+ * (that default is sized for the 60 s Firestore triggers). The whole call, tries
+ * and the wait between them, is held to 270 s, inside the 300 s.
  */
-const AI_TESTING_OPTIONS = { timeoutMs: 120_000 };
+const AI_TESTING_OPTIONS = { timeoutMs: 120_000, deadlineMs: 270_000 };
 
 // ===== SCENARIO GENERATION =====
 

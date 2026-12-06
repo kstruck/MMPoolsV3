@@ -9,12 +9,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => {
     class APIConnectionError extends Error {}
     class APIConnectionTimeoutError extends APIConnectionError {}
+    class APIUserAbortError extends Error {}
     return {
         create: vi.fn(),
         clientOptions: [] as Array<Record<string, unknown>>,
         secret: { value: 'test-key' as string | undefined },
         APIConnectionError,
         APIConnectionTimeoutError,
+        APIUserAbortError,
     };
 });
 
@@ -22,6 +24,7 @@ vi.mock('@anthropic-ai/sdk', () => {
     class Anthropic {
         static APIConnectionError = h.APIConnectionError;
         static APIConnectionTimeoutError = h.APIConnectionTimeoutError;
+        static APIUserAbortError = h.APIUserAbortError;
         messages = { create: h.create };
         constructor(options: Record<string, unknown>) {
             h.clientOptions.push(options);
@@ -115,6 +118,26 @@ describe('generateAIResponse (Claude)', () => {
         h.create.mockResolvedValue(answer([text(GOOD)]));
         await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000 });
         expect(h.clientOptions[0].timeout).toBe(120_000);
+    });
+
+    it('holds the WHOLE call, retry waits included, to a deadline below the 60 s function limit', async () => {
+        // The per-try timeout does not cover the wait before a retry, and the
+        // SDK honours `Retry-After` (codex r1). The signal does.
+        const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+        h.create.mockResolvedValue(answer([text(GOOD)]));
+
+        await generateAIResponse('S', {});
+        expect(timeoutSpy).toHaveBeenLastCalledWith(50_000);
+        expect(h.create.mock.calls[0][1].signal).toBe(timeoutSpy.mock.results[0].value);
+
+        await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000, deadlineMs: 270_000 });
+        expect(timeoutSpy).toHaveBeenLastCalledWith(270_000);
+        timeoutSpy.mockRestore();
+    });
+
+    it('a call stopped by that deadline is a TIMEOUT', async () => {
+        h.create.mockRejectedValue(new h.APIUserAbortError('Request was aborted.'));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
     });
 
     it('carries the API error type as the reason (an account with no credit)', async () => {
