@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, ListChecks } from 'lucide-react';
 import { playoffMillis } from '@shared/playoffRules';
 import { propHowToPlay, propScoreboardStartsOpen, propScoreboardTitle } from './propsBoard';
+import type { PropCardMode } from './propsBoard';
 
 interface PropScoreboardPanelProps {
     pool: { homeTeam?: unknown; awayTeam?: unknown };
@@ -51,6 +52,8 @@ export const PropScoreboardPanel: React.FC<PropScoreboardPanelProps> = ({ pool, 
 };
 
 interface PropHowToPlayCardProps {
+    /** What the entry card shows now. The card gives it (`PropCardForm` `guide`). */
+    mode: PropCardMode;
     picksClosed: boolean;
     signedIn: boolean;
     isFree: boolean;
@@ -62,7 +65,7 @@ interface PropHowToPlayCardProps {
     lockDate?: unknown;
 }
 
-/** The instructions directly above the entry card. */
+/** The instructions at the top of the entry card. */
 export const PropHowToPlayCard: React.FC<PropHowToPlayCardProps> = ({ lockDate, ...input }) => {
     const { title, steps, note } = propHowToPlay(input);
     // The same conversion the lock rule uses (`propPicksClosed`), so the time
@@ -73,7 +76,7 @@ export const PropHowToPlayCard: React.FC<PropHowToPlayCardProps> = ({ lockDate, 
         ? new Date(lockAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
         : '';
     return (
-        <section className="max-w-2xl mx-auto px-4" aria-labelledby="props-how-to-play-title" data-testid="props-how-to-play">
+        <section aria-labelledby="props-how-to-play-title" data-testid="props-how-to-play">
             <div className="rounded-xl border border-gold-500/60 bg-card p-4 shadow-card">
                 <h2 id="props-how-to-play-title" className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2 mb-2">
                     <ListChecks size={18} className="text-gold-500" aria-hidden="true" /> {title}

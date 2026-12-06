@@ -113,9 +113,26 @@ export function propScoreboardTitle(pool: { homeTeam?: unknown; awayTeam?: unkno
     return away && home ? `Game scoreboard: ${away} at ${home}` : 'Game scoreboard';
 }
 
+/**
+ * What the entry card shows now. The instructions follow it, so they name
+ * only a button that is on the page (codex r1 to r5).
+ *   list: the player's cards, no questions.
+ *   new:  the questions of a card that is not entered yet.
+ *   edit: the questions of a card the player changes.
+ *   view: one card, read only.
+ */
+export type PropCardMode = 'list' | 'new' | 'edit' | 'view';
+
+/** The card form's mode from its own state. */
+export function propCardFormMode(state: { viewingCardId: string | null; editingCardId: string | null; showNewCardForm: boolean }): PropCardMode {
+    if (state.viewingCardId) return 'view';
+    if (!state.showNewCardForm) return 'list';
+    return state.editingCardId ? 'edit' : 'new';
+}
+
 export interface PropHowToPlay {
     title: string;
-    /** Numbered steps. Empty when there is nothing a player can do. */
+    /** Numbered steps. Empty when there is nothing to do in order. */
     steps: string[];
     /** One line below the steps. */
     note: string;
@@ -123,10 +140,12 @@ export interface PropHowToPlay {
 
 /**
  * The instructions above the entry card. Players said they did not know what
- * to do on this page (Kevin, 2026-12-05). The steps name the same button the
- * card shows, so `isFree` and `costLabel` must come from the same pool.
+ * to do on this page (Kevin, 2026-12-05). Each button named here is one the
+ * card shows in that `mode`, so `isFree` and `costLabel` must come from the
+ * same pool as the card.
  */
 export function propHowToPlay(input: {
+    mode: PropCardMode;
     picksClosed: boolean;
     signedIn: boolean;
     isFree: boolean;
@@ -142,29 +161,41 @@ export function propHowToPlay(input: {
         return { title: 'How to play', steps: [], note: 'The commissioner has not added questions yet. Come back later.' };
     }
     const maxCards = Number.isFinite(input.maxCards) && input.maxCards >= 1 ? Math.trunc(input.maxCards) : 1;
-    if (input.signedIn && input.ownCards >= maxCards) {
+    const ownCards = input.signedIn ? Math.max(0, input.ownCards) : 0;
+    const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
+
+    if (input.mode === 'edit') {
         return {
-            title: 'You are in',
-            steps: [],
-            note: `You have ${maxCards === 1 ? 'your card' : `all ${maxCards} of your cards`}. To change an answer, press the pencil on a card. You can do this until picks close.`,
+            title: 'Change your card',
+            steps: ['Change any answer.', 'Press "Save Changes".'],
+            note: 'To keep the card as it was, press "Cancel". You can change a card until picks close.',
         };
     }
-    const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
-    const cards = maxCards === 1 ? 'You can make 1 card.' : `You can make up to ${maxCards} cards.`;
-    // A PLAYER WHO HAS A CARD, WITH ROOM FOR MORE (codex r1 to r4). The card
-    // form then has three states: the list of cards, a new card, and a change
-    // to a card. This text does not know which one is on the page, so it gives
-    // no numbered steps. It names each thing the player can do and the button
-    // that starts it, which is true in all three states.
-    if (input.signedIn && input.ownCards > 0) {
+    if (input.mode === 'view') {
+        return {
+            title: 'You are looking at a card',
+            steps: [],
+            note: 'To change it, press "Edit Picks". To go back to your cards, press "Close View".',
+        };
+    }
+    if (input.mode === 'list' && ownCards > 0) {
+        if (ownCards >= maxCards) {
+            return {
+                title: 'You are in',
+                steps: [],
+                note: `You have ${maxCards === 1 ? 'your card' : `all ${maxCards} of your cards`}. To change an answer, press the pencil on a card. You can do this until picks close.`,
+            };
+        }
         const another = input.isFree ? 'Add another card' : `Buy another card (${input.costLabel})`;
         return {
             title: 'Your cards',
             steps: [],
-            note: `${cards} To make one more: press "${another}", answer each question, then submit. `
-                + 'To change a card: press the pencil on it, then press "Save Changes". You can do both until picks close.',
+            note: `${cards} To make one more, press "${another}". To change a card, press the pencil on it. You can do both until picks close.`,
         };
     }
+    // A new card. (`list` with no card is the same: the card form opens the
+    // questions by itself when the player has no card.)
+    const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
     const steps = [
         ...(input.signedIn ? [] : ['Sign in, or make a free account.']),
         'Pick one answer for each question.',
@@ -174,7 +205,8 @@ export function propHowToPlay(input: {
         // own button, after the box is checked (codex r3).
         'Check the box, then press "Submit Prop Card".',
     ];
-    return { title: 'How to make a card', steps, note: `${cards} You can change a card until picks close.` };
+    const back = ownCards > 0 ? ' To go back to your cards, press "Cancel".' : '';
+    return { title: 'How to make a card', steps, note: `${cards} You can change a card until picks close.${back}` };
 }
 
 /** The payout places as stored (`props.payouts`): percent of the pot by place. None stored means winner takes all. */

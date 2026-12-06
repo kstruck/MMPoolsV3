@@ -47,7 +47,7 @@ describe('PropScoreboardPanel', () => {
 });
 
 describe('PropHowToPlayCard', () => {
-    const base = { picksClosed: false, signedIn: true, isFree: true, costLabel: 'Free', maxCards: 1, ownCards: 0, hasQuestions: true };
+    const base = { mode: 'new' as const, picksClosed: false, signedIn: true, isFree: true, costLabel: 'Free', maxCards: 1, ownCards: 0, hasQuestions: true };
 
     it('shows the numbered steps and when picks close', () => {
         render(<PropHowToPlayCard {...base} lockDate={Date.UTC(2035, 1, 11, 23, 30)} />);

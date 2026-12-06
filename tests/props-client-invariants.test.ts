@@ -209,14 +209,21 @@ describe('the Overview tab puts the entry card first (Kevin, 2026-12-05)', () =>
     };
 
     it('instructions, then the card, then the details, then the leaderboard and the AI Commissioner', () => {
-        const order = [at('<PropHowToPlayCard'), at('<PropCardForm'), at('<StatusCard'), at('<PayoutSummaryCard'), at('<PropLeaderboard'), at('<AICommissioner')];
+        const order = [at('<PropCardForm'), at('guide={(mode) => ('), at('<PropHowToPlayCard'), at('mode={mode}'), at('<StatusCard'), at('<PayoutSummaryCard'), at('<PropLeaderboard'), at('<AICommissioner')];
         expect(order).toEqual([...order].sort((a, b) => a - b));
     });
 
     it('the scoreboard is inside the panel that opens and closes', () => {
         expect(at('<PropScoreboardPanel')).toBeLessThan(at('<GameScoreboard'));
         expect(at('<GameScoreboard')).toBeLessThan(at('</PropScoreboardPanel>'));
-        expect(at('</PropScoreboardPanel>')).toBeLessThan(at('<PropHowToPlayCard'));
+        expect(at('</PropScoreboardPanel>')).toBeLessThan(at('<PropCardForm'));
+    });
+
+    it('the card draws the instructions at its top, above its heading', () => {
+        const form = read('src/components/Props/PropCardForm.tsx');
+        const guide = form.indexOf('{guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm }))}');
+        expect(guide).toBeGreaterThan(-1);
+        expect(guide).toBeLessThan(form.indexOf('Side Hustle Props'));
     });
 
     it('the card is not in a two-column grid beside the leaderboard', () => {

@@ -6,7 +6,8 @@ import { dbService } from '../../services/dbService';
 import { Check, Lock, Trophy, Plus, Eye, Edit2, Save, Loader } from 'lucide-react';
 import { Button } from '../ui';
 import { scorePropCard } from '@shared/propsRules';
-import { propCorrectCount, propCostLabel, propEntryFeeLine, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
+import { propCardFormMode, propCorrectCount, propCostLabel, propEntryFeeLine, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
+import type { PropCardMode } from './propsBoard';
 
 interface PropCardFormProps {
     gameState?: GameState;
@@ -19,9 +20,14 @@ interface PropCardFormProps {
     onOpenAuth?: () => void;
     /** What the tiebreaker box asks for. Left out, it follows the pool: a game total only when the pool has a game. */
     tiebreakerPrompt?: string;
+    /**
+     * Instructions drawn at the top of the card. The card gives its mode, so
+     * the instructions name only a button that is on the page now.
+     */
+    guide?: (mode: PropCardMode) => React.ReactNode;
 }
 
-export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUser, poolId, config, isLocked, userCards, onOpenAuth, tiebreakerPrompt }) => {
+export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUser, poolId, config, isLocked, userCards, onOpenAuth, tiebreakerPrompt, guide }) => {
     const effectivePoolId = poolId || gameState?.id;
     const effectiveConfig = config || gameState?.props;
     const effectiveIsLocked = isLocked ?? gameState?.isLocked ?? false;
@@ -199,6 +205,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
 
     return (
         <div className="max-w-2xl mx-auto p-4 space-y-6 font-body">
+            {guide?.(propCardFormMode({ viewingCardId, editingCardId, showNewCardForm }))}
             <div className="text-center mb-8">
                 <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] flex items-center justify-center gap-2">
                     <Trophy className="text-gold-500" />

@@ -251,18 +251,9 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                             picksClosed={picksClosed}
                         />
 
-                        {/* Instructions, then the entry card, in the center. */}
-                        <div data-testid="props-entry" className="space-y-2">
-                            <PropHowToPlayCard
-                                picksClosed={picksClosed}
-                                signedIn={!!user?.id}
-                                isFree={!(typeof pool.props.cost === 'number' && pool.props.cost > 0)}
-                                costLabel={propCostLabel(pool.props.cost)}
-                                maxCards={Number(pool.props.maxCards) || 1}
-                                ownCards={user?.id ? allCards.filter(c => c.userId === user.id).length : 0}
-                                hasQuestions={(pool.props.questions ?? []).length > 0}
-                                lockDate={(pool as { lockDate?: unknown }).lockDate}
-                            />
+                        {/* The entry card, in the center, with the instructions at
+                            its top. The card gives the instructions its mode. */}
+                        <div data-testid="props-entry">
                             <PropCardForm
                                 poolId={pool.id}
                                 config={pool.props}
@@ -271,6 +262,19 @@ export const PropsPoolDashboard: React.FC<PropsPoolDashboardProps> = ({ pool, us
                                 userCards={allCards.filter(c => c.userId === user?.id)}
                                 onOpenAuth={onOpenAuth}
                                 tiebreakerPrompt={propTiebreakerPrompt(pool)}
+                                guide={(mode) => (
+                                    <PropHowToPlayCard
+                                        mode={mode}
+                                        picksClosed={picksClosed}
+                                        signedIn={!!user?.id}
+                                        isFree={!(typeof pool.props.cost === 'number' && pool.props.cost > 0)}
+                                        costLabel={propCostLabel(pool.props.cost)}
+                                        maxCards={Number(pool.props.maxCards) || 1}
+                                        ownCards={user?.id ? allCards.filter(c => c.userId === user.id).length : 0}
+                                        hasQuestions={(pool.props.questions ?? []).length > 0}
+                                        lockDate={(pool as { lockDate?: unknown }).lockDate}
+                                    />
+                                )}
                             />
                         </div>
 
