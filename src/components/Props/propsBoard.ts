@@ -150,8 +150,12 @@ export function propHowToPlay(input: {
         };
     }
     const button = input.isFree ? 'Submit card' : `Purchase card (${input.costLabel})`;
+    // A player who has a card sees their cards, not the questions, until they
+    // press the "another card" button (codex r1). The step names that button.
+    const another = input.isFree ? 'Add another card' : `Buy another card (${input.costLabel})`;
     const steps = [
         ...(input.signedIn ? [] : ['Sign in, or make a free account.']),
+        ...(input.signedIn && input.ownCards > 0 ? [`To make one more card, press "${another}".`] : []),
         'Pick one answer for each question.',
         'Enter your tiebreaker number.',
         `Press "${button}".`,

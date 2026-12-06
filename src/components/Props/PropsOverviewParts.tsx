@@ -5,6 +5,7 @@
 // the scoreboard as a bar that opens.
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, ListChecks } from 'lucide-react';
+import { playoffMillis } from '@shared/playoffRules';
 import { propHowToPlay, propScoreboardStartsOpen, propScoreboardTitle } from './propsBoard';
 
 interface PropScoreboardPanelProps {
@@ -56,15 +57,19 @@ interface PropHowToPlayCardProps {
     maxCards: number;
     ownCards: number;
     hasQuestions: boolean;
-    /** The pool's lock time (epoch ms), when it has one. */
+    /** The pool's lock time, when it has one: epoch ms or a Firestore timestamp. */
     lockDate?: unknown;
 }
 
 /** The instructions directly above the entry card. */
 export const PropHowToPlayCard: React.FC<PropHowToPlayCardProps> = ({ lockDate, ...input }) => {
     const { title, steps, note } = propHowToPlay(input);
-    const closesAt = !input.picksClosed && typeof lockDate === 'number' && Number.isFinite(lockDate)
-        ? new Date(lockDate).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    // The same conversion the lock rule uses (`propPicksClosed`), so the time
+    // shown is the time that closes picks, whatever shape it is stored in
+    // (codex r1).
+    const lockAt = playoffMillis(lockDate);
+    const closesAt = !input.picksClosed && lockAt !== null && Number.isFinite(lockAt)
+        ? new Date(lockAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
         : '';
     return (
         <section className="max-w-2xl mx-auto px-4" aria-labelledby="props-how-to-play-title" data-testid="props-how-to-play">

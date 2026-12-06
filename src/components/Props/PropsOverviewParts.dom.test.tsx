@@ -54,6 +54,16 @@ describe('PropHowToPlayCard', () => {
         expect(screen.getByText(/Picks close:/)).toBeTruthy();
     });
 
+    it('shows when picks close for a lock time stored as a Firestore timestamp', () => {
+        render(<PropHowToPlayCard {...base} lockDate={{ seconds: Date.UTC(2035, 1, 11, 23, 30) / 1000 }} />);
+        expect(screen.getByText(/Picks close:/)).toBeTruthy();
+    });
+
+    it('shows no close time when the pool has none', () => {
+        render(<PropHowToPlayCard {...base} />);
+        expect(screen.queryByText(/Picks close:/)).toBeNull();
+    });
+
     it('closed picks: no steps and no close time', () => {
         render(<PropHowToPlayCard {...base} picksClosed={true} lockDate={Date.UTC(2020, 1, 1)} />);
         expect(screen.getByRole('heading', { name: 'Picks are closed' })).toBeTruthy();
