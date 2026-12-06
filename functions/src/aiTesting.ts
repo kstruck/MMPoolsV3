@@ -28,7 +28,7 @@ function parseAiTestingInput<S extends z.ZodType>(schema: S, data: unknown): z.i
 
 /**
  * These callables run with `timeoutSeconds: 300` and write long answers, so
- * they get a longer per-try timeout than the 25 s default of `generateAIResponse`
+ * they get a longer timeout than the 45 s default of `generateAIResponse`
  * (that default is sized for the Firestore triggers).
  *
  * The limit that matters is the BROWSER's, not the function's 300 s: the three

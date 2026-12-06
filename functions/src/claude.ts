@@ -23,16 +23,18 @@ export const claudeApiKey = defineSecret("CLAUDE_API_KEY");
 export const CLAUDE_MODEL = "claude-haiku-5-5";
 
 /**
- * A slow provider must end in a written `ERROR`, not in a request left `PENDING` by a killed
- * function, so two limits apply:
+ * A slow provider must end in a written `ERROR`, not in a request left
+ * `PENDING` by a killed function. Three choices make that so:
  *
- *   - 25 s for one try, with one retry;
- *   - 50 s for the WHOLE call, tries and the wait between them together.
- *
- * The second one is not redundant (codex r1). The per-try timeout does not
- * cover the wait before a retry, and the SDK honours the provider's
- * `Retry-After`, so a rate-limited answer could hold the function past its
- * own limit.
+ *   - ONE try, no SDK retry. A retry waits as long as the provider's
+ *     `Retry-After` says, which no per-try timeout covers (codex r1), and when
+ *     a deadline cuts that wait short the provider's own reason (a rate limit,
+ *     an overload) is lost and the request says TIMEOUT (codex r7). With one
+ *     try the provider's error always reaches the request document. The member
+ *     presses the button again.
+ *   - 45 s for that try.
+ *   - 50 s for the WHOLE call, as an abort signal. It covers what the try
+ *     timeout does not: a body that stalls after the headers arrive.
  *
  * The 50 s starts at the provider call, not at function entry, and a trigger
  * reads Firestore before it and writes after it. So the three commissioner
@@ -40,7 +42,7 @@ export const CLAUDE_MODEL = "claude-haiku-5-5";
  * left for their own reads and for the write of the failure (codex r2).
  */
 export const AI_TRIGGER_TIMEOUT_SECONDS = 120;
-const DEFAULT_TIMEOUT_MS = 25_000;
+const DEFAULT_TIMEOUT_MS = 45_000;
 const DEFAULT_DEADLINE_MS = 50_000;
 
 /** JSON Schema, in the subset structured outputs accept: every object closed. */
@@ -72,9 +74,9 @@ const OUTPUT_SCHEMA: JsonSchema = {
 };
 
 export interface GenerateAIOptions {
-    /** Per-try timeout. Raise it only in a function with a longer timeout of its own. */
+    /** Timeout of the one try. Raise it only in a function with a longer timeout of its own. */
     timeoutMs?: number;
-    /** Limit for the whole call: every try and the wait between tries. Keep it
+    /** Limit for the whole call, a stalled response body included. Keep it
      *  below the function's own timeout, with room to write the failure. */
     deadlineMs?: number;
 }
@@ -97,7 +99,7 @@ export const generateAIResponse = async (
     const client = new Anthropic({
         apiKey,
         timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        maxRetries: 1,
+        maxRetries: 0,
     });
 
     const prompt = `
@@ -191,7 +193,7 @@ export const generateAIResponse = async (
             : error instanceof Anthropic.APIConnectionTimeoutError ? "TIMEOUT"
             : error instanceof Anthropic.APIConnectionError ? "CONNECTION_ERROR"
             : providerFailureReason(error);
-        // The SDK has already retried what a retry can help. No second request here.
+        // One try only (see the limits above). No second request here.
         console.error(`[claude] request failed (${reason}):`, error?.message || String(error));
 
         throw new AIProviderError(reason, error?.message || String(error));

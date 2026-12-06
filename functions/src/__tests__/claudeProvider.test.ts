@@ -71,7 +71,9 @@ describe('generateAIResponse (Claude)', () => {
         const out = await generateAIResponse('SYSTEM RULES', { score: 7 });
         expect(out.headline).toBe('H');
 
-        expect(h.clientOptions[0]).toMatchObject({ apiKey: 'test-key', timeout: 25_000, maxRetries: 1 });
+        // One try: an SDK retry waits out the provider's Retry-After, and a deadline
+        // that cuts the wait short would hide the provider's own reason (codex r1, r7).
+        expect(h.clientOptions[0]).toMatchObject({ apiKey: 'test-key', timeout: 45_000, maxRetries: 0 });
         const req = h.create.mock.calls[0][0];
         expect(CLAUDE_MODEL).toBe('claude-haiku-5-5');
         expect(req.model).toBe('claude-haiku-5-5');
@@ -128,15 +130,15 @@ describe('generateAIResponse (Claude)', () => {
         expect(await generateAIResponse('S', {}, null)).toEqual({ note: md });
     });
 
-    it('takes a longer per-try timeout when the caller gives one', async () => {
+    it('takes a longer timeout when the caller gives one', async () => {
         h.create.mockResolvedValue(answer([text(GOOD)]));
         await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000 });
         expect(h.clientOptions[0].timeout).toBe(120_000);
     });
 
-    it('holds the WHOLE call, retry waits included, to a deadline below the 60 s function limit', async () => {
-        // The per-try timeout does not cover the wait before a retry, and the
-        // SDK honours `Retry-After` (codex r1). The signal does.
+    it('holds the WHOLE call to a deadline below the trigger timeout', async () => {
+        // The try timeout does not cover a body that stalls after the headers.
+        // The signal does.
         const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
         h.create.mockResolvedValue(answer([text(GOOD)]));
 
@@ -165,6 +167,12 @@ describe('generateAIResponse (Claude)', () => {
         // The same bare error with the deadline NOT fired is not called a timeout.
         h.create.mockRejectedValue(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }));
         expect(await reasonOf(generateAIResponse('S', {}))).toBe('UNKNOWN');
+    });
+
+    it('a rate limit reaches the request as itself, never as a TIMEOUT', async () => {
+        h.create.mockRejectedValue(Object.assign(new Error('429'), { status: 429, type: 'rate_limit_error' }));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('RATE_LIMIT_ERROR');
+        expect(h.create).toHaveBeenCalledTimes(1);
     });
 
     it('carries the API error type as the reason (an account with no credit)', async () => {
