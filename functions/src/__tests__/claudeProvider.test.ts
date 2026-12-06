@@ -116,6 +116,18 @@ describe('generateAIResponse (Claude)', () => {
         expect(await generateAIResponse('S', {}, null)).toEqual({ raw_response: 'All good.' });
     });
 
+    it('leaves code fences inside a structured answer alone', async () => {
+        // The report's `detailedResults` is Markdown; the old cleanup removed
+        // every fence in the whole text before the parse (codex r6).
+        const md = 'Result:\n```json\n{"a": 1}\n```\nDone.';
+        h.create.mockResolvedValue(answer([text(JSON.stringify({ headline: 'H', summaryBullets: [], explanationSteps: [md], confidence: 1 }))]));
+        expect((await generateAIResponse('S', {})).explanationSteps[0]).toBe(md);
+
+        // With no schema, only a fence around the WHOLE answer is removed.
+        h.create.mockResolvedValue(answer([text('```json\n' + JSON.stringify({ note: md }) + '\n```')]));
+        expect(await generateAIResponse('S', {}, null)).toEqual({ note: md });
+    });
+
     it('takes a longer per-try timeout when the caller gives one', async () => {
         h.create.mockResolvedValue(answer([text(GOOD)]));
         await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000 });

@@ -143,8 +143,16 @@ export const generateAIResponse = async (
             throw new AIProviderError("MAX_TOKENS", "The answer was cut off at max_tokens.");
         }
 
-        // Robust JSON Cleaning (the no-schema path asks for JSON in words only)
-        text = text.replace(/```json/g, '').replace(/```/g, '').trim(); // Strip Markdown
+        // A structured answer is parsed as it came. Its strings can hold
+        // Markdown, code fences included (the test report's `detailedResults`),
+        // and stripping every fence changed how that rendered (codex r6). Only
+        // the no-schema path, which asks for JSON in words, may wrap the whole
+        // answer in one fence: that outer fence alone is removed.
+        text = text.trim();
+        if (!jsonSchema) {
+            const fenced = text.match(/^```(?:json)?\s*\n([\s\S]*?)\n?```$/);
+            if (fenced) text = fenced[1].trim();
+        }
 
         try {
             return JSON.parse(text);
