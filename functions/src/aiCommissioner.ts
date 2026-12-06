@@ -1,7 +1,7 @@
 import * as admin from "firebase-admin";
 import { onDocumentWritten, onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as crypto from "crypto";
-import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, geminiApiKey } from "./gemini";
+import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey } from "./claude";
 import { writeAuditEvent } from "./audit";
 import { resolveGameSpreads } from "./lib/frozenSpreads";
 import { normalizeBanterMood, banterTextFromAI, isPoolCommissionerUid, banterStandingsRow } from "./lib/banter";
@@ -19,7 +19,7 @@ const computeFactsHash = (facts: any): string => {
 // --- WINNER EXPLANATION TRIGGER (Squares only) ---
 export const onWinnerUpdate = onDocumentWritten({
     document: "pools/{poolId}/winners/{periodId}",
-    secrets: [geminiApiKey]
+    secrets: [claudeApiKey]
 }, async (event) => {
     const periodId = event.params.periodId;
     const poolId = event.params.poolId;
@@ -114,7 +114,7 @@ export const onWinnerUpdate = onDocumentWritten({
             type: "AI_ARTIFACT_CREATED",
             message: `AI Commissioner explained ${periodId} winner`,
             severity: "INFO",
-            actor: { uid: "ai-commissioner", role: "SYSTEM", label: "Gemini" },
+            actor: { uid: "ai-commissioner", role: "SYSTEM", label: "Claude" },
             payload: { artifactId: artifact.id, factsHash }
         });
     } catch (e) {
@@ -125,7 +125,7 @@ export const onWinnerUpdate = onDocumentWritten({
 // --- DISPUTE / INSIGHT RESOLUTION TRIGGER ---
 export const onAIRequest = onDocumentCreated({
     document: "pools/{poolId}/ai_requests/{requestId}",
-    secrets: [geminiApiKey]
+    secrets: [claudeApiKey]
 }, async (event) => {
     const poolId = event.params.poolId;
     const snapshot = event.data;
@@ -399,7 +399,7 @@ export const onAIRequest = onDocumentCreated({
             type: "AI_ARTIFACT_CREATED",
             message: `AI Commissioner responded: ${requestData.question.substring(0, 40)}...`,
             severity: "INFO",
-            actor: { uid: "ai-commissioner", role: "SYSTEM", label: "Gemini" },
+            actor: { uid: "ai-commissioner", role: "SYSTEM", label: "Claude" },
             payload: { artifactId: artifact.id, requestId: event.params.requestId }
         });
     } catch (e) {
@@ -421,7 +421,7 @@ export const onAIRequest = onDocumentCreated({
 // --- PROACTIVE WEEKLY RECAP / TRASH TALK TRIGGER ---
 export const onWeeklyRecapCreated = onDocumentCreated({
     document: "pools/{poolId}/weekly_recaps/{recapId}",
-    secrets: [geminiApiKey]
+    secrets: [claudeApiKey]
 }, async (event) => {
     const poolId = event.params.poolId;
     const recapSnap = event.data;
@@ -473,7 +473,7 @@ export const onWeeklyRecapCreated = onDocumentCreated({
             type: "AI_ARTIFACT_CREATED",
             message: `AI Commissioner published weekly recap trash talk for week ${recapData.week}`,
             severity: "INFO",
-            actor: { uid: "ai-commissioner", role: "SYSTEM", label: "Gemini" },
+            actor: { uid: "ai-commissioner", role: "SYSTEM", label: "Claude" },
             payload: { artifactId: artifact.id, factsHash }
         });
     } catch (e) {
@@ -529,7 +529,7 @@ async function generateBanter(args: {
         // and the event PAYLOAD is the original document — so
         // `requestData.status` reads 'PENDING' on every redelivery, however
         // many times it arrives. A plain re-read is not enough either: two
-        // overlapping deliveries both read PENDING and both call Gemini.
+        // overlapping deliveries both read PENDING and both call the provider.
         //
         // So the request is CLAIMED in a transaction before the provider is
         // touched. The loser of the race sees 'GENERATING' and returns without
@@ -620,7 +620,7 @@ async function generateBanter(args: {
                 type: 'AI_ARTIFACT_CREATED',
                 message: `AI Commissioner posted ${mood} banter`,
                 severity: 'INFO',
-                actor: { uid: 'ai-commissioner', role: 'SYSTEM', label: 'Gemini' },
+                actor: { uid: 'ai-commissioner', role: 'SYSTEM', label: 'Claude' },
                 payload: { mood, requestedByUid: requestData.userId },
             });
         } catch (auditErr) {

@@ -191,7 +191,7 @@ simulator UI still works as described.
   mutation: follow `mmp-change-control` (list first, delete from the reviewed list).
 
 Also deployed but orphaned: `functions/src/aiTesting.ts` callables
-(`generateTestScenario` / `validateTestResults` / `generateTestReport`, Gemini-backed,
+(`generateTestScenario` / `validateTestResults` / `generateTestReport`, Claude-backed,
 SUPER_ADMIN-gated) — reachable only by direct callable invocation; no UI imports
 `TestingDashboard.tsx`. Treat logs from them as "someone invoked them by hand."
 
@@ -374,7 +374,7 @@ Two integrity caveats:
 | `admin_audit` entry `status:"error"` | Admin action attempted and failed server-side | The `error` field (capped 300 chars) + §1 logs at that timestamp |
 | Expected `admin_audit` entry absent | Action may still have happened (audit writes are non-fatal, best-effort) | Corroborate with function logs and the target doc's current state |
 | No logs at all for `lockNFLSpreadsJob` | Correct — it was never exported/deployed | `mmp-nfl-season-campaign` |
-| Logs mention `generateTestScenario`/`validateTestResults` | Someone invoked the orphaned Gemini test callables directly (no UI path exists) | Ask who; consider it unexpected traffic |
+| Logs mention `generateTestScenario`/`validateTestResults` | Someone invoked the orphaned AI test callables directly (no UI path exists) | Ask who; consider it unexpected traffic |
 
 ---
 

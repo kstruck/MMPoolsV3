@@ -579,7 +579,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                                             AI Commissioner Newsletter
                                                             <UpgradeInfoPopover
                                                                 title="AI commissioner"
-                                                                description="Generates weekly recaps, round-by-round highlights, and humorous trash-talking articles automatically. Uses state-of-the-art Gemini AI tailored exactly to your pool's rules and active standings."
+                                                                description="Generates weekly recaps, round-by-round highlights, and humorous trash-talking articles automatically. Uses state-of-the-art Claude AI tailored exactly to your pool's rules and active standings."
                                                             />
                                                         </span>
                                                         <span className="text-xs font-body text-muted">Auto-generate trash-talk posts & round recaps (+<span className="num">${config.features.aiCommissioner.addonPrice}</span>)</span>

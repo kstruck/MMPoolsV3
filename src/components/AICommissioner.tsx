@@ -124,7 +124,7 @@ export const AICommissioner: React.FC<AICommissionerProps> = ({ poolId, userId, 
                     </div>
                     <div>
                         <h2 className="text-white font-display font-bold uppercase tracking-[0.05em] text-lg">AI Commissioner</h2>
-                        <p className="text-[10px] font-display font-bold uppercase tracking-[0.16em] text-[#9FB0CC]">POWERED BY GEMINI • VERIFIED FACTS ONLY</p>
+                        <p className="text-[10px] font-display font-bold uppercase tracking-[0.16em] text-[#9FB0CC]">POWERED BY CLAUDE • VERIFIED FACTS ONLY</p>
                     </div>
                 </div>
             </div>

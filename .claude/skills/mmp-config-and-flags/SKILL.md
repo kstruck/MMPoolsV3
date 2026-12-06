@@ -136,7 +136,7 @@ Inventory of every `defineSecret` in `functions/src` (verified by grep, 2026-07-
 |---|---|---|
 | `STRIPE_SECRET_KEY` | `functions/src/stripe.ts:19` | `createCheckoutSession`, `handleStripeWebhook` |
 | `STRIPE_WEBHOOK_SECRET` | `functions/src/stripe.ts:20` | `handleStripeWebhook` signature verification |
-| `GEMINI_API_KEY` | `functions/src/gemini.ts:5` | AI commissioner + admin Test Suite functions |
+| `CLAUDE_API_KEY` | `functions/src/claude.ts` (`claudeApiKey`; Claude replaced Gemini 2026-12-06) | AI commissioner + admin Test Suite functions |
 | `COURIER_AUTH_TOKEN` | `functions/src/notifications/smsService.ts:3` | SMS alerts (`sendSecuritySMSAlert`, `testSmsHttp`) |
 
 `process.env` usage in deployed code is limited to the platform-provided

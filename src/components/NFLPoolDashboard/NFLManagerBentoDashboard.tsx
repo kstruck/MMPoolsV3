@@ -344,7 +344,7 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
 
   /**
    * Ask the AI to write the post. This goes through the REAL pipeline —
-   * `ai_requests` → `onAIRequest` → Gemini → the same feed — not a local
+   * `ai_requests` → `onAIRequest` → Claude → the same feed — not a local
    * string. The result arrives through the subscription above, so there is
    * nothing to await here beyond the request landing.
    */

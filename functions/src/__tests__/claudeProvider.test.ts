@@ -1,0 +1,138 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+/**
+ * The AI Commissioner asks Claude (Kevin, 2026-12-06). These tests drive
+ * `generateAIResponse` against a stand-in for the SDK: what the request holds,
+ * and what each kind of answer or failure becomes. No network, no key.
+ */
+
+const h = vi.hoisted(() => {
+    class APIConnectionError extends Error {}
+    class APIConnectionTimeoutError extends APIConnectionError {}
+    return {
+        create: vi.fn(),
+        clientOptions: [] as Array<Record<string, unknown>>,
+        secret: { value: 'test-key' as string | undefined },
+        APIConnectionError,
+        APIConnectionTimeoutError,
+    };
+});
+
+vi.mock('@anthropic-ai/sdk', () => {
+    class Anthropic {
+        static APIConnectionError = h.APIConnectionError;
+        static APIConnectionTimeoutError = h.APIConnectionTimeoutError;
+        messages = { create: h.create };
+        constructor(options: Record<string, unknown>) {
+            h.clientOptions.push(options);
+        }
+    }
+    return { default: Anthropic };
+});
+
+vi.mock('firebase-functions/params', () => ({
+    defineSecret: (name: string) => ({ name, value: () => h.secret.value }),
+}));
+
+import { generateAIResponse, AIProviderError, CLAUDE_MODEL, claudeApiKey } from '../claude';
+
+const answer = (content: unknown[], stop_reason = 'end_turn') => ({ content, stop_reason });
+const text = (value: string) => ({ type: 'text', text: value });
+const GOOD = JSON.stringify({ headline: 'H', summaryBullets: ['a'], explanationSteps: ['b'], confidence: 0.9 });
+
+const reasonOf = async (run: Promise<unknown>): Promise<string> => {
+    try {
+        await run;
+    } catch (e) {
+        expect(e).toBeInstanceOf(AIProviderError);
+        return (e as AIProviderError).reason;
+    }
+    throw new Error('did not throw');
+};
+
+beforeEach(() => {
+    h.create.mockReset();
+    h.clientOptions.length = 0;
+    h.secret.value = 'test-key';
+});
+
+describe('generateAIResponse (Claude)', () => {
+    it('reads the key from the CLAUDE_API_KEY secret, not ANTHROPIC_API_KEY', () => {
+        expect((claudeApiKey as unknown as { name: string }).name).toBe('CLAUDE_API_KEY');
+    });
+
+    it('asks one fixed model for JSON that matches the schema', async () => {
+        h.create.mockResolvedValue(answer([text(GOOD)]));
+        const out = await generateAIResponse('SYSTEM RULES', { score: 7 });
+        expect(out.headline).toBe('H');
+
+        expect(h.clientOptions[0]).toMatchObject({ apiKey: 'test-key', timeout: 25_000, maxRetries: 1 });
+        const req = h.create.mock.calls[0][0];
+        expect(CLAUDE_MODEL).toBe('claude-haiku-5-5');
+        expect(req.model).toBe('claude-haiku-5-5');
+        expect(req.system).toContain('SYSTEM RULES');
+        expect(req.messages).toHaveLength(1);
+        expect(req.messages[0].role).toBe('user');
+        expect(req.messages[0].content).toContain('"score": 7');
+        expect(req.output_config.format.type).toBe('json_schema');
+        // Structured outputs refuse an open object.
+        expect(req.output_config.format.schema.additionalProperties).toBe(false);
+        expect(req.output_config.format.schema.required).toContain('headline');
+        // This model answers 400 to a sampling parameter or a thinking budget.
+        for (const key of ['temperature', 'top_p', 'top_k', 'thinking']) expect(req).not.toHaveProperty(key);
+    });
+
+    it('reads the text blocks by type: the answer can come after a thinking block', async () => {
+        h.create.mockResolvedValue(answer([{ type: 'thinking', thinking: '', signature: 's' }, text(GOOD)]));
+        expect((await generateAIResponse('S', {})).confidence).toBe(0.9);
+    });
+
+    it('a safety refusal is a failure with the reason REFUSAL, not an answer', async () => {
+        h.create.mockResolvedValue(answer([text('I cannot help with that.')], 'refusal'));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('REFUSAL');
+    });
+
+    it('a cut-off answer is a failure with the reason MAX_TOKENS', async () => {
+        h.create.mockResolvedValue(answer([text('{"headline": "H", "summ')], 'max_tokens'));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('MAX_TOKENS');
+    });
+
+    it('with a schema, text that is not JSON is BAD_JSON', async () => {
+        h.create.mockResolvedValue(answer([text('Here is my answer.')]));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('BAD_JSON');
+    });
+
+    it('with no schema it sends no format, takes fenced JSON, and passes free text on', async () => {
+        h.create.mockResolvedValue(answer([text('```json\n{"ok": true}\n```')]));
+        expect(await generateAIResponse('S', {}, null)).toEqual({ ok: true });
+        expect(h.create.mock.calls[0][0].output_config).not.toHaveProperty('format');
+
+        h.create.mockResolvedValue(answer([text('All good.')]));
+        expect(await generateAIResponse('S', {}, null)).toEqual({ raw_response: 'All good.' });
+    });
+
+    it('takes a longer per-try timeout when the caller gives one', async () => {
+        h.create.mockResolvedValue(answer([text(GOOD)]));
+        await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000 });
+        expect(h.clientOptions[0].timeout).toBe(120_000);
+    });
+
+    it('carries the API error type as the reason (an account with no credit)', async () => {
+        h.create.mockRejectedValue(Object.assign(new Error('402 credit balance is too low'), { status: 402, type: 'billing_error' }));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('BILLING_ERROR');
+    });
+
+    it('names a timeout and a dropped connection, which have no HTTP status', async () => {
+        h.create.mockRejectedValue(new h.APIConnectionTimeoutError('timed out'));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
+        h.create.mockRejectedValue(new h.APIConnectionError('socket hang up'));
+        expect(await reasonOf(generateAIResponse('S', {}))).toBe('CONNECTION_ERROR');
+    });
+
+    it('a missing secret fails before any request', async () => {
+        h.secret.value = undefined;
+        await expect(generateAIResponse('S', {})).rejects.toThrow('CLAUDE_API_KEY is not set.');
+        expect(h.create).not.toHaveBeenCalled();
+        expect(h.clientOptions).toHaveLength(0);
+    });
+});

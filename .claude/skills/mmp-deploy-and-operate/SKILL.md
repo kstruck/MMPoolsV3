@@ -241,7 +241,7 @@ Reserve the full-fleet form for a bad deploy that spanned many functions.
    and audit tooling is in §5 and `mmp-diagnostics-and-tooling`.
 3. **Secrets re-pin to CURRENT, not to the old commit's.** v2 `defineSecret`
    binds the secret **version** at deploy time, so redeploying an old commit
-   picks up today's latest version of `GEMINI_API_KEY` / `STRIPE_SECRET_KEY`,
+   picks up today's latest version of `CLAUDE_API_KEY` / `STRIPE_SECRET_KEY`,
    not the one that was live then. Normally what you want; know it anyway.
 
 #### The procedure

@@ -899,7 +899,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
 
                         <div className="space-y-4 pt-2">
                             {[
-                                { key: 'aiCommissioner', label: 'AI Dispute Commissioner (Gemini) [ALL POOLS]' },
+                                { key: 'aiCommissioner', label: 'AI Dispute Commissioner (Claude) [ALL POOLS]' },
                                 { key: 'whatIfSimulator', label: 'What-If Standings Simulator [BRACKET]' },
                                 { key: 'customBranding', label: 'Custom Cover & Branding Customization [ALL POOLS]' },
                             ].map(({ key, label }) => {

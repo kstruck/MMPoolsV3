@@ -8,9 +8,22 @@ describe('aiRequestErrorText', () => {
     });
 
     it('names an out-of-credit provider as our problem, with the code (2026-12-06)', () => {
-        const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail: 'RESOURCE_EXHAUSTED' });
+        const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail: 'BILLING_ERROR' });
         expect(text?.message).toContain('on our side');
-        expect(text?.reason).toBe('RESOURCE_EXHAUSTED');
+        expect(text?.reason).toBe('BILLING_ERROR');
+    });
+
+    it('says the same for each failure of the service itself', () => {
+        for (const errorDetail of ['ENFORCED_SPEND_LIMIT_REACHED', 'RATE_LIMIT_ERROR', 'OVERLOADED_ERROR', 'AUTHENTICATION_ERROR', 'TIMEOUT', 'CONNECTION_ERROR']) {
+            const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail });
+            expect(text?.message, errorDetail).toContain('on our side');
+            expect(text?.reason).toBe(errorDetail);
+        }
+    });
+
+    it('tells the member to ask again when the model declined the question', () => {
+        const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail: 'REFUSAL' });
+        expect(text?.message).toContain('Ask it in a different way');
     });
 
     it('says the pool does not have the feature', () => {
@@ -19,10 +32,10 @@ describe('aiRequestErrorText', () => {
         expect(text?.reason).toBe('');
     });
 
-    it('gives another provider code as the reason', () => {
-        const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail: 'API_KEY_HTTP_REFERRER_BLOCKED' });
+    it('gives another code as the reason', () => {
+        const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail: 'BAD_JSON' });
         expect(text?.message).toBe('The AI Commissioner could not answer. Try again later.');
-        expect(text?.reason).toBe('API_KEY_HTTP_REFERRER_BLOCKED');
+        expect(text?.reason).toBe('BAD_JSON');
     });
 
     it('gives no reason for UNKNOWN, or for an old request with no code', () => {

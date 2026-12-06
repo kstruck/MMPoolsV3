@@ -1,13 +1,13 @@
 /**
  * AI Testing Cloud Functions
- * Backend functions that use Gemini AI for test scenario generation,
+ * Backend functions that use Claude for test scenario generation,
  * result validation, and report generation
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { geminiApiKey, generateAIResponse } from "./gemini";
+import { claudeApiKey, generateAIResponse } from "./claude";
+import type { JsonSchema } from "./claude";
 import { assertCallerRole } from "./lib/assertRole";
-import { Type } from "@google/genai";
 import { z } from "zod";
 import {
     generateTestScenarioSchema,
@@ -26,69 +26,83 @@ function parseAiTestingInput<S extends z.ZodType>(schema: S, data: unknown): z.i
     return r.data;
 }
 
+/**
+ * These callables run with `timeoutSeconds: 300` and write long answers, so
+ * they get a longer per-try timeout than the 25 s default of `generateAIResponse`
+ * (that default is sized for the 60 s Firestore triggers). Two tries of 120 s
+ * stay inside the 300 s.
+ */
+const AI_TESTING_OPTIONS = { timeoutMs: 120_000 };
+
 // ===== SCENARIO GENERATION =====
 
-const SCENARIO_GENERATION_SCHEMA = {
+const SCENARIO_GENERATION_SCHEMA: JsonSchema = {
 
-    type: Type.OBJECT,
+    type: "object",
     properties: {
-        scenarioName: { type: Type.STRING },
-        description: { type: Type.STRING },
+        scenarioName: { type: "string" },
+        description: { type: "string" },
         poolConfig: {
-            type: Type.OBJECT,
+            type: "object",
             properties: {
-                name: { type: Type.STRING },
-                type: { type: Type.STRING },
+                name: { type: "string" },
+                type: { type: "string" },
                 props: {
-                    type: Type.OBJECT,
+                    type: "object",
                     properties: {
-                        costPerCard: { type: Type.NUMBER },
-                        isLocked: { type: Type.BOOLEAN }
+                        costPerCard: { type: "number" },
+                        isLocked: { type: "boolean" }
                     },
-                    required: ["costPerCard", "isLocked"]
+                    required: ["costPerCard", "isLocked"],
+                    additionalProperties: false
                 },
-                maxPlayers: { type: Type.NUMBER }
+                maxPlayers: { type: "number" }
             },
-            required: ["name", "type", "props", "maxPlayers"]
+            required: ["name", "type", "props", "maxPlayers"],
+            additionalProperties: false
         },
         testUsers: {
-            type: Type.ARRAY,
+            type: "array",
             items: {
-                type: Type.OBJECT,
+                type: "object",
                 properties: {
-                    name: { type: Type.STRING },
-                    strategy: { type: Type.STRING },
-                    behavior: { type: Type.STRING },
+                    name: { type: "string" },
+                    strategy: { type: "string" },
+                    behavior: { type: "string" },
                 },
-                required: ["name", "strategy", "behavior"]
+                required: ["name", "strategy", "behavior"],
+                additionalProperties: false
             },
         },
         expectedOutcome: {
-            type: Type.OBJECT,
+            type: "object",
             properties: {
-                winner: { type: Type.STRING },
-                topThree: { type: Type.ARRAY, items: { type: Type.STRING } },
-                edgeCases: { type: Type.ARRAY, items: { type: Type.STRING } },
+                winner: { type: "string" },
+                topThree: { type: "array", items: { type: "string" } },
+                edgeCases: { type: "array", items: { type: "string" } },
             },
-            required: ["winner", "topThree", "edgeCases"]
+            required: ["winner", "topThree", "edgeCases"],
+            additionalProperties: false
         },
         actions: {
-            type: Type.ARRAY,
+            type: "array",
             items: {
-                type: Type.OBJECT,
+                type: "object",
                 properties: {
-                    actionType: { type: Type.STRING, description: "Use 'SCORE_UPDATE' for score changes" },
-                    period: { type: Type.STRING, description: "Q1, Q2, Q3, FINAL" },
-                    homeScore: { type: Type.NUMBER },
-                    awayScore: { type: Type.NUMBER },
-                    description: { type: Type.STRING }
+                    actionType: { type: "string", description: "Use 'SCORE_UPDATE' for score changes" },
+                    period: { type: "string", description: "Q1, Q2, Q3, FINAL" },
+                    homeScore: { type: "number" },
+                    awayScore: { type: "number" },
+                    description: { type: "string" }
                 },
-                required: ["actionType", "period", "homeScore", "awayScore"]
+                required: ["actionType", "period", "homeScore", "awayScore"],
+                additionalProperties: false
             }
         },
-        validationChecks: { type: Type.ARRAY, items: { type: Type.STRING } },
+        validationChecks: { type: "array", items: { type: "string" } },
     },
     required: ["scenarioName", "description", "poolConfig", "testUsers", "expectedOutcome", "validationChecks"],
+    additionalProperties: false,
 };
 
 const buildScenarioPrompt = (poolType: string): string => `
@@ -111,10 +125,10 @@ Example: { "actionType": "SCORE_UPDATE", "period": "Q1", "homeScore": 7, "awaySc
 `;
 
 export const generateTestScenario = onCall(
-    { secrets: [geminiApiKey], timeoutSeconds: 300, memory: "1GiB" },
+    { secrets: [claudeApiKey], timeoutSeconds: 300, memory: "1GiB" },
     async (request) => {
-        // Test-only tooling that runs expensive Gemini jobs — SUPER_ADMIN only.
-        // Without this, any authenticated user could drain the Gemini quota / bill.
+        // Test-only tooling that runs expensive AI jobs — SUPER_ADMIN only.
+        // Without this, any authenticated user could drain the AI provider quota / bill.
         // CLAIM+DOC (PLAN-AUDIT-BACKEND-RESIDUE 17a): the check used to read the
         // JWT claim alone, so a demoted admin holding an un-expired token still
         // passed. assertCallerRole requires users/{uid}.role to agree — the same
@@ -135,7 +149,8 @@ export const generateTestScenario = onCall(
             const result = await generateAIResponse(
                 systemPrompt,
                 facts,
-                SCENARIO_GENERATION_SCHEMA
+                SCENARIO_GENERATION_SCHEMA,
+                AI_TESTING_OPTIONS
             );
 
             return {
@@ -167,10 +182,10 @@ Be precise and cite evidence from the test results.
 `;
 
 export const validateTestResults = onCall(
-    { secrets: [geminiApiKey], timeoutSeconds: 300, memory: "1GiB" },
+    { secrets: [claudeApiKey], timeoutSeconds: 300, memory: "1GiB" },
     async (request) => {
-        // Test-only tooling that runs expensive Gemini jobs — SUPER_ADMIN only.
-        // Without this, any authenticated user could drain the Gemini quota / bill.
+        // Test-only tooling that runs expensive AI jobs — SUPER_ADMIN only.
+        // Without this, any authenticated user could drain the AI provider quota / bill.
         // CLAIM+DOC (PLAN-AUDIT-BACKEND-RESIDUE 17a): the check used to read the
         // JWT claim alone, so a demoted admin holding an un-expired token still
         // passed. assertCallerRole requires users/{uid}.role to agree — the same
@@ -192,7 +207,8 @@ export const validateTestResults = onCall(
             const result = await generateAIResponse(
                 textPrompt,
                 facts,
-                null // Pass null to bypass schema generation
+                null, // Pass null to bypass schema generation
+                AI_TESTING_OPTIONS
             );
 
             return result;
@@ -221,10 +237,10 @@ Provide actionable recommendations.
 `;
 
 export const generateTestReport = onCall(
-    { secrets: [geminiApiKey], timeoutSeconds: 300, memory: "1GiB" },
+    { secrets: [claudeApiKey], timeoutSeconds: 300, memory: "1GiB" },
     async (request) => {
-        // Test-only tooling that runs expensive Gemini jobs — SUPER_ADMIN only.
-        // Without this, any authenticated user could drain the Gemini quota / bill.
+        // Test-only tooling that runs expensive AI jobs — SUPER_ADMIN only.
+        // Without this, any authenticated user could drain the AI provider quota / bill.
         // CLAIM+DOC (PLAN-AUDIT-BACKEND-RESIDUE 17a): the check used to read the
         // JWT claim alone, so a demoted admin holding an un-expired token still
         // passed. assertCallerRole requires users/{uid}.role to agree — the same
@@ -247,7 +263,8 @@ export const generateTestReport = onCall(
             const result = await generateAIResponse(
                 textPrompt,
                 facts,
-                null
+                null,
+                AI_TESTING_OPTIONS
             );
 
             return result;
