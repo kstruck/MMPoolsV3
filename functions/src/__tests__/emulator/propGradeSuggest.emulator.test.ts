@@ -202,12 +202,12 @@ describe('suggestPropGrades: refusals', () => {
     const id = await makePool('p1');
     const before = await poolDoc(id);
     const res = await caught(suggest(id, OWNER, deps({ ask: vi.fn(async () => { throw new AIProviderError('BILLING_ERROR', 'no credit'); }) })));
-    expect(res).toMatchObject({ code: 'unavailable', message: expect.stringMatching(/AI service is not available/), details: { reason: 'BILLING_ERROR' } });
+    expect(res).toMatchObject({ code: 'unavailable', message: expect.stringMatching(/AI service is not available/), details: { reason: 'BILLING_ERROR', runsLeft: SUGGEST_LIMITS.runsPerPool - 1 } });
     expect((await usageDocs()).pool_p1.runs).toBe(1);
     expect(await poolDoc(id)).toEqual(before);
     expect((await poolRef(id).collection('audit').get()).size).toBe(0);
     const plain = await caught(suggest(id, OWNER, deps({ ask: vi.fn(async () => { throw new Error('boom'); }) })));
-    expect(plain.details).toEqual({ reason: 'UNKNOWN' });
+    expect(plain.details).toMatchObject({ reason: 'UNKNOWN', runsLeft: expect.any(Number) });
   });
 });
 
@@ -232,7 +232,7 @@ describe('suggestPropGrades: caps', () => {
     expect((await usageDocs()).pool_p1.runs).toBe(SUGGEST_LIMITS.runsPerPool);
     const d = deps();
     const before = await usageDocs();
-    expect(await caught(suggest(id, OWNER, d))).toMatchObject({ code: 'resource-exhausted', message: expect.stringMatching(/used its 5 AI grading runs/) });
+    expect(await caught(suggest(id, OWNER, d))).toMatchObject({ code: 'resource-exhausted', message: expect.stringMatching(/used its 5 AI grading runs/), details: { runsLeft: 0 } });
     expect(d.ask).not.toHaveBeenCalled();
     // A pool with no run left reads no feed and charges no attempt.
     expect(d.fetchSummary).not.toHaveBeenCalled();
