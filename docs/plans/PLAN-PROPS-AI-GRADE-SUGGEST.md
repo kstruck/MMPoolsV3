@@ -236,6 +236,10 @@ question nobody graded in the meantime. Today `gradeProp` takes an index and
 overwrites whatever is there.
 
 `gradePropSchema` gains one optional field: `expect: { fingerprint: string }`
+(**as built, after the code review rounds:** `expect: { fingerprint, gameId,
+linked }` — the feed id of the game that was read, and whether the pool stored
+that game as its own at the read. `gradeProp` also refuses when the pool's
+stored game is not what it was then. See the review log, "Code review".)
 (64 hex characters). When it is present and `action` is `grade`, the
 transaction also refuses, before it writes:
 
