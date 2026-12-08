@@ -77,3 +77,41 @@ Fix: the commissioner picks the game on the Grading tab; the callable takes
 check warns on a wrong pick. Plan §0 carries the detail. This design change
 was **not** sent for a sixth plan round; it is covered by the code review
 rounds on the PR, which read the plan and the code together.
+
+## Code review — 2026-12-07, codex `gpt-6.2-sol`, base `25e5a21c` (#842 head) — 10 rounds, 19 findings, 19 accepted
+
+Ten paid rounds is the cap for one artifact. **No round came back clean.**
+Each round's findings were fixed with a test in the next commit; the fix for
+round 10, and the commit after it, have not been read by codex.
+
+| Round | Head | Sev | Finding | What changed |
+|---|---|---|---|---|
+| 1 | `42538db2` | P2 | Old suggestions stayed on screen after a game change or a failed run. | A new run, a failed run and a game change clear the last answer. |
+| 1 | | P2 | A suggestion was bound to the client's copy of the question, which can be stale. | The server returns the `text` and `options` it read; the screen draws a row only when they equal the question on screen. |
+| 2 | `a099629e` | P2 | A pool re-linked to another game still took an Accept from the old game. | `expect.gameId`; `gradeProp` refuses when the stored game differs. |
+| 3 | `267216f1` | P2 | A link that was removed left old suggestions acceptable. | `expect.linked`; the stored link must be what it was at the read (same game, or still none). |
+| 3 | | P3 | A late Accept removed a newer run's row for the same question. | Accept removes its own row only. |
+| 4 | `e3462231` | P2 | A link removed or added during the model call returned accept-ready rows. | The callable compares the stored link at the start and at the recheck, and refuses on a change. |
+| 4 | | P3 | The runs-left count was lost on a game change. | The count is kept apart from the answer. |
+| 5 | `d37e725d` | P2 | The team check matched substrings ("mia" in "miami (oh)"). | Whole words only. |
+| 5 | | P3 | A moved link left the old game's score line on screen. | The panel gets no result when the link moved. |
+| 6 | `522d7fcb` | P1 | An answer for one pool could show on another pool if the screen stayed mounted. | One screen per pool id (`key`). |
+| 6 | | P2 | A pool with no run left still read the feed and spent an attempt. | The run counts are checked before the feed read. |
+| 7 | `18fdc2d4` | P2 | One busy slot for the screen: a second save freed the first question's buttons. | One save at a time. |
+| 7 | | P2 | An unread error body from the feed was not released. | The reader aborts every request it leaves. |
+| 8 | `07947661` | P2 | A link changed and put back revived the old score line. | A moved link clears the answer for good. |
+| 8 | | P2 | A charged run that failed left the old runs-left count on screen. | Charged refusals carry `runsLeft`; the screen applies it. |
+| 9 | `0c7b558d` | P2 | Refusals at the recheck (after the charge) had no `runsLeft`. | They carry it. |
+| 9 | | P2 | Nothing said which day the read game was played (two teams can meet twice). | The picked game keeps its day; the "Read" line says the day played. |
+| 10 | `049a3f8c` | P2 | The save lock was read from an old render after a confirm box. | The lock is a ref; a blocked save says so. **Not re-reviewed.** |
+
+Also not re-reviewed: `89b45448`. The round 9 fix rebuilt an `HttpsError` from
+a caught error's message, which `apiTrustBoundary.test.ts` forbids; the
+functions unit gate caught it. The recheck now passes `runsLeft` into each
+refusal it builds.
+
+The pattern in rounds 2–5 and 8 is one class: the suggestion is tied to a
+game, and each round found one more way the pool's game link can move. The
+guard is now "the stored link is exactly what it was at the read", on the
+server at the recheck, on the server at Accept, and on the screen at each
+draw.

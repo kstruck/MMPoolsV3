@@ -121,8 +121,9 @@ async function suggestEnabled(db: admin.firestore.Firestore): Promise<boolean> {
 
 const SWITCHED_OFF = "AI grading help is switched off right now. Grade by hand.";
 
-/** Checks 3–6 of the gate. Used before the work and again before the answer is returned. */
 /**
+ * Checks 3–6 of the gate. Used before the work and again before the answer is returned.
+ *
  * `charged`: set on the recheck, after a run was charged. Each refusal then
  * carries the pool's runs left, so the screen does not keep the old count.
  */
