@@ -225,6 +225,12 @@ emulator tests, which must pass unedited).
   human click on one question.
 - A suggestion is dropped from the screen when its question's text, options
   or grade change in the live pool (the panel already gets the pool live).
+  The drop is permanent for that run: a question that was graded and then
+  cleared does **not** get its old suggestion back.
+- `dbService.gradeProp` gains an optional fourth argument
+  `expect?: { fingerprint: string }` and sends it in the callable payload
+  only when given. `dbService.suggestPropGrades(poolId)` is the one new
+  client call.
 - Suggestions live in component state only. A reload drops them. They are
   never written anywhere and never shown to players: the panel renders only
   inside the commissioner's Grading tab, and the callable refuses everyone
@@ -296,7 +302,11 @@ Client (`PropGradingDashboard` DOM test + a pure helper test):
   and after a remount, `gradeProp` has been called **zero** times. After one
   click on **Accept** it has been called exactly once, with that question,
   that index and that `fingerprint`. A "too long" row has no Accept button.
-- A suggestion disappears when its question is graded or edited in the pool.
+- A suggestion disappears when its question is graded or edited in the
+  pool, and stays gone after that grade is cleared.
+- `dbService.gradeProp`: the real callable payload carries `expect` when the
+  fourth argument is given and has no `expect` key when it is not (the
+  `httpsCallable` mock is asserted, not a dashboard-level mock).
 
 Invariant (`tests/props-client-invariants.test.ts`): in `functions/src`,
 `correctOption` is assigned only in `propBets.ts`; `propGradeSuggest.ts`
@@ -336,6 +346,15 @@ NFL scorer; no NFL scoring path is touched.
   does not make that worse: a suggestion exists only after the game is
   **final**, when the real answers are public, and `gradeProp` already puts
   every grade in the publicly readable pool document. Not fixed here.
+- **R8 — grade, then clear, then a stale Accept.** The fingerprint covers
+  the game and the question, not its grading history. If commissioner A
+  grades and then clears a question, and commissioner B's screen has not yet
+  received either change, B's Accept passes the guard. B's own screen drops
+  the suggestion as soon as the live pool reaches it, so this needs two
+  commissioners inside the same second or an offline tab. The result is a
+  grade the commissioner chose on an unchanged question, which they can
+  clear again. Accepted as a risk; a per-question revision counter would add
+  a stored field that every question editor must then preserve.
 - **R5 — ESPN's summary shape.** Unofficial feed. Every field is read
   defensively; a missing section is an empty list.
 - **R6 — a grade that saved but did not rescore.** `gradeProp` commits the
