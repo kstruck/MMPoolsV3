@@ -33,3 +33,11 @@ Per-actor budget (part of finding 2): accepted at 20 runs per caller per day.
 | 3 | P2 | A 120 000-character request limit cannot hold at the pool maximum. | **Accepted.** | The facts get their own 60 000 budget; the whole request has an explicit oversized refusal at 400 000, before any run is charged, tested with the real serializer. |
 | 4 | P2 | Caps did not bound feed traffic across pools. | **Accepted.** | Attempt limits per pool (20 s), per caller per day (60) and in all per day (500), taken before any fetch; an attempt charges no run. |
 | 5 | P2 | The final gate checked that `gameId` is valid, not that it is the same; the kill switch was not reread. | **Accepted.** | Step F compares the exact fetched id; the switch is read again before the reservation and before the return; in-flight tests for relink, switch-off and role removal. |
+
+## Round 3 — 2026-12-07, plan at `b2f74fe6` — 3 findings
+
+| # | Sev | Finding | Verdict | What changed |
+|---|---|---|---|---|
+| 1 | P2 | Picks can be reopened after a suggestion was returned (`isLocked` can be cleared by a manager), so the answer key leaks. | **Rejected.** The premise is true and pre-existing, but there is no key to leak: D4 allows a suggestion only after the game is final, when the real answers are public, and `gradeProp` already writes each grade into the publicly readable pool document. Making pick closure irreversible is an authorization change to pool editing with its own blast radius. | §5 R7 records it as open, not fixed. |
+| 2 | P2 | The config, pool and role reads happen before the attempt gate, so an exhausted caller can still cause those reads. | **Rejected.** Every callable in this repo reads the pool before its own gate (`gradeProp` included); a counter transaction placed first would cost a write on every call, more than the reads it saves. The feed and the provider — the costs this feature adds — are bounded. | None. |
+| 3 | P2 | Facts with the latest plays dropped can support a wrong in-range answer ("who scored last?"). | **Accepted.** | Facts are never shortened. Over 150 000 serialized characters the call refuses before any run is charged. The record-dropping order and `omitted` counts are removed. |

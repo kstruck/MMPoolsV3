@@ -122,12 +122,15 @@ catch-all, so no client can read or write it (sweep GS4).
     the AI — grade by hand" and can never get an Accept button;
   - every other question is sent whole, so what the model read is exactly
     what is stored.
-  The **facts** have their own budget: 60 000 characters, measured with the
-  serializer `generateAIResponse` uses (`JSON.stringify(x, null, 2)`). Over
-  it, **whole records** are dropped in a fixed order — player lines (last
-  first), then team statistics, then scoring plays (last first) — and
-  `omitted: { players, stats, plays }` counts tell the model what is missing.
-  It never slices serialized JSON. Last, the **whole** serialized request is
+  The **facts are whole or the call refuses.** Nothing is ever dropped from
+  them: a model that reads a cut list can answer "who scored last?" from the
+  last play it was shown. The serialized facts
+  (`JSON.stringify(x, null, 2)`, the serializer `generateAIResponse` uses)
+  must be at most 150 000 characters. Over that, the call refuses **before
+  step C**, charging nothing: "This game's data is too large for the AI to
+  read. Grade by hand." The caps in `buildGameFacts` are per string only
+  (200 characters); a play or a line whose text was cut is marked
+  `cut: true` so the model is told. Last, the **whole** serialized request is
   measured: above 400 000 characters (only reachable with about 100 maximum-
   length questions full of characters that JSON must escape) the call refuses
   **before step C**, charging nothing: "These questions are too long for the
@@ -246,9 +249,10 @@ Unit (`functions/src/__tests__/propGradeSuggest.test.ts`,
   gives empty lists, never a throw.
 - `buildSuggestRequest`: only ungraded, non-void questions; a question over
   either length limit is not sent and is reported as too long; every sent
-  question equals the stored one character for character; an oversized box
-  score is reduced by whole records in the stated order with `omitted`
-  counts; 100 maximum-length questions made of characters JSON must escape,
+  question equals the stored one character for character; facts over the
+  budget give the explicit refusal and are **never** shortened (the builder
+  has no code path that removes a play, a statistic or a player line);
+  100 maximum-length questions made of characters JSON must escape,
   measured with the real serializer, give the explicit oversized refusal.
 - `propQuestionFingerprint`: changes when the game id, the text, one option
   or the option order changes; stable otherwise.
@@ -327,6 +331,11 @@ NFL scorer; no NFL scoring path is touched.
 - **R4 — cost.** One Haiku call per run; at most 5 per pool, 20 per caller
   per day, 100 per day in all; a kill switch. The dollar cost of a run is
   **not measured**; it will be read off the Console after the first live run.
+- **R7 — picks reopened after a suggestion was shown.** A manager can clear
+  `isLocked` on a pool (pre-existing; the rules do not forbid it). This plan
+  does not make that worse: a suggestion exists only after the game is
+  **final**, when the real answers are public, and `gradeProp` already puts
+  every grade in the publicly readable pool document. Not fixed here.
 - **R5 — ESPN's summary shape.** Unofficial feed. Every field is read
   defensively; a missing section is an empty list.
 - **R6 — a grade that saved but did not rescore.** `gradeProp` commits the
