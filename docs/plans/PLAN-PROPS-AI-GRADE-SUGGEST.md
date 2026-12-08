@@ -1,6 +1,6 @@
 # PLAN — Claude suggests the grade for each prop question; the commissioner confirms
 
-> **STATUS: PLAN — not built.** Waiting for Kevin's sign-off on D1–D4 (§6).
+> **STATUS: APPROVED 2026-12-07 — Kevin: "Approve D1–D4 as recommended." Being built.
 > Review log: `PLAN-PROPS-AI-GRADE-SUGGEST-REVIEW-LOG.md`. Sweeps:
 > `PLAN-PROPS-AI-GRADE-SUGGEST-SWEEPS.md`.
 

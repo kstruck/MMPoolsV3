@@ -18,6 +18,7 @@ import {
 import { FREE_PLAN_PARTICIPANT_CAP, FREE_PLAN_FULL_MESSAGE } from "./shared/freePlanCap";
 import { resolveSubjectName } from "./lib/displayName";
 import { newPropQuestionId } from "./lib/propIds";
+import { propQuestionFingerprint } from "./lib/propGradeFacts";
 import {
     poolHasProps,
     propPicksClosed,
@@ -84,7 +85,7 @@ function assertBilling(pool: PoolDoc): void {
  * super admin? `hasConfirmedRole` reads `users/{uid}` only when the token
  * claims the role, so a normal caller costs no read.
  */
-async function isPropsCommissioner(pool: PoolDoc, request: CallableRequest<unknown>): Promise<boolean> {
+export async function isPropsCommissioner(pool: PoolDoc, request: CallableRequest<unknown>): Promise<boolean> {
     const uid = request.auth!.uid;
     const owner = pool.ownerId || pool.createdByUid;
     if (uid === owner || uid === pool.managerUid) return true;
@@ -266,7 +267,7 @@ export async function recomputePropScores(
 export const gradeProp = validated(
     // Owner/manager gate stays in-handler (needs the pool doc).
     { schema: gradePropSchema, label: "gradeProp", appCheck: "monitor" },
-    async ({ poolId, questionId, correctOptionIndex, action }, request) => {
+    async ({ poolId, questionId, correctOptionIndex, action, expect }, request) => {
     const db = admin.firestore();
     const poolRef = db.collection('pools').doc(poolId);
     const mode = action ?? 'grade';
@@ -294,6 +295,18 @@ export const gradeProp = validated(
             const optionCount = Array.isArray(current.options) ? current.options.length : 0;
             if (typeof correctOptionIndex !== 'number' || correctOptionIndex >= optionCount) {
                 throw new HttpsError('invalid-argument', 'That answer is not one of the options of this question.');
+            }
+            // An ACCEPTED AI SUGGESTION sends `expect` (PLAN-PROPS-AI-GRADE-
+            // SUGGEST §2.2): the grade is written only on the question the
+            // commissioner read, and only while nobody has graded it. A
+            // manual grade sends no `expect` and is not checked here.
+            if (expect) {
+                if (current.void === true || typeof current.correctOption === 'number') {
+                    throw new HttpsError('failed-precondition', 'This question was graded while you were reading. Check it again.');
+                }
+                if (propQuestionFingerprint(pool.gameId, current) !== expect.fingerprint) {
+                    throw new HttpsError('failed-precondition', 'This question changed. Check it again.');
+                }
             }
             next.correctOption = correctOptionIndex;
             delete next.void;
