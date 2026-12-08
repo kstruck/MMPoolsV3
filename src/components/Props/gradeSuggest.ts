@@ -18,7 +18,7 @@ export interface PropGradeSuggestion {
 }
 
 export interface PropGradeSuggestResult {
-    game: { id: string; linked: boolean; away: string; home: string; awayScore: string; homeScore: string };
+    game: { id: string; linked: boolean; date?: string | null; away: string; home: string; awayScore: string; homeScore: string };
     teamsMatch: boolean | null;
     suggestions: PropGradeSuggestion[];
     tooLong: string[];
@@ -86,6 +86,13 @@ export function storedGameId(pool: { gameId?: unknown } | null | undefined): str
 }
 
 /** `YYYY-MM-DD` in local time for a millisecond time, or null. For the game-day box. */
+/** "Feb 14, 2027" for the day a game was played, in the viewer's zone; null when unknown. */
+export function gameDayText(iso: unknown): string | null {
+    const ms = typeof iso === 'string' ? Date.parse(iso) : NaN;
+    if (!Number.isFinite(ms)) return null;
+    return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export function localDayOf(ms: unknown): string | null {
     if (typeof ms !== 'number' || !Number.isFinite(ms)) return null;
     const d = new Date(ms);

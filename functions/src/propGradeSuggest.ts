@@ -26,6 +26,7 @@ import {
     propQuestionFingerprint,
     sameQuestion,
     storedPoolGameId,
+    summaryGameDate,
     SUGGEST_SCHEMA,
     SUGGEST_SYSTEM_PROMPT,
     type QuestionSnapshot,
@@ -99,7 +100,7 @@ export interface SuggestPropGradesResult {
      * The game that was read. `id` and `linked` go back to `gradeProp` with
      * every Accept. `linked` = the pool stored this game as its own.
      */
-    game: { id: string; linked: boolean; away: string; home: string; awayScore: string; homeScore: string };
+    game: { id: string; linked: boolean; date: string | null; away: string; home: string; awayScore: string; homeScore: string };
     /** Do the game's teams look like the pool's teams? null = the pool names none. */
     teamsMatch: boolean | null;
     suggestions: PropGradeSuggestion[];
@@ -143,6 +144,17 @@ async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<
  * The work of `suggestPropGrades`, with the feed and the model passed in so a
  * test can stand in for both.
  */
+/** Runs `work`; a refusal it throws keeps its code and words, and gains `runsLeft`. */
+async function chargedRefusalsSay<T>(runsLeft: number, work: () => Promise<T>): Promise<T> {
+    try {
+        return await work();
+    } catch (e) {
+        if (!(e instanceof HttpsError)) throw e;
+        const details = e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : {};
+        throw new HttpsError(e.code, e.message, { ...details, runsLeft });
+    }
+}
+
 /** Refuses when the pool, the caller or the site has no model run left. */
 function assertRunLeft(poolRuns: number, callerDayRuns: number, dayRuns: number): void {
     if (poolRuns >= SUGGEST_LIMITS.runsPerPool) {
@@ -239,14 +251,19 @@ export async function runSuggestPropGrades(
     const cleaned = cleanSuggestions(raw, built.sent);
 
     // --- F. Recheck: nothing is returned on a pool that changed ---------
-    if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF);
-    const poolNow = (await poolRef.get()).data() as PoolDoc | undefined;
-    await assertMayAsk(poolNow, request, deps.now(), gameId);
-    // A link that was removed or added while the AI was reading (codex r4):
-    // the answer is about a pool that is set up another way now.
-    if (storedPoolGameId(poolNow) !== linkAtStart) {
-        throw new HttpsError("failed-precondition", "This pool's game changed while the AI was reading. Ask again.");
-    }
+    // The run is charged. A refusal from here on says the pool's runs left,
+    // so the screen does not keep the count from before (codex r9).
+    const poolNow = await chargedRefusalsSay(runsLeft, async () => {
+        if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF);
+        const now = (await poolRef.get()).data() as PoolDoc | undefined;
+        await assertMayAsk(now, request, deps.now(), gameId);
+        // A link that was removed or added while the AI was reading (codex
+        // r4): the answer is about a pool that is set up another way now.
+        if (storedPoolGameId(now) !== linkAtStart) {
+            throw new HttpsError("failed-precondition", "This pool's game changed while the AI was reading. Ask again.");
+        }
+        return now;
+    });
     const openNow = new Map<string, QuestionSnapshot>(openQuestionSnapshots(poolNow!.props?.questions).map((q) => [q.id, q]));
     const sentById = new Map(built.sent.map((q) => [q.id, q]));
     const suggestions: PropGradeSuggestion[] = [];
@@ -273,7 +290,7 @@ export async function runSuggestPropGrades(
     });
 
     return {
-        game: { id: gameId, linked: linkAtStart !== null, away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
+        game: { id: gameId, linked: linkAtStart !== null, date: summaryGameDate(outcome.summary), away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
         teamsMatch: gameMatchesPoolTeams(poolNow, facts),
         suggestions,
         tooLong: built.tooLong.filter((id) => openNow.has(id)),

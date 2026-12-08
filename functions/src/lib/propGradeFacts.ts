@@ -243,6 +243,18 @@ export function propQuestionFingerprint(question: { text?: unknown; options?: un
     return createHash("sha256").update(JSON.stringify([text, options])).digest("hex");
 }
 
+/**
+ * When the game was played, as an ISO time, or null. For the screen only: two
+ * teams can meet twice, and the commissioner must see WHICH game was read.
+ */
+export function summaryGameDate(summary: unknown): string | null {
+    const header = isObject(summary) && isObject(summary.header) ? summary.header : {};
+    const comp = list(header.competitions)[0];
+    const raw = isObject(comp) && typeof comp.date === "string" ? comp.date : "";
+    const ms = Date.parse(raw);
+    return raw.length <= 40 && Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
 /** The feed game id a pool stores, or null. A wizard-made props pool stores none. */
 export function storedPoolGameId(pool: { gameId?: unknown } | null | undefined): string | null {
     const id = str(pool?.gameId);

@@ -87,7 +87,8 @@ describe('the button', () => {
         expect(search.initialDate).toBe('2027-02-14'); // the date box starts on the pool's lock day
         expect(screen.getByTestId('prop-grade-blocked').textContent).toMatch(/Pick the game first/);
         fireEvent.click(within(screen.getByTestId('prop-grade-game-list')).getByRole('button', { name: 'Philadelphia Eagles at Kansas City Chiefs' }));
-        expect(screen.getByTestId('prop-grade-picked-game').textContent).toMatch(/Philadelphia Eagles at Kansas City Chiefs/);
+        // The day stays with the picked game: two teams can meet twice.
+        expect(screen.getByTestId('prop-grade-picked-game').textContent).toMatch(/Philadelphia Eagles at Kansas City Chiefs, 2027-02-14/);
         await pressSuggest();
         expect(db.suggestPropGrades).toHaveBeenCalledWith('pool1', '401000777');
     });
@@ -110,6 +111,13 @@ describe('the button', () => {
 });
 
 describe('what the commissioner reads', () => {
+    it('says which day the game that was read was played', async () => {
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, game: { ...RESULT.game, date: new Date(2027, 1, 14, 18, 30).toISOString() } });
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        expect(screen.getByTestId('prop-grade-game-read').textContent).toMatch(/\(final\), played Feb 14, 2027/);
+    });
+
     it('the game that was read, each suggestion with its reason, and "could not tell"', async () => {
         db.suggestPropGrades.mockResolvedValue(RESULT);
         render(<PropGradingDashboard gameState={poolWith()} picksClosed />);

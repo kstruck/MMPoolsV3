@@ -9,6 +9,7 @@ import {
     OPTION_TEXT_MAX,
     gameMatchesPoolTeams,
     propQuestionFingerprint,
+    summaryGameDate,
     QUESTION_TEXT_MAX,
     REASON_MAX,
     REQUEST_MAX_CHARS,
@@ -216,6 +217,16 @@ describe("propQuestionFingerprint", () => {
         expect(sameQuestion(q("a"), q("a", "Who wins? "))).toBe(false);
         expect(sameQuestion(q("a"), q("a", "Who wins?", ["Eagles", "Chiefs"]))).toBe(false);
         expect(sameQuestion(q("a"), undefined)).toBe(false);
+    });
+});
+
+describe("summaryGameDate", () => {
+    const at = (date: unknown) => ({ header: { competitions: [{ date }] } });
+    it("gives the game time as ISO, and null for anything that is not a time", () => {
+        expect(summaryGameDate(at("2027-02-14T23:30Z"))).toBe("2027-02-14T23:30:00.000Z");
+        for (const bad of [at("soon"), at(5), at(""), at("2027-02-14T23:30Z" + " ".repeat(40)), { header: {} }, null, "x"]) {
+            expect(summaryGameDate(bad)).toBeNull();
+        }
     });
 });
 
