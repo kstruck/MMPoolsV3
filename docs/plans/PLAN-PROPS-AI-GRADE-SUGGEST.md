@@ -68,9 +68,12 @@ Wrapped in `validated` (strict zod schema, `appCheck: "monitor"`, the same as
 6. The pool has a `gameId` matching `/^\d{1,15}$/`. If not: "This pool is not
    linked to a game, so there is nothing for the AI to read. Grade by hand."
 7. At least one question is neither graded nor void.
-8. Attempt throttle: at most one attempt per pool every 20 seconds
-   (`lastAttemptAt`, written in a transaction on the usage document below).
-   This bounds feed reads, which are otherwise free to repeat.
+8. Attempt limits, taken in one transaction on the usage documents below,
+   **before** any feed read: at most one attempt per pool every 20 seconds
+   (`lastAttemptAt`); at most 60 attempts per caller per day; at most 500
+   attempts per day in all. An attempt is not a run: it charges no Claude
+   call. These bound feed reads, on one pool and across pools. A caller
+   whose attempt budget is used up causes zero fetches.
 
 **Game (step B):** a new adapter `functions/src/lib/espnGameSummary.ts`,
 `fetchGameSummary(gameId)`. It builds the same URL the existing helper uses
@@ -89,7 +92,8 @@ asks the NFL path first. Outcomes are distinct:
 
 No run is charged for any outcome of step B.
 
-**Reserve (step C):** one transaction on the server-only document
+**Reserve (step C):** the kill switch is read again; off refuses. Then one
+transaction on the server-only document
 `prop_grade_usage/{poolId}` and the two day counters
 `prop_grade_usage/_day_<UTC date>` and
 `prop_grade_usage/_day_<UTC date>_<uid>`:
@@ -109,16 +113,26 @@ catch-all, so no client can read or write it (sweep GS4).
 - `buildGameFacts(summary)` — pure. Teams and final score, points by period,
   scoring plays (period, clock, team, text, score after), team statistics,
   box-score player lines. Every string is cut at 200 characters.
-- `buildSuggestRequest(facts, questions)` — pure. Adds, for each **ungraded,
-  non-void** question, its `id`, `text` (cut at 300) and `options` (each cut
-  at 120). It then enforces one budget on the **whole serialized request**:
-  120 000 characters as `generateAIResponse` will serialize it. Over budget,
-  it drops **whole records** in a fixed order — player lines (last first),
-  then team statistics, then scoring plays (last first) — and sets
-  `omitted: { players, stats, plays }` counts in the facts so the model knows
-  what is missing. Questions are never dropped: at the pool maximum (100
-  questions × 10 options) they fit inside the budget by the cuts above
-  (test). It never slices serialized JSON.
+- `buildSuggestRequest(facts, questions)` — pure. It works from an
+  **untruncated snapshot** of each ungraded, non-void question (`id`, `text`,
+  `options`), taken from the pool read in step A. Question text is **never
+  cut**:
+  - a question whose text is longer than 300 characters, or that has an
+    option longer than 120, is **not sent**. It comes back as "too long for
+    the AI — grade by hand" and can never get an Accept button;
+  - every other question is sent whole, so what the model read is exactly
+    what is stored.
+  The **facts** have their own budget: 60 000 characters, measured with the
+  serializer `generateAIResponse` uses (`JSON.stringify(x, null, 2)`). Over
+  it, **whole records** are dropped in a fixed order — player lines (last
+  first), then team statistics, then scoring plays (last first) — and
+  `omitted: { players, stats, plays }` counts tell the model what is missing.
+  It never slices serialized JSON. Last, the **whole** serialized request is
+  measured: above 400 000 characters (only reachable with about 100 maximum-
+  length questions full of characters that JSON must escape) the call refuses
+  **before step C**, charging nothing: "These questions are too long for the
+  AI to read in one go. Grade by hand." Because of that order, step D's
+  builder runs before the reservation; only the provider call comes after.
 - `generateAIResponse(SUGGEST_SYSTEM_PROMPT, request, SUGGEST_SCHEMA,
   { timeoutMs: 55_000, deadlineMs: 60_000 })` — the #842 wrapper: one try, no
   SDK retry, structured output. Schema (`additionalProperties: false`
@@ -141,15 +155,19 @@ integer inside that question's option list, and `confidence` is one of the
 two words. One row per question (first wins). `reason` is cut at 300
 characters. `optionIndex: null` forces `confidence: "low"`.
 
-**Recheck (step F):** re-read the pool. Repeat checks 3, 4, 5 and 6 of step
-A; a failure refuses and returns nothing (a caller who lost the role, or a
-pool whose picks reopened during the call, gets no answer key). Then drop
-every row whose question is now graded, void, gone, or whose `text` or
-`options` differ from what was sent.
+**Recheck (step F):** read the kill switch and the pool again. Refuse, and
+return nothing, if the switch is off, if any of checks 3, 4, 5 of step A now
+fails, or if the pool's `gameId` is not **the same id** that was fetched (a
+caller who lost the role, a pool whose picks reopened, or a pool relinked to
+another game during the call gets no answer key). Then drop every row whose
+question is now graded, void, gone, or whose stored `text` or `options`
+differ from the untruncated snapshot.
 
 **Return** `{ game: { away, home, awayScore, homeScore }, suggestions,
-runsLeft }`. Each suggestion carries `optionText` — the option's text as the
-server sent it to the model. One `writeAuditEvent`
+runsLeft }`. Each suggestion carries `fingerprint` =
+`propQuestionFingerprint(gameId, question)` — SHA-256 over
+`JSON.stringify([gameId, text, options])` of the stored question, computed on
+the server. One `writeAuditEvent`
 (`PROP_GRADES_SUGGESTED`): the actor and counts only (`asked`, `suggested`,
 `high`), never the answers. **Nothing is written to the pool, to a question
 or to a card.** The complete write list of this callable is: the three usage
@@ -165,14 +183,17 @@ Accepting a suggestion must grade **the answer the commissioner read**, on a
 question nobody graded in the meantime. Today `gradeProp` takes an index and
 overwrites whatever is there.
 
-`gradePropSchema` gains one optional field: `expect: { optionText: string }`
-(max 500). When it is present and `action` is `grade`, the transaction also
-refuses, before it writes:
+`gradePropSchema` gains one optional field: `expect: { fingerprint: string }`
+(64 hex characters). When it is present and `action` is `grade`, the
+transaction also refuses, before it writes:
 
 - if the question is already graded or void → `failed-precondition`,
   "This question was graded while you were reading. Check it again.";
-- if `options[correctOptionIndex] !== expect.optionText` →
-  `failed-precondition`, "This question changed. Check it again."
+- if `propQuestionFingerprint(pool.gameId, storedQuestion)` is not
+  `expect.fingerprint` → `failed-precondition`, "This question changed.
+  Check it again." The fingerprint covers the linked game, the **whole**
+  question text and every option in order, so an edit to the question's
+  wording alone, a reordered option or a relinked game all refuse.
 
 When `expect` is absent, `gradeProp` behaves exactly as today — the manual
 grade and the deliberate regrade are untouched (pinned by the existing
@@ -193,7 +214,7 @@ emulator tests, which must pass unedited).
   \<reason\>"* with a **high** or **low** mark. A question the AI could not
   decide says *"AI could not tell from the box score. Grade by hand."*
 - **Accept** on a row calls `dbService.gradeProp(poolId, qId, index,
-  { optionText })` for that one question — one click, guarded by §2.2. On a
+  { fingerprint })` for that one question — one click, guarded by §2.2. On a
   refusal the row is dropped and the server's message is shown.
 - Clicking any option still works as today (with the confirm), so the
   commissioner can overrule the AI.
@@ -223,10 +244,14 @@ Unit (`functions/src/__tests__/propGradeSuggest.test.ts`,
   the other league; not final; junk JSON does not throw.
 - `buildGameFacts`: a real-shaped summary → the bounded object; junk input
   gives empty lists, never a throw.
-- `buildSuggestRequest`: only ungraded, non-void questions; at 100 questions
-  × 10 long options plus an oversized box score the serialized request is
-  within budget, every question is present, whole records were dropped in the
-  stated order, and `omitted` says how many.
+- `buildSuggestRequest`: only ungraded, non-void questions; a question over
+  either length limit is not sent and is reported as too long; every sent
+  question equals the stored one character for character; an oversized box
+  score is reduced by whole records in the stated order with `omitted`
+  counts; 100 maximum-length questions made of characters JSON must escape,
+  measured with the real serializer, give the explicit oversized refusal.
+- `propQuestionFingerprint`: changes when the game id, the text, one option
+  or the option order changes; stable otherwise.
 - `cleanSuggestions`: drops an unknown `questionId`, an out-of-range index, a
   duplicate, a bad confidence word; cuts a long reason; `null` forces `low`;
   a "plausible but out of range" and an "instruction inside a play text"
@@ -241,16 +266,20 @@ Emulator (`sideHustle.emulator.test.ts`, feed fixture + provider stub):
 - Refused: kill switch off; picks open; no `gameId`; game not final; inside
   the 20 s throttle; at the pool cap; at the caller's day cap; at the project
   day cap. Concurrent calls on **one** pool and on **several** pools cannot
-  pass a cap together.
+  pass a cap together. A caller at the attempt limit causes **zero** feed
+  fetches, on any pool. A feed failure charges an attempt and no run.
 - **The write allowlist:** after a successful call, the pool document, every
   question and every card are deep-equal to what they were before; the only
   new or changed documents are under `prop_grade_usage` and the audit log.
-- Recheck: picks reopened during the provider call → refused, no
-  suggestions; a question graded during the call → its row is dropped.
+- Recheck, each changed **during** the provider call: picks reopened;
+  the caller removed as manager; the kill switch set off; the pool relinked
+  to another valid `gameId` → refused, no suggestions. A question graded or
+  reworded during the call → its row is dropped.
 - A provider failure returns `unavailable` with the reason, charges the run,
   and writes nothing else.
-- `gradeProp` with `expect`: refuses an already graded question, a void one
-  and a changed option text; succeeds when all match. Without `expect`: every
+- `gradeProp` with `expect`: refuses an already graded question, a void
+  one, a question whose **text alone** changed (same option label), a
+  reordered option list and a relinked game; succeeds when all match. Without `expect`: every
   existing `gradeProp` test passes unedited.
 
 Rules (`functions/scripts/*.rules.test.mjs`): a player, the owner and a
@@ -262,7 +291,7 @@ Client (`PropGradingDashboard` DOM test + a pure helper test):
 - **The human-click boundary:** after suggestions arrive, after a rerender
   and after a remount, `gradeProp` has been called **zero** times. After one
   click on **Accept** it has been called exactly once, with that question,
-  that index and that `optionText`.
+  that index and that `fingerprint`. A "too long" row has no Accept button.
 - A suggestion disappears when its question is graded or edited in the pool.
 
 Invariant (`tests/props-client-invariants.test.ts`): in `functions/src`,

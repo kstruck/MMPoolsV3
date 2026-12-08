@@ -23,3 +23,13 @@ per-pool cap is not a spend cap.
 | 10 | P3 | An invariant on where `correctOption` is assigned does not test the human-click boundary. | **Accepted.** | Client test: zero `gradeProp` calls after suggestions arrive, rerender and remount; exactly one after Accept. Emulator write allowlist. Rules test for the usage collection. |
 
 Per-actor budget (part of finding 2): accepted at 20 runs per caller per day.
+
+## Round 2 — 2026-12-07, plan at `2351a7cf` — 5 findings, all in the round-1 fixes
+
+| # | Sev | Finding | Verdict | What changed |
+|---|---|---|---|---|
+| 1 | P1 | The `expect.optionText` guard passes when only the question's wording changed. | **Accepted.** | `expect.fingerprint`: SHA-256 over the game id, the whole question text and every option in order, computed on the server and compared inside the `gradeProp` transaction. |
+| 2 | P2 | Truncated model input was compared with stored text, so a long unchanged question could vanish or fail on Accept. | **Accepted.** | Question text is never cut. A question over the length limits is not sent and can never be accepted; checks use the untruncated snapshot. |
+| 3 | P2 | A 120 000-character request limit cannot hold at the pool maximum. | **Accepted.** | The facts get their own 60 000 budget; the whole request has an explicit oversized refusal at 400 000, before any run is charged, tested with the real serializer. |
+| 4 | P2 | Caps did not bound feed traffic across pools. | **Accepted.** | Attempt limits per pool (20 s), per caller per day (60) and in all per day (500), taken before any fetch; an attempt charges no run. |
+| 5 | P2 | The final gate checked that `gameId` is valid, not that it is the same; the kill switch was not reread. | **Accepted.** | Step F compares the exact fetched id; the switch is read again before the reservation and before the return; in-flight tests for relink, switch-off and role removal. |
