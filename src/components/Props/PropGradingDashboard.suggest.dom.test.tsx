@@ -206,6 +206,22 @@ describe('a suggestion is about one game and one wording', () => {
         expect(db.gradeProp).not.toHaveBeenCalled();
     });
 
+    it('an answer for one pool never shows on another pool with the same questions', async () => {
+        search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }];
+        let answer: (r: unknown) => void = () => undefined;
+        db.suggestPropGrades.mockImplementationOnce(() => new Promise((ok) => { answer = ok; }));
+        const view = render(<PropGradingDashboard gameState={noGame()} picksClosed />);
+        pickGame('Philadelphia Eagles at Kansas City Chiefs');
+        fireEvent.click(screen.getByRole('button', { name: 'Suggest answers with AI' }));
+        await waitFor(() => expect(db.suggestPropGrades).toHaveBeenCalledTimes(1));
+        view.rerender(<PropGradingDashboard gameState={{ ...noGame(), id: 'pool2' }} picksClosed />);
+        await act(async () => { answer({ ...RESULT, game: { ...RESULT.game, linked: false } }); });
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+        expect(screen.queryByTestId('prop-grade-game-read')).toBeNull();
+        expect(screen.queryByTestId('prop-grade-picked-game')).toBeNull(); // the picked game was the other pool's
+        expect(screen.queryByText(/Runs left for this pool/)).toBeNull();
+    });
+
     it('the last run is spent: a game change does not turn the button back on', async () => {
         search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }];
         db.suggestPropGrades.mockResolvedValue({ ...RESULT, runsLeft: 0, game: { ...RESULT.game, linked: false } });
