@@ -51,13 +51,10 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
 
     // A suggestion is about the question as it was read. Once that question
     // is graded, voided, reworded or removed, the suggestion is taken off for
-    // good: clearing the grade later does not bring it back.
-    useEffect(() => {
-        setAiRows((rows) => {
-            const kept = rows.filter((row) => suggestionStillValid(row, questions));
-            return kept.length === rows.length ? rows : kept;
-        });
-    }, [questions]);
+    // good: clearing the grade later does not bring it back. State adjusted
+    // while rendering, so a stale row is never drawn, not even once.
+    const liveAiRows = aiRows.filter((row) => suggestionStillValid(row, questions));
+    if (liveAiRows.length !== aiRows.length) setAiRows(liveAiRows);
 
     const handleSuggest = async (gameId: string) => {
         if (!closed || aiRunning) return;
@@ -238,7 +235,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                             const isVoid = q.void === true;
                             const isGraded = !isVoid && q.correctOption !== undefined;
                             const isLoading = isGrading === q.id;
-                            const ai = aiRows.find((row) => row.questionId === q.id);
+                            const ai = liveAiRows.find((row) => row.questionId === q.id);
                             return (
                                 <div key={q.id} className={`bg-card p-4 rounded-xl border ${isGraded ? 'border-[#0F7B4A]/50' : isVoid ? 'border-brandred-600/40' : 'border-line'}`}>
                                     <div className="flex items-start justify-between mb-3">
