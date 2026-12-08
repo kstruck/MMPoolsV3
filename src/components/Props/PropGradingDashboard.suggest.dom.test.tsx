@@ -314,6 +314,28 @@ describe('a suggestion is about one game and one wording', () => {
         await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(2));
     });
 
+    it('a hand grade confirmed after an Accept finished is saved; one confirmed during it says so', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        let done: () => void = () => undefined;
+        db.gradeProp.mockImplementationOnce(() => new Promise<undefined>((ok) => { done = () => ok(undefined); }));
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_win')).getByRole('button', { name: /^Accept:/ }));
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
+        // Confirmed while the Accept is still saving: not sent, and it says why.
+        fireEvent.click(screen.getByRole('button', { name: 'Tails' }));
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Another change is still saving. Try again in a moment.'));
+        expect(db.gradeProp).toHaveBeenCalledTimes(1);
+        // The confirm box opens during the save, and is answered after it ends.
+        let answer: (ok: boolean) => void = () => undefined;
+        toast.confirm.mockImplementationOnce(() => new Promise<boolean>((r) => { answer = r; }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tails' }));
+        await act(async () => { done(); });
+        await act(async () => { answer(true); });
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(2));
+        expect(db.gradeProp).toHaveBeenLastCalledWith('pool1', 'q_toss', 1);
+    });
+
     it('an old Accept that fails late does not take a newer suggestion off', async () => {
         db.suggestPropGrades.mockResolvedValue(RESULT);
         let failOld: (e: Error) => void = () => undefined;

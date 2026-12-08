@@ -1,5 +1,5 @@
 import { logger } from '../../utils/logger';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { GameState, PropCard } from '../../types';
 import { Check, Trophy, Target, Lock, Sparkles } from 'lucide-react';
 import { dbService } from '../../services/dbService';
@@ -37,6 +37,10 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
     const toast = useToast();
     const [propCards, setPropCards] = useState<(PropCard & { id: string })[]>([]);
     const [isGrading, setIsGrading] = useState<string | null>(null);
+    // One save at a time, for the whole screen. A ref, not state: a handler
+    // that waited on a confirm box must read the lock as it is NOW, not as it
+    // was when the box opened (codex r7, r10).
+    const saving = useRef(false);
     const [tiebreakerInput, setTiebreakerInput] = useState('');
     const [savingTiebreaker, setSavingTiebreaker] = useState(false);
     const [aiResult, setAiResult] = useState<PropGradeSuggestResult | null>(null);
@@ -106,9 +110,10 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
 
     /** One click grades ONE question with the answer that was shown. */
     const handleAccept = async (row: ShownSuggestion) => {
-        // One save at a time, for the whole screen (codex r7): a second save
-        // must not free the first question's buttons while it is in flight.
-        if (!closed || row.optionIndex === null || !aiResult || isGrading !== null) return;
+        // A second save must not free the first question's buttons while
+        // the first is in flight.
+        if (!closed || row.optionIndex === null || !aiResult || saving.current) return;
+        saving.current = true;
         const optionIndex = row.optionIndex;
         const game = aiResult.game;
         setIsGrading(row.questionId);
@@ -122,11 +127,17 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
             // newer run's row for the same question stays (codex r3).
             setAiRows((rows) => rows.filter((r) => r !== row));
             setIsGrading(null);
+            saving.current = false;
         }
     };
 
     const run = async (qId: string, work: () => Promise<void>) => {
-        if (isGrading !== null) return; // one save at a time
+        if (saving.current) {
+            // Never drop a confirmed change without a word.
+            toast.error('Another change is still saving. Try again in a moment.');
+            return;
+        }
+        saving.current = true;
         setIsGrading(qId);
         try {
             await work();
@@ -135,6 +146,7 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
             toast.error(getUserMessage(e, 'That did not save. Try again.'));
         } finally {
             setIsGrading(null);
+            saving.current = false;
         }
     };
 
