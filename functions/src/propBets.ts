@@ -18,7 +18,7 @@ import {
 import { FREE_PLAN_PARTICIPANT_CAP, FREE_PLAN_FULL_MESSAGE } from "./shared/freePlanCap";
 import { resolveSubjectName } from "./lib/displayName";
 import { newPropQuestionId } from "./lib/propIds";
-import { propQuestionFingerprint } from "./lib/propGradeFacts";
+import { propQuestionFingerprint, storedPoolGameId } from "./lib/propGradeFacts";
 import {
     poolHasProps,
     propPicksClosed,
@@ -306,6 +306,13 @@ export const gradeProp = validated(
                 }
                 if (propQuestionFingerprint(current) !== expect.fingerprint) {
                     throw new HttpsError('failed-precondition', 'This question changed. Check it again.');
+                }
+                // A pool that stores its game: the suggestion must be from
+                // THAT game, as the pool is linked now (codex r2). A pool
+                // linked to another game since, refuses.
+                const linked = storedPoolGameId(pool);
+                if (linked !== null && linked !== expect.gameId) {
+                    throw new HttpsError('failed-precondition', "This pool's game changed. Ask for suggestions again.");
                 }
             }
             next.correctOption = correctOptionIndex;

@@ -54,7 +54,7 @@ const poolWith = (questions: unknown[] = QUESTIONS, over: Record<string, unknown
 }) as unknown as GameState;
 
 const RESULT = {
-    game: { away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' },
+    game: { id: '401772988', away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' },
     teamsMatch: true,
     tooLong: [],
     runsLeft: 4,
@@ -159,7 +159,7 @@ describe('THE HUMAN-CLICK BOUNDARY', () => {
         await pressSuggest();
         fireEvent.click(within(screen.getByTestId('ai-suggestion-q_first')).getByRole('button', { name: 'Accept: FG' }));
         await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
-        expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_first', 1, { fingerprint: FP('b') });
+        expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_first', 1, { fingerprint: FP('b'), gameId: '401772988' });
         // The accepted row is spent; the others are untouched and ungraded.
         await waitFor(() => expect(screen.queryByTestId('ai-suggestion-q_first')).toBeNull());
         expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
@@ -214,6 +214,17 @@ describe('a suggestion is about one game and one wording', () => {
         await waitFor(() => expect(screen.getByTestId('prop-grade-error').textContent).toMatch(/did not answer/));
         expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
         expect(screen.queryByTestId('prop-grade-game-read')).toBeNull();
+    });
+
+    it('on a pool that stores its game, a changed link takes every suggestion off', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        const view = render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
+        view.rerender(<PropGradingDashboard gameState={poolWith(QUESTIONS, { gameId: '401000001' })} picksClosed />);
+        expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
+        expect(screen.queryByTestId('ai-suggestion-q_toss')).toBeNull();
+        expect(db.gradeProp).not.toHaveBeenCalled();
     });
 
     it('a row is not drawn when the server read another wording than the screen has', async () => {

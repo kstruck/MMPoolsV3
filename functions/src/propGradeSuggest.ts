@@ -25,6 +25,7 @@ import {
     openQuestionSnapshots,
     propQuestionFingerprint,
     sameQuestion,
+    storedPoolGameId,
     SUGGEST_SCHEMA,
     SUGGEST_SYSTEM_PROMPT,
     type QuestionSnapshot,
@@ -94,7 +95,8 @@ export interface PropGradeSuggestion {
 }
 
 export interface SuggestPropGradesResult {
-    game: { away: string; home: string; awayScore: string; homeScore: string };
+    /** The game that was read. `id` goes back to `gradeProp` with every Accept. */
+    game: { id: string; away: string; home: string; awayScore: string; homeScore: string };
     /** Do the game's teams look like the pool's teams? null = the pool names none. */
     teamsMatch: boolean | null;
     suggestions: PropGradeSuggestion[];
@@ -128,8 +130,8 @@ async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<
     }
     // A props pool made by the wizard stores no game id. One that does (a
     // squares pool with a props add-on) is read from that game only.
-    const stored = typeof pool.gameId === "string" ? pool.gameId : typeof pool.gameId === "number" ? String(pool.gameId) : "";
-    if (GAME_ID.test(stored) && stored !== gameId) {
+    const stored = storedPoolGameId(pool);
+    if (stored !== null && stored !== gameId) {
         throw new HttpsError("failed-precondition", "This pool is linked to a different game. Pick the pool's own game.");
     }
 }
@@ -250,7 +252,7 @@ export async function runSuggestPropGrades(
     });
 
     return {
-        game: { away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
+        game: { id: gameId, away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
         teamsMatch: gameMatchesPoolTeams(poolNow, facts),
         suggestions,
         tooLong: built.tooLong.filter((id) => openNow.has(id)),

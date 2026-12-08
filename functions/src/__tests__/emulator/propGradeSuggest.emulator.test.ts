@@ -280,7 +280,7 @@ describe('suggestPropGrades: what it returns and what it writes', () => {
     const id = await makePool('p1', { props: { enabled: true, questions: [...QUESTIONS, { id: 'q_done', text: 'Done?', options: ['y', 'n'], correctOption: 1 }] } });
     const d = deps();
     const res = await suggest(id, OWNER, d);
-    expect(res.game).toEqual({ away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' });
+    expect(res.game).toEqual({ id: GAME, away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' });
     expect(res.runsLeft).toBe(SUGGEST_LIMITS.runsPerPool - 1);
     expect(res.teamsMatch).toBe(true);
     expect(res.suggestions).toEqual([
@@ -371,7 +371,7 @@ describe('suggestPropGrades: the pool changed during the call', () => {
 
 describe('gradeProp with a fingerprint (an accepted suggestion)', () => {
   const call = (id: string, questionId: string, index: number, fingerprint?: string) =>
-    grade({ data: { poolId: id, questionId, correctOptionIndex: index, ...(fingerprint ? { expect: { fingerprint } } : {}) }, auth: auth(OWNER) } as never);
+    grade({ data: { poolId: id, questionId, correctOptionIndex: index, ...(fingerprint ? { expect: { fingerprint, gameId: GAME } } : {}) }, auth: auth(OWNER) } as never);
   const fp = (q: Doc) => propQuestionFingerprint(q);
 
   it('grades and rescores when the question is the one that was read', async () => {
@@ -400,6 +400,16 @@ describe('gradeProp with a fingerprint (an accepted suggestion)', () => {
       expect((await poolDoc(id)).props.questions[0]).not.toHaveProperty('correctOption');
       expect((await cardsOf(id))[0].score).toBe(0);
     }
+  });
+
+  it('on a pool that stores its game: the suggestion must be from the game the pool is linked to now', async () => {
+    const same = await makePool('p1', { gameId: GAME });
+    await call(same, 'q_win', 0, fp(QUESTIONS[0]));
+    expect((await poolDoc(same)).props.questions[0].correctOption).toBe(0);
+    const relinked = await makePool('p2', { gameId: '401000001' });
+    expect(await caught(call(relinked, 'q_win', 0, fp(QUESTIONS[0])))).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/game changed/) });
+    expect((await poolDoc(relinked)).props.questions[0]).not.toHaveProperty('correctOption');
+    expect((await cardsOf(relinked))[0].score).toBe(0);
   });
 
   it('without a fingerprint, a regrade still works as before', async () => {

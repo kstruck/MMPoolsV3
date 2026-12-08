@@ -243,6 +243,12 @@ export function propQuestionFingerprint(question: { text?: unknown; options?: un
     return createHash("sha256").update(JSON.stringify([text, options])).digest("hex");
 }
 
+/** The feed game id a pool stores, or null. A wizard-made props pool stores none. */
+export function storedPoolGameId(pool: { gameId?: unknown } | null | undefined): string | null {
+    const id = str(pool?.gameId);
+    return /^\d{1,15}$/.test(id) ? id : null;
+}
+
 const teamKey = (v: unknown): string => str(v).trim().toLowerCase();
 const sameTeam = (a: string, b: string): boolean => a !== "" && b !== "" && (a === b || a.includes(b) || b.includes(a));
 

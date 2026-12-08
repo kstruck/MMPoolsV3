@@ -265,12 +265,15 @@ describe("schemas", () => {
     it("gradePropSchema takes an optional 64-hex fingerprint and nothing looser", () => {
         const base = { poolId: "p1", questionId: "q1", correctOptionIndex: 0 };
         const okFp = "a".repeat(64);
+        const gameId = "401772988";
         expect(gradePropSchema.safeParse(base).success).toBe(true);
-        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: okFp } }).success).toBe(true);
+        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: okFp, gameId } }).success).toBe(true);
         expect(gradePropSchema.safeParse({ ...base, expect: null }).success).toBe(true);
-        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: "A".repeat(64) } }).success).toBe(false);
-        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: "a".repeat(63) } }).success).toBe(false);
-        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: okFp, optionText: "x" } }).success).toBe(false);
+        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: okFp } }).success).toBe(false);
+        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: okFp, gameId: "40x" } }).success).toBe(false);
+        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: "A".repeat(64), gameId } }).success).toBe(false);
+        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: "a".repeat(63), gameId } }).success).toBe(false);
+        expect(gradePropSchema.safeParse({ ...base, expect: { fingerprint: okFp, gameId, optionText: "x" } }).success).toBe(false);
         expect(gradePropSchema.safeParse({ ...base, expect: {} }).success).toBe(false);
     });
 });
