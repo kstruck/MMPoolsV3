@@ -69,3 +69,17 @@ Read off `firestore.rules:650–692` (the pool update rule). A manager may
 change `props.questions` while the pool has no cards; the super-admin branch
 skips `propsServerFieldsUnchanged()`. Both are pre-existing and are carried in
 the plan (§7 and R7), not changed.
+
+**GS6 — who writes `gameId` on a props pool** (added during the build; see the plan's §0)
+
+```
+git grep -n "set('gameId'\|gameId:" -- src/components/wizard/create src/components/PropsWizard
+git grep -n "gameId" -- functions/src/propBets.ts functions/src/propGradeSuggest.ts
+```
+
+| Site | Classification |
+|---|---|
+| `src/components/wizard/create/buildPropsPayload.ts:72` (`gameId: v.gameId \|\| undefined`) | sends a game id **only if the form has one**. The props wizard never sets it (`CreatePropsPool.tsx` keeps `pickedGame` as form state), so a wizard-made props pool stores none. Unchanged. |
+| `src/components/wizard/create/CreatePropsPool.tsx` | no `set('gameId'`. Pinned by `tests/props-client-invariants.test.ts`. Unchanged. |
+| `functions/src/propGradeSuggest.ts` | **reads** `pool.gameId` only to refuse a different game on a pool that stores one. Never writes it. |
+| `functions/src/propBets.ts` | no use of `gameId`. The fingerprint guard does not depend on it. |

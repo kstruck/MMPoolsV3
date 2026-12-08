@@ -40,7 +40,9 @@ export const gradePropSchema = z
  * everyone but a super admin: mark-paid and delete did nothing for a real
  * commissioner. `cardId` is a document id, so it is a lookup key: not trimmed.
  */
-export const suggestPropGradesSchema = z.strictObject({ poolId });
+// `gameId` is the feed's id of the game the commissioner picked on the
+// Grading tab. A props pool stores no game id, so it comes with the request.
+export const suggestPropGradesSchema = z.strictObject({ poolId, gameId: z.string().regex(/^\d{1,15}$/) });
 
 export const managePropCardSchema = z
     .strictObject({

@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { localDayOf, shownSuggestions, storedGameId, suggestBlockReason, suggestErrorText, suggestionStillValid, type PropGradeSuggestion } from './gradeSuggest';
+
+const q = (id: string, over: Record<string, unknown> = {}) => ({ id, text: `${id}?`, options: ['a', 'b'], ...over });
+const s = (questionId: string, over: Partial<PropGradeSuggestion> = {}): PropGradeSuggestion =>
+    ({ questionId, optionIndex: 0, confidence: 'high', reason: 'r', fingerprint: 'f'.repeat(64), ...over });
+
+describe('shownSuggestions', () => {
+    it('keeps a row for an open question and remembers the question as it was', () => {
+        const rows = shownSuggestions([s('q1')], [q('q1')]);
+        expect(rows).toEqual([{ ...s('q1'), seenText: 'q1?', seenOptions: ['a', 'b'] }]);
+    });
+
+    it('drops a row for a question that is graded, void, missing, or whose index is outside the options', () => {
+        const questions = [q('graded', { correctOption: 0 }), q('void', { void: true }), q('open')];
+        const rows = shownSuggestions([s('graded'), s('void'), s('gone'), s('open', { optionIndex: 2 }), s('open', { optionIndex: -1 })], questions);
+        expect(rows).toEqual([]);
+        expect(shownSuggestions([s('open', { optionIndex: null, confidence: 'low' })], questions)).toHaveLength(1);
+    });
+});
+
+describe('suggestionStillValid', () => {
+    const [row] = shownSuggestions([s('q1')], [q('q1')]);
+    it('is true while the question is unchanged and open', () => {
+        expect(suggestionStillValid(row, [q('q1')])).toBe(true);
+        expect(suggestionStillValid(row, [q('q1', { points: 9 })])).toBe(true);
+    });
+    it('is false once the question is graded, void, gone, reworded or its options changed', () => {
+        expect(suggestionStillValid(row, [q('q1', { correctOption: 1 })])).toBe(false);
+        expect(suggestionStillValid(row, [q('q1', { void: true })])).toBe(false);
+        expect(suggestionStillValid(row, [])).toBe(false);
+        expect(suggestionStillValid(row, [q('q1', { text: 'other?' })])).toBe(false);
+        expect(suggestionStillValid(row, [q('q1', { options: ['b', 'a'] })])).toBe(false);
+        expect(suggestionStillValid(row, [q('q1', { options: ['a', 'b', 'c'] })])).toBe(false);
+    });
+});
+
+describe('suggestBlockReason', () => {
+    const ok = { picksClosed: true, openQuestions: 2, hasGame: true, runsLeft: null };
+    it('is null when the button may be pressed', () => {
+        expect(suggestBlockReason(ok)).toBeNull();
+        expect(suggestBlockReason({ ...ok, runsLeft: 1 })).toBeNull();
+    });
+    it('says why not, most important reason first', () => {
+        expect(suggestBlockReason({ ...ok, picksClosed: false, hasGame: false })).toMatch(/Picks are still open/);
+        expect(suggestBlockReason({ ...ok, openQuestions: 0 })).toMatch(/Every question is graded/);
+        expect(suggestBlockReason({ ...ok, hasGame: false })).toMatch(/Pick the game first/);
+        expect(suggestBlockReason({ ...ok, runsLeft: 0 })).toMatch(/used all its AI grading runs/);
+    });
+});
+
+describe('storedGameId and localDayOf', () => {
+    it('takes a feed id and nothing else', () => {
+        expect(storedGameId({ gameId: '401772988' })).toBe('401772988');
+        expect(storedGameId({ gameId: 401 })).toBe('401');
+        for (const bad of [{}, null, undefined, { gameId: '' }, { gameId: 'abc' }, { gameId: '1'.repeat(16) }, { gameId: null }]) expect(storedGameId(bad as never)).toBeNull();
+    });
+    it('gives the local day of a time, or null', () => {
+        expect(localDayOf(new Date(2027, 1, 14, 18, 30).getTime())).toBe('2027-02-14');
+        for (const bad of [undefined, null, 'x', NaN, Infinity]) expect(localDayOf(bad)).toBeNull();
+    });
+});
+
+describe('suggestErrorText', () => {
+    it("shows the server's own sentence, with the provider's reason when there is one", () => {
+        expect(suggestErrorText({ code: 'functions/failed-precondition', message: 'The game is not final yet. Try again after it ends.' })).toBe('The game is not final yet. Try again after it ends.');
+        expect(suggestErrorText({ code: 'functions/resource-exhausted', message: 'Wait a few seconds, then try again.' })).toBe('Wait a few seconds, then try again.');
+        expect(suggestErrorText({ code: 'functions/unavailable', message: 'The AI service is not available right now.', details: { reason: 'BILLING_ERROR' } })).toBe('The AI service is not available right now. Reason: BILLING_ERROR');
+        expect(suggestErrorText({ code: 'functions/unavailable', message: 'The AI service is not available right now.', details: { reason: 'UNKNOWN' } })).toBe('The AI service is not available right now.');
+    });
+    it('falls back for anything that is not a sentence from the server', () => {
+        expect(suggestErrorText({ code: 'functions/internal', message: 'INTERNAL' }, 'fallback')).toBe('fallback');
+        expect(suggestErrorText({ code: 'functions/unavailable', message: 'internal' }, 'fallback')).toBe('fallback');
+        expect(suggestErrorText(new Error('boom'), 'fallback')).toBe('fallback');
+        expect(suggestErrorText(null, 'fallback')).toBe('fallback');
+        expect(suggestErrorText({ code: 'functions/failed-precondition', message: '' }, 'fallback')).toBe('fallback');
+    });
+});

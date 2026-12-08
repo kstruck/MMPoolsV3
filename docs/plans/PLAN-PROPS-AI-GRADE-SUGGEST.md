@@ -21,6 +21,44 @@ secret `CLAUDE_API_KEY`). This branch is stacked on #842's head `25e5a21c`.
 
 ---
 
+## 0. Correction made while building (after sign-off) — the game is picked on the Grading tab
+
+The plan as signed off said a props pool may store `gameId`. **That was
+wrong for every pool the create wizard makes.** `CreatePropsPool.tsx` keeps
+the picked game as form state only and sends the team names and the lock
+time; `tests/props-client-invariants.test.ts` pins "sends no game id". As
+written, the helper would have refused every stand-alone pool, the production
+pool included. Found by the author when the screen was wired, before any
+code review.
+
+What changed, and it **overrides** the text below wherever they differ:
+
+- **The commissioner picks the game on the Grading tab** (league, day, "Find
+  games" — the search the create wizard already uses, `useScheduleSearch`).
+  The day box starts on the pool's lock day. The callable's input is
+  `{ poolId, gameId }`; `gameId` must match `/^\d{1,15}$/`.
+- A pool that **does** store a valid `gameId` (a squares pool with a props
+  add-on) is read from that game only: another id is refused, before the work
+  and again before the answer is returned. Such a pool shows no picker.
+- **A wrong pick is made visible, not blocked.** The answer carries
+  `teamsMatch`: do the teams of the game that was read look like the pool's
+  `homeTeam` / `awayTeam`? `false` shows a red warning above the suggestions;
+  `null` means the pool names no teams. It does not refuse, because a
+  commissioner may have typed team names their own way. The line "Read: …
+  (final)" always names the game.
+- **The fingerprint covers the question only** — its whole text and every
+  option in order — not the game. There is no stored link for `gradeProp` to
+  compare with. A reworded question or a reordered option still refuses.
+- Gate check 6 ("the pool has a `gameId`") is replaced by the input check and
+  the stored-id check above. The "relinked game" cases in step F and in the
+  tests apply only to a pool that stores an id.
+- The create wizard is **not** changed. Storing the game id at creation would
+  not help pools that already exist, and it is a separate change.
+
+New risk, **R9 — the commissioner picks the wrong game.** The suggestions
+would then be about another game. Mitigations: the game line, the team
+warning, the reason on every row, and one human click per question.
+
 ## 1. What happens today — verified on `25e5a21c`
 
 1. A prop question is free text with 2–10 options (`shared/propsRules.ts`).

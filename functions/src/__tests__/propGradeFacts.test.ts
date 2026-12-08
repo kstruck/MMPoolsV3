@@ -7,6 +7,7 @@ import {
     FACTS_MAX_CHARS,
     openQuestionSnapshots,
     OPTION_TEXT_MAX,
+    gameMatchesPoolTeams,
     propQuestionFingerprint,
     QUESTION_TEXT_MAX,
     REASON_MAX,
@@ -195,22 +196,19 @@ describe("cleanSuggestions", () => {
 
 describe("propQuestionFingerprint", () => {
     const base = { text: "Who wins?", options: ["Chiefs", "Eagles"] };
-    const fp = propQuestionFingerprint("401", base);
+    const fp = propQuestionFingerprint(base);
 
     it("is 64 hex characters and stable", () => {
         expect(fp).toMatch(/^[0-9a-f]{64}$/);
-        expect(propQuestionFingerprint("401", { ...base, points: 5, id: "q1", correctOption: 1 } as never)).toBe(fp);
-        expect(propQuestionFingerprint(401, base)).toBe(fp);
+        expect(propQuestionFingerprint({ ...base, points: 5, id: "q1", correctOption: 1 } as never)).toBe(fp);
     });
 
-    it("changes with the game, the text, one option or the option order", () => {
-        expect(propQuestionFingerprint("402", base)).not.toBe(fp);
-        expect(propQuestionFingerprint(undefined, base)).not.toBe(fp);
-        expect(propQuestionFingerprint("401", { ...base, text: "Who loses?" })).not.toBe(fp);
-        expect(propQuestionFingerprint("401", { ...base, options: ["Chiefs", "Eagles "] })).not.toBe(fp);
-        expect(propQuestionFingerprint("401", { ...base, options: ["Eagles", "Chiefs"] })).not.toBe(fp);
-        expect(propQuestionFingerprint("401", { ...base, options: ["Chiefs", "Eagles", "Tie"] })).not.toBe(fp);
-        expect(propQuestionFingerprint("401", null)).not.toBe(fp);
+    it("changes with the text, one option or the option order", () => {
+        expect(propQuestionFingerprint({ ...base, text: "Who loses?" })).not.toBe(fp);
+        expect(propQuestionFingerprint({ ...base, options: ["Chiefs", "Eagles "] })).not.toBe(fp);
+        expect(propQuestionFingerprint({ ...base, options: ["Eagles", "Chiefs"] })).not.toBe(fp);
+        expect(propQuestionFingerprint({ ...base, options: ["Chiefs", "Eagles", "Tie"] })).not.toBe(fp);
+        expect(propQuestionFingerprint(null)).not.toBe(fp);
     });
 
     it("sameQuestion compares text and options exactly", () => {
@@ -218,6 +216,21 @@ describe("propQuestionFingerprint", () => {
         expect(sameQuestion(q("a"), q("a", "Who wins? "))).toBe(false);
         expect(sameQuestion(q("a"), q("a", "Who wins?", ["Eagles", "Chiefs"]))).toBe(false);
         expect(sameQuestion(q("a"), undefined)).toBe(false);
+    });
+});
+
+describe("gameMatchesPoolTeams", () => {
+    const f = { home: { team: "Kansas City Chiefs", abbreviation: "KC", score: "", byPeriod: [] }, away: { team: "Philadelphia Eagles", abbreviation: "PHI", score: "", byPeriod: [] } };
+    it("says yes for the same teams, either way round, full name or short", () => {
+        expect(gameMatchesPoolTeams({ homeTeam: "Kansas City Chiefs", awayTeam: "Philadelphia Eagles" }, f)).toBe(true);
+        expect(gameMatchesPoolTeams({ homeTeam: "eagles", awayTeam: " Chiefs " }, f)).toBe(true);
+        expect(gameMatchesPoolTeams({ homeTeam: "KC", awayTeam: "PHI" }, f)).toBe(true);
+    });
+    it("says no for another game, and null when the pool names no teams", () => {
+        expect(gameMatchesPoolTeams({ homeTeam: "Dallas Cowboys", awayTeam: "Philadelphia Eagles" }, f)).toBe(false);
+        expect(gameMatchesPoolTeams({ homeTeam: "Chiefs", awayTeam: "Chiefs" }, f)).toBe(false);
+        expect(gameMatchesPoolTeams({ homeTeam: "Chiefs" }, f)).toBeNull();
+        expect(gameMatchesPoolTeams(null, f)).toBeNull();
     });
 });
 
@@ -239,11 +252,14 @@ describe("the model contract", () => {
 });
 
 describe("schemas", () => {
-    it("suggestPropGradesSchema takes a pool id and nothing else", () => {
-        expect(suggestPropGradesSchema.safeParse({ poolId: "p1" }).success).toBe(true);
-        expect(suggestPropGradesSchema.safeParse({ poolId: "p1", questionId: "q" }).success).toBe(false);
-        expect(suggestPropGradesSchema.safeParse({ poolId: "" }).success).toBe(false);
-        expect(suggestPropGradesSchema.safeParse({}).success).toBe(false);
+    it("suggestPropGradesSchema takes a pool id and a feed game id, and nothing else", () => {
+        expect(suggestPropGradesSchema.safeParse({ poolId: "p1", gameId: "401772988" }).success).toBe(true);
+        expect(suggestPropGradesSchema.safeParse({ poolId: "p1" }).success).toBe(false);
+        expect(suggestPropGradesSchema.safeParse({ poolId: "p1", gameId: "40x" }).success).toBe(false);
+        expect(suggestPropGradesSchema.safeParse({ poolId: "p1", gameId: 401 }).success).toBe(false);
+        expect(suggestPropGradesSchema.safeParse({ poolId: "p1", gameId: "1".repeat(16) }).success).toBe(false);
+        expect(suggestPropGradesSchema.safeParse({ poolId: "p1", gameId: "401", questionId: "q" }).success).toBe(false);
+        expect(suggestPropGradesSchema.safeParse({ poolId: "", gameId: "401" }).success).toBe(false);
     });
 
     it("gradePropSchema takes an optional 64-hex fingerprint and nothing looser", () => {

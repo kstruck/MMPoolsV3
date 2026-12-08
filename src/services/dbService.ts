@@ -64,6 +64,7 @@ import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from
 import type { PublicProfile } from "@shared/profile";
 import { playoffSeasonFor } from "@shared/playoffRules";
 import type { PoolSettlement, SettlementPreview } from "@shared/settlement";
+import type { PropGradeSuggestResult } from "../components/Props/gradeSuggest";
 
 /**
  * A `publicProfiles/{uid}` document as READ (not as written). Every field of the
@@ -599,9 +600,24 @@ export const dbService = {
         await fn(withCorrelationId({ poolId, answers, tiebreakerVal, userName, cardName, email }));
     },
 
-    gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number) => {
+    /**
+     * Grade one question. `expect` is sent ONLY when the commissioner accepts
+     * an AI suggestion: the server then grades the question only if it is the
+     * one that was read and nobody graded it meanwhile.
+     */
+    gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number, expect?: { fingerprint: string }) => {
         const fn = httpsCallable(functions, 'gradeProp');
-        await fn(withCorrelationId({ poolId, questionId, correctOptionIndex }));
+        await fn(withCorrelationId({ poolId, questionId, correctOptionIndex, ...(expect ? { expect: { fingerprint: expect.fingerprint } } : {}) }));
+    },
+
+    /**
+     * Ask the AI to PROPOSE answers from one finished game. Commissioner
+     * only; picks must be closed. It writes no grade: a grade is `gradeProp`.
+     */
+    suggestPropGrades: async (poolId: string, gameId: string): Promise<PropGradeSuggestResult> => {
+        const fn = httpsCallable(functions, 'suggestPropGrades', { timeout: 100_000 });
+        const res = await fn(withCorrelationId({ poolId, gameId }));
+        return res.data as PropGradeSuggestResult;
     },
 
     /** Take a grade off a question (`clear`), or mark it as scoring for nobody (`void`). */

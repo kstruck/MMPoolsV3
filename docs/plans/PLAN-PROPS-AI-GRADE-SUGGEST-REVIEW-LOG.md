@@ -61,3 +61,19 @@ Per-actor budget (part of finding 2): accepted at 20 runs per caller per day.
 closed above and were not sent for a sixth paid round. Author's own read of
 the plan agrees with the reviewer's direction: the remaining open items are
 R6, R7, R8 and the carried rules finding, all named in the plan.
+
+## Author correction — 2026-12-07, during the build, after Kevin's sign-off
+
+Not a reviewer finding. While wiring the screen the author found that the
+plan's §1.4 ("a props pool may store `gameId`") is false for every pool the
+create wizard makes: the wizard keeps the picked game as form state and
+`tests/props-client-invariants.test.ts` pins that no game id is sent. Five
+review rounds did not catch it, and neither did the author's own sweep — the
+sweep listed who writes a grade and who calls `gradeProp`, and never asked
+"who writes `gameId` on a props pool". Sweep GS6 now asks it.
+
+Fix: the commissioner picks the game on the Grading tab; the callable takes
+`{ poolId, gameId }`; the fingerprint covers the question only; a team-name
+check warns on a wrong pick. Plan §0 carries the detail. This design change
+was **not** sent for a sixth plan round; it is covered by the code review
+rounds on the PR, which read the plan and the code together.

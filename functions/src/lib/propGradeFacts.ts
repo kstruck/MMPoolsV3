@@ -228,15 +228,35 @@ export function cleanSuggestions(raw: unknown, sent: readonly QuestionSnapshot[]
 }
 
 /**
- * A fingerprint of the linked game and of one question, whole: its text and
- * every option, in order. `gradeProp` compares it inside its transaction when
- * a suggestion is accepted, so a reworded question, a reordered option or a
- * relinked game refuses.
+ * A fingerprint of one question, whole: its text and every option, in order.
+ * `gradeProp` compares it inside its transaction when a suggestion is
+ * accepted, so a reworded question or a reordered option refuses.
+ *
+ * The game is not part of it. A props pool stores no game id (the create
+ * wizard keeps only the team names), so there is no stored link to compare
+ * with: the commissioner picks the game when they ask, and the screen shows
+ * which game was read.
  */
-export function propQuestionFingerprint(gameId: unknown, question: { text?: unknown; options?: unknown } | null | undefined): string {
+export function propQuestionFingerprint(question: { text?: unknown; options?: unknown } | null | undefined): string {
     const options = list(question?.options).map((o) => (typeof o === "string" ? o : null));
     const text = typeof question?.text === "string" ? question.text : null;
-    return createHash("sha256").update(JSON.stringify([str(gameId), text, options])).digest("hex");
+    return createHash("sha256").update(JSON.stringify([text, options])).digest("hex");
+}
+
+const teamKey = (v: unknown): string => str(v).trim().toLowerCase();
+const sameTeam = (a: string, b: string): boolean => a !== "" && b !== "" && (a === b || a.includes(b) || b.includes(a));
+
+/**
+ * Does the game that was read look like the pool's game? `null` when the
+ * pool names no teams. A plain check on names, for a warning on the screen:
+ * it never blocks, because a commissioner may type team names their own way.
+ */
+export function gameMatchesPoolTeams(pool: { homeTeam?: unknown; awayTeam?: unknown } | null | undefined, facts: Pick<GameFacts, "home" | "away">): boolean | null {
+    const poolTeams = [teamKey(pool?.homeTeam), teamKey(pool?.awayTeam)];
+    if (poolTeams.some((t) => t === "")) return null;
+    const feed = [[teamKey(facts.home.team), teamKey(facts.home.abbreviation)], [teamKey(facts.away.team), teamKey(facts.away.abbreviation)]];
+    const hit = (poolTeam: string, side: string[]) => side.some((name) => sameTeam(poolTeam, name));
+    return (hit(poolTeams[0], feed[0]) && hit(poolTeams[1], feed[1])) || (hit(poolTeams[0], feed[1]) && hit(poolTeams[1], feed[0]));
 }
 
 /** Are two snapshots of a question the same, character for character? */

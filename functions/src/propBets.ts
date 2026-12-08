@@ -304,7 +304,7 @@ export const gradeProp = validated(
                 if (current.void === true || typeof current.correctOption === 'number') {
                     throw new HttpsError('failed-precondition', 'This question was graded while you were reading. Check it again.');
                 }
-                if (propQuestionFingerprint(pool.gameId, current) !== expect.fingerprint) {
+                if (propQuestionFingerprint(current) !== expect.fingerprint) {
                     throw new HttpsError('failed-precondition', 'This question changed. Check it again.');
                 }
             }
