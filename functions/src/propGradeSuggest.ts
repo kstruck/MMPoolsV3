@@ -122,36 +122,25 @@ async function suggestEnabled(db: admin.firestore.Firestore): Promise<boolean> {
 const SWITCHED_OFF = "AI grading help is switched off right now. Grade by hand.";
 
 /** Checks 3–6 of the gate. Used before the work and again before the answer is returned. */
-async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<unknown>, nowMs: number, gameId: string): Promise<void> {
-    if (!pool) throw new HttpsError("not-found", "Pool not found.");
+/**
+ * `charged`: set on the recheck, after a run was charged. Each refusal then
+ * carries the pool's runs left, so the screen does not keep the old count.
+ */
+async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<unknown>, nowMs: number, gameId: string, charged?: { runsLeft: number }): Promise<void> {
+    if (!pool) throw new HttpsError("not-found", "Pool not found.", charged);
     if (!(await isPropsCommissioner(pool, request))) {
-        throw new HttpsError("permission-denied", "Only the pool commissioner can ask for grading help.");
+        throw new HttpsError("permission-denied", "Only the pool commissioner can ask for grading help.", charged);
     }
-    if (!poolHasProps(pool)) throw new HttpsError("failed-precondition", "This pool has no Side Hustle game.");
+    if (!poolHasProps(pool)) throw new HttpsError("failed-precondition", "This pool has no Side Hustle game.", charged);
     // A suggestion is a likely answer key: the same rule as a grade.
     if (!propPicksClosed(pool, nowMs)) {
-        throw new HttpsError("failed-precondition", "Lock the pool before you ask for grading help. Picks are still open.");
+        throw new HttpsError("failed-precondition", "Lock the pool before you ask for grading help. Picks are still open.", charged);
     }
     // A props pool made by the wizard stores no game id. One that does (a
     // squares pool with a props add-on) is read from that game only.
     const stored = storedPoolGameId(pool);
     if (stored !== null && stored !== gameId) {
-        throw new HttpsError("failed-precondition", "This pool is linked to a different game. Pick the pool's own game.");
-    }
-}
-
-/**
- * The work of `suggestPropGrades`, with the feed and the model passed in so a
- * test can stand in for both.
- */
-/** Runs `work`; a refusal it throws keeps its code and words, and gains `runsLeft`. */
-async function chargedRefusalsSay<T>(runsLeft: number, work: () => Promise<T>): Promise<T> {
-    try {
-        return await work();
-    } catch (e) {
-        if (!(e instanceof HttpsError)) throw e;
-        const details = e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : {};
-        throw new HttpsError(e.code, e.message, { ...details, runsLeft });
+        throw new HttpsError("failed-precondition", "This pool is linked to a different game. Pick the pool's own game.", charged);
     }
 }
 
@@ -165,6 +154,10 @@ function assertRunLeft(poolRuns: number, callerDayRuns: number, dayRuns: number)
     }
 }
 
+/**
+ * The work of `suggestPropGrades`, with the feed and the model passed in so a
+ * test can stand in for both.
+ */
 export async function runSuggestPropGrades(
     input: { poolId: string; gameId: string },
     request: CallableRequest<unknown>,
@@ -253,17 +246,15 @@ export async function runSuggestPropGrades(
     // --- F. Recheck: nothing is returned on a pool that changed ---------
     // The run is charged. A refusal from here on says the pool's runs left,
     // so the screen does not keep the count from before (codex r9).
-    const poolNow = await chargedRefusalsSay(runsLeft, async () => {
-        if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF);
-        const now = (await poolRef.get()).data() as PoolDoc | undefined;
-        await assertMayAsk(now, request, deps.now(), gameId);
-        // A link that was removed or added while the AI was reading (codex
-        // r4): the answer is about a pool that is set up another way now.
-        if (storedPoolGameId(now) !== linkAtStart) {
-            throw new HttpsError("failed-precondition", "This pool's game changed while the AI was reading. Ask again.");
-        }
-        return now;
-    });
+    const charged = { runsLeft };
+    if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF, charged);
+    const poolNow = (await poolRef.get()).data() as PoolDoc | undefined;
+    await assertMayAsk(poolNow, request, deps.now(), gameId, charged);
+    // A link that was removed or added while the AI was reading (codex r4):
+    // the answer is about a pool that is set up another way now.
+    if (storedPoolGameId(poolNow) !== linkAtStart) {
+        throw new HttpsError("failed-precondition", "This pool's game changed while the AI was reading. Ask again.", charged);
+    }
     const openNow = new Map<string, QuestionSnapshot>(openQuestionSnapshots(poolNow!.props?.questions).map((q) => [q.id, q]));
     const sentById = new Map(built.sent.map((q) => [q.id, q]));
     const suggestions: PropGradeSuggestion[] = [];
