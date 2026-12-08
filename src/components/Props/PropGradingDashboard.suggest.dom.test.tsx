@@ -59,9 +59,9 @@ const RESULT = {
     tooLong: [],
     runsLeft: 4,
     suggestions: [
-        { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: FP('a') },
-        { questionId: 'q_first', optionIndex: 1, confidence: 'low', reason: 'First scoring play looks like a field goal.', fingerprint: FP('b') },
-        { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'Not in the facts.', fingerprint: FP('c') },
+        { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: FP('a'), text: QUESTIONS[0].text, options: QUESTIONS[0].options },
+        { questionId: 'q_first', optionIndex: 1, confidence: 'low', reason: 'First scoring play looks like a field goal.', fingerprint: FP('b'), text: QUESTIONS[1].text, options: QUESTIONS[1].options },
+        { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'Not in the facts.', fingerprint: FP('c'), text: QUESTIONS[2].text, options: QUESTIONS[2].options },
     ],
 };
 
@@ -185,6 +185,44 @@ describe('THE HUMAN-CLICK BOUNDARY', () => {
         await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
         expect(toast.confirm).toHaveBeenCalledTimes(1);
         expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_win', 1);
+    });
+});
+
+describe('a suggestion is about one game and one wording', () => {
+    const noGame = () => poolWith(QUESTIONS, { gameId: undefined });
+    const pickGame = (name: string) => fireEvent.click(within(screen.getByTestId('prop-grade-game-list')).getByRole('button', { name }));
+
+    it('choosing a different game takes every suggestion off the screen', async () => {
+        search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }, { id: '401000888', homeTeam: 'Dallas Cowboys', awayTeam: 'New York Giants' }];
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        render(<PropGradingDashboard gameState={noGame()} picksClosed />);
+        pickGame('Philadelphia Eagles at Kansas City Chiefs');
+        await pressSuggest();
+        expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Choose a different game' }));
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+        expect(screen.queryByTestId('prop-grade-game-read')).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
+        expect(db.gradeProp).not.toHaveBeenCalled();
+    });
+
+    it('a run that fails leaves no answer from the run before it', async () => {
+        db.suggestPropGrades.mockResolvedValueOnce(RESULT).mockRejectedValueOnce({ code: 'functions/unavailable', message: 'The score feed did not answer. Try again in a minute.' });
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(screen.getByRole('button', { name: 'Suggest answers with AI' }));
+        await waitFor(() => expect(screen.getByTestId('prop-grade-error').textContent).toMatch(/did not answer/));
+        expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
+        expect(screen.queryByTestId('prop-grade-game-read')).toBeNull();
+    });
+
+    it('a row is not drawn when the server read another wording than the screen has', async () => {
+        const serverSaw = { ...RESULT.suggestions[0], text: 'Who wins the SECOND HALF?' };
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, suggestions: [serverSaw, RESULT.suggestions[1]] });
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+        expect(screen.getByTestId('ai-suggestion-q_first')).toBeTruthy();
     });
 });
 

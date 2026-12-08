@@ -56,14 +56,26 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
     const liveAiRows = aiRows.filter((row) => suggestionStillValid(row, questions));
     if (liveAiRows.length !== aiRows.length) setAiRows(liveAiRows);
 
+    /** Forget the last answer: its game line, its warnings and every Accept button. */
+    const clearSuggestions = () => {
+        setAiResult(null);
+        setAiRows([]);
+        setAiError(null);
+    };
+
     const handleSuggest = async (gameId: string) => {
         if (!closed || aiRunning) return;
         setAiRunning(true);
-        setAiError(null);
+        // A new run replaces the old one. If it fails, no answer from an
+        // earlier run (maybe of another game) is left to accept.
+        clearSuggestions();
         try {
             const result = await dbService.suggestPropGrades(gameState.id, gameId);
             setAiResult(result);
-            setAiRows(shownSuggestions(result.suggestions, questions));
+            // Not filtered with `questions` here: that copy is from when the
+            // request was sent. Each draw checks the rows against the
+            // questions on screen at that moment (`liveAiRows`).
+            setAiRows(shownSuggestions(result.suggestions));
         } catch (e) {
             logger.error('AI grading help failed:', e);
             setAiError(suggestErrorText(e, 'The AI could not read the game. Try again, or grade by hand.'));
@@ -222,6 +234,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                 running={aiRunning}
                 error={aiError}
                 onSuggest={handleSuggest}
+                onGameChange={clearSuggestions}
             />
 
             <div className="grid lg:grid-cols-2 gap-6">
@@ -280,7 +293,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                                                     <p className="text-[color:var(--text)] flex items-start gap-2">
                                                         <Sparkles size={14} className="mt-0.5 shrink-0 text-gold-500" />
                                                         <span>
-                                                            AI suggests: <strong>{q.options[ai.optionIndex]}</strong>
+                                                            AI suggests: <strong>{ai.options[ai.optionIndex]}</strong>
                                                             <span className={`ml-2 px-1.5 py-0.5 rounded text-[11px] font-display font-bold uppercase ${ai.confidence === 'high' ? 'bg-[#E4F5EC] text-[#0F7B4A]' : 'bg-surface text-muted border border-line'}`}>
                                                                 {ai.confidence === 'high' ? 'High' : 'Low — check'}
                                                             </span>
@@ -293,7 +306,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                                                         disabled={isLoading || !closed}
                                                         className="mt-2 bg-navy-800 hover:bg-navy-700 disabled:opacity-50 text-white px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] text-xs"
                                                     >
-                                                        Accept: {q.options[ai.optionIndex]}
+                                                        Accept: {ai.options[ai.optionIndex]}
                                                     </button>
                                                 </>
                                             )}

@@ -84,6 +84,13 @@ export interface PropGradeSuggestion {
     reason: string;
     /** Sent back to `gradeProp` on Accept: the question, whole. */
     fingerprint: string;
+    /**
+     * The question as the SERVER read it. The screen shows the answer with
+     * these words and drops the row unless its own copy of the question is
+     * the same, so an answer is never drawn beside another wording.
+     */
+    text: string;
+    options: string[];
 }
 
 export interface SuggestPropGradesResult {
@@ -223,7 +230,7 @@ export async function runSuggestPropGrades(
     for (const row of cleaned) {
         const sent = sentById.get(row.questionId)!;
         if (!sameQuestion(sent, openNow.get(row.questionId))) continue; // graded, void, gone or reworded meanwhile
-        suggestions.push({ ...row, fingerprint: propQuestionFingerprint(sent) });
+        suggestions.push({ ...row, fingerprint: propQuestionFingerprint(sent), text: sent.text, options: [...sent.options] });
     }
 
     await writeAuditEvent({
