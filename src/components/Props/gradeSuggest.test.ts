@@ -3,24 +3,31 @@ import { localDayOf, shownSuggestions, storedGameId, suggestBlockReason, suggest
 
 const q = (id: string, over: Record<string, unknown> = {}) => ({ id, text: `${id}?`, options: ['a', 'b'], ...over });
 const s = (questionId: string, over: Partial<PropGradeSuggestion> = {}): PropGradeSuggestion =>
-    ({ questionId, optionIndex: 0, confidence: 'high', reason: 'r', fingerprint: 'f'.repeat(64), ...over });
+    ({ questionId, optionIndex: 0, confidence: 'high', reason: 'r', fingerprint: 'f'.repeat(64), text: `${questionId}?`, options: ['a', 'b'], ...over });
 
 describe('shownSuggestions', () => {
-    it('keeps a row for an open question and remembers the question as it was', () => {
-        const rows = shownSuggestions([s('q1')], [q('q1')]);
-        expect(rows).toEqual([{ ...s('q1'), seenText: 'q1?', seenOptions: ['a', 'b'] }]);
+    it('keeps a well-formed row, with the question as the server read it', () => {
+        expect(shownSuggestions([s('q1')])).toEqual([s('q1')]);
+        expect(shownSuggestions([s('q1', { optionIndex: null, confidence: 'low' })])).toHaveLength(1);
     });
 
-    it('drops a row for a question that is graded, void, missing, or whose index is outside the options', () => {
-        const questions = [q('graded', { correctOption: 0 }), q('void', { void: true }), q('open')];
-        const rows = shownSuggestions([s('graded'), s('void'), s('gone'), s('open', { optionIndex: 2 }), s('open', { optionIndex: -1 })], questions);
-        expect(rows).toEqual([]);
-        expect(shownSuggestions([s('open', { optionIndex: null, confidence: 'low' })], questions)).toHaveLength(1);
+    it('drops a row with an answer outside its own options, a second row for a question, and junk', () => {
+        const rows = shownSuggestions([
+            s('a', { optionIndex: 2 }), s('b', { optionIndex: -1 }), s('c', { optionIndex: 0.5 }),
+            s('d'), s('d', { optionIndex: 1 }),
+            { ...s('e'), text: undefined } as never, { ...s('f'), options: 'ab' } as never, { ...s('g'), options: ['a', 2] } as never, null as never,
+        ]);
+        expect(rows.map((r) => [r.questionId, r.optionIndex])).toEqual([['d', 0]]);
     });
 });
 
 describe('suggestionStillValid', () => {
-    const [row] = shownSuggestions([s('q1')], [q('q1')]);
+    const [row] = shownSuggestions([s('q1')]);
+    it('is false when the screen has another wording than the server read (an edit made just before the run)', () => {
+        const [serverRow] = shownSuggestions([s('q1', { text: 'q1, second half?' })]);
+        expect(suggestionStillValid(serverRow, [q('q1')])).toBe(false);
+        expect(suggestionStillValid(serverRow, [q('q1', { text: 'q1, second half?' })])).toBe(true);
+    });
     it('is true while the question is unchanged and open', () => {
         expect(suggestionStillValid(row, [q('q1')])).toBe(true);
         expect(suggestionStillValid(row, [q('q1', { points: 9 })])).toBe(true);

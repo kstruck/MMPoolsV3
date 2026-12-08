@@ -284,9 +284,9 @@ describe('suggestPropGrades: what it returns and what it writes', () => {
     expect(res.runsLeft).toBe(SUGGEST_LIMITS.runsPerPool - 1);
     expect(res.teamsMatch).toBe(true);
     expect(res.suggestions).toEqual([
-      { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: propQuestionFingerprint(QUESTIONS[0]) },
-      { questionId: 'q_first', optionIndex: 0, confidence: 'high', reason: 'First scoring play was a touchdown.', fingerprint: propQuestionFingerprint(QUESTIONS[1]) },
-      { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'The coin toss is not in the facts.', fingerprint: propQuestionFingerprint(QUESTIONS[2]) },
+      { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: propQuestionFingerprint(QUESTIONS[0]), text: QUESTIONS[0].text, options: QUESTIONS[0].options },
+      { questionId: 'q_first', optionIndex: 0, confidence: 'high', reason: 'First scoring play was a touchdown.', fingerprint: propQuestionFingerprint(QUESTIONS[1]), text: QUESTIONS[1].text, options: QUESTIONS[1].options },
+      { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'The coin toss is not in the facts.', fingerprint: propQuestionFingerprint(QUESTIONS[2]), text: QUESTIONS[2].text, options: QUESTIONS[2].options },
     ]);
     const sent = d.ask.mock.calls[0][0];
     expect(sent.questions).toEqual(QUESTIONS.map(({ id: qid, text, options }) => ({ id: qid, text, options })));

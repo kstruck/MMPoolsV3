@@ -23,6 +23,8 @@ interface Props {
     /** The last refusal, in the server's words. */
     error: string | null;
     onSuggest: (gameId: string) => void;
+    /** The commissioner picked, or un-picked, a game: the last answer is about another game now. */
+    onGameChange: () => void;
 }
 
 const boxCls = 'bg-page border-[1.5px] border-line text-[color:var(--text)] px-3 py-2 rounded-md text-sm';
@@ -35,7 +37,7 @@ const boxCls = 'bg-page border-[1.5px] border-line text-[color:var(--text)] px-3
  * A props pool stores no game id (the create wizard keeps only the team
  * names), so the game is picked here. A pool that does store one uses it.
  */
-export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, openQuestions, result, running, error, onSuggest }) => {
+export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, openQuestions, result, running, error, onSuggest, onGameChange }) => {
     const stored = storedGameId(pool);
     // The game-day box starts on the pool's lock day, which is the game day
     // for a pool locked at kickoff.
@@ -61,7 +63,7 @@ export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, open
                     {picked ? (
                         <div className="flex flex-wrap items-center gap-3" data-testid="prop-grade-picked-game">
                             <span className="text-sm text-[color:var(--text)]">Game: <strong>{picked.label}</strong></span>
-                            <button type="button" onClick={() => setPicked(null)} disabled={running} className="text-sm text-muted hover:text-[color:var(--text)] underline disabled:opacity-50">
+                            <button type="button" onClick={() => { setPicked(null); onGameChange(); }} disabled={running} className="text-sm text-muted hover:text-[color:var(--text)] underline disabled:opacity-50">
                                 Choose a different game
                             </button>
                         </div>
@@ -94,7 +96,7 @@ export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, open
                                         <li key={g.id}>
                                             <button
                                                 type="button"
-                                                onClick={() => { setPicked({ id: g.id, label: `${g.awayTeam} at ${g.homeTeam}` }); search.clear(); }}
+                                                onClick={() => { setPicked({ id: g.id, label: `${g.awayTeam} at ${g.homeTeam}` }); search.clear(); onGameChange(); }}
                                                 className="w-full text-left px-3 py-2 text-sm rounded-lg border border-line bg-surface text-[color:var(--text)] hover:border-navy-600"
                                             >
                                                 {g.awayTeam} at {g.homeTeam}
