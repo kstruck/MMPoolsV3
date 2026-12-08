@@ -82,7 +82,7 @@ describe('the button', () => {
 
     it('a pool with no stored game asks for the game first, then sends the picked game id', async () => {
         search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }];
-        db.suggestPropGrades.mockResolvedValue(RESULT);
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, game: { ...RESULT.game, linked: false } }); // this pool stores no game
         render(<PropGradingDashboard gameState={poolWith(QUESTIONS, { gameId: undefined, lockDate: new Date(2027, 1, 14, 18, 30).getTime() })} picksClosed />);
         expect(search.initialDate).toBe('2027-02-14'); // the date box starts on the pool's lock day
         expect(screen.getByTestId('prop-grade-blocked').textContent).toMatch(/Pick the game first/);
@@ -235,6 +235,8 @@ describe('a suggestion is about one game and one wording', () => {
         await pressSuggest();
         expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
         view.rerender(<PropGradingDashboard gameState={poolWith(QUESTIONS, { gameId: '401000001' })} picksClosed />);
+        expect(screen.queryByTestId('prop-grade-game-read')).toBeNull(); // the old game's score line goes too
+        expect(screen.getByText(/Runs left for this pool: 4/)).toBeTruthy(); // the pool's count stays
         expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
         expect(screen.queryByTestId('ai-suggestion-q_toss')).toBeNull();
         expect(db.gradeProp).not.toHaveBeenCalled();

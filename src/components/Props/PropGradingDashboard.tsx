@@ -239,7 +239,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                 pool={gameState}
                 picksClosed={closed}
                 openQuestions={questions.length - gradedCount}
-                result={aiResult}
+                result={gameStillLinked ? aiResult : null}
                 runsLeft={aiRuns && aiRuns.poolId === gameState.id ? aiRuns.left : null}
                 running={aiRunning}
                 error={aiError}
