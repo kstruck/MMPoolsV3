@@ -84,6 +84,9 @@ async function fetchOne(url: string, fetchImpl: SummaryFetch, timeoutMs: number,
             // network failure or timeout: retry once, then give up
         } finally {
             clearTimeout(timer);
+            // Done with this request on every path. An error answer's body
+            // is never read: abort so its stream does not stay open (codex r7).
+            controller.abort();
         }
         if (attempt === 0 && retryWaitMs > 0) await new Promise((r) => setTimeout(r, retryWaitMs));
     }
