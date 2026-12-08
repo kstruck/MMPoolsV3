@@ -26,7 +26,14 @@ interface PropGradingDashboardProps {
  * PROPOSES. Nothing here calls `gradeProp` when suggestions arrive; a grade
  * is written only when the commissioner presses a button on one question.
  */
-export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ gameState, picksClosed }) => {
+export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = (props) => (
+    // One screen per pool (codex r6). A new pool id makes a new screen, so
+    // the picked game, the last AI answer and a request still in flight for
+    // the pool before never reach this pool.
+    <PropGradingScreen key={props.gameState.id} {...props} />
+);
+
+const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, picksClosed }) => {
     const toast = useToast();
     const [propCards, setPropCards] = useState<(PropCard & { id: string })[]>([]);
     const [isGrading, setIsGrading] = useState<string | null>(null);

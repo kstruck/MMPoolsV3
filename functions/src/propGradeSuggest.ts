@@ -143,6 +143,16 @@ async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<
  * The work of `suggestPropGrades`, with the feed and the model passed in so a
  * test can stand in for both.
  */
+/** Refuses when the pool, the caller or the site has no model run left. */
+function assertRunLeft(poolRuns: number, callerDayRuns: number, dayRuns: number): void {
+    if (poolRuns >= SUGGEST_LIMITS.runsPerPool) {
+        throw new HttpsError("resource-exhausted", `This pool has used its ${SUGGEST_LIMITS.runsPerPool} AI grading runs. Grade the rest by hand.`);
+    }
+    if (callerDayRuns >= SUGGEST_LIMITS.runsPerCallerPerDay || dayRuns >= SUGGEST_LIMITS.runsPerDay) {
+        throw new HttpsError("resource-exhausted", "AI grading help has been used too many times today. Grade by hand, or try again tomorrow.");
+    }
+}
+
 export async function runSuggestPropGrades(
     input: { poolId: string; gameId: string },
     request: CallableRequest<unknown>,
@@ -178,6 +188,10 @@ export async function runSuggestPropGrades(
         if (count(callerDay.data()?.attempts) >= SUGGEST_LIMITS.attemptsPerCallerPerDay || count(day.data()?.attempts) >= SUGGEST_LIMITS.attemptsPerDay) {
             throw new HttpsError("resource-exhausted", "AI grading help has been used too many times today. Grade by hand, or try again tomorrow.");
         }
+        // No run is left: refuse here, before the feed read, and charge no
+        // attempt (codex r6). The reservation below checks again, for
+        // requests that race.
+        assertRunLeft(count(poolUse.data()?.runs), count(callerDay.data()?.runs), count(day.data()?.runs));
         t.set(poolUsageRef, { lastAttemptAt: startedAt, lastAttemptBy: uid }, { merge: true });
         t.set(dayRef, { attempts: count(day.data()?.attempts) + 1 }, { merge: true });
         t.set(callerDayRef, { attempts: count(callerDay.data()?.attempts) + 1 }, { merge: true });
@@ -203,12 +217,7 @@ export async function runSuggestPropGrades(
     const runsLeft = await db.runTransaction(async (t) => {
         const [poolUse, day, callerDay] = await Promise.all([t.get(poolUsageRef), t.get(dayRef), t.get(callerDayRef)]);
         const poolRuns = count(poolUse.data()?.runs);
-        if (poolRuns >= SUGGEST_LIMITS.runsPerPool) {
-            throw new HttpsError("resource-exhausted", `This pool has used its ${SUGGEST_LIMITS.runsPerPool} AI grading runs. Grade the rest by hand.`);
-        }
-        if (count(callerDay.data()?.runs) >= SUGGEST_LIMITS.runsPerCallerPerDay || count(day.data()?.runs) >= SUGGEST_LIMITS.runsPerDay) {
-            throw new HttpsError("resource-exhausted", "AI grading help has been used too many times today. Grade by hand, or try again tomorrow.");
-        }
+        assertRunLeft(poolRuns, count(callerDay.data()?.runs), count(day.data()?.runs));
         t.set(poolUsageRef, { runs: poolRuns + 1, lastRunAt: startedAt, lastRunBy: uid }, { merge: true });
         t.set(dayRef, { runs: count(day.data()?.runs) + 1 }, { merge: true });
         t.set(callerDayRef, { runs: count(callerDay.data()?.runs) + 1 }, { merge: true });

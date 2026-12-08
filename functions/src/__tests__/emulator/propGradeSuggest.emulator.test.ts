@@ -231,8 +231,12 @@ describe('suggestPropGrades: caps', () => {
     expect(results.filter((r) => r.code === 'resource-exhausted')).toHaveLength(9 - SUGGEST_LIMITS.runsPerPool);
     expect((await usageDocs()).pool_p1.runs).toBe(SUGGEST_LIMITS.runsPerPool);
     const d = deps();
+    const before = await usageDocs();
     expect(await caught(suggest(id, OWNER, d))).toMatchObject({ code: 'resource-exhausted', message: expect.stringMatching(/used its 5 AI grading runs/) });
     expect(d.ask).not.toHaveBeenCalled();
+    // A pool with no run left reads no feed and charges no attempt.
+    expect(d.fetchSummary).not.toHaveBeenCalled();
+    expect(await usageDocs()).toEqual(before);
   });
 
   it('the project day cap, across several pools at once', async () => {
@@ -255,6 +259,7 @@ describe('suggestPropGrades: caps', () => {
     const d = deps({ now: first.now });
     expect((await caught(suggest(id, OWNER, d))).code).toBe('resource-exhausted');
     expect(d.ask).not.toHaveBeenCalled();
+    expect(d.fetchSummary).not.toHaveBeenCalled();
     // Another commissioner of the same pool is not held by the owner's count.
     expect((await caught(suggest(id, MANAGER, deps({ now: () => first.now() + 60_000 })))).code).toBe('ok');
   });
