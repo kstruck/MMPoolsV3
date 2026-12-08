@@ -21,6 +21,7 @@ import {
     buildGameFacts,
     buildSuggestRequest,
     cleanSuggestions,
+    gameMatchesPoolTeams,
     openQuestionSnapshots,
     propQuestionFingerprint,
     sameQuestion,
@@ -71,12 +72,14 @@ export interface PropGradeSuggestion {
     optionIndex: number | null;
     confidence: "high" | "low";
     reason: string;
-    /** Sent back to `gradeProp` on Accept: the game and the question, whole. */
+    /** Sent back to `gradeProp` on Accept: the question, whole. */
     fingerprint: string;
 }
 
 export interface SuggestPropGradesResult {
     game: { away: string; home: string; awayScore: string; homeScore: string };
+    /** Do the game's teams look like the pool's teams? null = the pool names none. */
+    teamsMatch: boolean | null;
     suggestions: PropGradeSuggestion[];
     /** Questions too long to send. They are graded by hand. */
     tooLong: string[];
@@ -96,7 +99,7 @@ async function suggestEnabled(db: admin.firestore.Firestore): Promise<boolean> {
 const SWITCHED_OFF = "AI grading help is switched off right now. Grade by hand.";
 
 /** Checks 3–6 of the gate. Used before the work and again before the answer is returned. */
-async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<unknown>, nowMs: number): Promise<string> {
+async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<unknown>, nowMs: number, gameId: string): Promise<void> {
     if (!pool) throw new HttpsError("not-found", "Pool not found.");
     if (!(await isPropsCommissioner(pool, request))) {
         throw new HttpsError("permission-denied", "Only the pool commissioner can ask for grading help.");
@@ -106,11 +109,12 @@ async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<
     if (!propPicksClosed(pool, nowMs)) {
         throw new HttpsError("failed-precondition", "Lock the pool before you ask for grading help. Picks are still open.");
     }
-    const gameId = typeof pool.gameId === "string" ? pool.gameId : typeof pool.gameId === "number" ? String(pool.gameId) : "";
-    if (!GAME_ID.test(gameId)) {
-        throw new HttpsError("failed-precondition", "This pool is not linked to a game, so there is nothing for the AI to read. Grade by hand.");
+    // A props pool made by the wizard stores no game id. One that does (a
+    // squares pool with a props add-on) is read from that game only.
+    const stored = typeof pool.gameId === "string" ? pool.gameId : typeof pool.gameId === "number" ? String(pool.gameId) : "";
+    if (GAME_ID.test(stored) && stored !== gameId) {
+        throw new HttpsError("failed-precondition", "This pool is linked to a different game. Pick the pool's own game.");
     }
-    return gameId;
 }
 
 /**
@@ -118,7 +122,7 @@ async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<
  * test can stand in for both.
  */
 export async function runSuggestPropGrades(
-    input: { poolId: string },
+    input: { poolId: string; gameId: string },
     request: CallableRequest<unknown>,
     deps: SuggestDeps = defaultDeps,
 ): Promise<SuggestPropGradesResult> {
@@ -131,7 +135,9 @@ export async function runSuggestPropGrades(
     if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF);
     const pool = (await poolRef.get()).data() as PoolDoc | undefined;
     const startedAt = deps.now();
-    const gameId = await assertMayAsk(pool, request, startedAt);
+    const gameId = input.gameId;
+    if (!GAME_ID.test(gameId)) throw new HttpsError("invalid-argument", "Pick the game first.");
+    await assertMayAsk(pool, request, startedAt, gameId);
     const open = openQuestionSnapshots(pool!.props?.questions);
     if (open.length === 0) throw new HttpsError("failed-precondition", "Every question is graded already.");
 
@@ -157,7 +163,7 @@ export async function runSuggestPropGrades(
     const outcome = await deps.fetchSummary(gameId);
     if (outcome.kind === "unreachable") throw new HttpsError("unavailable", "The score feed did not answer. Try again in a minute.");
     if (outcome.kind === "too-large") throw new HttpsError("failed-precondition", "This game's data is too large for the AI to read. Grade by hand.");
-    if (outcome.kind === "not-found") throw new HttpsError("failed-precondition", "The linked game was not found. Grade by hand.");
+    if (outcome.kind === "not-found") throw new HttpsError("failed-precondition", "That game was not found in the score feed. Pick it again, or grade by hand.");
     if (!outcome.final) throw new HttpsError("failed-precondition", "The game is not final yet. Try again after it ends.");
 
     // --- D (first half). The request, built before any run is charged ---
@@ -200,17 +206,14 @@ export async function runSuggestPropGrades(
     // --- F. Recheck: nothing is returned on a pool that changed ---------
     if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF);
     const poolNow = (await poolRef.get()).data() as PoolDoc | undefined;
-    const gameIdNow = await assertMayAsk(poolNow, request, deps.now());
-    if (gameIdNow !== gameId) {
-        throw new HttpsError("failed-precondition", "The pool's game changed while the AI was reading. Try again.");
-    }
+    await assertMayAsk(poolNow, request, deps.now(), gameId);
     const openNow = new Map<string, QuestionSnapshot>(openQuestionSnapshots(poolNow!.props?.questions).map((q) => [q.id, q]));
     const sentById = new Map(built.sent.map((q) => [q.id, q]));
     const suggestions: PropGradeSuggestion[] = [];
     for (const row of cleaned) {
         const sent = sentById.get(row.questionId)!;
         if (!sameQuestion(sent, openNow.get(row.questionId))) continue; // graded, void, gone or reworded meanwhile
-        suggestions.push({ ...row, fingerprint: propQuestionFingerprint(gameId, sent) });
+        suggestions.push({ ...row, fingerprint: propQuestionFingerprint(sent) });
     }
 
     await writeAuditEvent({
@@ -225,11 +228,13 @@ export async function runSuggestPropGrades(
             suggested: suggestions.filter((s) => s.optionIndex !== null).length,
             high: suggestions.filter((s) => s.optionIndex !== null && s.confidence === "high").length,
             tooLong: built.tooLong.length,
+            gameId,
         },
     });
 
     return {
         game: { away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
+        teamsMatch: gameMatchesPoolTeams(poolNow, facts),
         suggestions,
         tooLong: built.tooLong.filter((id) => openNow.has(id)),
         runsLeft,

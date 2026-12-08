@@ -55,7 +55,9 @@ const QUESTIONS = [
 
 async function makePool(id: string, over: Doc = {}): Promise<string> {
   await poolRef(id).set({
-    type: 'PROPS', name: 'Side Hustle', ownerId: OWNER, managerUid: MANAGER, isLocked: true, gameId: GAME, propCardCount: 1,
+    // No `gameId`: the create wizard stores only the team names.
+    type: 'PROPS', name: 'Side Hustle', ownerId: OWNER, managerUid: MANAGER, isLocked: true, propCardCount: 1,
+    homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles',
     props: { enabled: true, cost: 5, maxCards: 2, questions: QUESTIONS },
     ...over,
   });
@@ -94,7 +96,7 @@ function deps(over: Partial<SuggestDeps> = {}): SuggestDeps & { fetchSummary: Re
   } as never;
 }
 const suggest = (poolId: string, uid: string | null, d: SuggestDeps = deps(), extra: Doc = {}) =>
-  runSuggestPropGrades({ poolId }, req(uid, extra), d);
+  runSuggestPropGrades({ poolId, gameId: GAME }, req(uid, extra), d);
 
 beforeEach(async () => {
   for (const col of ['pools', 'users', USAGE_COLLECTION]) {
@@ -145,8 +147,10 @@ describe('suggestPropGrades: refusals', () => {
     expect((await refused('nope')).code).toBe('not-found');
     expect((await refused(await makePool('a', { props: { enabled: false, questions: QUESTIONS }, type: 'SQUARES' }))).message).toMatch(/no Side Hustle/);
     expect((await refused(await makePool('b', { isLocked: false, lockDate: FAR_FUTURE }))).message).toMatch(/Picks are still open/);
-    expect((await refused(await makePool('c', { gameId: null }))).message).toMatch(/not linked to a game/);
-    expect((await refused(await makePool('d', { gameId: 'abc' }))).message).toMatch(/not linked to a game/);
+    // A pool that stores a game id is read from that game only.
+    expect((await refused(await makePool('c', { gameId: '401000001' }))).message).toMatch(/linked to a different game/);
+    expect((await caught(suggest(await makePool('d', { gameId: GAME }), OWNER))).code).toBe('ok');
+    expect((await caught(runSuggestPropGrades({ poolId: 'd', gameId: 'abc' }, req(OWNER), deps()))).code).toBe('invalid-argument');
   });
 
   it('every question graded or void already', async () => {
@@ -278,10 +282,11 @@ describe('suggestPropGrades: what it returns and what it writes', () => {
     const res = await suggest(id, OWNER, d);
     expect(res.game).toEqual({ away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' });
     expect(res.runsLeft).toBe(SUGGEST_LIMITS.runsPerPool - 1);
+    expect(res.teamsMatch).toBe(true);
     expect(res.suggestions).toEqual([
-      { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: propQuestionFingerprint(GAME, QUESTIONS[0]) },
-      { questionId: 'q_first', optionIndex: 0, confidence: 'high', reason: 'First scoring play was a touchdown.', fingerprint: propQuestionFingerprint(GAME, QUESTIONS[1]) },
-      { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'The coin toss is not in the facts.', fingerprint: propQuestionFingerprint(GAME, QUESTIONS[2]) },
+      { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: propQuestionFingerprint(QUESTIONS[0]) },
+      { questionId: 'q_first', optionIndex: 0, confidence: 'high', reason: 'First scoring play was a touchdown.', fingerprint: propQuestionFingerprint(QUESTIONS[1]) },
+      { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'The coin toss is not in the facts.', fingerprint: propQuestionFingerprint(QUESTIONS[2]) },
     ]);
     const sent = d.ask.mock.calls[0][0];
     expect(sent.questions).toEqual(QUESTIONS.map(({ id: qid, text, options }) => ({ id: qid, text, options })));
@@ -343,7 +348,14 @@ describe('suggestPropGrades: the pool changed during the call', () => {
   it('the pool was linked to another game: refused', async () => {
     const id = await makePool('p1');
     const res = await caught(suggest(id, OWNER, during(() => poolRef(id).update({ gameId: '401000001' }))));
-    expect(res).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/game changed/) });
+    expect(res).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/linked to a different game/) });
+  });
+
+  it('warns, and does not refuse, when the game read is not the pool\'s teams', async () => {
+    const id = await makePool('p1', { homeTeam: 'Dallas Cowboys', awayTeam: 'New York Giants' });
+    expect((await suggest(id, OWNER)).teamsMatch).toBe(false);
+    const noTeams = await makePool('p2', { homeTeam: null, awayTeam: null });
+    expect((await suggest(noTeams, OWNER)).teamsMatch).toBeNull();
   });
 
   it('a question graded, voided, reworded or removed meanwhile loses its row; the rest stay', async () => {
@@ -360,7 +372,7 @@ describe('suggestPropGrades: the pool changed during the call', () => {
 describe('gradeProp with a fingerprint (an accepted suggestion)', () => {
   const call = (id: string, questionId: string, index: number, fingerprint?: string) =>
     grade({ data: { poolId: id, questionId, correctOptionIndex: index, ...(fingerprint ? { expect: { fingerprint } } : {}) }, auth: auth(OWNER) } as never);
-  const fp = (q: Doc, gameId: unknown = GAME) => propQuestionFingerprint(gameId, q);
+  const fp = (q: Doc) => propQuestionFingerprint(q);
 
   it('grades and rescores when the question is the one that was read', async () => {
     const id = await makePool('p1');
@@ -379,14 +391,12 @@ describe('gradeProp with a fingerprint (an accepted suggestion)', () => {
     expect((await poolDoc(id)).props.questions[2].void).toBe(true);
   });
 
-  it('refuses when only the wording changed, an option moved, or the game was relinked', async () => {
+  it('refuses when only the wording changed or an option moved', async () => {
     const reworded = await makePool('p1', { props: { enabled: true, questions: [{ ...QUESTIONS[0], text: 'Who LOSES?' }] } });
     expect((await caught(call(reworded, 'q_win', 0, fp(QUESTIONS[0])))).message).toMatch(/This question changed/);
     const reordered = await makePool('p2', { props: { enabled: true, questions: [{ ...QUESTIONS[0], options: ['Eagles', 'Chiefs'] }] } });
     expect((await caught(call(reordered, 'q_win', 0, fp(QUESTIONS[0])))).message).toMatch(/This question changed/);
-    const relinked = await makePool('p3', { gameId: '401000001' });
-    expect((await caught(call(relinked, 'q_win', 0, fp(QUESTIONS[0])))).message).toMatch(/This question changed/);
-    for (const id of [reworded, reordered, relinked]) {
+    for (const id of [reworded, reordered]) {
       expect((await poolDoc(id)).props.questions[0]).not.toHaveProperty('correctOption');
       expect((await cardsOf(id))[0].score).toBe(0);
     }

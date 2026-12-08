@@ -1,0 +1,207 @@
+// @vitest-environment jsdom
+// AI grading help on the Grading tab (PLAN-PROPS-AI-GRADE-SUGGEST §2.3 and §3).
+//
+// THE HUMAN-CLICK BOUNDARY is the point of this file: when suggestions arrive,
+// after a rerender and after a remount, `gradeProp` has been called ZERO
+// times. One press of Accept calls it exactly once, for that one question.
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+
+const db = vi.hoisted(() => ({
+    subscribeToAllPropCards: vi.fn(() => () => {}),
+    gradeProp: vi.fn(async () => undefined),
+    setPropQuestionState: vi.fn(async () => undefined),
+    setPropTiebreakerResult: vi.fn(async () => undefined),
+    suggestPropGrades: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ confirm: vi.fn(async () => true), error: vi.fn(), success: vi.fn(), info: vi.fn() }));
+const search = vi.hoisted(() => ({
+    games: null as null | { id: string; homeTeam: string; awayTeam: string }[],
+    initialDate: undefined as string | null | undefined,
+    find: vi.fn(async () => undefined),
+    clear: vi.fn(),
+}));
+
+vi.mock('../../services/dbService', () => ({ dbService: db }));
+vi.mock('../ui/Toast', () => ({ useToast: () => toast }));
+vi.mock('../../hooks/useScheduleSearch', () => ({
+    useScheduleSearch: (_league: string, _now: unknown, initialDate?: string | null) => {
+        search.initialDate = initialDate;
+        return { league: 'nfl', setLeague: vi.fn(), date: initialDate || '2027-02-14', setDate: vi.fn(), games: search.games, loading: false, error: null, find: search.find, clear: search.clear, hasStarted: () => true };
+    },
+}));
+
+import { PropGradingDashboard } from './PropGradingDashboard';
+import type { GameState } from '../../types';
+
+afterEach(cleanup);
+beforeEach(() => {
+    vi.clearAllMocks();
+    search.games = null;
+    db.gradeProp.mockResolvedValue(undefined);
+});
+
+const FP = (c: string) => c.repeat(64);
+const QUESTIONS = [
+    { id: 'q_win', text: 'Who wins?', options: ['Chiefs', 'Eagles'], points: 1 },
+    { id: 'q_first', text: 'First score?', options: ['TD', 'FG', 'Safety'], points: 3 },
+    { id: 'q_toss', text: 'Coin toss?', options: ['Heads', 'Tails'], points: 1 },
+];
+const poolWith = (questions: unknown[] = QUESTIONS, over: Record<string, unknown> = {}) => ({
+    id: 'pool1', type: 'PROPS', isLocked: true, gameId: '401772988', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles',
+    props: { enabled: true, cost: 0, maxCards: 1, questions },
+    ...over,
+}) as unknown as GameState;
+
+const RESULT = {
+    game: { away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' },
+    teamsMatch: true,
+    tooLong: [],
+    runsLeft: 4,
+    suggestions: [
+        { questionId: 'q_win', optionIndex: 0, confidence: 'high', reason: 'Final score 27-24.', fingerprint: FP('a') },
+        { questionId: 'q_first', optionIndex: 1, confidence: 'low', reason: 'First scoring play looks like a field goal.', fingerprint: FP('b') },
+        { questionId: 'q_toss', optionIndex: null, confidence: 'low', reason: 'Not in the facts.', fingerprint: FP('c') },
+    ],
+};
+
+const pressSuggest = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest answers with AI' }));
+    await waitFor(() => expect(screen.getByTestId('prop-grade-game-read')).toBeTruthy());
+};
+
+describe('the button', () => {
+    it('is off with a reason while picks are open, and when every question is graded', () => {
+        const { unmount } = render(<PropGradingDashboard gameState={poolWith()} picksClosed={false} />);
+        expect((screen.getByRole('button', { name: 'Suggest answers with AI' }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByTestId('prop-grade-blocked').textContent).toMatch(/Picks are still open/);
+        unmount();
+        render(<PropGradingDashboard gameState={poolWith(QUESTIONS.map((q) => ({ ...q, correctOption: 0 })))} picksClosed />);
+        expect(screen.getByTestId('prop-grade-blocked').textContent).toMatch(/Every question is graded/);
+    });
+
+    it('a pool with no stored game asks for the game first, then sends the picked game id', async () => {
+        search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }];
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        render(<PropGradingDashboard gameState={poolWith(QUESTIONS, { gameId: undefined, lockDate: new Date(2027, 1, 14, 18, 30).getTime() })} picksClosed />);
+        expect(search.initialDate).toBe('2027-02-14'); // the date box starts on the pool's lock day
+        expect(screen.getByTestId('prop-grade-blocked').textContent).toMatch(/Pick the game first/);
+        fireEvent.click(within(screen.getByTestId('prop-grade-game-list')).getByRole('button', { name: 'Philadelphia Eagles at Kansas City Chiefs' }));
+        expect(screen.getByTestId('prop-grade-picked-game').textContent).toMatch(/Philadelphia Eagles at Kansas City Chiefs/);
+        await pressSuggest();
+        expect(db.suggestPropGrades).toHaveBeenCalledWith('pool1', '401000777');
+    });
+
+    it('a pool that stores a game id uses it and shows no picker', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        expect(screen.queryByLabelText('Game day')).toBeNull();
+        await pressSuggest();
+        expect(db.suggestPropGrades).toHaveBeenCalledWith('pool1', '401772988');
+    });
+
+    it("shows the server's refusal, with the provider's reason", async () => {
+        db.suggestPropGrades.mockRejectedValue({ code: 'functions/unavailable', message: 'The AI service is not available right now. Grade by hand, or try again later.', details: { reason: 'BILLING_ERROR' } });
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        fireEvent.click(screen.getByRole('button', { name: 'Suggest answers with AI' }));
+        await waitFor(() => expect(screen.getByTestId('prop-grade-error').textContent).toBe('The AI service is not available right now. Grade by hand, or try again later. Reason: BILLING_ERROR'));
+        expect(db.gradeProp).not.toHaveBeenCalled();
+    });
+});
+
+describe('what the commissioner reads', () => {
+    it('the game that was read, each suggestion with its reason, and "could not tell"', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        expect(screen.getByTestId('prop-grade-game-read').textContent).toMatch(/Read: Philadelphia Eagles 24, Kansas City Chiefs 27 \(final\)/);
+        expect(screen.getByText(/Runs left for this pool: 4/)).toBeTruthy();
+        const win = screen.getByTestId('ai-suggestion-q_win');
+        expect(win.textContent).toMatch(/AI suggests: Chiefs/);
+        expect(win.textContent).toMatch(/High/);
+        expect(win.textContent).toMatch(/Final score 27-24\./);
+        expect(screen.getByTestId('ai-suggestion-q_first').textContent).toMatch(/AI suggests: FG.*Low — check/);
+        const toss = screen.getByTestId('ai-suggestion-q_toss');
+        expect(toss.textContent).toMatch(/AI could not tell from the box score\. Grade by hand\./);
+        expect(within(toss).queryByRole('button')).toBeNull(); // nothing to accept
+    });
+
+    it('warns when the game read is not the pool\'s teams, and lists questions that were too long', async () => {
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, teamsMatch: false, tooLong: ['q_long'] });
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        const read = screen.getByTestId('prop-grade-game-read');
+        expect(within(read).getByRole('alert').textContent).toMatch(/not this pool's teams/);
+        expect(read.textContent).toMatch(/1 question is too long for the AI\. Grade it by hand\./);
+    });
+});
+
+describe('THE HUMAN-CLICK BOUNDARY', () => {
+    it('suggestions arriving, a rerender and a remount grade nothing', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        const first = render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        expect(db.gradeProp).not.toHaveBeenCalled();
+        first.rerender(<PropGradingDashboard gameState={poolWith([...QUESTIONS])} picksClosed />);
+        first.rerender(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        expect(db.gradeProp).not.toHaveBeenCalled();
+        first.unmount();
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        expect(db.gradeProp).not.toHaveBeenCalled();
+        expect(db.setPropQuestionState).not.toHaveBeenCalled();
+        // A remount starts with no suggestions: they are never stored.
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+    });
+
+    it('one press of Accept grades that one question, with that answer and that fingerprint', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_first')).getByRole('button', { name: 'Accept: FG' }));
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
+        expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_first', 1, { fingerprint: FP('b') });
+        // The accepted row is spent; the others are untouched and ungraded.
+        await waitFor(() => expect(screen.queryByTestId('ai-suggestion-q_first')).toBeNull());
+        expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
+        expect(db.gradeProp).toHaveBeenCalledTimes(1);
+        expect(toast.confirm).not.toHaveBeenCalled();
+    });
+
+    it('a refused Accept shows the server\'s words and removes the row', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        db.gradeProp.mockRejectedValueOnce({ code: 'functions/failed-precondition', message: 'This question changed. Check it again.' });
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_win')).getByRole('button', { name: 'Accept: Chiefs' }));
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This question changed. Check it again.'));
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+    });
+
+    it('a manual grade still asks first and sends no fingerprint', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(screen.getByRole('button', { name: 'Eagles' })); // overrule the AI on "Who wins?"
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
+        expect(toast.confirm).toHaveBeenCalledTimes(1);
+        expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_win', 1);
+    });
+});
+
+describe('a suggestion follows its question', () => {
+    it('goes away when the question is graded or reworded in the pool, and does not come back when the grade is cleared', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        const view = render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        const graded = [{ ...QUESTIONS[0], correctOption: 1 }, { ...QUESTIONS[1], text: 'First score of the second half?' }, QUESTIONS[2]];
+        view.rerender(<PropGradingDashboard gameState={poolWith(graded)} picksClosed />);
+        await waitFor(() => expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull());
+        expect(screen.queryByTestId('ai-suggestion-q_first')).toBeNull();
+        expect(screen.getByTestId('ai-suggestion-q_toss')).toBeTruthy();
+        // The grade is cleared and the wording put back: the old suggestions stay gone.
+        view.rerender(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+        expect(screen.queryByTestId('ai-suggestion-q_first')).toBeNull();
+        expect(db.gradeProp).not.toHaveBeenCalled();
+    });
+});
