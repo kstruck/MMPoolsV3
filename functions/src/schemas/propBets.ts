@@ -24,6 +24,9 @@ export const gradePropSchema = z
         // (PLAN-SIDE-HUSTLE-READY item 6).
         correctOptionIndex: nullish(z.number().int().min(0).max(1000)),
         action: nullish(z.enum(["grade", "clear", "void"])),
+        // Sent only when a commissioner accepts an AI suggestion: the
+        // fingerprint of the game and the question they read (SHA-256 hex).
+        expect: nullish(z.strictObject({ fingerprint: z.string().regex(/^[0-9a-f]{64}$/) })),
     })
     .superRefine((value, ctx) => {
         if ((value.action ?? "grade") === "grade" && typeof value.correctOptionIndex !== "number") {
@@ -37,6 +40,8 @@ export const gradePropSchema = z
  * everyone but a super admin: mark-paid and delete did nothing for a real
  * commissioner. `cardId` is a document id, so it is a lookup key: not trimmed.
  */
+export const suggestPropGradesSchema = z.strictObject({ poolId });
+
 export const managePropCardSchema = z
     .strictObject({
         poolId,
@@ -98,6 +103,7 @@ export const updatePropCardSchema = z.strictObject({
 });
 
 export type GradePropInput = z.infer<typeof gradePropSchema>;
+export type SuggestPropGradesInput = z.infer<typeof suggestPropGradesSchema>;
 export type ManagePropCardInput = z.infer<typeof managePropCardSchema>;
 export type SetPropTiebreakerResultInput = z.infer<typeof setPropTiebreakerResultSchema>;
 export type RepairPropsPoolsInput = z.infer<typeof repairPropsPoolsSchema>;
