@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { localDayOf, shownSuggestions, storedGameId, suggestBlockReason, suggestErrorText, suggestionStillValid, type PropGradeSuggestion } from './gradeSuggest';
+import { errorRunsLeft, localDayOf, shownSuggestions, storedGameId, suggestBlockReason, suggestErrorText, suggestionStillValid, type PropGradeSuggestion } from './gradeSuggest';
 
 const q = (id: string, over: Record<string, unknown> = {}) => ({ id, text: `${id}?`, options: ['a', 'b'], ...over });
 const s = (questionId: string, over: Partial<PropGradeSuggestion> = {}): PropGradeSuggestion =>
@@ -65,6 +65,16 @@ describe('storedGameId and localDayOf', () => {
     it('gives the local day of a time, or null', () => {
         expect(localDayOf(new Date(2027, 1, 14, 18, 30).getTime())).toBe('2027-02-14');
         for (const bad of [undefined, null, 'x', NaN, Infinity]) expect(localDayOf(bad)).toBeNull();
+    });
+});
+
+describe('errorRunsLeft', () => {
+    it('reads a whole count of zero or more from the refusal, and nothing else', () => {
+        expect(errorRunsLeft({ details: { reason: 'BILLING_ERROR', runsLeft: 3 } })).toBe(3);
+        expect(errorRunsLeft({ details: { runsLeft: 0 } })).toBe(0);
+        for (const bad of [{ details: { runsLeft: -1 } }, { details: { runsLeft: 1.5 } }, { details: { runsLeft: '2' } }, { details: null }, {}, null, new Error('x')]) {
+            expect(errorRunsLeft(bad)).toBeNull();
+        }
     });
 });
 

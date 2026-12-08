@@ -146,7 +146,7 @@ async function assertMayAsk(pool: PoolDoc | undefined, request: CallableRequest<
 /** Refuses when the pool, the caller or the site has no model run left. */
 function assertRunLeft(poolRuns: number, callerDayRuns: number, dayRuns: number): void {
     if (poolRuns >= SUGGEST_LIMITS.runsPerPool) {
-        throw new HttpsError("resource-exhausted", `This pool has used its ${SUGGEST_LIMITS.runsPerPool} AI grading runs. Grade the rest by hand.`);
+        throw new HttpsError("resource-exhausted", `This pool has used its ${SUGGEST_LIMITS.runsPerPool} AI grading runs. Grade the rest by hand.`, { runsLeft: 0 });
     }
     if (callerDayRuns >= SUGGEST_LIMITS.runsPerCallerPerDay || dayRuns >= SUGGEST_LIMITS.runsPerDay) {
         throw new HttpsError("resource-exhausted", "AI grading help has been used too many times today. Grade by hand, or try again tomorrow.");
@@ -230,7 +230,9 @@ export async function runSuggestPropGrades(
         raw = await deps.ask(built.request);
     } catch (e) {
         const reason = e instanceof AIProviderError ? e.reason : "UNKNOWN";
-        throw new HttpsError("unavailable", "The AI service is not available right now. Grade by hand, or try again later.", { reason });
+        // The run is charged already: say how many the pool has left, so the
+        // screen does not show the count from before (codex r8).
+        throw new HttpsError("unavailable", "The AI service is not available right now. Grade by hand, or try again later.", { reason, runsLeft });
     }
 
     // --- E. Check what came back ---------------------------------------

@@ -9,7 +9,7 @@ import { getUserMessage } from '../../utils/errorMessages';
 import { propPicksClosed, propPoints, propTiebreakerValue } from '@shared/propsRules';
 import { buildPropLeaderboard, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
 import { PropGradeSuggestPanel } from './PropGradeSuggestPanel';
-import { shownSuggestions, storedGameId, suggestErrorText, suggestionStillValid, type PropGradeSuggestResult, type ShownSuggestion } from './gradeSuggest';
+import { errorRunsLeft, shownSuggestions, storedGameId, suggestErrorText, suggestionStillValid, type PropGradeSuggestResult, type ShownSuggestion } from './gradeSuggest';
 
 interface PropGradingDashboardProps {
     gameState: GameState;
@@ -68,6 +68,9 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
     const gameStillLinked = !aiResult || storedGameId(gameState) === (aiResult.game.linked ? aiResult.game.id : null);
     const liveAiRows = gameStillLinked ? aiRows.filter((row) => suggestionStillValid(row, questions)) : [];
     if (liveAiRows.length !== aiRows.length) setAiRows(liveAiRows);
+    // A moved link ends the answer for good: a link put back later must not
+    // bring the old score line back (codex r8). The run count stays.
+    if (!gameStillLinked && aiResult) setAiResult(null);
 
     /** Forget the last answer: its game line, its warnings and every Accept button. */
     const clearSuggestions = () => {
@@ -93,6 +96,9 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
         } catch (e) {
             logger.error('AI grading help failed:', e);
             setAiError(suggestErrorText(e, 'The AI could not read the game. Try again, or grade by hand.'));
+            // A refusal that charged a run, or found none left, says the count.
+            const left = errorRunsLeft(e);
+            if (left !== null) setAiRuns({ poolId: gameState.id, left });
         } finally {
             setAiRunning(false);
         }

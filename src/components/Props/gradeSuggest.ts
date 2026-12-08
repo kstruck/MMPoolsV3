@@ -112,6 +112,15 @@ const SERVER_WORDS = new Set([
  * these sentences for the commissioner, so they are shown as they are. A
  * provider failure carries a short reason code, which is added.
  */
+/**
+ * The pool's runs left, when a refusal says it. The server sends it when a
+ * run was charged and then failed, and when the pool has none left.
+ */
+export function errorRunsLeft(err: unknown): number | null {
+    const left = ((err ?? {}) as { details?: { runsLeft?: unknown } | null }).details?.runsLeft;
+    return typeof left === 'number' && Number.isInteger(left) && left >= 0 ? left : null;
+}
+
 export function suggestErrorText(err: unknown, fallback = 'That did not work. Try again.'): string {
     const e = (err ?? {}) as { code?: unknown; message?: unknown; details?: unknown };
     const code = typeof e.code === 'string' ? e.code : '';
