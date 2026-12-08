@@ -37,6 +37,20 @@ describe("fetchGameSummary", () => {
         expect(f.mock.calls.every((c) => c[0].includes("/football/nfl/"))).toBe(true);
     });
 
+    it("lets go of every request it leaves, so an unread error body does not stay open", async () => {
+        const signals: AbortSignal[] = [];
+        const fetchImpl = vi.fn(async (_url: string, init: { signal: AbortSignal }) => {
+            signals.push(init.signal);
+            return { ok: false, status: signals.length <= 2 ? 503 : 404, body: null } as SummaryResponse;
+        });
+        expect((await fetchGameSummary("401772988", { fetchImpl, retryWaitMs: 0 })).kind).toBe("unreachable");
+        expect(signals).toHaveLength(2);
+        expect(signals.every((s) => s.aborted)).toBe(true);
+        expect((await fetchGameSummary("401772988", { fetchImpl, retryWaitMs: 0 })).kind).toBe("not-found"); // 404 on both leagues
+        expect(signals).toHaveLength(4);
+        expect(signals.every((s) => s.aborted)).toBe(true);
+    });
+
     it("is unreachable when the network fails twice", async () => {
         const f = vi.fn<SummaryFetch>().mockRejectedValue(new Error("ECONNRESET"));
         expect(await fetchGameSummary(ID, { fetchImpl: f, ...fast })).toEqual({ kind: "unreachable" });

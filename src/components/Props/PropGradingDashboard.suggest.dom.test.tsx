@@ -279,6 +279,21 @@ describe('a suggestion is about one game and one wording', () => {
         expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
     });
 
+    it('while one Accept is saving, a second Accept sends nothing', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        let done: () => void = () => undefined;
+        db.gradeProp.mockImplementationOnce(() => new Promise<undefined>((ok) => { done = () => ok(undefined); }));
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_win')).getByRole('button', { name: /^Accept:/ }));
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_first')).getByRole('button', { name: /^Accept:/ }));
+        expect(db.gradeProp).toHaveBeenCalledTimes(1);
+        await act(async () => { done(); });
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_first')).getByRole('button', { name: /^Accept:/ }));
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(2));
+    });
+
     it('an old Accept that fails late does not take a newer suggestion off', async () => {
         db.suggestPropGrades.mockResolvedValue(RESULT);
         let failOld: (e: Error) => void = () => undefined;

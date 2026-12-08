@@ -100,7 +100,9 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
 
     /** One click grades ONE question with the answer that was shown. */
     const handleAccept = async (row: ShownSuggestion) => {
-        if (!closed || row.optionIndex === null || !aiResult) return;
+        // One save at a time, for the whole screen (codex r7): a second save
+        // must not free the first question's buttons while it is in flight.
+        if (!closed || row.optionIndex === null || !aiResult || isGrading !== null) return;
         const optionIndex = row.optionIndex;
         const game = aiResult.game;
         setIsGrading(row.questionId);
@@ -118,6 +120,7 @@ const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, pic
     };
 
     const run = async (qId: string, work: () => Promise<void>) => {
+        if (isGrading !== null) return; // one save at a time
         setIsGrading(qId);
         try {
             await work();
