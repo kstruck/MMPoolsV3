@@ -605,9 +605,9 @@ export const dbService = {
      * an AI suggestion: the server then grades the question only if it is the
      * one that was read and nobody graded it meanwhile.
      */
-    gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number, expect?: { fingerprint: string }) => {
+    gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number, expect?: { fingerprint: string; gameId: string }) => {
         const fn = httpsCallable(functions, 'gradeProp');
-        await fn(withCorrelationId({ poolId, questionId, correctOptionIndex, ...(expect ? { expect: { fingerprint: expect.fingerprint } } : {}) }));
+        await fn(withCorrelationId({ poolId, questionId, correctOptionIndex, ...(expect ? { expect: { fingerprint: expect.fingerprint, gameId: expect.gameId } } : {}) }));
     },
 
     /**

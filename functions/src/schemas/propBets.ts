@@ -25,8 +25,12 @@ export const gradePropSchema = z
         correctOptionIndex: nullish(z.number().int().min(0).max(1000)),
         action: nullish(z.enum(["grade", "clear", "void"])),
         // Sent only when a commissioner accepts an AI suggestion: the
-        // fingerprint of the game and the question they read (SHA-256 hex).
-        expect: nullish(z.strictObject({ fingerprint: z.string().regex(/^[0-9a-f]{64}$/) })),
+        // fingerprint of the question they read (SHA-256 hex), and the feed
+        // id of the game the suggestion was read from.
+        expect: nullish(z.strictObject({
+            fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+            gameId: z.string().regex(/^\d{1,15}$/),
+        })),
     })
     .superRefine((value, ctx) => {
         if ((value.action ?? "grade") === "grade" && typeof value.correctOptionIndex !== "number") {

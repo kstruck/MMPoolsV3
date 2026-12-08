@@ -9,7 +9,7 @@ import { getUserMessage } from '../../utils/errorMessages';
 import { propPicksClosed, propPoints, propTiebreakerValue } from '@shared/propsRules';
 import { buildPropLeaderboard, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
 import { PropGradeSuggestPanel } from './PropGradeSuggestPanel';
-import { shownSuggestions, suggestErrorText, suggestionStillValid, type PropGradeSuggestResult, type ShownSuggestion } from './gradeSuggest';
+import { shownSuggestions, storedGameId, suggestErrorText, suggestionStillValid, type PropGradeSuggestResult, type ShownSuggestion } from './gradeSuggest';
 
 interface PropGradingDashboardProps {
     gameState: GameState;
@@ -53,7 +53,11 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
     // is graded, voided, reworded or removed, the suggestion is taken off for
     // good: clearing the grade later does not bring it back. State adjusted
     // while rendering, so a stale row is never drawn, not even once.
-    const liveAiRows = aiRows.filter((row) => suggestionStillValid(row, questions));
+    // And it is about one game: on a pool that stores its game, a link that
+    // is no longer the game that was read takes every row off.
+    const linkedGame = storedGameId(gameState);
+    const gameStillLinked = !aiResult || linkedGame === null || linkedGame === aiResult.game.id;
+    const liveAiRows = gameStillLinked ? aiRows.filter((row) => suggestionStillValid(row, questions)) : [];
     if (liveAiRows.length !== aiRows.length) setAiRows(liveAiRows);
 
     /** Forget the last answer: its game line, its warnings and every Accept button. */
@@ -86,11 +90,11 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
 
     /** One click grades ONE question with the answer that was shown. */
     const handleAccept = async (row: ShownSuggestion) => {
-        if (!closed || row.optionIndex === null) return;
+        if (!closed || row.optionIndex === null || !aiResult) return;
         const optionIndex = row.optionIndex;
         setIsGrading(row.questionId);
         try {
-            await dbService.gradeProp(gameState.id, row.questionId, optionIndex, { fingerprint: row.fingerprint });
+            await dbService.gradeProp(gameState.id, row.questionId, optionIndex, { fingerprint: row.fingerprint, gameId: aiResult.game.id });
         } catch (e) {
             logger.error('Accepting a suggestion failed:', e);
             toast.error(suggestErrorText(e, 'That did not save. Check the question and grade it by hand.'));

@@ -259,7 +259,7 @@ describe('AI grading help never writes a grade', () => {
 
     it('on the screen, only Accept sends a fingerprint, and nothing grades when suggestions arrive', () => {
         expect(grading.match(/dbService\.gradeProp\(/g)).toHaveLength(2); // the manual grade, and Accept
-        expect(grading.match(/\{ fingerprint: row\.fingerprint \}/g)).toHaveLength(1);
+        expect(grading.match(/\{ fingerprint: row\.fingerprint, gameId: aiResult\.game\.id \}/g)).toHaveLength(1);
         const suggestHandler = grading.slice(grading.indexOf('const handleSuggest'), grading.indexOf('const handleAccept'));
         expect(suggestHandler).toContain('dbService.suggestPropGrades(');
         expect(suggestHandler).not.toContain('gradeProp');
