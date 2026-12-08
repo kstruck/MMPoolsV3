@@ -5,7 +5,7 @@
 // after a rerender and after a remount, `gradeProp` has been called ZERO
 // times. One press of Accept calls it exactly once, for that one question.
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 
 const db = vi.hoisted(() => ({
     subscribeToAllPropCards: vi.fn(() => () => {}),
@@ -54,7 +54,7 @@ const poolWith = (questions: unknown[] = QUESTIONS, over: Record<string, unknown
 }) as unknown as GameState;
 
 const RESULT = {
-    game: { id: '401772988', away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' },
+    game: { id: '401772988', linked: true, away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' },
     teamsMatch: true,
     tooLong: [],
     runsLeft: 4,
@@ -159,7 +159,7 @@ describe('THE HUMAN-CLICK BOUNDARY', () => {
         await pressSuggest();
         fireEvent.click(within(screen.getByTestId('ai-suggestion-q_first')).getByRole('button', { name: 'Accept: FG' }));
         await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
-        expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_first', 1, { fingerprint: FP('b'), gameId: '401772988' });
+        expect(db.gradeProp).toHaveBeenCalledWith('pool1', 'q_first', 1, { fingerprint: FP('b'), gameId: '401772988', linked: true });
         // The accepted row is spent; the others are untouched and ungraded.
         await waitFor(() => expect(screen.queryByTestId('ai-suggestion-q_first')).toBeNull());
         expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
@@ -194,7 +194,7 @@ describe('a suggestion is about one game and one wording', () => {
 
     it('choosing a different game takes every suggestion off the screen', async () => {
         search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }, { id: '401000888', homeTeam: 'Dallas Cowboys', awayTeam: 'New York Giants' }];
-        db.suggestPropGrades.mockResolvedValue(RESULT);
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, game: { ...RESULT.game, linked: false } }); // this pool stores no game
         render(<PropGradingDashboard gameState={noGame()} picksClosed />);
         pickGame('Philadelphia Eagles at Kansas City Chiefs');
         await pressSuggest();
@@ -225,6 +225,41 @@ describe('a suggestion is about one game and one wording', () => {
         expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
         expect(screen.queryByTestId('ai-suggestion-q_toss')).toBeNull();
         expect(db.gradeProp).not.toHaveBeenCalled();
+    });
+
+    it('a link that is removed after the read takes every suggestion off', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        const view = render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
+        view.rerender(<PropGradingDashboard gameState={poolWith(QUESTIONS, { gameId: undefined })} picksClosed />);
+        expect(screen.queryByRole('button', { name: /^Accept:/ })).toBeNull();
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+    });
+
+    it('a link that is added after the read takes every suggestion off', async () => {
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, game: { ...RESULT.game, linked: false } });
+        search.games = [{ id: '401772988', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }];
+        const view = render(<PropGradingDashboard gameState={poolWith(QUESTIONS, { gameId: undefined })} picksClosed />);
+        fireEvent.click(within(screen.getByTestId('prop-grade-game-list')).getByRole('button', { name: 'Philadelphia Eagles at Kansas City Chiefs' }));
+        await pressSuggest();
+        expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
+        view.rerender(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        expect(screen.queryByTestId('ai-suggestion-q_win')).toBeNull();
+    });
+
+    it('an old Accept that fails late does not take a newer suggestion off', async () => {
+        db.suggestPropGrades.mockResolvedValue(RESULT);
+        let failOld: (e: Error) => void = () => undefined;
+        db.gradeProp.mockImplementationOnce(() => new Promise<undefined>((_ok, no) => { failOld = no; }));
+        render(<PropGradingDashboard gameState={poolWith()} picksClosed />);
+        await pressSuggest();
+        fireEvent.click(within(screen.getByTestId('ai-suggestion-q_win')).getByRole('button', { name: /^Accept:/ }));
+        await waitFor(() => expect(db.gradeProp).toHaveBeenCalledTimes(1));
+        await pressSuggest(); // a new run, while the old Accept is still out
+        await waitFor(() => expect(db.suggestPropGrades).toHaveBeenCalledTimes(2));
+        await act(async () => { failOld(new Error('late')); });
+        expect(screen.getByTestId('ai-suggestion-q_win')).toBeTruthy();
     });
 
     it('a row is not drawn when the server read another wording than the screen has', async () => {

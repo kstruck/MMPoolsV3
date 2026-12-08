@@ -53,10 +53,9 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
     // is graded, voided, reworded or removed, the suggestion is taken off for
     // good: clearing the grade later does not bring it back. State adjusted
     // while rendering, so a stale row is never drawn, not even once.
-    // And it is about one game: on a pool that stores its game, a link that
-    // is no longer the game that was read takes every row off.
-    const linkedGame = storedGameId(gameState);
-    const gameStillLinked = !aiResult || linkedGame === null || linkedGame === aiResult.game.id;
+    // And it is about one game: when the pool's stored game is not what it
+    // was at the read (changed, removed or added), every row comes off.
+    const gameStillLinked = !aiResult || storedGameId(gameState) === (aiResult.game.linked ? aiResult.game.id : null);
     const liveAiRows = gameStillLinked ? aiRows.filter((row) => suggestionStillValid(row, questions)) : [];
     if (liveAiRows.length !== aiRows.length) setAiRows(liveAiRows);
 
@@ -92,15 +91,17 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
     const handleAccept = async (row: ShownSuggestion) => {
         if (!closed || row.optionIndex === null || !aiResult) return;
         const optionIndex = row.optionIndex;
+        const game = aiResult.game;
         setIsGrading(row.questionId);
         try {
-            await dbService.gradeProp(gameState.id, row.questionId, optionIndex, { fingerprint: row.fingerprint, gameId: aiResult.game.id });
+            await dbService.gradeProp(gameState.id, row.questionId, optionIndex, { fingerprint: row.fingerprint, gameId: game.id, linked: game.linked });
         } catch (e) {
             logger.error('Accepting a suggestion failed:', e);
             toast.error(suggestErrorText(e, 'That did not save. Check the question and grade it by hand.'));
         } finally {
-            // Saved or refused, this suggestion is spent.
-            setAiRows((rows) => rows.filter((r) => r.questionId !== row.questionId));
+            // Saved or refused, this suggestion is spent. Only THIS row: a
+            // newer run's row for the same question stays (codex r3).
+            setAiRows((rows) => rows.filter((r) => r !== row));
             setIsGrading(null);
         }
     };
