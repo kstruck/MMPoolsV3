@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { errorRunsLeft, localDayOf, shownSuggestions, storedGameId, suggestBlockReason, suggestErrorText, suggestionStillValid, type PropGradeSuggestion } from './gradeSuggest';
+import { errorRunsLeft, gameDayText, localDayOf, shownSuggestions, storedGameId, suggestBlockReason, suggestErrorText, suggestionStillValid, type PropGradeSuggestion } from './gradeSuggest';
 
 const q = (id: string, over: Record<string, unknown> = {}) => ({ id, text: `${id}?`, options: ['a', 'b'], ...over });
 const s = (questionId: string, over: Partial<PropGradeSuggestion> = {}): PropGradeSuggestion =>
@@ -65,6 +65,13 @@ describe('storedGameId and localDayOf', () => {
     it('gives the local day of a time, or null', () => {
         expect(localDayOf(new Date(2027, 1, 14, 18, 30).getTime())).toBe('2027-02-14');
         for (const bad of [undefined, null, 'x', NaN, Infinity]) expect(localDayOf(bad)).toBeNull();
+    });
+});
+
+describe('gameDayText', () => {
+    it('writes the day a game was played, and null when there is none', () => {
+        expect(gameDayText(new Date(2027, 1, 14, 18, 30).toISOString())).toBe('Feb 14, 2027');
+        for (const bad of [null, undefined, '', 'soon', 5]) expect(gameDayText(bad)).toBeNull();
     });
 });
 

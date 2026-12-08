@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useScheduleSearch } from '../../hooks/useScheduleSearch';
 import type { ScheduleLeague } from '../../services/espnSchedule';
-import { localDayOf, storedGameId, suggestBlockReason, type PropGradeSuggestResult } from './gradeSuggest';
+import { gameDayText, localDayOf, storedGameId, suggestBlockReason, type PropGradeSuggestResult } from './gradeSuggest';
 
 interface PoolLike {
     id: string;
@@ -101,7 +101,7 @@ export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, open
                                         <li key={g.id}>
                                             <button
                                                 type="button"
-                                                onClick={() => { setPicked({ id: g.id, label: `${g.awayTeam} at ${g.homeTeam}` }); search.clear(); onGameChange(); }}
+                                                onClick={() => { setPicked({ id: g.id, label: `${g.awayTeam} at ${g.homeTeam}${search.date ? `, ${search.date}` : ''}` }); search.clear(); onGameChange(); }}
                                                 className="w-full text-left px-3 py-2 text-sm rounded-lg border border-line bg-surface text-[color:var(--text)] hover:border-navy-600"
                                             >
                                                 {g.awayTeam} at {g.homeTeam}
@@ -133,7 +133,7 @@ export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, open
             {result && (
                 <div className="mt-3 text-sm text-[color:var(--text)]" data-testid="prop-grade-game-read">
                     <p className="num">
-                        Read: <strong>{result.game.away} {result.game.awayScore}, {result.game.home} {result.game.homeScore}</strong> (final)
+                        Read: <strong>{result.game.away} {result.game.awayScore}, {result.game.home} {result.game.homeScore}</strong> (final){gameDayText(result.game.date) ? `, played ${gameDayText(result.game.date)}` : ''}
                     </p>
                     {result.teamsMatch === false && (
                         <p role="alert" className="mt-1 text-brandred-600">

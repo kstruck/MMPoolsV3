@@ -14,7 +14,7 @@ import ftest from 'firebase-functions-test';
 
 import { gradeProp } from '../../propBets';
 import { runSuggestPropGrades, SUGGEST_LIMITS, USAGE_COLLECTION, type SuggestDeps } from '../../propGradeSuggest';
-import { propQuestionFingerprint } from '../../lib/propGradeFacts';
+import { propQuestionFingerprint, summaryGameDate } from '../../lib/propGradeFacts';
 import { AIProviderError } from '../../lib/aiProviderError';
 import type { GameSummaryOutcome } from '../../lib/espnGameSummary';
 
@@ -286,7 +286,7 @@ describe('suggestPropGrades: what it returns and what it writes', () => {
     const id = await makePool('p1', { props: { enabled: true, questions: [...QUESTIONS, { id: 'q_done', text: 'Done?', options: ['y', 'n'], correctOption: 1 }] } });
     const d = deps();
     const res = await suggest(id, OWNER, d);
-    expect(res.game).toEqual({ id: GAME, linked: false, away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' });
+    expect(res.game).toEqual({ id: GAME, linked: false, date: summaryGameDate(SUMMARY), away: 'Philadelphia Eagles', home: 'Kansas City Chiefs', awayScore: '24', homeScore: '27' });
     expect(res.runsLeft).toBe(SUGGEST_LIMITS.runsPerPool - 1);
     expect(res.teamsMatch).toBe(true);
     expect(res.suggestions).toEqual([
@@ -361,6 +361,7 @@ describe('suggestPropGrades: the pool changed during the call', () => {
     const linked = await makePool('p1', { gameId: GAME });
     const gone = await caught(suggest(linked, OWNER, during(() => poolRef(linked).update({ gameId: null }))));
     expect(gone).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/game changed while the AI was reading/) });
+    expect(gone.details).toEqual({ runsLeft: SUGGEST_LIMITS.runsPerPool - 1 }); // the run was charged: the refusal says the count
     const plain = await makePool('p2');
     const added = await caught(suggest(plain, OWNER, during(() => poolRef(plain).update({ gameId: GAME }))));
     expect(added).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/game changed while the AI was reading/) });
