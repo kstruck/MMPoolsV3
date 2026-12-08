@@ -48,3 +48,16 @@ Per-actor budget (part of finding 2): accepted at 20 runs per caller per day.
 |---|---|---|---|---|
 | 1 | P2 | `dbService.gradeProp` takes three arguments and sends no `expect` (`dbService.ts:602`); the plan called it with four. | **Accepted.** | §2.3 says the service gains the optional argument; a test asserts the real callable payload. |
 | 2 | P2 | Grade then clear leaves the fingerprint unchanged, so a stale Accept passes. | **Rejected as a design change; recorded as R8.** True as stated. It needs two commissioners within the same second or an offline tab, the result is a grade a commissioner chose on an unchanged question, and it can be cleared. The fix asked for — a per-question revision written on every grade, void and clear — adds a stored field that every question writer (`normalizePropQuestions`, the question editor's merge) would have to preserve, which is a larger scoring-data change than the risk it closes. | The client drop is now permanent for the run; §5 R8. |
+
+## Round 5 — 2026-12-07, plan at `3b41b480` — 3 findings, no P1
+
+| # | Sev | Finding | Verdict | What changed |
+|---|---|---|---|---|
+| 1 | P2 | The feed limit counted requests, not bytes; the size check ran after the body was read and parsed. | **Accepted.** | The adapter streams the body under an 8 MB limit and keeps the time limit armed through the read. |
+| 2 | P2 | The facts hold scoring plays only, while a test said the builder never removes a play; a "first play" prop could be answered from the first scoring play. | **Accepted.** | `coverage` states what the facts hold and do not hold, in the facts and in the prompt; the test wording now matches the contract. The residue is R1. |
+| 3 | P2 | Sweep GS3 left out `propBets.ts:317`, which its own grep returns. | **Accepted.** | Row added. |
+
+**Stopped after round 5.** No P1 since round 2; round 5's three findings are
+closed above and were not sent for a sixth paid round. Author's own read of
+the plan agrees with the reviewer's direction: the remaining open items are
+R6, R7, R8 and the carried rules finding, all named in the plan.

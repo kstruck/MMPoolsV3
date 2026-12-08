@@ -45,6 +45,7 @@ git grep -n "PROP_QUESTION_GRADED" -- src functions/src
 
 | Site | Action |
 |---|---|
+| `functions/src/propBets.ts:317` (`gradeProp`'s audit event) | unchanged. `PROP_QUESTION_GRADED` stays the record of a grade; the new `PROP_GRADES_SUGGESTED` is a different event and records no answer. |
 | `functions/src/index.ts:14` | add the export of `suggestPropGrades` (from the new file). |
 | `functions/src/types.ts:300`, `src/types/index.ts:703` | add `PROP_GRADES_SUGGESTED` to both audit-type unions. |
 | `src/components/AuditLog.tsx:25`, `:122` | add the new type to the `SCORES` filter group and give it an icon. |
