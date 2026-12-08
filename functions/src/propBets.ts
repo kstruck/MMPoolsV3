@@ -307,11 +307,11 @@ export const gradeProp = validated(
                 if (propQuestionFingerprint(current) !== expect.fingerprint) {
                     throw new HttpsError('failed-precondition', 'This question changed. Check it again.');
                 }
-                // A pool that stores its game: the suggestion must be from
-                // THAT game, as the pool is linked now (codex r2). A pool
-                // linked to another game since, refuses.
-                const linked = storedPoolGameId(pool);
-                if (linked !== null && linked !== expect.gameId) {
+                // The pool's game link must be what it was when the game was
+                // read (codex r2, r3): the same stored game, or still none. A
+                // link that was changed, removed or added since, refuses.
+                const linkedThen = expect.linked ? expect.gameId : null;
+                if (storedPoolGameId(pool) !== linkedThen) {
                     throw new HttpsError('failed-precondition', "This pool's game changed. Ask for suggestions again.");
                 }
             }

@@ -95,8 +95,11 @@ export interface PropGradeSuggestion {
 }
 
 export interface SuggestPropGradesResult {
-    /** The game that was read. `id` goes back to `gradeProp` with every Accept. */
-    game: { id: string; away: string; home: string; awayScore: string; homeScore: string };
+    /**
+     * The game that was read. `id` and `linked` go back to `gradeProp` with
+     * every Accept. `linked` = the pool stored this game as its own.
+     */
+    game: { id: string; linked: boolean; away: string; home: string; awayScore: string; homeScore: string };
     /** Do the game's teams look like the pool's teams? null = the pool names none. */
     teamsMatch: boolean | null;
     suggestions: PropGradeSuggestion[];
@@ -252,7 +255,7 @@ export async function runSuggestPropGrades(
     });
 
     return {
-        game: { id: gameId, away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
+        game: { id: gameId, linked: storedPoolGameId(poolNow) !== null, away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
         teamsMatch: gameMatchesPoolTeams(poolNow, facts),
         suggestions,
         tooLong: built.tooLong.filter((id) => openNow.has(id)),

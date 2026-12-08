@@ -18,7 +18,7 @@ export interface PropGradeSuggestion {
 }
 
 export interface PropGradeSuggestResult {
-    game: { id: string; away: string; home: string; awayScore: string; homeScore: string };
+    game: { id: string; linked: boolean; away: string; home: string; awayScore: string; homeScore: string };
     teamsMatch: boolean | null;
     suggestions: PropGradeSuggestion[];
     tooLong: string[];

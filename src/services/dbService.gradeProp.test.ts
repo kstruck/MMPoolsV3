@@ -29,9 +29,9 @@ describe('dbService.gradeProp', () => {
         expect('expect' in sent.calls[0].payload).toBe(false);
     });
 
-    it('an accepted suggestion sends the fingerprint and the game, and nothing else', async () => {
-        await dbService.gradeProp('pool1', 'q1', 0, { fingerprint: 'a'.repeat(64), gameId: '401772988', extra: 'x' } as never);
-        expect(body(sent.calls[0].payload)).toEqual({ poolId: 'pool1', questionId: 'q1', correctOptionIndex: 0, expect: { fingerprint: 'a'.repeat(64), gameId: '401772988' } });
+    it('an accepted suggestion sends the fingerprint, the game and its link, and nothing else', async () => {
+        await dbService.gradeProp('pool1', 'q1', 0, { fingerprint: 'a'.repeat(64), gameId: '401772988', linked: true, extra: 'x' } as never);
+        expect(body(sent.calls[0].payload)).toEqual({ poolId: 'pool1', questionId: 'q1', correctOptionIndex: 0, expect: { fingerprint: 'a'.repeat(64), gameId: '401772988', linked: true } });
     });
 
     it('clear and void never send expect', async () => {
