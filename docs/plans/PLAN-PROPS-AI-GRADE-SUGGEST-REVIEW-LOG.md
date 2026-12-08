@@ -1,0 +1,25 @@
+# PLAN-PROPS-AI-GRADE-SUGGEST — review log
+
+Reviewer: codex (`gpt-6.2-sol`, API-key login), adversarial prompt against the
+plan and the code it names. Author: Claude. One paid round per entry.
+
+## Round 1 — 2026-12-07, plan at `c965a368` — NOT READY, 10 findings
+
+Reviewer's summary: no path where Claude's response alone calls `gradeProp`,
+but the grade written was not tied to the answer the commissioner read, and a
+per-pool cap is not a spend cap.
+
+| # | Sev | Finding | Verdict | What changed |
+|---|---|---|---|---|
+| 1 | P1 | Accept sends only an id and an index; `gradeProp` overwrites an intervening grade or void and does not check the option still means what was read (`propBets.ts:286–298`). | **Accepted.** Verified: the transaction checks only range. | §2.2: optional `expect.optionText` guard on `gradeProp`; refuses when the question is already graded or void, or the option text differs. Absent `expect`, behaviour is unchanged. |
+| 2 | P1 | Five runs per pool is not a project cap; App Check is monitor-only (`validated.ts:94–102`). | **Accepted.** | §2.1 step C: per-pool, per-caller-per-day and project-per-day caps in one transaction; kill switch `system/config.propGradeSuggest.enabled`. Tests for concurrency across pools. |
+| 3 | P2 | Role and pick closure can go stale during the provider call; the helper also admits `managerUid`. | **Accepted.** | §1.3 states the real role matrix; §2.1 step F re-reads the pool and repeats the checks before returning; changed questions are dropped. |
+| 4 | P2 | `gradeProp` is not the only way to persist a grade: the manager rule protects `props.questions` only once cards exist and the super-admin branch skips it (`firestore.rules:650–692`). | **Accepted as true; fix rejected for this plan.** It is a pre-existing rules gap, not made worse here, and closing it changes authorization for question authoring — its own plan. | Wording corrected to "the only **server** code"; carried as a named, unfixed finding in §7. |
+| 5 | P2 | `lookupSquaresGame` needs a league and drops plays, box score and `completed`; league fallback was undefined. | **Accepted.** Verified at `squaresFeedGame.ts:51–110`. | §1.5 corrected; §2.1 step B: a new raw adapter with distinct outcomes, an id check and explicit finality. |
+| 6 | P2 | Refunding a reserved run is easy to get wrong and leaves feed reads unmetered. | **Accepted, by removing the refund.** | Feed read moved before the reservation; no run is charged for a feed outcome; a run is never refunded; a 20 s per-pool attempt throttle bounds feed reads. Reservation ids were not needed once there is no refund. |
+| 7 | P2 | "Stop on first failure" in a batch can under-report: `gradeProp` commits before it rescores. | **Accepted, by removing the batch** (see 8). The underlying save-then-rescore gap is pre-existing. | No bulk accept; §5 R6 names the pre-existing gap as open. |
+| 8 | P2 | The model's own "high confidence" is not evidence for bulk grading. | **Accepted.** | D3 recommendation flipped: no "accept all" in this version. |
+| 9 | P3 | The facts cap was not a request cap, and cutting serialized JSON can break a record. | **Accepted.** | `buildSuggestRequest`: one budget on the whole serialized request, whole records dropped in a fixed order, `omitted` counts, questions never dropped; test at the pool maximum. |
+| 10 | P3 | An invariant on where `correctOption` is assigned does not test the human-click boundary. | **Accepted.** | Client test: zero `gradeProp` calls after suggestions arrive, rerender and remount; exactly one after Accept. Emulator write allowlist. Rules test for the usage collection. |
+
+Per-actor budget (part of finding 2): accepted at 20 runs per caller per day.
