@@ -77,8 +77,12 @@ Wrapped in `validated` (strict zod schema, `appCheck: "monitor"`, the same as
 
 **Game (step B):** a new adapter `functions/src/lib/espnGameSummary.ts`,
 `fetchGameSummary(gameId)`. It builds the same URL the existing helper uses
-(`ESPN_SITE_API`), 8 s per attempt, one retry on 5xx or network failure. It
-asks the NFL path first. Outcomes are distinct:
+(`ESPN_SITE_API`), 8 s per attempt, one retry on 5xx or network failure. The
+8 s limit stays armed until the body is fully read, and the body is read as a
+stream with a hard limit of 8 MB of decoded bytes: past it the read is
+aborted and the outcome is `not-found` ("This game's data is too large for
+the AI to read. Grade by hand."), so a huge answer is never parsed. It asks
+the NFL path first. Outcomes are distinct:
 
 - `unreachable` (timeout, network, 5xx on either league) → `unavailable`:
   "The score feed did not answer. Try again in a minute." It does **not** fall
@@ -111,8 +115,15 @@ catch-all, so no client can read or write it (sweep GS4).
 **Ask (step D):**
 
 - `buildGameFacts(summary)` — pure. Teams and final score, points by period,
-  scoring plays (period, clock, team, text, score after), team statistics,
-  box-score player lines. Every string is cut at 200 characters.
+  **scoring plays only** (period, clock, team, text, score after), team
+  statistics, box-score player lines. Every string is cut at 200 characters.
+  The facts carry `coverage`, a fixed list that says in words what is in
+  them and what is not: "scoring plays only — no other plays, no penalties,
+  no coin toss, no timeouts, nothing from the broadcast". The system prompt
+  repeats it: a question about anything outside `coverage` (the first play,
+  a penalty, a challenge) gets `optionIndex: null`. A model that answers such
+  a question anyway is risk R1; the reason line shown to the commissioner
+  must name the fact used.
 - `buildSuggestRequest(facts, questions)` — pure. It works from an
   **untruncated snapshot** of each ungraded, non-void question (`id`, `text`,
   `options`), taken from the pool read in step A. Question text is **never
@@ -248,7 +259,8 @@ emulator tests, which must pass unedited).
 Unit (`functions/src/__tests__/propGradeSuggest.test.ts`,
 `espnGameSummary.test.ts`; mocked fetch, mocked `generateAIResponse`):
 
-- `fetchGameSummary`: NFL hit; NFL 404 then college hit; a body with another
+- `fetchGameSummary`: a body over the byte limit is aborted and not parsed;
+  a body that stalls past the time limit is `unreachable`; NFL hit; NFL 404 then college hit; a body with another
   `header.id` is not-found; 5xx twice is `unreachable` and does **not** try
   the other league; not final; junk JSON does not throw.
 - `buildGameFacts`: a real-shaped summary → the bounded object; junk input
@@ -256,8 +268,9 @@ Unit (`functions/src/__tests__/propGradeSuggest.test.ts`,
 - `buildSuggestRequest`: only ungraded, non-void questions; a question over
   either length limit is not sent and is reported as too long; every sent
   question equals the stored one character for character; facts over the
-  budget give the explicit refusal and are **never** shortened (the builder
-  has no code path that removes a play, a statistic or a player line);
+  budget give the explicit refusal and are **never** shortened (every
+  scoring play, statistic and player line that `buildGameFacts` produced is
+  in the request, or there is no request);
   100 maximum-length questions made of characters JSON must escape,
   measured with the real serializer, give the explicit oversized refusal.
 - `propQuestionFingerprint`: changes when the game id, the text, one option
