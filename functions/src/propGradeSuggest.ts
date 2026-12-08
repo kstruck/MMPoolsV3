@@ -31,7 +31,17 @@ import {
     type SuggestRequest,
 } from "./lib/propGradeFacts";
 
-type PoolDoc = Record<string, any>;
+/** The pool fields this file reads. Every one is checked before use. */
+interface PoolDoc {
+    [key: string]: unknown;
+    type?: unknown;
+    isLocked?: unknown;
+    lockDate?: unknown;
+    gameId?: unknown;
+    homeTeam?: unknown;
+    awayTeam?: unknown;
+    props?: { enabled?: unknown; questions?: unknown } | null;
+}
 
 /** Limits (plan D2 and §2.1). A run is one call to the model. An attempt is one call that reached the feed. */
 export const SUGGEST_LIMITS = {
