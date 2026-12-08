@@ -206,6 +206,19 @@ describe('a suggestion is about one game and one wording', () => {
         expect(db.gradeProp).not.toHaveBeenCalled();
     });
 
+    it('the last run is spent: a game change does not turn the button back on', async () => {
+        search.games = [{ id: '401000777', homeTeam: 'Kansas City Chiefs', awayTeam: 'Philadelphia Eagles' }];
+        db.suggestPropGrades.mockResolvedValue({ ...RESULT, runsLeft: 0, game: { ...RESULT.game, linked: false } });
+        render(<PropGradingDashboard gameState={noGame()} picksClosed />);
+        pickGame('Philadelphia Eagles at Kansas City Chiefs');
+        await pressSuggest();
+        fireEvent.click(screen.getByRole('button', { name: 'Choose a different game' }));
+        pickGame('Philadelphia Eagles at Kansas City Chiefs');
+        expect(screen.getByTestId('prop-grade-blocked').textContent).toMatch(/used all its AI grading runs/);
+        expect(screen.getByText(/Runs left for this pool: 0/)).toBeTruthy();
+        expect((screen.getByRole('button', { name: 'Suggest answers with AI' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
     it('a run that fails leaves no answer from the run before it', async () => {
         db.suggestPropGrades.mockResolvedValueOnce(RESULT).mockRejectedValueOnce({ code: 'functions/unavailable', message: 'The score feed did not answer. Try again in a minute.' });
         render(<PropGradingDashboard gameState={poolWith()} picksClosed />);

@@ -352,6 +352,15 @@ describe('suggestPropGrades: the pool changed during the call', () => {
     expect(res).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/linked to a different game/) });
   });
 
+  it('the pool\'s game link was removed, or added, meanwhile: refused', async () => {
+    const linked = await makePool('p1', { gameId: GAME });
+    const gone = await caught(suggest(linked, OWNER, during(() => poolRef(linked).update({ gameId: null }))));
+    expect(gone).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/game changed while the AI was reading/) });
+    const plain = await makePool('p2');
+    const added = await caught(suggest(plain, OWNER, during(() => poolRef(plain).update({ gameId: GAME }))));
+    expect(added).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/game changed while the AI was reading/) });
+  });
+
   it('warns, and does not refuse, when the game read is not the pool\'s teams', async () => {
     const id = await makePool('p1', { homeTeam: 'Dallas Cowboys', awayTeam: 'New York Giants' });
     expect((await suggest(id, OWNER)).teamsMatch).toBe(false);
