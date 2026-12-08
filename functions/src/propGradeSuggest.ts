@@ -160,6 +160,8 @@ export async function runSuggestPropGrades(
     const gameId = input.gameId;
     if (!GAME_ID.test(gameId)) throw new HttpsError("invalid-argument", "Pick the game first.");
     await assertMayAsk(pool, request, startedAt, gameId);
+    // The pool's stored game at the start: this game, or none.
+    const linkAtStart = storedPoolGameId(pool);
     const open = openQuestionSnapshots(pool!.props?.questions);
     if (open.length === 0) throw new HttpsError("failed-precondition", "Every question is graded already.");
 
@@ -229,6 +231,11 @@ export async function runSuggestPropGrades(
     if (!(await suggestEnabled(db))) throw new HttpsError("failed-precondition", SWITCHED_OFF);
     const poolNow = (await poolRef.get()).data() as PoolDoc | undefined;
     await assertMayAsk(poolNow, request, deps.now(), gameId);
+    // A link that was removed or added while the AI was reading (codex r4):
+    // the answer is about a pool that is set up another way now.
+    if (storedPoolGameId(poolNow) !== linkAtStart) {
+        throw new HttpsError("failed-precondition", "This pool's game changed while the AI was reading. Ask again.");
+    }
     const openNow = new Map<string, QuestionSnapshot>(openQuestionSnapshots(poolNow!.props?.questions).map((q) => [q.id, q]));
     const sentById = new Map(built.sent.map((q) => [q.id, q]));
     const suggestions: PropGradeSuggestion[] = [];
@@ -255,7 +262,7 @@ export async function runSuggestPropGrades(
     });
 
     return {
-        game: { id: gameId, linked: storedPoolGameId(poolNow) !== null, away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
+        game: { id: gameId, linked: linkAtStart !== null, away: facts.away.team, home: facts.home.team, awayScore: facts.away.score, homeScore: facts.home.score },
         teamsMatch: gameMatchesPoolTeams(poolNow, facts),
         suggestions,
         tooLong: built.tooLong.filter((id) => openNow.has(id)),

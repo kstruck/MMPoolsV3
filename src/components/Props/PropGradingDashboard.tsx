@@ -33,6 +33,9 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
     const [tiebreakerInput, setTiebreakerInput] = useState('');
     const [savingTiebreaker, setSavingTiebreaker] = useState(false);
     const [aiResult, setAiResult] = useState<PropGradeSuggestResult | null>(null);
+    // The pool's runs left. Kept apart from the answer: a game change clears
+    // the answer, and the count is about the pool (codex r4).
+    const [aiRuns, setAiRuns] = useState<{ poolId: string; left: number } | null>(null);
     const [aiRows, setAiRows] = useState<ShownSuggestion[]>([]);
     const [aiRunning, setAiRunning] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -75,6 +78,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
         try {
             const result = await dbService.suggestPropGrades(gameState.id, gameId);
             setAiResult(result);
+            setAiRuns({ poolId: gameState.id, left: result.runsLeft });
             // Not filtered with `questions` here: that copy is from when the
             // request was sent. Each draw checks the rows against the
             // questions on screen at that moment (`liveAiRows`).
@@ -236,6 +240,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                 picksClosed={closed}
                 openQuestions={questions.length - gradedCount}
                 result={aiResult}
+                runsLeft={aiRuns && aiRuns.poolId === gameState.id ? aiRuns.left : null}
                 running={aiRunning}
                 error={aiError}
                 onSuggest={handleSuggest}

@@ -18,6 +18,11 @@ interface Props {
     openQuestions: number;
     /** The last answer, or null before the first run. */
     result: PropGradeSuggestResult | null;
+    /**
+     * Runs this pool has left, as the last answer said; null before the first
+     * run. It is about the POOL, so it stays when the game is changed.
+     */
+    runsLeft: number | null;
     /** A run is in flight. */
     running: boolean;
     /** The last refusal, in the server's words. */
@@ -37,7 +42,7 @@ const boxCls = 'bg-page border-[1.5px] border-line text-[color:var(--text)] px-3
  * A props pool stores no game id (the create wizard keeps only the team
  * names), so the game is picked here. A pool that does store one uses it.
  */
-export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, openQuestions, result, running, error, onSuggest, onGameChange }) => {
+export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, openQuestions, result, runsLeft, running, error, onSuggest, onGameChange }) => {
     const stored = storedGameId(pool);
     // The game-day box starts on the pool's lock day, which is the game day
     // for a pool locked at kickoff.
@@ -45,7 +50,7 @@ export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, open
     const [picked, setPicked] = useState<{ id: string; label: string } | null>(null);
 
     const gameId = stored ?? picked?.id ?? null;
-    const blocked = suggestBlockReason({ picksClosed, openQuestions, hasGame: gameId !== null, runsLeft: result ? result.runsLeft : null });
+    const blocked = suggestBlockReason({ picksClosed, openQuestions, hasGame: gameId !== null, runsLeft });
     const poolGame = typeof pool.awayTeam === 'string' && typeof pool.homeTeam === 'string' && pool.awayTeam && pool.homeTeam
         ? `${pool.awayTeam} at ${pool.homeTeam}` : null;
 
@@ -120,7 +125,7 @@ export const PropGradeSuggestPanel: React.FC<Props> = ({ pool, picksClosed, open
                     {running ? 'Reading the game…' : 'Suggest answers with AI'}
                 </button>
                 {blocked && !running && <span className="text-sm text-muted" data-testid="prop-grade-blocked">{blocked}</span>}
-                {result && <span className="text-sm text-muted num">Runs left for this pool: {result.runsLeft}</span>}
+                {runsLeft !== null && <span className="text-sm text-muted num">Runs left for this pool: {runsLeft}</span>}
             </div>
 
             {error && <p role="alert" className="mt-3 text-sm text-brandred-600" data-testid="prop-grade-error">{error}</p>}
