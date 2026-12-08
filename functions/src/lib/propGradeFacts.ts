@@ -250,7 +250,18 @@ export function storedPoolGameId(pool: { gameId?: unknown } | null | undefined):
 }
 
 const teamKey = (v: unknown): string => str(v).trim().toLowerCase();
-const sameTeam = (a: string, b: string): boolean => a !== "" && b !== "" && (a === b || a.includes(b) || b.includes(a));
+const words = (name: string): string[] => name.split(/[^a-z0-9]+/).filter((w) => w !== "");
+/**
+ * The same team when every WORD of the shorter name is a word of the longer
+ * one: "eagles" is in "philadelphia eagles". Whole words only (codex r5): the
+ * short name "mia" is not in "miami (oh) redhawks".
+ */
+const sameTeam = (a: string, b: string): boolean => {
+    const [wa, wb] = [words(a), words(b)];
+    if (wa.length === 0 || wb.length === 0) return false;
+    const [few, many] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
+    return few.every((w) => many.includes(w));
+};
 
 /**
  * Does the game that was read look like the pool's game? `null` when the

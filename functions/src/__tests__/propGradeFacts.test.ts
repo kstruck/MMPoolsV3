@@ -230,6 +230,13 @@ describe("gameMatchesPoolTeams", () => {
         expect(gameMatchesPoolTeams({ homeTeam: "Dallas Cowboys", awayTeam: "Philadelphia Eagles" }, f)).toBe(false);
         expect(gameMatchesPoolTeams({ homeTeam: "Chiefs", awayTeam: "Chiefs" }, f)).toBe(false);
         expect(gameMatchesPoolTeams({ homeTeam: "Chiefs" }, f)).toBeNull();
+    });
+    it("matches whole words only: a short name inside another team's name is no match", () => {
+        const college = { home: { team: "Miami Hurricanes", abbreviation: "MIA", score: "", byPeriod: [] }, away: { team: "Ohio State Buckeyes", abbreviation: "OSU", score: "", byPeriod: [] } };
+        expect(gameMatchesPoolTeams({ homeTeam: "Miami (OH) RedHawks", awayTeam: "Ohio State Buckeyes" }, college)).toBe(false);
+        expect(gameMatchesPoolTeams({ homeTeam: "Miami Hurricanes", awayTeam: "Ohio State" }, college)).toBe(true);
+        expect(gameMatchesPoolTeams({ homeTeam: "MIA", awayTeam: "osu" }, college)).toBe(true);
+        expect(gameMatchesPoolTeams({ homeTeam: "Chi", awayTeam: "Eagles" }, f)).toBe(false); // "chi" is not the word "chiefs"
         expect(gameMatchesPoolTeams(null, f)).toBeNull();
     });
 });
