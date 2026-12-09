@@ -225,20 +225,34 @@ Sections in order: title with PR/merge-commit/project id → `## ✅ DONE` (chec
 ### Status markers — DESCRIPTIVE OF MEASURED PRACTICE, not a style preference
 
 This list is **what the repo actually uses**, measured, not a set somebody
-chose. Re-measure before citing it (command below); the counts are a
-point-in-time snapshot and drift like every other count in these docs.
+chose. Re-measure before citing it (command below).
+
+🛑 **THE COUNTS ARE A DATED SNAPSHOT AND THE TEST DOES NOT ENFORCE THEM.** The
+invariant reads the number only to recognise a table row; it guards *which
+markers are listed*, never the figures. So a count here can be wrong while the
+gate stays green — measured on 2026-12-09, when `⚪` read 4 against a true 3
+after a loop was un-parked (aikido's finding on #789). Treat a figure as
+"roughly this, as of the date below" and re-measure before citing one.
+
+That is deliberate, not an oversight. Asserting exact counts would fail this
+gate on virtually every unrelated docs PR, since any doc that adds a `⚠️` moves
+a number — the cry-wolf failure that makes an invariant get ignored, and then
+the real one is missed. Membership changes rarely and matters; the figures move
+constantly and only indicate scale.
+
+**Measured 2026-12-09** against `origin/main` at `9b983a3f`:
 
 | Marker | Meaning as used | Live uses |
 |---|---|---|
-| `⚠️` | Warning callout — a caveat or trap the reader must not miss | 231 |
-| `✅` | Done / shipped — plan status blocks and checklist DONE sections, with commit hash where applicable | 144 |
+| `⚠️` | Warning callout — a caveat or trap the reader must not miss | 235 |
+| `✅` | Done / shipped — plan status blocks and checklist DONE sections, with commit hash where applicable | 146 |
 | `🛑` | **Hard stop: do not skip, do not do this.** The strongest marker, and `CLAUDE.md`'s primary "stop, read this" | 72 |
 | `⛔` | Forbidden / deliberately absent — "DO NOT SET THIS IN PROD", "must stay absent", "do not reintroduce" | 23 |
-| `❌` | Not done / cancelled / disabled — the negative state in status tables | 23 |
-| `🟢` | Live / active / restored (`CLAUDE.md` §2b "🟢 RESTORED", HANDOFF state headings) | 11 |
-| `🟡` | Partial or in-flight — shipped but not deployed, open PR, deferred findings (HANDOFF state headings) | 9 |
+| `❌` | Not done / cancelled / disabled — the negative state in status tables | 22 |
+| `🟢` | Live / active / restored (`CLAUDE.md` §2b "🟢 RESTORED", HANDOFF state headings) | 14 |
+| `🟡` | Partial or in-flight — shipped but not deployed, open PR, deferred findings (HANDOFF state headings) | 11 |
 | `🔴` | Blocker / critical open item | 8 |
-| `⚪` | Parked / inactive — built but deliberately not running (`PLAN-LOOPS.md`'s State column) | 4 |
+| `⚪` | Parked / inactive — built but deliberately not running (`PLAN-LOOPS.md`'s State column) | 3 |
 | `📌` | Pinned carried note — typically an `UNVERIFIED` claim carried forward, not re-measured | 3 |
 | `▶️` | Remaining-steps header in a deploy checklist (`## ▶️ REMAINING`) | 1 |
 
@@ -290,8 +304,8 @@ one-liner for a human check and the test for the gate.
 Count the **base codepoint** (`⚠`, `▶`), not the emoji-presentation form
 (`⚠️` = `U+26A0 U+FE0F`): some uses omit the `U+FE0F` variation selector, and
 grepping the two-codepoint form silently undercounts them. Across **all**
-tracked markdown (archive included) the base codepoint `⚠` measured 796 while
-`⚠️` measured 790 — six uses carry no variation selector.
+tracked markdown (archive included) the base codepoint `⚠` measured 800 while
+`⚠️` measured 794 — six uses carry no variation selector.
 
 `tests/docs-state-invariants.test.ts` guards this table mechanically — see
 "status-marker roster" there. It reads this table directly (no second copy to
