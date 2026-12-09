@@ -1,5 +1,64 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
+>
+> Kevin merged #842 and #847 and deployed both on 2026-12-08. ACP board task
+> #71.
+>
+> | PR | What | State |
+> |---|---|---|
+> | #842 | The AI Commissioner asks Claude Haiku 5.5; the Gemini code is gone | merged `be471fa6`, deployed |
+> | #847 | Side Hustle: Claude suggests a grade per question, the commissioner accepts each one | merged `58282add`, deployed |
+>
+> #845 is the same work as #847. GitHub closed it when #842 merged and its
+> base branch was deleted; #847 is the same commits on `main`.
+>
+> **Deployed, as Kevin reported in chat** (he pasted the end of the output;
+> the command handed to him named these eight)**:** `npx firebase deploy` of
+> `onAIRequest`, `onWinnerUpdate`, `onWeeklyRecapCreated`,
+> `generateTestScenario`, `validateTestResults`, `generateTestReport`,
+> `suggestPropGrades` and `gradeProp` ended in `Deploy complete!`;
+> `functions:list` shows `suggestPropGrades` (v2, callable, us-central1);
+> the Coolify `www` redeploy is done and the "AI grading help" box shows on
+> the Grading tab. No rules or index deploy was needed: `firestore.rules` is
+> not changed.
+>
+> **What it is:** on a Side Hustle pool's Grading tab the commissioner picks
+> the finished game and presses "Suggest answers with AI". The callable
+> `suggestPropGrades` reads the ESPN game summary and asks Claude; each
+> suggestion has an Accept button. Nothing is graded without a click.
+> `gradeProp` takes an optional `expect: { fingerprint, gameId, linked }`; a
+> call without it behaves as before. Plan, review log and sweep:
+> `docs/plans/PLAN-PROPS-AI-GRADE-SUGGEST*.md`.
+>
+> **Limits:** 5 runs per pool, 20 runs per caller per day, 100 runs per day
+> site-wide. **Off switch:** set `system/config.propGradeSuggest.enabled` to
+> `false` in Firestore.
+>
+> **Secret:** `CLAUDE_API_KEY` (Firebase secret, set by Kevin; key name
+> `mmp-ai-commissioner` in the Claude Console). It is NOT `MMP_AGENT_API_KEY`
+> (the review agent) and never `ANTHROPIC_API_KEY`.
+>
+> **Review:** plan, 5 codex rounds. Code, 10 codex rounds on the PR (19
+> findings, all fixed with tests, no clean round), then an 11th round on
+> 2026-12-08 over the two commits the PR named as not re-reviewed: **clean, no
+> findings**. That round was past the 10-round cap, at Kevin's request. codex
+> could not run tests in its sandbox (`EPERM` on spawn); CI on #847 was green.
+>
+> **NOT YET MEASURED:**
+> - **No real run is confirmed.** Nobody has reported a press of "Suggest
+>   answers with AI" on a locked pool with a final game. The first press is the
+>   first real Claude call and the first real ESPN summary read for this
+>   feature.
+> - **Cost per run.** The limits bound the count of runs, not the dollars.
+>   Read `https://platform.claude.com/settings/billing` after the first run.
+> - Plan risks R1 and R6–R9, and the carried rules finding in plan §7, stay
+>   open as written there.
+>
+> **Leftover open PRs, not this session's, for Kevin to rule on:** #841, #843
+> and #848 have titles that match work already on `main` (#842, #847). They
+> were not read or closed here.
+
 > ## 🟡 2026-12-03 — **PLAYOFF CHALLENGE AND SIDE HUSTLE: SEVEN PRs ARE OPEN. NOTHING IS MERGED OR DEPLOYED.**
 >
 > Kevin asked for both pool types to be made ready to sell (Side Hustle as an

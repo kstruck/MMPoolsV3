@@ -84,6 +84,13 @@ Ten paid rounds is the cap for one artifact. **No round came back clean.**
 Each round's findings were fixed with a test in the next commit; the fix for
 round 10, and the commit after it, have not been read by codex.
 
+**Round 11 — 2026-12-08, after the merge, at Kevin's request (past the cap):**
+codex read those two commits alone (`da2093b1` and `a9f6fa58` on the rebased
+branch, base `da2093b1~1`). **Clean: no findings.** Its words: the save lock is
+checked when a confirmed action tries to save, and the refusals after the
+charge still return the runs left. It could not run tests in its sandbox
+(`EPERM` on spawn).
+
 | Round | Head | Sev | Finding | What changed |
 |---|---|---|---|---|
 | 1 | `42538db2` | P2 | Old suggestions stayed on screen after a game change or a failed run. | A new run, a failed run and a game change clear the last answer. |
