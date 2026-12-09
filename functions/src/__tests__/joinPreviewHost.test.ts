@@ -23,7 +23,7 @@ vi.mock('firebase-admin', () => {
 });
 
 import '../joinPreview';
-import { SITE_HOST } from '../lib/siteConfig';
+import { SITE_ORIGIN } from '../lib/siteConfig';
 
 function fakeRes() {
     const res: any = { statusCode: 0, body: undefined as unknown, location: undefined as string | undefined };
@@ -62,7 +62,7 @@ describe('joinPreview SPA shell host', () => {
         const res = fakeRes();
         await captured.handler!(humanReq({ 'x-forwarded-host': 'evil.example', host: 'evil2.example' }), res);
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(fetchMock.mock.calls[0][0]).toBe(`https://${SITE_HOST}/index.html`);
+        expect(fetchMock.mock.calls[0][0]).toBe(`${SITE_ORIGIN}/index.html`);
         expect(res.statusCode).toBe(200);
         expect(res.body).toBe('<html>shell</html>');
     });
@@ -73,5 +73,28 @@ describe('joinPreview SPA shell host', () => {
         await captured.handler!(humanReq({}), res);
         expect(res.statusCode).toBe(302);
         expect(res.location).toContain('/?pool=abc123');
+    });
+});
+
+// codex round 1: the fetch must keep the configured scheme, because
+// resolveSiteOrigin accepts plain http for a localhost origin.
+describe('joinPreview SPA shell on an http loopback origin', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+        vi.resetModules();
+    });
+
+    it('fetches http://localhost:5000/index.html, not https', async () => {
+        vi.stubEnv('MMP_SITE_ORIGIN', 'http://localhost:5000');
+        vi.stubEnv('FUNCTIONS_EMULATOR', 'true');
+        vi.resetModules();
+        const fetchMock = vi.fn(async (_url: string) => new Response('<html>local</html>', { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+        await import('../joinPreview');
+        const res = fakeRes();
+        await captured.handler!(humanReq({ 'x-forwarded-host': 'evil.example' }), res);
+        expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:5000/index.html');
+        expect(res.statusCode).toBe(200);
     });
 });

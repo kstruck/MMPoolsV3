@@ -1,6 +1,5 @@
 import { onRequest } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
-import { SITE_HOST } from "./lib/siteConfig";
 import { SITE, isSocialCrawler, extractPoolId, buildJoinPreviewHtml } from "./joinPreview.helpers";
 
 const db = admin.firestore();
@@ -49,13 +48,15 @@ export const joinPreview = onRequest({ timeoutSeconds: 15, memory: "256MiB" }, a
     try {
         const now = Date.now();
         if (!spaCache || now - spaCache.at > 60_000) {
-            // ALWAYS the configured site host, never a request header. This
+            // ALWAYS the configured site origin, never a request header. This
             // shell is cached and served to every visitor of this instance for
             // a minute, and the function URL is public: reading the host from
             // X-Forwarded-Host or Host let anyone make it fetch, cache and serve
             // a page from a server of their choosing (Aikido SSRF finding,
             // 2026-12-08). A non-2xx answer is not cached either.
-            const resp = await fetch(`https://${SITE_HOST}/index.html`);
+            // SITE is the validated SITE_ORIGIN, scheme included (http for a
+            // localhost origin), so this keeps the configured scheme.
+            const resp = await fetch(`${SITE}/index.html`);
             if (!resp.ok) throw new Error(`SPA shell fetch returned ${resp.status}`);
             spaCache = { html: await resp.text(), at: now };
         }
