@@ -2,7 +2,7 @@
 // unit tests beside them; this file pins that the screens USE them, in the way
 // `tests/playoff-client-invariants.test.ts` does for the Playoff Challenge.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8');
@@ -228,5 +228,46 @@ describe('the Overview tab puts the entry card first (Kevin, 2026-12-05)', () =>
 
     it('the card is not in a two-column grid beside the leaderboard', () => {
         expect(tab).not.toContain('lg:grid-cols-2');
+    });
+});
+
+// PLAN-PROPS-AI-GRADE-SUGGEST. The AI proposes; it never grades.
+describe('AI grading help never writes a grade', () => {
+    const serverFiles = (dir: string): string[] =>
+        readdirSync(join(__dirname, '..', dir), { withFileTypes: true }).flatMap((e) => {
+            const path = `${dir}/${e.name}`;
+            if (e.isDirectory()) return e.name === '__tests__' || e.name === 'shared' ? [] : serverFiles(path);
+            return e.name.endsWith('.ts') ? [path] : [];
+        });
+
+    it('on the server, `correctOption` is assigned in propBets.ts and in no other file', () => {
+        const writers = serverFiles('functions/src').filter((path) => /\.correctOption\s*=[^=]/.test(read(path)));
+        expect(writers).toEqual(['functions/src/propBets.ts']);
+    });
+
+    it('the suggest callable imports no code that grades or rescores, and writes no pool document', () => {
+        const suggest = read('functions/src/propGradeSuggest.ts');
+        expect(suggest).not.toMatch(/\bgradeProp\b(?!`)/);
+        expect(suggest).not.toContain('recomputePropScores');
+        expect(suggest).not.toContain('correctOption');
+        // Its only writes: `t.set` on its own usage documents, and the audit event.
+        expect(suggest).not.toMatch(/poolRef\s*\.\s*(set|update|delete)\(/);
+        expect(suggest).not.toMatch(/\.collection\(['"]propCards['"]\)/);
+        expect(suggest.match(/\bt\.(set|update|delete)\(/g)).toHaveLength(6);
+        expect(suggest.match(/\bt\.set\((poolUsageRef|dayRef|callerDayRef),/g)).toHaveLength(6);
+    });
+
+    it('on the screen, only Accept sends a fingerprint, and nothing grades when suggestions arrive', () => {
+        expect(grading.match(/dbService\.gradeProp\(/g)).toHaveLength(2); // the manual grade, and Accept
+        expect(grading.match(/\{ fingerprint: row\.fingerprint, gameId: game\.id, linked: game\.linked \}/g)).toHaveLength(1);
+        const suggestHandler = grading.slice(grading.indexOf('const handleSuggest'), grading.indexOf('const handleAccept'));
+        expect(suggestHandler).toContain('dbService.suggestPropGrades(');
+        expect(suggestHandler).not.toContain('gradeProp');
+        expect(grading).not.toMatch(/Accept all/i);
+    });
+
+    it('the wizard still stores no game id, so the Grading tab asks for the game', () => {
+        expect(createWizard).not.toMatch(/set\('gameId'/);
+        expect(read('src/components/Props/PropGradeSuggestPanel.tsx')).toContain('useScheduleSearch(');
     });
 });

@@ -24,6 +24,15 @@ export const gradePropSchema = z
         // (PLAN-SIDE-HUSTLE-READY item 6).
         correctOptionIndex: nullish(z.number().int().min(0).max(1000)),
         action: nullish(z.enum(["grade", "clear", "void"])),
+        // Sent only when a commissioner accepts an AI suggestion: the
+        // fingerprint of the question they read (SHA-256 hex), the feed id of
+        // the game the suggestion was read from, and whether the pool stored
+        // that game as its own when it was read.
+        expect: nullish(z.strictObject({
+            fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+            gameId: z.string().regex(/^\d{1,15}$/),
+            linked: z.boolean(),
+        })),
     })
     .superRefine((value, ctx) => {
         if ((value.action ?? "grade") === "grade" && typeof value.correctOptionIndex !== "number") {
@@ -37,6 +46,10 @@ export const gradePropSchema = z
  * everyone but a super admin: mark-paid and delete did nothing for a real
  * commissioner. `cardId` is a document id, so it is a lookup key: not trimmed.
  */
+// `gameId` is the feed's id of the game the commissioner picked on the
+// Grading tab. A props pool stores no game id, so it comes with the request.
+export const suggestPropGradesSchema = z.strictObject({ poolId, gameId: z.string().regex(/^\d{1,15}$/) });
+
 export const managePropCardSchema = z
     .strictObject({
         poolId,
@@ -98,6 +111,7 @@ export const updatePropCardSchema = z.strictObject({
 });
 
 export type GradePropInput = z.infer<typeof gradePropSchema>;
+export type SuggestPropGradesInput = z.infer<typeof suggestPropGradesSchema>;
 export type ManagePropCardInput = z.infer<typeof managePropCardSchema>;
 export type SetPropTiebreakerResultInput = z.infer<typeof setPropTiebreakerResultSchema>;
 export type RepairPropsPoolsInput = z.infer<typeof repairPropsPoolsSchema>;
