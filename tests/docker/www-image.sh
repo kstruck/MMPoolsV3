@@ -141,6 +141,9 @@ non_root_facts "$STAGING" staging
 
 log_has "$STAGING" -F "40-mmp-environment: staging, project $STAGING_PROJECT, not indexable" \
     || fail "the start script did not finish its staging rewrite"
+# The noindex header is sent with `always`, so it is also on a 403 or a 500:
+# the status is checked on its own (codex r3).
+[ "$(status_of "$STAGING_PORT" /)" = "200" ] || fail "staging GET / is not 200"
 h="$(headers_of "$STAGING_PORT" /)"
 grep -qiE '^x-robots-tag: *noindex, nofollow' <<<"$h" || fail "staging does not send noindex"
 [ "$(curl -sS "http://localhost:$STAGING_PORT/robots.txt" | tr -d '\r' | tr '\n' '|')" = "User-agent: *|Disallow: /|" ] \

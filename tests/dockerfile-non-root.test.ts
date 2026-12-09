@@ -142,6 +142,7 @@ describe('the image itself is run by CI', () => {
             'container runs as uid 0',
             'container run as uid 0',
             'GET / is not 200',
+            'staging GET / is not 200',
             "production's serving user can write $path",
             'the start script did not finish its staging rewrite',
             'a production image started as staging',
