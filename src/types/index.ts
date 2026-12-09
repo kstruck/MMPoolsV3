@@ -701,6 +701,7 @@ export type AuditEventType =
   | 'ADMIN_OVERRIDE_SQUARE_STATE'
   | 'PROP_CARD_PURCHASED'
   | 'PROP_QUESTION_GRADED'
+  | 'PROP_GRADES_SUGGESTED'
   | 'PROP_CARD_UPDATED'
   | 'PROP_CARD_DELETED'
   | 'PROP_CARD_PAID'
@@ -777,6 +778,9 @@ export interface AIRequest {
   /** Machine-readable reason when status is ERROR (e.g. 'AI_NOT_UNLOCKED',
    *  written by onAIRequest's entitlement gate — PLAN-COST-CONTROLS 0.5.2). */
   error?: string;
+  /** The provider's short reason code when `error` is 'AI_FAILED' or
+   *  'BANTER_FAILED' (e.g. 'BILLING_ERROR'); 'UNKNOWN' when there is none. */
+  errorDetail?: string;
   responseArtifactId?: string;
   createdAt: number;
   updatedAt?: number;

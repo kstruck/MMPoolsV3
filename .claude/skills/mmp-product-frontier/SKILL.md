@@ -115,7 +115,7 @@ Every entry: **status CANDIDATE / open problem.** Ranking reflects verified real
 | B-4 | SuperAdmin dashboard rebuild | Overview bento: 2 real cards, theater deleted; `SuperAdmin.tsx` still a 4,380-line monolith with residual mocks in Loyalty/Playoffs | Engineering only |
 | B-5 | Backup / DR | Nothing exists — no export job, no restore runbook, PITR state unknown | Console access (Kevin/gcloud) for step 1 |
 | B-6 | Test-pool hygiene | No `isTestPool` flag; test data identifiable only by fragile name conventions in prod Firestore | Best done with/after B-2's simulator API |
-| B-7 | AI Commissioner expansion | 3 live triggers + Test Suite callables; Squares-only explanations; stale `gemini-1.5-flash` fallback; usage unmeasured | Measure usage first |
+| B-7 | AI Commissioner expansion | 3 live triggers + Test Suite callables; Squares-only explanations; one fixed model `claude-haiku-5-5` since 2026-12-06; usage unmeasured | Measure usage first |
 
 Dependencies worth respecting when sequencing:
 - **B-2 unblocks two others**: the Phase-2 simulator server API (which finally deletes the `sim-` rules branch) is planned around a unified create path, and B-6's flag stamping wants to land in those callables — doing B-6 before B-2 means stamping `isTestPool` in places that are about to be rewritten.
@@ -222,7 +222,7 @@ Why it's rank 1 here: NFL pools have **never operated a live season** — the 20
 
 **First 3 steps in this repo:**
 1. Measure before expanding (evidence bar): count prod `ai_requests` / `weekly_recaps` / AI artifacts to learn whether anyone uses what exists. If usage is ~zero, the frontier problem is discoverability, not capability — a different plan entirely.
-2. Read `functions/src/aiCommissioner.ts` + `gemini.ts` fully; refresh the model selection/fallback and add per-call token/cost logging into the audit or health pipeline.
+2. Read `functions/src/aiCommissioner.ts` + `claude.ts` fully; add per-call token/cost logging into the audit or health pipeline.
 3. Only then plan expansion (e.g. bracket/NFL result explanations reusing the per-type scoring engines as the facts source) via the full A2 lifecycle.
 
 **You have a result when:** you have real usage numbers for the existing AI surface, and any expansion ships with cost telemetry and a per-pool-type explanation verified against the authoritative scoring engine's output (the AI must cite the same numbers the engine computed — no fabricated facts).
@@ -259,7 +259,7 @@ Re-verify before relying on any volatile fact:
 | Dashboard theater remaining (B-4) | `git grep -in "mock" src/components/SuperAdmin.tsx` and `(Get-Content src/components/SuperAdmin.tsx | Measure-Object -Line).Lines` |
 | Backup/DR absence (B-5) | `ls .github/workflows` + `git grep -rn "firestore export\|gcloud firestore" . -- ':!node_modules'` (still absent if no hits); console PITR state needs Kevin/gcloud |
 | isTestPool absence (B-6) | `git grep -rn "isTestPool" src functions/src firestore.rules` |
-| AI Commissioner surface (B-7) | `git grep -n "^export const" functions/src/aiCommissioner.ts` and `git grep -n "gemini-1.5-flash" functions/src/gemini.ts` |
+| AI Commissioner surface (B-7) | `git grep -n "^export const" functions/src/aiCommissioner.ts` and `git grep -n "CLAUDE_MODEL" functions/src/claude.ts` |
 | sim- rule tightening (B-6/A4) | `git grep -n "sim-" firestore.rules` |
 | What's actually deployed to prod | `npx firebase functions:list --project gridiron-gamble-uzuqo` (after `npm --prefix functions install`); frontend build SHA only visible in the Coolify dashboard |
 | Deploy checklist currency | `git log --oneline -3 -- PHASE0-DEPLOY-CHECKLIST.md` |

@@ -1,13 +1,15 @@
 import { logger } from '../../utils/logger';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { GameState, PropCard } from '../../types';
-import { Check, Trophy, Target, Lock } from 'lucide-react';
+import { Check, Trophy, Target, Lock, Sparkles } from 'lucide-react';
 import { dbService } from '../../services/dbService';
 import { RankChip, StatTile } from '../ui';
 import { useToast } from '../ui/Toast';
 import { getUserMessage } from '../../utils/errorMessages';
 import { propPicksClosed, propPoints, propTiebreakerValue } from '@shared/propsRules';
 import { buildPropLeaderboard, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
+import { PropGradeSuggestPanel } from './PropGradeSuggestPanel';
+import { errorRunsLeft, shownSuggestions, storedGameId, suggestErrorText, suggestionStillValid, type PropGradeSuggestResult, type ShownSuggestion } from './gradeSuggest';
 
 interface PropGradingDashboardProps {
     gameState: GameState;
@@ -19,13 +21,35 @@ interface PropGradingDashboardProps {
  * The commissioner's grading screen. Every action is a callable (`gradeProp`,
  * `setPropTiebreakerResult`); the server refuses all of them while picks are
  * open, so the controls are off until then and say why.
+ *
+ * AI grading help (PLAN-PROPS-AI-GRADE-SUGGEST): `suggestPropGrades` only
+ * PROPOSES. Nothing here calls `gradeProp` when suggestions arrive; a grade
+ * is written only when the commissioner presses a button on one question.
  */
-export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ gameState, picksClosed }) => {
+export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = (props) => (
+    // One screen per pool (codex r6). A new pool id makes a new screen, so
+    // the picked game, the last AI answer and a request still in flight for
+    // the pool before never reach this pool.
+    <PropGradingScreen key={props.gameState.id} {...props} />
+);
+
+const PropGradingScreen: React.FC<PropGradingDashboardProps> = ({ gameState, picksClosed }) => {
     const toast = useToast();
     const [propCards, setPropCards] = useState<(PropCard & { id: string })[]>([]);
     const [isGrading, setIsGrading] = useState<string | null>(null);
+    // One save at a time, for the whole screen. A ref, not state: a handler
+    // that waited on a confirm box must read the lock as it is NOW, not as it
+    // was when the box opened (codex r7, r10).
+    const saving = useRef(false);
     const [tiebreakerInput, setTiebreakerInput] = useState('');
     const [savingTiebreaker, setSavingTiebreaker] = useState(false);
+    const [aiResult, setAiResult] = useState<PropGradeSuggestResult | null>(null);
+    // The pool's runs left. Kept apart from the answer: a game change clears
+    // the answer, and the count is about the pool (codex r4).
+    const [aiRuns, setAiRuns] = useState<{ poolId: string; left: number } | null>(null);
+    const [aiRows, setAiRows] = useState<ShownSuggestion[]>([]);
+    const [aiRunning, setAiRunning] = useState(false);
+    const [aiError, setAiError] = useState<string | null>(null);
 
     const questions = gameState.props?.questions || [];
     const closed = picksClosed ?? propPicksClosed(gameState, Date.now());
@@ -39,7 +63,81 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
         return () => unsub();
     }, [gameState.id]);
 
+    // A suggestion is about the question as it was read. Once that question
+    // is graded, voided, reworded or removed, the suggestion is taken off for
+    // good: clearing the grade later does not bring it back. State adjusted
+    // while rendering, so a stale row is never drawn, not even once.
+    // And it is about one game: when the pool's stored game is not what it
+    // was at the read (changed, removed or added), every row comes off.
+    const gameStillLinked = !aiResult || storedGameId(gameState) === (aiResult.game.linked ? aiResult.game.id : null);
+    const liveAiRows = gameStillLinked ? aiRows.filter((row) => suggestionStillValid(row, questions)) : [];
+    if (liveAiRows.length !== aiRows.length) setAiRows(liveAiRows);
+    // A moved link ends the answer for good: a link put back later must not
+    // bring the old score line back (codex r8). The run count stays.
+    if (!gameStillLinked && aiResult) setAiResult(null);
+
+    /** Forget the last answer: its game line, its warnings and every Accept button. */
+    const clearSuggestions = () => {
+        setAiResult(null);
+        setAiRows([]);
+        setAiError(null);
+    };
+
+    const handleSuggest = async (gameId: string) => {
+        if (!closed || aiRunning) return;
+        setAiRunning(true);
+        // A new run replaces the old one. If it fails, no answer from an
+        // earlier run (maybe of another game) is left to accept.
+        clearSuggestions();
+        try {
+            const result = await dbService.suggestPropGrades(gameState.id, gameId);
+            setAiResult(result);
+            setAiRuns({ poolId: gameState.id, left: result.runsLeft });
+            // Not filtered with `questions` here: that copy is from when the
+            // request was sent. Each draw checks the rows against the
+            // questions on screen at that moment (`liveAiRows`).
+            setAiRows(shownSuggestions(result.suggestions));
+        } catch (e) {
+            logger.error('AI grading help failed:', e);
+            setAiError(suggestErrorText(e, 'The AI could not read the game. Try again, or grade by hand.'));
+            // A refusal that charged a run, or found none left, says the count.
+            const left = errorRunsLeft(e);
+            if (left !== null) setAiRuns({ poolId: gameState.id, left });
+        } finally {
+            setAiRunning(false);
+        }
+    };
+
+    /** One click grades ONE question with the answer that was shown. */
+    const handleAccept = async (row: ShownSuggestion) => {
+        // A second save must not free the first question's buttons while
+        // the first is in flight.
+        if (!closed || row.optionIndex === null || !aiResult || saving.current) return;
+        saving.current = true;
+        const optionIndex = row.optionIndex;
+        const game = aiResult.game;
+        setIsGrading(row.questionId);
+        try {
+            await dbService.gradeProp(gameState.id, row.questionId, optionIndex, { fingerprint: row.fingerprint, gameId: game.id, linked: game.linked });
+        } catch (e) {
+            logger.error('Accepting a suggestion failed:', e);
+            toast.error(suggestErrorText(e, 'That did not save. Check the question and grade it by hand.'));
+        } finally {
+            // Saved or refused, this suggestion is spent. Only THIS row: a
+            // newer run's row for the same question stays (codex r3).
+            setAiRows((rows) => rows.filter((r) => r !== row));
+            setIsGrading(null);
+            saving.current = false;
+        }
+    };
+
     const run = async (qId: string, work: () => Promise<void>) => {
+        if (saving.current) {
+            // Never drop a confirmed change without a word.
+            toast.error('Another change is still saving. Try again in a moment.');
+            return;
+        }
+        saving.current = true;
         setIsGrading(qId);
         try {
             await work();
@@ -48,6 +146,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
             toast.error(getUserMessage(e, 'That did not save. Try again.'));
         } finally {
             setIsGrading(null);
+            saving.current = false;
         }
     };
 
@@ -164,6 +263,18 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                 </div>
             </div>
 
+            <PropGradeSuggestPanel
+                pool={gameState}
+                picksClosed={closed}
+                openQuestions={questions.length - gradedCount}
+                result={gameStillLinked ? aiResult : null}
+                runsLeft={aiRuns && aiRuns.poolId === gameState.id ? aiRuns.left : null}
+                running={aiRunning}
+                error={aiError}
+                onSuggest={handleSuggest}
+                onGameChange={clearSuggestions}
+            />
+
             <div className="grid lg:grid-cols-2 gap-6">
                 {/* Grading Panel */}
                 <div className="space-y-4">
@@ -175,6 +286,7 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                             const isVoid = q.void === true;
                             const isGraded = !isVoid && q.correctOption !== undefined;
                             const isLoading = isGrading === q.id;
+                            const ai = liveAiRows.find((row) => row.questionId === q.id);
                             return (
                                 <div key={q.id} className={`bg-card p-4 rounded-xl border ${isGraded ? 'border-[#0F7B4A]/50' : isVoid ? 'border-brandred-600/40' : 'border-line'}`}>
                                     <div className="flex items-start justify-between mb-3">
@@ -207,6 +319,37 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                                             );
                                         })}
                                     </div>
+                                    {ai && (
+                                        <div className="mt-3 rounded-lg border border-dashed border-gold-500/60 bg-gold-500/5 p-3 text-sm" data-testid={`ai-suggestion-${q.id}`}>
+                                            {ai.optionIndex === null ? (
+                                                <p className="text-muted flex items-start gap-2">
+                                                    <Sparkles size={14} className="mt-0.5 shrink-0 text-gold-500" />
+                                                    <span>AI could not tell from the box score. Grade by hand.{ai.reason ? ` (${ai.reason})` : ''}</span>
+                                                </p>
+                                            ) : (
+                                                <>
+                                                    <p className="text-[color:var(--text)] flex items-start gap-2">
+                                                        <Sparkles size={14} className="mt-0.5 shrink-0 text-gold-500" />
+                                                        <span>
+                                                            AI suggests: <strong>{ai.options[ai.optionIndex]}</strong>
+                                                            <span className={`ml-2 px-1.5 py-0.5 rounded text-[11px] font-display font-bold uppercase ${ai.confidence === 'high' ? 'bg-[#E4F5EC] text-[#0F7B4A]' : 'bg-surface text-muted border border-line'}`}>
+                                                                {ai.confidence === 'high' ? 'High' : 'Low — check'}
+                                                            </span>
+                                                        </span>
+                                                    </p>
+                                                    {ai.reason && <p className="mt-1 text-muted">{ai.reason}</p>}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAccept(ai)}
+                                                        disabled={isLoading || !closed}
+                                                        className="mt-2 bg-navy-800 hover:bg-navy-700 disabled:opacity-50 text-white px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] text-xs"
+                                                    >
+                                                        Accept: {ai.options[ai.optionIndex]}
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
+                                    )}
                                     <div className="flex gap-4 mt-3 text-xs">
                                         {(isGraded || isVoid) && (
                                             <button type="button" onClick={() => handleClear(q.id)} disabled={isLoading || !closed} className="text-muted hover:text-[color:var(--text)] underline disabled:opacity-50">
