@@ -61,6 +61,7 @@ const env = await initializeTestEnvironment({
 const U_FREE = 'ent-free';
 const U_CREDITS = 'ent-credits';
 const U_BUNDLE = 'ent-bundle';
+const U_BUNDLE_EXPIRY = 'ent-bundle-expiry';
 const U_REFCREDITS = 'ent-refcredits';
 const U_OK_MEMBER = 'ent-ok-member';
 const U_OK_PARTICIPANT = 'ent-ok-participant';
@@ -125,12 +126,19 @@ await check(
     })),
 );
 
-// 3 — the bundle entitlement pair.
+// 3 — the bundle entitlement pair, ONE FIELD PER CASE (codex, 2026-12-08). The
+// rule denies a create that has ANY protected key, so one case that sends both
+// still passes when either key is dropped from the guard.
 await check(
-    'a user CANNOT self-create with a forged activeBundleType / bundleExpiresAt',
+    'a user CANNOT self-create with a forged activeBundleType',
     assertFails(setDoc(doc(asUser(U_BUNDLE), 'users', U_BUNDLE), {
-        ...LEGIT_CREATE, role: 'MEMBER',
-        activeBundleType: 'UNLIMITED', bundleExpiresAt: 9999999999999,
+        ...LEGIT_CREATE, role: 'MEMBER', activeBundleType: 'UNLIMITED',
+    })),
+);
+await check(
+    'a user CANNOT self-create with a forged bundleExpiresAt',
+    assertFails(setDoc(doc(asUser(U_BUNDLE_EXPIRY), 'users', U_BUNDLE_EXPIRY), {
+        ...LEGIT_CREATE, role: 'MEMBER', bundleExpiresAt: 9999999999999,
     })),
 );
 
