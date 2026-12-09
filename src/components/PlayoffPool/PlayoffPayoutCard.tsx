@@ -14,6 +14,9 @@ export const PlayoffPayoutCard: React.FC<PlayoffPayoutCardProps> = ({ pool, paid
     // Charity not yet supported in PlayoffPool types
     const netPot = totalPot;
 
+    // Bonus payouts the commissioner set in the wizard, the ones that pay.
+    const bonuses = (pool.settings?.payouts?.bonuses ?? []).filter((bonus) => bonus.percentage > 0);
+
     return (
         <div className="bg-card rounded-xl border border-line shadow-card flex flex-col overflow-hidden h-full max-w-sm">
             <div className="flex border-b border-line bg-surface px-6 py-4">
@@ -49,12 +52,26 @@ export const PlayoffPayoutCard: React.FC<PlayoffPayoutCardProps> = ({ pool, paid
                                     </div>
                                 );
                             })
-                        ) : (
+                        ) : bonuses.length > 0 ? null : (
+                            /* Only when the pool sets NO payout at all. With a bonus and no
+                               places, this line would say "winner takes all" above a bonus
+                               that says otherwise (codex, PR 2 r4). */
                             <div className="mt-4 bg-surface border border-line rounded-lg p-3 text-center">
                                 <Trophy className="w-8 h-8 text-gold-500 mx-auto mb-2" />
                                 <p className="text-sm font-body text-[color:var(--text)] font-medium">Winner Takes All / Manager Discretion</p>
                             </div>
                         )}
+                        {bonuses.map((bonus, idx) => (
+                            <div key={`bonus-${idx}`} className="flex justify-between items-center text-sm font-body">
+                                <span className="text-muted font-bold num">
+                                    {bonus.name || 'Bonus'}
+                                    <span className="text-faint font-normal ml-1">({bonus.percentage}%)</span>
+                                </span>
+                                <span className="text-[color:var(--text)] num font-display font-bold">
+                                    ${Math.floor(netPot * (bonus.percentage / 100)).toLocaleString()}
+                                </span>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>

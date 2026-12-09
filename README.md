@@ -97,7 +97,7 @@ The foundational system powering MMPools.
   * **Live Ticker:** Real-time ticker displaying active scores, TV networks, and game clocks.
 * **Participant Dashboard V2:** Redwood-styled home for players featuring unified entries (public, joined, private), smart status tracking (badges, progress bars), and real-time tabs for "Open", "Live", and "Completed" pools.
 * **Player Profiles:** Public player profile pages with season stats, a league-average comparison chart line, and shareable entry points across the app.
-* **AI Commissioner (Gemini-Powered):** Neutral, zero-hallucination assistant providing:
+* **AI Commissioner (Claude-Powered):** Neutral, zero-hallucination assistant providing:
   * **"Why I Won":** Generates human-friendly explanations of winning coordinates.
   * **Dispute Helper:** Validates the immutable audit trail to verify that coordinates were generated fairly and payouts are mathematically sound.
 * **Immutable Audit Trail:** All critical operations (locking, number generation, transactions) are logged to an append-only collection. Client writes are locked down via Firestore rules for absolute integrity.
@@ -190,7 +190,7 @@ This distinction is load-bearing and easy to get wrong:
 * **Backend / Data:** Firebase (Firestore, Auth, Cloud Functions v2)
 * **APIs:**
   * **Data:** ESPN (Scoreboard)
-  * **AI:** Google Gemini (AI Commissioner Features)
+  * **AI:** Anthropic Claude (AI Commissioner Features)
   * **Email & SMS:** EmailJS, Courier API, Twilio, & Firebase Trigger Email
 * **Deployment:** Docker (Nginx serving static assets)
 

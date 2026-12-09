@@ -3,6 +3,8 @@ import type { GameState, PropCard } from '../../types';
 import { Trophy, Lock, Check, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { dbService } from '../../services/dbService';
 import { RankChip, YouPill } from '../ui';
+import { propPicksClosed, propTiebreakerValue } from '@shared/propsRules';
+import { buildPropLeaderboard, propTotalPoints } from './propsBoard';
 
 interface PropLeaderboardProps {
     gameState: GameState;
@@ -10,17 +12,22 @@ interface PropLeaderboardProps {
     cards?: PropCard[];
     isManager?: boolean;
     isAdmin?: boolean;
+    /** Are picks closed (the server's rule)? Defaults to the pool's own state. */
+    picksClosed?: boolean;
 }
 
 interface LeaderboardEntry extends PropCard {
     id: string; // Ensure ID is present
     calculatedScore: number;
     correctCount: number;
+    rank: number;
 }
 
-export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, currentUser, cards, isManager, isAdmin }) => {
+export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, currentUser, cards, isManager, isAdmin, picksClosed }) => {
     const questions = gameState.props?.questions || [];
-    const totalPossiblePoints = questions.reduce((sum, q) => sum + (q.points || 1), 0);
+    const totalPossiblePoints = propTotalPoints(questions);
+    const actualTiebreaker = propTiebreakerValue((gameState as { propTiebreakerActual?: unknown }).propTiebreakerActual);
+    const closed = picksClosed ?? propPicksClosed(gameState, Date.now());
 
     // Internal state for fallback fetching
     const [internalCards, setInternalCards] = useState<PropCard[]>([]);
@@ -37,29 +44,21 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
 
     const effectiveCards = cards || internalCards;
 
-    const sortedCards = useMemo(() => {
-        // Calculate scores from questions
-        const enriched: LeaderboardEntry[] = effectiveCards.map((card: any) => {
-            let calculatedScore = 0;
-            let correctCount = 0;
-            questions.forEach(q => {
-                if (q.correctOption !== undefined && card.answers?.[q.id] === q.correctOption) {
-                    calculatedScore += (q.points || 1);
-                    correctCount++;
-                }
-            });
-            return { ...card, calculatedScore, correctCount, id: card.id || card.userId };
-        });
+    // One rule for the whole page (`propsBoard.ts`): points and void count,
+    // a tie goes to the guess closest to the actual tiebreaker once the
+    // commissioner has set it, and cards still level share a rank.
+    const sortedCards = useMemo<LeaderboardEntry[]>(() => {
+        return buildPropLeaderboard(effectiveCards, questions, actualTiebreaker).map((row) => ({
+            ...row.card,
+            id: row.card.id || row.card.userId,
+            calculatedScore: row.score,
+            correctCount: row.correctCount,
+            rank: row.rank,
+        }));
+    }, [effectiveCards, questions, actualTiebreaker]);
 
-        // Sort by score DESC, then tiebreaker
-        return enriched.sort((a, b) => {
-            if (b.calculatedScore !== a.calculatedScore) return b.calculatedScore - a.calculatedScore;
-            return (a.tiebreakerVal || 0) - (b.tiebreakerVal || 0);
-        });
-    }, [effectiveCards, questions]);
-
-    const getRankIcon = (index: number) => {
-        return <RankChip rank={index + 1} />;
+    const getRankIcon = (rank: number) => {
+        return <RankChip rank={rank} />;
     };
 
     const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
@@ -75,7 +74,9 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                 <h3 className="font-display font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
                     <Trophy size={18} className="text-gold-500" /> Leaderboard
                 </h3>
-                <span className="font-display font-bold uppercase text-[12px] tracking-[0.08em] text-muted num">{sortedCards.length} Entries</span>
+                <span className="font-display font-bold uppercase text-[12px] tracking-[0.08em] text-muted num">
+                    {actualTiebreaker !== null && <>Tiebreaker result: {actualTiebreaker} · </>}{sortedCards.length} Entries
+                </span>
             </div>
 
             <div className="overflow-x-auto">
@@ -91,7 +92,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[color:var(--line)]">
-                        {sortedCards.map((card, idx) => {
+                        {sortedCards.map((card) => {
                             const isMe = currentUser && card.userId === currentUser.id;
                             const isExpanded = expandedCardId === card.id;
 
@@ -102,7 +103,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                         className={`${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'} transition-colors cursor-pointer group`}
                                     >
                                         <td className="p-4 text-center flex justify-center">
-                                            {getRankIcon(idx)}
+                                            {getRankIcon(card.rank)}
                                         </td>
                                         <td className="p-4">
                                             <div className="font-bold text-[color:var(--text)] flex items-center gap-2">
@@ -119,7 +120,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                             <span className="text-faint text-xs ml-1 num">/{questions.length}</span>
                                         </td>
                                         <td className="p-4 text-center num text-muted">
-                                            {card.tiebreakerVal || '-'}
+                                            {card.tiebreakerVal ?? '-'}
                                         </td>
                                         <td className="p-4 text-center text-faint group-hover:text-[color:var(--text)] transition-colors">
                                             {isExpanded ? <ChevronDown size={16} className="inline-block" /> : <ChevronRight size={16} className="inline-block" />}
@@ -129,7 +130,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                         <tr>
                                             <td colSpan={6} className="bg-surface p-0 shadow-inner">
                                                 <div className="p-6 border-b border-line animate-in fade-in zoom-in-95 duration-200">
-                                                    {!gameState.isLocked && !isManager && !isAdmin ? (
+                                                    {!closed && !isManager && !isAdmin ? (
                                                         <div className="text-center py-8 text-muted italic flex flex-col items-center justify-center gap-2">
                                                             <div className="bg-page border border-line p-3 rounded-full mb-2 text-muted">
                                                                 <Lock size={24} />
@@ -142,8 +143,9 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                                             {questions.map((q, qIdx) => {
                                                                 const answerIdx = card.answers[q.id];
                                                                 const answerText = q.options[answerIdx] || 'No Pick';
-                                                                const isCorrect = q.correctOption !== undefined && q.correctOption === answerIdx;
-                                                                const isWrong = q.correctOption !== undefined && q.correctOption !== answerIdx;
+                                                                const graded = q.void !== true && q.correctOption !== undefined;
+                                                                const isCorrect = graded && q.correctOption === answerIdx;
+                                                                const isWrong = graded && q.correctOption !== answerIdx;
 
                                                                 return (
                                                                     <div key={q.id} className={`p-3 rounded-lg border flex justify-between items-start gap-3 ${isCorrect ? 'bg-[#E4F5EC] border-[#BEE7D0]' :
@@ -151,7 +153,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                                                             'bg-card border-line'
                                                                         }`}>
                                                                         <div>
-                                                                            <div className={`text-xs mb-1 line-clamp-1 num ${isCorrect ? 'text-[#0F7B4A]/70' : 'text-muted'}`}>{qIdx + 1}. {q.text}</div>
+                                                                            <div className={`text-xs mb-1 line-clamp-1 num ${isCorrect ? 'text-[#0F7B4A]/70' : 'text-muted'}`}>{qIdx + 1}. {q.text}{q.void === true ? ' (void)' : ''}</div>
                                                                             <div className={`font-bold ${isCorrect ? 'text-[#0F7B4A]' : isWrong ? 'text-brandred-600' : 'text-[color:var(--text)]'}`}>
                                                                                 {answerText}
                                                                             </div>
@@ -163,7 +165,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                                             })}
                                                             <div className="p-3 rounded-lg bg-navy-600/10 border border-navy-600/30 dark:border-gold-500/40 flex justify-between items-center">
                                                                 <span className="text-navy-800 dark:text-gold-400 font-display font-bold uppercase tracking-[0.05em]">Tiebreaker</span>
-                                                                <span className="text-[color:var(--text)] num font-display font-bold text-lg">{card.tiebreakerVal}</span>
+                                                                <span className="text-[color:var(--text)] num font-display font-bold text-lg">{card.tiebreakerVal ?? '-'}</span>
                                                             </div>
                                                         </div>
                                                     )}

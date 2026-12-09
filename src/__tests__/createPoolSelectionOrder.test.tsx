@@ -7,8 +7,11 @@
  *
  * The NFL season is past halfway, so Pick'em, Survivor and Margin moved to
  * "Offseason Pools" and Bracket + Playoff Challenge took their places at the
- * top. Bracket and Playoff stay locked for now; Squares is the one open card
- * in the top grid. Read from the rendered DOM, so the order is what paints.
+ * top. Bracket stays locked for now; Squares is the one open card in the top
+ * grid. Read from the rendered DOM, so the order is what paints.
+ *
+ * The Playoff Challenge card is a real button since PLAN-PLAYOFF-CHALLENGE-READY
+ * C2: disabled while `PLAYOFF_CREATION_OPEN` is false, except for a super admin.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
@@ -31,7 +34,7 @@ const EXPECTED = [
 
 const noop = () => {};
 
-const renderSelection = () =>
+const renderSelection = (user: unknown = null) =>
   render(
     <MemoryRouter initialEntries={['/create']}>
       <ThemeProvider>
@@ -40,7 +43,7 @@ const renderSelection = () =>
           onSelectBracket={noop}
           onSelectPlayoff={noop}
           onSelectProps={noop}
-          user={null}
+          user={user as never}
           isManager={false}
           onOpenAuth={noop}
           onLogout={noop}
@@ -75,12 +78,29 @@ describe('CreatePoolSelection — card order and locks', () => {
 
   it('keeps every locked game out of any button', () => {
     const { container } = renderSelection();
-    const locked = ['March Madness Bracket', 'Playoff Challenge', "Weekly Pick'em", 'Survivor Pool', 'Margin Pool'];
+    const locked = ['March Madness Bracket', "Weekly Pick'em", 'Survivor Pool', 'Margin Pool'];
     const headings = Array.from(container.querySelectorAll('h3')).filter((h) => locked.includes((h.textContent ?? '').trim()));
     expect(headings.length).toBe(locked.length);
     headings.forEach((h) => {
       expect(h.closest('button')).toBeNull();
       expect(h.closest('.cursor-not-allowed')).not.toBeNull();
     });
+  });
+
+  const playoffCard = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('h3')).find((h) => (h.textContent ?? '').trim() === 'Playoff Challenge')?.closest('button') ?? null;
+
+  it('the Playoff Challenge card is a button that is disabled while creation is closed', () => {
+    const card = playoffCard(renderSelection().container);
+    expect(card).not.toBeNull();
+    expect(card?.disabled).toBe(true);
+    expect(card?.textContent).toContain('Coming Soon');
+    expect(card?.textContent).not.toContain('December');
+  });
+
+  it('a super admin can start one while it is closed, to test it before it is sold', () => {
+    const card = playoffCard(renderSelection({ id: 'sa', role: 'SUPER_ADMIN', name: 'Sam Admin', email: 'sa@example.com' }).container);
+    expect(card?.disabled).toBe(false);
+    expect(card?.textContent).toContain('Setup Playoff Challenge');
   });
 });

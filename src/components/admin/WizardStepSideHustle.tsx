@@ -2,6 +2,7 @@ import React from 'react';
 import { Sparkles, DollarSign, Users, Trash2, Plus, HelpCircle } from 'lucide-react';
 import type { GameState, PropsPool } from '../../types';
 import { PropsManager } from '../Props/PropsManager';
+import { propQuestionsFrozen } from '../Props/propsEdit';
 
 import { Switch } from '../ui/Switch';
 interface WizardStepSideHustleProps {
@@ -159,6 +160,7 @@ export const WizardStepSideHustle: React.FC<WizardStepSideHustleProps> = ({ game
                                 gameState={gameState as unknown as PropsPool}
                                 updateConfig={updateConfig as any}
                                 isWizardMode={true}
+                                frozen={propQuestionsFrozen(gameState as { propCardCount?: unknown }, false)}
                             />
                         </div>
                     </div>

@@ -1,5 +1,141 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
+>
+> Kevin merged #842 and #847 and deployed both on 2026-12-08. ACP board task
+> #71.
+>
+> | PR | What | State |
+> |---|---|---|
+> | #842 | The AI Commissioner asks Claude Haiku 5.5; the Gemini code is gone | merged `be471fa6`, deployed |
+> | #847 | Side Hustle: Claude suggests a grade per question, the commissioner accepts each one | merged `58282add`, deployed |
+> | #850 | Removes the unused `@google/generative-ai` package from `functions/`; a test keeps Gemini SDKs out | merged `ce71b506`, **NOT deployed** (no runtime change; it ships with the next functions deploy) |
+>
+> #845 is the same work as #847. GitHub closed it when #842 merged and its
+> base branch was deleted; #847 is the same commits on `main`.
+>
+> **Deployed, as Kevin reported in chat** (he pasted the end of the output;
+> the command handed to him named these eight)**:** `npx firebase deploy` of
+> `onAIRequest`, `onWinnerUpdate`, `onWeeklyRecapCreated`,
+> `generateTestScenario`, `validateTestResults`, `generateTestReport`,
+> `suggestPropGrades` and `gradeProp` ended in `Deploy complete!`;
+> `functions:list` shows `suggestPropGrades` (v2, callable, us-central1);
+> the Coolify `www` redeploy is done and the "AI grading help" box shows on
+> the Grading tab. No rules or index deploy was needed: `firestore.rules` is
+> not changed.
+>
+> **What it is:** on a Side Hustle pool's Grading tab the commissioner picks
+> the finished game and presses "Suggest answers with AI". The callable
+> `suggestPropGrades` reads the ESPN game summary and asks Claude; each
+> suggestion has an Accept button. Nothing is graded without a click.
+> `gradeProp` takes an optional `expect: { fingerprint, gameId, linked }`; a
+> call without it behaves as before. Plan, review log and sweep:
+> `docs/plans/PLAN-PROPS-AI-GRADE-SUGGEST*.md`.
+>
+> **Limits:** 5 runs per pool, 20 runs per caller per day, 100 runs per day
+> site-wide. **Off switch:** set `system/config.propGradeSuggest.enabled` to
+> `false` in Firestore.
+>
+> **Secret:** `CLAUDE_API_KEY` (Firebase secret, set by Kevin; key name
+> `mmp-ai-commissioner` in the Claude Console). It is NOT `MMP_AGENT_API_KEY`
+> (the review agent) and never `ANTHROPIC_API_KEY`.
+>
+> **Review:** plan, 5 codex rounds. Code, 10 codex rounds on the PR (19
+> findings, all fixed with tests, no clean round), then an 11th round on
+> 2026-12-08 over the two commits the PR named as not re-reviewed: **clean, no
+> findings**. That round was past the 10-round cap, at Kevin's request. codex
+> could not run tests in its sandbox (`EPERM` on spawn); CI on #847 was green.
+>
+> **NOT YET MEASURED:**
+> - **No real run is confirmed.** Nobody has reported a press of "Suggest
+>   answers with AI" on a locked pool with a final game. The first press is the
+>   first real Claude call and the first real ESPN summary read for this
+>   feature.
+> - **Cost per run.** The limits bound the count of runs, not the dollars.
+>   Read `https://platform.claude.com/settings/billing` after the first run.
+> - Plan risks R1 and R6–R9, and the carried rules finding in plan §7, stay
+>   open as written there.
+>
+> **Three parallel PRs from ACP board agents are CLOSED, unmerged (Kevin,
+> 2026-12-09; state measured with `gh pr view`).** Do not reopen them:
+> - #841 (ACP #65): a Gemini model-picker fix. `gemini.ts` is gone on `main`;
+>   the "say why a request failed" part is on `main` from #842.
+> - #843 (ACP #70): a copy of #842. Its one part that `main` did not have, the
+>   unused Google package, went in as #850.
+> - #848 (ACP #71): a second build of AI grading help. `main` has #847.
+>
+> **A choice #848 raised that is NOT made:** #848 had the create wizard save
+> the picked game (`gameId`, `league`) on a stand-alone Props pool. That
+> reverses Kevin's 2026-12-04 choice, so it was not done. On `main` the
+> commissioner picks the game on the Grading tab.
+
+> ## 🟡 2026-12-03 — **PLAYOFF CHALLENGE AND SIDE HUSTLE: SEVEN PRs ARE OPEN. NOTHING IS MERGED OR DEPLOYED.**
+>
+> Kevin asked for both pool types to be made ready to sell (Side Hustle as an
+> add-on AND as a stand-alone pool). All of the work is in open PRs. Plans,
+> sweeps and review logs: `docs/plans/PLAN-PLAYOFF-CHALLENGE-READY*.md` and
+> `docs/plans/PLAN-SIDE-HUSTLE-READY*.md`. ACP board tasks #43, #44, #45, #46,
+> #49.
+>
+> | Order | PR | What |
+> |---|---|---|
+> | 1 | #834 | Test only: `squaresMoney.emulator.test.ts` used a fixed kickoff date, so from 2026-12-03 seven of its tests fail on every branch and CI's `emulator-tests` is red everywhere until this is on `main` |
+> | 2 | #828 | Playoff Challenge, server: season boundary, lock time, server-owned entries and results |
+> | 3 | #829 | Playoff Challenge, client: page, wizard, copy. Adds `PLAYOFF_CREATION_OPEN` (`false`) |
+> | 4 | #831 | Side Hustle, server: private cards before lock, question ids, lock time, new callables, repair |
+> | 5 | #833 | Side Hustle, client: seed form (2 to 10 answers), tiebreaker, payouts, Players panel, repair panel |
+> | 6 | #835 | Playoff Challenge: picks are private until they close (`pools/{id}/playoffPicks/{entryId}`, revealed at lock) |
+> | last | #832 (draft) | One line: `PLAYOFF_CREATION_OPEN = true`. Opens Playoff Challenge creation to commissioners |
+>
+> #828 to #835 are a STACK: each is based on the one above it. Merge in the
+> order of the table, squash, `--admin`. After each merge the next PR's base
+> becomes `main`; if GitHub says it is BEHIND, `gh pr update-branch <N>`.
+>
+> **After the merges, in this order:** `git -C D:\march-melee-pools pull
+> --ff-only origin main`; `npm --prefix functions ci`; deploy functions;
+> rebuild `www` in Coolify; THEN deploy rules. The rebuild goes BETWEEN the
+> two (`mmp-deploy-and-operate` §1a): the new rules take away a read the old
+> bundle makes (every Side Hustle card before the lock), so rules before the
+> rebuild would show players on the old bundle no cards. The PR bodies say
+> "functions, then rules, then rebuild at once"; this order is the better
+> one. The cost of it: until the rules land, the new bundle cannot read a
+> player's own playoff picks, and no player has an open playoff pool yet.
+> No index change. New
+> callables to verify by name: `managePropCard`, `setPropTiebreakerResult`,
+> `repairPropsPool`, `repairPropsPools`.
+>
+> **Then, in Super Admin:** (1) save the Playoff Challenge Configuration once
+> with all 14 teams, so `config/playoffs` gets this season; (2) run the Side
+> Hustle repair panel, "Dry run" first, then "Apply" (until then an older
+> Side Hustle pool with cards has no question freeze).
+>
+> **DO NOT merge #832 before** the deploy, the `www` rebuild, the saved
+> configuration and one test pool that Kevin has looked at. Creation is closed
+> until then; a super admin can still create a pool to test.
+>
+> **Not verified by anyone yet:** nothing was checked in a browser (the
+> worktree has no Firebase web config), and live production state was not read
+> (`system/config.poolTypeFlags.NFL_PLAYOFFS`, `config/playoffs`, the deployed
+> rules).
+>
+> **Behaviour changes Kevin has not seen in the app yet:** a guest can no
+> longer buy a Side Hustle card (sign-in required); before the lock a player
+> sees only their own cards and their own playoff picks; a commissioner sees no
+> playoff picks before the lock; a commissioner's Lock on a Playoff Challenge
+> pool is final (picks are shown to everyone and it cannot be unlocked); a
+> Playoff Challenge pool holds 500 entries at most; Side Hustle questions are
+> frozen for the commissioner after the first card.
+>
+> **Open, named in the PR bodies:** no game link field in the Side Hustle
+> create wizard; reminders are not sent for a PROPS pool; the Side Hustle Lock
+> button reloads the page; deleting a pool does not delete its `playoffPicks`
+> or `propCards` documents; `tests/e2e` has no playoff picks flow.
+>
+> **codex:** from 2026-12-03 the Windows box is logged in with an API key and
+> reviews run on `-m gpt-6.2-sol` (CLAUDE.md §2c). Rounds are API-billed.
+> **qodo is cancelled** (Kevin, 2026-12-02): §2b and the qodo parts of §2c in
+> CLAUDE.md are stale and still owe a docs PR.
+
 > ## 🟡 2026-11-24 — **LOOP 2 (STALE-PR PRUNER) IS BUILT AND APPROVED. IT IS NOT RUNNING YET.**
 >
 > `scripts/agent/run-loop.mjs` runs it through the Claude Agent SDK on a
@@ -897,7 +1033,11 @@
   `firebasestorage.buckets.addFirebase`, which links a bucket to Firebase
   Storage, where Security Rules and not only IAM decide access. Whether that
   works on this bucket, and what it would expose, is unmeasured
-  (`PLAN-BACKUPS-PHASE3.md` Step 6a, step 7). The fix for all of it is a
+  (`PLAN-BACKUPS-PHASE3.md` Step 6a, step 7). **One fact that bounds it
+  (Kevin's Firebase console screenshot, 2026-11-25): Firebase Storage was never
+  turned on for this project, and no bucket is linked to it.** So no Security
+  Rules path to the backup bucket exists today; one would exist only if
+  something used `addFirebase` to link it. The fix for all of it is a
   dedicated least-privilege runtime service account, which is its own
   plan-gated change.
 - **`claimMySquares` — fixed in code by #758 (PLAN-SQUARES-REOPEN PR-A,

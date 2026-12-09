@@ -5,6 +5,9 @@ import type { GameState, PropCard, PropsPool, User } from '../../types';
 import { dbService } from '../../services/dbService';
 import { Check, Lock, Trophy, Plus, Eye, Edit2, Save, Loader } from 'lucide-react';
 import { Button } from '../ui';
+import { scorePropCard } from '@shared/propsRules';
+import { propCardFormMode, propCorrectCount, propCostLabel, propEntryFeeLine, propTiebreakerPrompt, propTotalPoints } from './propsBoard';
+import type { PropCardMode } from './propsBoard';
 
 interface PropCardFormProps {
     gameState?: GameState;
@@ -15,9 +18,16 @@ interface PropCardFormProps {
     isLocked?: boolean;
     userCards?: PropCard[];
     onOpenAuth?: () => void;
+    /** What the tiebreaker box asks for. Left out, it follows the pool: a game total only when the pool has a game. */
+    tiebreakerPrompt?: string;
+    /**
+     * Instructions drawn at the top of the card. The card gives its mode, so
+     * the instructions name only a button that is on the page now.
+     */
+    guide?: (mode: PropCardMode) => React.ReactNode;
 }
 
-export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUser, poolId, config, isLocked, userCards, onOpenAuth }) => {
+export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUser, poolId, config, isLocked, userCards, onOpenAuth, tiebreakerPrompt, guide }) => {
     const effectivePoolId = poolId || gameState?.id;
     const effectiveConfig = config || gameState?.props;
     const effectiveIsLocked = isLocked ?? gameState?.isLocked ?? false;
@@ -41,7 +51,10 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
     const [liabilityAccepted, setLiabilityAccepted] = useState(false);
 
     const questions = effectiveConfig?.questions || [];
-    const cost = effectiveConfig?.cost || 5;
+    // The pool's own fee. A pool with no fee is free: no made-up $5.
+    const cost = typeof effectiveConfig?.cost === 'number' && effectiveConfig.cost > 0 ? effectiveConfig.cost : 0;
+    const costLabel = propCostLabel(cost);
+    const isFree = cost === 0;
     const maxCards = effectiveConfig?.maxCards || 1;
 
     // Subscribe to cards if not provided via props
@@ -66,6 +79,15 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
     }, [effectivePoolId, currentUser?.id, userCards, effectiveIsLocked]);
 
     const canBuyMoreCards = activeCards.length < maxCards;
+    // IS THE QUESTION FORM ON THE PAGE? The page starts with no cards while
+    // they load, so `showNewCardForm` starts true. When the cards of a player
+    // at the card limit arrived, the empty new-card form stayed, with a submit
+    // button the server refuses (codex r7). A new card needs room for one; a
+    // change to a card does not. A new card also needs a question: a pool
+    // with none showed a tiebreaker box and a submit button for an empty card
+    // (codex r8).
+    const canStartCard = canBuyMoreCards && questions.length > 0;
+    const formOpen = showNewCardForm && (editingCardId !== null || canStartCard);
     const viewingCard = viewingCardId ? activeCards.find(c => c.id === viewingCardId) : null;
 
     useEffect(() => {
@@ -178,32 +200,29 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
         }
     };
 
-    // Calculate score for a card
-    const getCardScore = (card: PropCard) => {
-        let score = 0;
-        let correctCount = 0;
-        questions.forEach(q => {
-            if (q.correctOption !== undefined && card.answers?.[q.id] === q.correctOption) {
-                score += (q.points || 1);
-                correctCount++;
-            }
-        });
-        return { score, correctCount };
-    };
+    // A card's score, by the shared rule the server scores with (points and
+    // void respected).
+    const getCardScore = (card: PropCard) => ({
+        score: scorePropCard(card.answers, questions),
+        correctCount: propCorrectCount(card.answers, questions),
+    });
 
-    const getTotalPoints = () => questions.reduce((sum, q) => sum + (q.points || 1), 0);
+    const getTotalPoints = () => propTotalPoints(questions);
     const displayAnswers = viewingCard ? viewingCard.answers : answers;
 
     if (!effectivePoolId || !effectiveConfig) return null;
 
     return (
         <div className="max-w-2xl mx-auto p-4 space-y-6 font-body">
+            {/* `view` only for a card that is still there: a viewed card that
+                is gone has no banner and no buttons (codex r9). */}
+            {guide?.(propCardFormMode({ viewingCardId: viewingCard ? viewingCardId : null, editingCardId, showNewCardForm: formOpen }))}
             <div className="text-center mb-8">
                 <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] flex items-center justify-center gap-2">
                     <Trophy className="text-gold-500" />
                     Side Hustle Props
                 </h2>
-                <p className="text-muted">Entry Fee: <span className="text-gold-600 dark:text-gold-400 font-bold num">${cost}</span> per card</p>
+                <p className="text-muted">Entry Fee: <span className="text-gold-600 dark:text-gold-400 font-bold num">{propEntryFeeLine(cost)}</span></p>
             </div>
 
             {/* Existing Cards */}
@@ -250,14 +269,14 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                         })}
                     </div>
 
-                    {canBuyMoreCards && !showNewCardForm && !effectiveIsLocked && (
+                    {canStartCard && !formOpen && !effectiveIsLocked && (
                         <Button
                             variant="secondary"
                             size="sm"
                             onClick={() => { setViewingCardId(null); setShowNewCardForm(true); setAnswers({}); setTiebreaker(''); }}
                             className="mt-3 w-full"
                         >
-                            <Plus size={16} /> Buy Another Card (${cost})
+                            <Plus size={16} /> {isFree ? 'Add another card' : `Buy another card (${costLabel})`}
                         </Button>
                     )}
                 </div>
@@ -290,7 +309,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* New Card Form - Card Naming */}
-            {showNewCardForm && !viewingCardId && (
+            {formOpen && !viewingCardId && (
                 <div className={`p-4 rounded-xl mb-6 ${editingCardId ? 'bg-navy-600/10 border border-navy-600/30 dark:border-gold-500/40' : 'bg-gold-500/10 border border-gold-500/30'}`}>
                     <h3 className={`${editingCardId ? 'text-navy-800 dark:text-gold-400' : 'text-gold-700 dark:text-gold-400'} font-display font-bold uppercase tracking-[0.05em] text-lg mb-2`}>
                         {editingCardId ? 'Edit Card' : 'New Card'}
@@ -306,7 +325,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* Questions - Show if creating new card OR viewing existing */}
-            {(showNewCardForm || viewingCardId) && (
+            {(formOpen || viewingCardId) && (
                 <div className="space-y-6">
                     {questions.map((q, idx) => (
                         <div key={q.id} className="bg-card p-5 rounded-xl border border-line shadow-card">
@@ -365,11 +384,11 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* Tiebreaker - Only for new cards */}
-            {showNewCardForm && !viewingCardId && (
+            {formOpen && !viewingCardId && (
                 <>
                     <div className="bg-card p-5 rounded-xl border border-line shadow-card">
                         <h4 className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] text-lg mb-2">Tiebreaker</h4>
-                        <p className="text-muted text-sm mb-3">Total points scored in the game (both teams combined).</p>
+                        <p className="text-muted text-sm mb-3">{tiebreakerPrompt ?? propTiebreakerPrompt(gameState)}</p>
                         <input
                             type="number"
                             placeholder="e.g. 45"
@@ -410,7 +429,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                         ) : editingCardId ? (
                             <><Save size={20} /> Save Changes</>
                         ) : (
-                            <><Plus size={20} /> Purchase Card (${cost})</>
+                            <><Plus size={20} /> {isFree ? 'Submit card' : `Purchase card (${costLabel})`}</>
                         )}
                     </Button>
 
@@ -432,7 +451,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
             )}
 
             {/* Locked / Max Reached Message */}
-            {!showNewCardForm && !viewingCardId && (
+            {!formOpen && !viewingCardId && (
                 <div className="text-center p-6 text-muted">
                     {effectiveIsLocked ? (
                         <>
@@ -521,7 +540,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                             </div>
                             <div className="border-t border-line pt-3 flex justify-between text-lg">
                                 <span className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em]">Total Due:</span>
-                                <span className="text-gold-600 dark:text-gold-400 num font-display font-bold">${cost}</span>
+                                <span className="text-gold-600 dark:text-gold-400 num font-display font-bold">{costLabel}</span>
                             </div>
                         </div>
 
@@ -538,7 +557,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                                     <Check size={16} className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100" strokeWidth={3} />
                                 </div>
                                 <p className="text-xs text-muted leading-relaxed group-hover:text-[color:var(--text)] transition-colors">
-                                    By checking this box and selecting Purchase Prop Card, I acknowledge and agree that MarchMeleePools does not administer, hold, or distribute prizes. Any prizes are provided solely by the Pool Manager/Organizer. Any questions, disputes, or claims related to prizes or pool outcomes must be resolved directly between the user and the Pool Manager/Organizer.
+                                    By checking this box and selecting Submit Prop Card, I acknowledge and agree that MarchMeleePools does not administer, hold, or distribute prizes. Any prizes are provided solely by the Pool Manager/Organizer. Any questions, disputes, or claims related to prizes or pool outcomes must be resolved directly between the user and the Pool Manager/Organizer.
                                 </p>
                             </label>
                         </div>

@@ -1,6 +1,6 @@
 /**
  * AI Testing Service
- * Integrates with Gemini AI for intelligent test generation, validation, and reporting
+ * Integrates with Claude AI for intelligent test generation, validation, and reporting
  */
 
 import { httpsCallable } from 'firebase/functions';

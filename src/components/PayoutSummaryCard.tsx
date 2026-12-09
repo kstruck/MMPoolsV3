@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import type { GameState, Winner } from '../types';
 import { calculateQuarterlyPayouts } from '../utils/payouts';
 import { Heart, Trophy } from 'lucide-react';
+import { propPayoutPlaces, propPlaceAmounts } from './Props/propsBoard';
 
 interface PayoutSummaryCardProps {
     gameState: GameState;
@@ -25,6 +26,23 @@ export const PayoutSummaryCard: React.FC<PayoutSummaryCardProps> = ({ gameState,
         : 0;
 
     const netPot = totalPot - charityAmount;
+
+    // A free Side Hustle pool has no pot. It says so, in place of "$0".
+    if (mode === 'props' && !((gameState.props?.cost ?? 0) > 0)) {
+        return (
+            <div className="bg-card rounded-xl border border-line shadow-card flex flex-col overflow-hidden h-full">
+                <div className="flex border-b border-line bg-surface px-6 py-4">
+                    <h3 className="font-display font-bold uppercase text-[12px] tracking-[0.16em] text-muted">Payout Structure</h3>
+                </div>
+                <div className="p-6 flex-1 flex flex-col justify-center text-center" data-testid="props-free-pool">
+                    <Trophy className="w-8 h-8 text-gold-600 dark:text-gold-400 mx-auto mb-2" />
+                    <p className="text-sm font-body text-[color:var(--text)] font-medium">Free pool</p>
+                    <p className="text-xs font-body text-faint mt-1">No entry fee and no prize pot. Most points wins.</p>
+                </div>
+            </div>
+        );
+    }
+    const propPlaces = mode === 'props' ? propPayoutPlaces(gameState.props?.payouts) : [];
 
     return (
         <div className="bg-card rounded-xl border border-line shadow-card flex flex-col overflow-hidden h-full">
@@ -64,9 +82,10 @@ export const PayoutSummaryCard: React.FC<PayoutSummaryCardProps> = ({ gameState,
 
                     {mode === 'props' ? (
                         <div className="space-y-1">
-                            {((gameState as any).props?.payouts?.length > 1) ? (
-                                (gameState as any).props.payouts.map((percent: number, idx: number) => {
-                                    const amount = Math.floor(netPot * (percent / 100));
+                            {(propPlaces.length > 1) ? (
+                                propPlaces.map((percent: number, idx: number) => {
+                                    // The same cents as the Winners card (codex r6).
+                                    const amount = propPlaceAmounts(propPlaces, netPot)[idx];
                                     if (percent === 0) return null;
                                     return (
                                         <div key={idx} className="flex justify-between items-center text-sm font-body">
@@ -75,7 +94,7 @@ export const PayoutSummaryCard: React.FC<PayoutSummaryCardProps> = ({ gameState,
                                                 <span className="text-faint font-normal ml-1 num">({percent}%)</span>
                                             </span>
                                             <span className="font-display font-bold text-gold-700 dark:text-gold-400 num">
-                                                ${amount.toLocaleString()}
+                                                ${amount.toLocaleString(undefined, { minimumFractionDigits: amount % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                     );
@@ -83,8 +102,8 @@ export const PayoutSummaryCard: React.FC<PayoutSummaryCardProps> = ({ gameState,
                             ) : (
                                 <div className="mt-4 bg-surface border border-line rounded-lg p-3 text-center">
                                     <Trophy className="w-8 h-8 text-gold-600 dark:text-gold-400 mx-auto mb-2" />
-                                    <p className="text-sm font-body text-[color:var(--text)] font-medium">Winner Takes All / Manager Discretion</p>
-                                    <p className="text-[10px] font-body text-faint mt-1">Check "Rules" tab for details.</p>
+                                    <p className="text-sm font-body text-[color:var(--text)] font-medium">Winner takes all</p>
+                                    <p className="text-[10px] font-body text-faint mt-1">A tie splits the pot.</p>
                                 </div>
                             )}
                         </div>
