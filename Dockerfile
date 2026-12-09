@@ -101,5 +101,34 @@ RUN printf '%s\n' "$VITE_FIREBASE_PROJECT_ID" > /etc/nginx/mmp-build-project
 # Fix permissions
 RUN chmod -R 755 /usr/share/nginx/html && chmod 755 /docker-entrypoint.d/40-mmp-environment.sh
 
+# Run as the image's own unprivileged `nginx` user (uid 101), not root
+# (Aikido scan 2026-12-08, ACP #79). Before this, the entrypoint and the nginx
+# master process ran as root; only the workers dropped to `nginx`.
+#
+# What a non-root nginx needs, and nothing more:
+#   - the pid file somewhere it can write (the stock config says /run);
+#   - no `user` directive (it only works for root, and warns otherwise);
+#   - its cache directory;
+#   - on a STAGING container only, scripts/docker/40-mmp-environment.sh
+#     rewrites conf.d/default.conf, writes mmp-env/noindex.conf and replaces
+#     robots.txt / sitemap.xml, so those three places are its own. `sed -i`
+#     writes a temp file beside the target, so the directory is owned too.
+#     /etc/nginx itself stays root's: mmp-env is made here, not at start.
+#
+# The two `grep`s fail the build if a future base image words those lines
+# another way, instead of shipping an image that cannot start.
+#
+# PORT 80 IS KEPT. A non-root process may bind it inside a container because
+# Docker (20.10 and later) sets net.ipv4.ip_unprivileged_port_start=0 there.
+# Coolify's port setting does not change. On a runtime without that default
+# nginx stops at start with "bind() to 0.0.0.0:80 failed (13: Permission
+# denied)"; `tests/docker/www-image.sh` proves the bind on the image itself.
+RUN sed -i -e '/^user[[:space:]]/d' -e 's#^pid[[:space:]].*#pid /tmp/nginx.pid;#' /etc/nginx/nginx.conf \
+    && grep -q '^pid /tmp/nginx.pid;$' /etc/nginx/nginx.conf \
+    && ! grep -q '^user[[:space:]]' /etc/nginx/nginx.conf \
+    && mkdir -p /etc/nginx/mmp-env \
+    && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d /etc/nginx/mmp-env /usr/share/nginx/html
+USER nginx
+
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
