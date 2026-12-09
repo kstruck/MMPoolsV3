@@ -79,10 +79,22 @@ export function parseFpiPredictor(json: any, homeTeamId?: string, awayTeamId?: s
   return { pick, homeWinPct, awayWinPct, predMargin };
 }
 
+/**
+ * The ESPN FPI predictor URL for one event, or null when the id is not a plain
+ * ESPN numeric event id. The id comes from a Firestore doc id, so it is checked
+ * before it goes into a URL path: a "/", "?", "#" or ".." in it would point the
+ * request at a different ESPN resource (Aikido SSRF finding, 2026-12-08).
+ */
+export function espnPredictorUrl(espnEventId: string): string | null {
+  if (!/^\d{1,20}$/.test(espnEventId)) return null;
+  return `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${espnEventId}/competitions/${espnEventId}/predictor`;
+}
+
 /** Fetch + parse the FPI predictor for one ESPN event. Best-effort: null on any failure. */
 async function fetchEspnFpi(espnEventId: string, homeTeamId?: string, awayTeamId?: string): Promise<EspnFpiPick | null> {
   try {
-    const url = `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${espnEventId}/competitions/${espnEventId}/predictor`;
+    const url = espnPredictorUrl(espnEventId);
+    if (!url) return null;
     const res = await fetch(url);
     if (!res.ok) return null;
     return parseFpiPredictor(await res.json(), homeTeamId, awayTeamId);
