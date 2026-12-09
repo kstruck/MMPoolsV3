@@ -779,7 +779,7 @@ export interface AIRequest {
    *  written by onAIRequest's entitlement gate — PLAN-COST-CONTROLS 0.5.2). */
   error?: string;
   /** The provider's short reason code when `error` is 'AI_FAILED' or
-   *  'BANTER_FAILED' (e.g. 'RESOURCE_EXHAUSTED'); 'UNKNOWN' when there is none. */
+   *  'BANTER_FAILED' (e.g. 'BILLING_ERROR'); 'UNKNOWN' when there is none. */
   errorDetail?: string;
   responseArtifactId?: string;
   createdAt: number;
