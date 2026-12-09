@@ -61,7 +61,7 @@ const TournamentSimulator = React.lazy(() => import('./components/TournamentSimu
 import { authService } from './services/authService';
 import { dbService, type GlobalStats } from './services/dbService';
 import type { User, Pool } from './types';
-import { isSuperAdmin, canAccessPoolCreation, canAccessSquaresCreation } from './utils/auth';
+import { isSuperAdmin, canAccessPoolCreation, canAccessSquaresCreation, canAccessSeasonPoolCreation, canAccessPlayoffCreation } from './utils/auth';
 import { setPostAuthIntent, takePostAuthIntent, clearPostAuthIntent, hasPostAuthIntent } from './utils/postAuthIntent';
 import { logger } from './utils/logger';
 
@@ -230,6 +230,10 @@ const App: React.FC = () => {
   };
 
   const handleSquaresPoolCreate = () => {
+    // Same G2 intent as handleCreatePoolClick: an anonymous visitor who signs
+    // up from the homepage's free-squares CTA lands in the squares wizard,
+    // not on /participant (2026-11-19).
+    if (!user) setPostAuthIntent('/create/squares');
     if (!checkAccess()) return;
     navigate('/create/squares');
   };
@@ -257,6 +261,7 @@ const App: React.FC = () => {
                 onSignup={() => handleOpenAuth('register')}
                 onLogout={handleLogout}
                 onCreatePool={handleCreatePoolClick}
+                onCreateSquaresPool={handleSquaresPoolCreate}
                 onBrowse={() => navigate('/browse')}
                 totalPrizes={stats?.totalRevenue || 0}
                 totalDonated={stats?.totalDonated || 0}
@@ -306,7 +311,7 @@ const App: React.FC = () => {
 
           {/* Unified create flow */}
           <Route path="/create/playoff" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessPlayoffCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreatePlayoffPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
@@ -315,7 +320,7 @@ const App: React.FC = () => {
             ) : <Navigate to="/" replace />
           } />
           <Route path="/create/pickem" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessSeasonPoolCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreateNFLPickemPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
@@ -324,7 +329,7 @@ const App: React.FC = () => {
             ) : <Navigate to="/" replace />
           } />
           <Route path="/create/survivor" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessSeasonPoolCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreateNFLSurvivorPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
@@ -333,7 +338,7 @@ const App: React.FC = () => {
             ) : <Navigate to="/" replace />
           } />
           <Route path="/create/margin" element={
-            user && canAccessPoolCreation(user) ? (
+            user && canAccessSeasonPoolCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">
                 <Header user={user} isManager={false} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <CreateNFLMarginPool user={user} onComplete={(id) => navigate('/pool/' + id)} onCancel={() => navigate('/create-pool')} />
@@ -350,9 +355,9 @@ const App: React.FC = () => {
               </div>
             ) : <Navigate to="/" replace />
           } />
-          {/* SQUARES CREATION IS CLOSED (config/season.ts). The route bounces
-              rather than 404s, so a bookmarked or emailed wizard link lands
-              somewhere useful instead of nowhere. */}
+          {/* Squares has its own creation switch (config/season.ts). When it
+              is off the route bounces rather than 404s, so a bookmarked or
+              emailed wizard link lands somewhere useful instead of nowhere. */}
           <Route path="/create/squares" element={
             user && canAccessSquaresCreation(user) ? (
               <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col">

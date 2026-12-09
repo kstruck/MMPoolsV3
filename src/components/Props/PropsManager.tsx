@@ -7,12 +7,22 @@ import type { PropQuestion, PropsPool, PropCard, PropSeed } from '../../types';
 import { PropStats } from './PropStats';
 import { useToast } from '../ui/Toast';
 import { Button } from '../ui';
+import { PROP_MAX_OPTIONS, PROP_MAX_POINTS } from '@shared/propsRules';
+import { clampPropPoints, mergeQuestionGrades, questionEditProblem } from './propsEdit';
+import { propTotalPoints } from './propsBoard';
+import { getUserMessage } from '../../utils/errorMessages';
 
 interface PropsManagerProps {
     gameState: PropsPool;
     updateConfig?: (updates: Partial<PropsPool>) => void; // Optional if just managing live pool
     allCards?: PropCard[];
     isWizardMode?: boolean;
+    /**
+     * The questions cannot be changed: a card exists, and the rules refuse a
+     * commissioner's write to them from then on. The list is shown read-only
+     * with the reason, in place of a save that fails.
+     */
+    frozen?: boolean;
 }
 
 const CONTROL =
@@ -20,7 +30,7 @@ const CONTROL =
 const LABEL =
     'text-[12px] font-display font-bold uppercase tracking-[0.08em] text-muted';
 
-export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateConfig, allCards, isWizardMode }) => {
+export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateConfig, allCards, isWizardMode, frozen = false }) => {
     const toast = useToast();
     // Local state for form management
     const [questions, setQuestions] = useState<PropQuestion[]>(gameState.props?.questions || []);
@@ -68,7 +78,12 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
         });
     }, [questions, questionSearch, selectedCategory]);
 
-    const hasChanges = JSON.stringify(questions) !== JSON.stringify(gameState.props?.questions || []);
+    // Grades are the server's (`gradeProp`). The editor's own copy of a grade
+    // is never compared or saved: the questions it writes always carry the
+    // grades the pool has now.
+    const latestQuestions = gameState.props?.questions || [];
+    const questionsToSave = mergeQuestionGrades(questions, latestQuestions);
+    const hasChanges = !frozen && JSON.stringify(questionsToSave) !== JSON.stringify(latestQuestions);
 
     // Auto-sync questions to parent in wizard mode (so main SAVE button works)
     useEffect(() => {
@@ -85,13 +100,19 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
     // --- Handlers ---
 
     const handleAddQuestion = () => {
-        if (!newQuestionText.trim()) return;
+        if (frozen || !newQuestionText.trim()) return;
+        const options = newQuestionOptions.map(o => o.trim()).filter(o => o.length > 0);
+        const problem = questionEditProblem({ text: newQuestionText, options });
+        if (problem) {
+            toast.error(problem);
+            return;
+        }
 
         const newQ: PropQuestion = {
             id: crypto.randomUUID(),
-            text: newQuestionText,
-            options: newQuestionOptions.filter(o => o.trim().length > 0),
-            points: newQuestionPoints,
+            text: newQuestionText.trim(),
+            options,
+            points: clampPropPoints(newQuestionPoints),
             type: newQuestionType,
             category: newQuestionCategory, // Keep for legacy
             categories: [newQuestionCategory] // Add new array
@@ -107,6 +128,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
     };
 
     const handleSave = async () => {
+        if (frozen) return;
         if (updateConfig) {
             updateConfig({
                 props: {
@@ -115,17 +137,20 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                 }
             });
         } else {
-            // Live save
-            await dbService.updatePool(gameState.id, {
-                props: {
-                    ...gameState.props,
-                    questions: questions
-                }
-            });
+            // Live save: the questions ONLY, by path, with the grades the pool
+            // has now. The whole `props` object from when this screen opened
+            // would write over the fee, the payouts and any grade made since.
+            try {
+                await dbService.updatePool(gameState.id, { 'props.questions': questionsToSave });
+                toast.success('Questions saved.');
+            } catch (e) {
+                toast.error(getUserMessage(e, 'The questions did not save. Try again.'));
+            }
         }
     };
 
     const handleDelete = async (id: string) => {
+        if (frozen) return;
         const ok = await toast.confirm({
             title: 'Delete this question?',
             message: 'Are you sure you want to delete this question?',
@@ -137,12 +162,34 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
     };
 
     const startEditing = (q: PropQuestion) => {
+        if (frozen) return;
         setEditingId(q.id);
         setEditForm({ ...q });
     };
 
     const saveEdit = () => {
-        setQuestions(questions.map(q => q.id === editingId ? { ...q, ...editForm } as PropQuestion : q));
+        const options = (editForm.options || []).map(o => o.trim()).filter(o => o.length > 0);
+        const problem = questionEditProblem({ text: editForm.text, options });
+        if (problem) {
+            toast.error(problem);
+            return;
+        }
+        setQuestions(questions.map(q => {
+            if (q.id !== editingId) return q;
+            const category = editForm.category || q.category;
+            return {
+                ...q,
+                ...editForm,
+                text: (editForm.text || '').trim(),
+                options,
+                points: clampPropPoints(editForm.points),
+                // The list filters on `categories`; an edit that set only the
+                // single field left the question under its old category. With
+                // no category, neither key is set: `category: undefined` made
+                // Firestore refuse the whole save.
+                ...(category ? { category, categories: [category] } : {}),
+            } as PropQuestion;
+        }));
         setEditingId(null);
         setEditForm({});
     };
@@ -153,6 +200,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
     };
 
     const moveQuestion = (index: number, direction: 'up' | 'down') => {
+        if (frozen) return;
         const newQuestions = [...questions];
         const newIndex = direction === 'up' ? index - 1 : index + 1;
 
@@ -210,7 +258,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                         Prop Questions
                     </h2>
                     <p className="text-muted text-xs mt-1 num">
-                        {questions.length} questions configured • {questions.reduce((sum, q) => sum + (q.points || 1), 0)} total points
+                        {questions.length} questions configured • {propTotalPoints(questions)} total points
                     </p>
                 </div>
 
@@ -226,7 +274,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                         </button>
                     )}
 
-                    {!showStats && (
+                    {!showStats && !frozen && (
                         <Button
                             size="sm"
                             onClick={handleSave}
@@ -239,6 +287,13 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                     )}
                 </div>
             </div>
+
+            {frozen && (
+                <div className="bg-card border border-gold-500/40 rounded-xl p-4 text-sm text-[color:var(--text)]" role="status" data-testid="props-questions-frozen">
+                    <strong className="block mb-1">The questions are locked.</strong>
+                    A card has been bought, and each card stores an answer for every question. The questions, their answers and their order stay as they are, so no card changes its meaning. Grading still works on the Grading tab.
+                </div>
+            )}
 
             {/* Stats View */}
             {showStats && allCards ? (
@@ -326,8 +381,10 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                                                             <label className={LABEL}>Points</label>
                                                             <input
                                                                 type="number"
+                                                                min={1}
+                                                                max={PROP_MAX_POINTS}
                                                                 value={editForm.points}
-                                                                onChange={(e) => setEditForm({ ...editForm, points: parseInt(e.target.value) || 1 })}
+                                                                onChange={(e) => setEditForm({ ...editForm, points: clampPropPoints(e.target.value) })}
                                                                 className={`${CONTROL} num`}
                                                             />
                                                         </div>
@@ -353,7 +410,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                                     return (
                                         <div key={q.id} className="group bg-card border border-line hover:border-navy-600 rounded-lg p-4 transition-ui duration-150 flex items-start gap-4">
                                             {/* Drag Handles (Actually Up/Down Buttons) */}
-                                            {selectedCategory === 'All' && !questionSearch && (
+                                            {!frozen && selectedCategory === 'All' && !questionSearch && (
                                                 <div className="flex flex-col gap-1 pt-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => moveQuestion(actualIndex, 'up')}
@@ -395,14 +452,14 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            {!frozen && <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onClick={() => startEditing(q)} className="p-2 rounded bg-surface border border-line text-navy-700 dark:text-gold-400 hover:bg-navy-600/10 transition-colors duration-150">
                                                     <Edit2 size={16} />
                                                 </button>
                                                 <button onClick={() => handleDelete(q.id)} className="p-2 rounded bg-surface border border-line text-brandred-600 hover:bg-brandred-600/10 transition-colors duration-150">
                                                     <Trash2 size={16} />
                                                 </button>
-                                            </div>
+                                            </div>}
                                         </div>
                                     );
                                 })
@@ -411,7 +468,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                     </div>
 
                     {/* Right Column: Add New Panel & Inspiration Trigger */}
-                    <div className="lg:col-span-5 space-y-6">
+                    <div className={`lg:col-span-5 space-y-6 ${frozen ? 'hidden' : ''}`}>
 
                         {/* Banner for Inspiration */}
                         <div className="bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-xl p-6 relative overflow-hidden group hover:border-[rgba(230,206,150,0.3)] transition-colors duration-150">
@@ -438,8 +495,8 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
 
                             <div className="space-y-4">
                                 <div>
-                                    <label className={`block ${LABEL} mb-1`}>Question</label>
-                                    <input
+                                    <label htmlFor="propsmanager-question-441" className={`block ${LABEL} mb-1`}>Question</label>
+                                    <input id="propsmanager-question-441"
                                         type="text"
                                         value={newQuestionText}
                                         onChange={(e) => setNewQuestionText(e.target.value)}
@@ -450,8 +507,8 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className={`block ${LABEL} mb-1`}>Category</label>
-                                        <select
+                                        <label htmlFor="propsmanager-category-453" className={`block ${LABEL} mb-1`}>Category</label>
+                                        <select id="propsmanager-category-453"
                                             value={newQuestionCategory}
                                             onChange={(e) => setNewQuestionCategory(e.target.value)}
                                             className={`${CONTROL} cursor-pointer appearance-none`}
@@ -460,11 +517,13 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                                         </select>
                                     </div>
                                     <div>
-                                        <label className={`block ${LABEL} mb-1`}>Points</label>
-                                        <input
+                                        <label htmlFor="propsmanager-points-463" className={`block ${LABEL} mb-1`}>Points</label>
+                                        <input id="propsmanager-points-463"
                                             type="number"
+                                            min={1}
+                                            max={PROP_MAX_POINTS}
                                             value={newQuestionPoints}
-                                            onChange={(e) => setNewQuestionPoints(parseInt(e.target.value) || 1)}
+                                            onChange={(e) => setNewQuestionPoints(clampPropPoints(e.target.value))}
                                             className={`${CONTROL} num`}
                                         />
                                     </div>
@@ -472,9 +531,9 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
 
                                 <div>
                                     <label className={`block ${LABEL} mb-1`}>Options</label>
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                         {newQuestionOptions.map((opt, i) => (
-                                            <div key={i} className="flex-1 relative">
+                                            <div key={i} className="flex-1 min-w-[40%] relative">
                                                 <input
                                                     type="text"
                                                     value={opt}
@@ -489,6 +548,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                                         ))}
                                     </div>
                                     <button
+                                        disabled={newQuestionOptions.length >= PROP_MAX_OPTIONS}
                                         onClick={() => setNewQuestionOptions([...newQuestionOptions, ''])}
                                         className="text-[10px] text-navy-700 dark:text-gold-400 font-display font-bold uppercase tracking-[0.08em] mt-1 hover:underline"
                                     >

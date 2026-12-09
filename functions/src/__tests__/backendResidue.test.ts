@@ -178,7 +178,7 @@ describe("17d: every named bypass branch consults the doc", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 17a — the three Gemini callables
+// 17a — the three AI testing callables
 // ---------------------------------------------------------------------------
 
 describe("17a: aiTesting.ts has no claim-only SUPER_ADMIN gate left", () => {

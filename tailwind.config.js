@@ -45,6 +45,11 @@ export default {
         // at for hours is noise, not signal.
         'bounce-3': 'bounce 1s ease-in-out 3',
         'spin-slow': 'spin 3s linear infinite',
+        // The FREE tag's light sweep: a few passes, then still (finite, like bounce-3).
+        sheen: 'sheen 2.4s ease-in-out 1s 4',
+        // Holiday promo snowfall: slow, dim, and `motion-safe:` only. Per-flake
+        // duration/delay come from inline style so the flakes stay staggered.
+        snow: 'snowfall 12s linear infinite',
       },
       // Bounded replacement for `transition-all`: everything a hover/press/
       // state change legitimately animates, nothing that triggers layout.
@@ -76,7 +81,22 @@ export default {
         'live-pulse': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.35' },
-        }
+        },
+        sheen: {
+          '0%': { transform: 'translateX(-120%) skewX(-20deg)' },
+          '60%, 100%': { transform: 'translateX(220%) skewX(-20deg)' },
+        },
+        // Falls the height of the card with a gentle side-to-side drift; fades
+        // in at the top edge and out before the bottom so no flake pops.
+        snowfall: {
+          '0%': { transform: 'translate3d(0, 0, 0)', opacity: '0' },
+          '10%': { opacity: 'var(--flake-opacity, 0.8)' },
+          '50%': { transform: 'translate3d(10px, 210px, 0)' },
+          '90%': { opacity: 'var(--flake-opacity, 0.8)' },
+          // 420px covers the stacked (mobile) card; on desktop the card's
+          // overflow clip takes the flake off the bottom edge first.
+          '100%': { transform: 'translate3d(-6px, 420px, 0)', opacity: '0' },
+        },
       }
     },
   },

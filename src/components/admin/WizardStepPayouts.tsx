@@ -73,8 +73,16 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                         </div>
                     </button>
 
-                    {/* Card 2: Every Score Pays */}
+                    {/* Card 2: Every Score Pays.
+                        NEEDS A LINKED GAME. Each scoring event is recorded as the
+                        live feed reports it; a game scored by hand has no events,
+                        so a pool set up this way with no game linked would end
+                        with nobody paid (qodo, PR #759). It cannot be chosen
+                        until a game is linked — and can always be switched OFF. */}
                     <button
+                        disabled={!gameState.gameId && !gameState.ruleVariations.scoreChangePayout}
+                        title={!gameState.gameId ? 'Link this pool to a game first. Every Score Pays records each score from the live feed.' : undefined}
+                        data-testid="esp-option"
                         onClick={() => updateConfig({
                             payouts: { q1: 0, half: 0, q3: 0, final: 0 },
                             ruleVariations: {
@@ -90,7 +98,7 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                                 }
                             }
                         })}
-                        className={`relative p-6 rounded-2xl border-2 text-left transition-ui group ${gameState.ruleVariations.scoreChangePayout
+                        className={`relative p-6 rounded-2xl border-2 text-left transition-ui group disabled:opacity-60 disabled:cursor-not-allowed ${gameState.ruleVariations.scoreChangePayout
                             ? 'bg-navy-600/10 border-navy-600 ring-4 ring-navy-600/10'
                             : 'bg-card border-line hover:border-navy-600'
                             }`}
@@ -115,6 +123,11 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                             <Activity size={12} />
                             <span className="num">~15-20 Winners Total</span>
                         </div>
+                        {!gameState.gameId && (
+                            <p className="mt-3 text-xs font-body font-bold text-brandred-600">
+                                Needs a linked game. Each score is recorded from the live feed as it happens, so this cannot be run on a game you score by hand. Link a game on the Settings tab first.
+                            </p>
+                        )}
                     </button>
                 </div>
 
@@ -276,8 +289,8 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
 
                                 {/* Unsold */}
                                 <div className="border-t border-line pt-3">
-                                    <label className="text-sm text-[color:var(--text)] block font-bold mb-2">If Winning Square is Unsold?</label>
-                                    <select
+                                    <label htmlFor="wizardsteppayouts-if-winning-square-is-uns-292" className="text-sm text-[color:var(--text)] block font-bold mb-2">If Winning Square is Unsold?</label>
+                                    <select id="wizardsteppayouts-if-winning-square-is-uns-292"
                                         value={gameState.ruleVariations.scoreChangeHandleUnsold || 'rollover_next'}
                                         onChange={(e) => updateConfig({ ruleVariations: { ...gameState.ruleVariations, scoreChangeHandleUnsold: e.target.value as 'rollover_next' | 'house' | 'split_winners' } })}
                                         className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-2.5 font-body text-sm text-[color:var(--text)] cursor-pointer outline-none focus:border-navy-600 focus:bg-surface transition-colors"
@@ -329,8 +342,8 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                     <div className="space-y-6 animate-in fade-in slide-in-from-top-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Charity Name</label>
-                                <input
+                                <label htmlFor="wizardsteppayouts-charity-name-345" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Charity Name</label>
+                                <input id="wizardsteppayouts-charity-name-345"
                                     type="text"
                                     value={gameState.charity.name}
                                     onChange={(e) => updateConfig({ charity: { ...gameState.charity!, name: e.target.value } })}
@@ -339,8 +352,8 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                                 />
                             </div>
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Website URL (Optional)</label>
-                                <input
+                                <label htmlFor="wizardsteppayouts-website-url-optional-355" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Website URL (Optional)</label>
+                                <input id="wizardsteppayouts-website-url-optional-355"
                                     type="text"
                                     value={gameState.charity.url || ''}
                                     onChange={(e) => updateConfig({ charity: { ...gameState.charity!, url: e.target.value } })}

@@ -60,19 +60,16 @@ Fully featured tournament suite designed to maximize excitement during Selection
 
 ### ⏹️ Gameday Squares (Super Bowl & Football Grids)
 
-> 🛑 **Creation is temporarily closed (2026-08-30).** New Squares pools cannot be
-> created or purchased — the entry points read "Coming Soon" and the `createPool`
-> callable refuses the type. **Existing Squares pools are unaffected**: they still
-> open, score, and pay out.
+> ✅ **Creation is open again** (PLAN-SQUARES-REOPEN, 2026-11). It was closed
+> from 2026-08-30 because a pool left on the wizard's default refused every
+> non-owner's first square. That is fixed, along with what the audit behind it
+> found: who may claim a square, what a winner is paid, when a grid's numbers
+> can change, and a setup wizard that links the pool to its game. The plan,
+> its review log and its sweeps are in
+> [`docs/plans/PLAN-SQUARES-REOPEN.md`](docs/plans/PLAN-SQUARES-REOPEN.md).
 >
-> Why: the wizard defaulted `maxSquaresPerPlayer` to `0` and labelled it
-> "(0 = no limit)", but the claim gate refuses whenever
-> `mySquares >= maxSquaresPerPlayer` — so at `0` every non-owner was refused their
-> **first** square and the pool was unplayable by anyone but its commissioner.
-> Shipping that to buyers was worse than not shipping it. The fix list, and the
-> decision already taken (`0` means unlimited — fix the callable, not the wizard),
-> is in [`SQUARES-BACKLOG.md`](docs/backlog/SQUARES-BACKLOG.md). Reopening is two constants and
-> a deploy.
+> To close it again without a deploy: Super-Admin → Pool Type Availability →
+> SQUARES off.
 
 A high-fidelity implementation of the classic football squares grid.
 * **Interactive 100-Square Grid:** Real-time square reservations, payments, and live axis numbers.
@@ -100,7 +97,7 @@ The foundational system powering MMPools.
   * **Live Ticker:** Real-time ticker displaying active scores, TV networks, and game clocks.
 * **Participant Dashboard V2:** Redwood-styled home for players featuring unified entries (public, joined, private), smart status tracking (badges, progress bars), and real-time tabs for "Open", "Live", and "Completed" pools.
 * **Player Profiles:** Public player profile pages with season stats, a league-average comparison chart line, and shareable entry points across the app.
-* **AI Commissioner (Gemini-Powered):** Neutral, zero-hallucination assistant providing:
+* **AI Commissioner (Claude-Powered):** Neutral, zero-hallucination assistant providing:
   * **"Why I Won":** Generates human-friendly explanations of winning coordinates.
   * **Dispute Helper:** Validates the immutable audit trail to verify that coordinates were generated fairly and payouts are mathematically sound.
 * **Immutable Audit Trail:** All critical operations (locking, number generation, transactions) are logged to an append-only collection. Client writes are locked down via Firestore rules for absolute integrity.
@@ -193,7 +190,7 @@ This distinction is load-bearing and easy to get wrong:
 * **Backend / Data:** Firebase (Firestore, Auth, Cloud Functions v2)
 * **APIs:**
   * **Data:** ESPN (Scoreboard)
-  * **AI:** Google Gemini (AI Commissioner Features)
+  * **AI:** Anthropic Claude (AI Commissioner Features)
   * **Email & SMS:** EmailJS, Courier API, Twilio, & Firebase Trigger Email
 * **Deployment:** Docker (Nginx serving static assets)
 
@@ -263,7 +260,7 @@ npm --prefix functions run test:rules       # firestore.rules
 npx tsc -b && npm run build                 # frontend typecheck + build
 npm --prefix functions run typecheck        # functions typecheck
 npm --prefix functions run build            # functions build
-npm run lint                                # delta must be ZERO
+npm run lint:ratchet                        # capped at 993 warnings; what CI's required lint job runs
 ```
 
 **Current green baseline** (`main`, 2026-08-31): root **3067** passed across 159

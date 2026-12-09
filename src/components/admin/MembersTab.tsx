@@ -870,8 +870,8 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
 
                             {promoType === 'coupon' && (
                                 <div>
-                                    <label className="text-[10px] text-muted font-display font-extrabold uppercase tracking-[0.08em] block mb-1">Coupon Code</label>
-                                    <input
+                                    <label htmlFor="memberstab-coupon-code-873" className="text-[10px] text-muted font-display font-extrabold uppercase tracking-[0.08em] block mb-1">Coupon Code</label>
+                                    <input id="memberstab-coupon-code-873"
                                         type="text"
                                         value={promoCoupon}
                                         onChange={(e) => setPromoCoupon(e.target.value.toUpperCase())}
@@ -882,8 +882,8 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                             )}
 
                             <div>
-                                <label className="text-[10px] text-muted font-display font-extrabold uppercase tracking-[0.08em] block mb-1">Subject / Header</label>
-                                <input
+                                <label htmlFor="memberstab-subject-header-885" className="text-[10px] text-muted font-display font-extrabold uppercase tracking-[0.08em] block mb-1">Subject / Header</label>
+                                <input id="memberstab-subject-header-885"
                                     type="text"
                                     value={promoSubject}
                                     onChange={(e) => setPromoSubject(e.target.value)}
@@ -893,8 +893,8 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                             </div>
 
                             <div>
-                                <label className="text-[10px] text-muted font-display font-extrabold uppercase tracking-[0.08em] block mb-1">Message Content</label>
-                                <textarea
+                                <label htmlFor="memberstab-message-content-896" className="text-[10px] text-muted font-display font-extrabold uppercase tracking-[0.08em] block mb-1">Message Content</label>
+                                <textarea id="memberstab-message-content-896"
                                     value={promoMessage}
                                     onChange={(e) => setPromoMessage(e.target.value)}
                                     rows={3}
@@ -1083,12 +1083,12 @@ export const MembersEditUserModal: React.FC<MembersEditUserModalProps> = ({
                 <h3 className="text-xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4">Edit User</h3>
                 <div className="space-y-4 mb-6">
                     <div>
-                        <label className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1">Name</label>
-                        <input value={editName} onChange={e => setEditName(e.target.value)} className="w-full bg-surface border border-line rounded p-2 font-body text-[color:var(--text)]" />
+                        <label htmlFor="memberstab-name-1086" className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1">Name</label>
+                        <input id="memberstab-name-1086" value={editName} onChange={e => setEditName(e.target.value)} className="w-full bg-surface border border-line rounded p-2 font-body text-[color:var(--text)]" />
                     </div>
                     <div>
-                        <label className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1">Email</label>
-                        <input value={editEmail} onChange={e => setEditEmail(e.target.value)} className="w-full bg-surface border border-line rounded p-2 font-body text-[color:var(--text)]" />
+                        <label htmlFor="memberstab-email-1090" className="block text-xs uppercase text-muted font-display font-bold tracking-[0.08em] mb-1">Email</label>
+                        <input id="memberstab-email-1090" value={editEmail} onChange={e => setEditEmail(e.target.value)} className="w-full bg-surface border border-line rounded p-2 font-body text-[color:var(--text)]" />
                     </div>
                 </div>
                 <div className="flex justify-end gap-3">

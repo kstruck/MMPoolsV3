@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 import { WizardStepGame } from '../WizardStepGame';
 import { WizardStepBranding } from '../WizardStepBranding';
-import { WizardStepReminders } from '../WizardStepReminders';
 import { PropsManager } from '../Props/PropsManager';
 import { dbService } from '../../services/dbService';
-import { Loader, ArrowLeft, Check, AlertTriangle, Mail, Lock, Users, QrCode, Plus, Trash2, Sparkles, ShieldCheck } from 'lucide-react';
-import type { GameState, PropsPool } from '../../types';
+import { Loader, ArrowLeft, Check, AlertTriangle, Mail, Lock, Users, QrCode, Plus, Trash2 } from 'lucide-react';
+import type { GameState, PropQuestion, PropsPool } from '../../types';
 import { QRCodeSVG } from 'qrcode.react';
-import { BillingInvoiceCard } from '../billing/BillingInvoiceCard';
 import { Button } from '../ui';
+import { useToast } from '../ui/Toast';
+import { getUserMessage } from '../../utils/errorMessages';
+import { propPayoutsProblem } from '../Props/propsBoard';
+import { changedPropsPoolFields, lockChangeProblem, lockInputValue, propLockEditable, propQuestionsFrozen } from '../Props/propsEdit';
 
 interface PropsWizardProps {
     user: any;
     onCancel: () => void;
     onComplete: (poolId: string) => void;
+    /** The pool to edit. This screen only edits: a new pool is made in the create wizard. */
     initialData?: PropsPool;
     embedded?: boolean;
+    /** A super admin may still change the questions after a card exists. */
+    isSuperAdmin?: boolean;
 }
 
 const STEPS = [
@@ -23,7 +28,6 @@ const STEPS = [
     { title: 'Branding' },
     { title: 'Details' },
     { title: 'Props Setup' },
-    { title: 'Reminders' },
     { title: 'Final' },
 ];
 
@@ -32,62 +36,19 @@ const CONTROL =
 const LABEL =
     'block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-muted mb-1';
 
-export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComplete, initialData, embedded }) => {
+export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComplete, initialData, embedded, isSuperAdmin = false }) => {
     // All hooks must run unconditionally (rules-of-hooks). The login guard is
     // applied AFTER the hooks below — never as an early return before them.
     const [step, setStep] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showQRCode, setShowQRCode] = useState(false); // For Final Step
-    const [tosAccepted, setTosAccepted] = useState(false);
+    const toast = useToast();
 
-    // Premium Features States
-    const [hasCustomBranding, setHasCustomBranding] = useState(true);
-    const [hasAiCommissioner, setHasAiCommissioner] = useState(false);
-
-    // Initial State Template
-    const [config, setConfig] = useState<Partial<PropsPool>>(() => {
-        if (initialData) {
-            return { ...initialData };
-        }
-        return {
-            type: 'PROPS',
-            ownerId: user?.uid,
-            name: '',
-            managerName: user?.displayName || '',
-            contactEmail: user?.email || '',
-            isPublic: true, // Default to true for visibility
-            urlSlug: '',
-            reminders: {
-                payment: { enabled: false, graceMinutes: 60, repeatEveryHours: 24, notifyUsers: false },
-                lock: { enabled: true, scheduleMinutes: [60, 30, 15], lockAt: Date.now() + 86400000 },
-                winner: { enabled: true, channels: ['email'], includeDigits: true, includeCharityImpact: true }
-            },
-            branding: {
-                backgroundColor: '#0f172a'
-            },
-            props: {
-                enabled: true,
-                cost: 10,
-                maxCards: 1,
-                questions: [],
-                payouts: [100] // Default winner take all
-            },
-            paymentHandles: {
-                venmo: '',
-                cashapp: '',
-                paypal: '',
-                googlePay: ''
-            },
-            paymentInstructions: '',
-            // Defaults for new fields
-            collectPhone: false,
-            collectAddress: false,
-            collectReferral: false,
-            emailConfirmation: 'No Email Confirmation',
-            notifyAdminFull: false
-        };
-    });
+    // The pool as it was when this screen opened. A save writes only what
+    // differs from it, so nothing changed elsewhere since is written over.
+    const [before] = useState<Partial<PropsPool>>(() => (initialData ? { ...initialData } : {}));
+    const [config, setConfig] = useState<Partial<PropsPool>>(() => (initialData ? { ...initialData } : {}));
 
     // Login guard — after all hooks so hook order stays stable across renders.
     if (!user) {
@@ -95,7 +56,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
             <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted font-body">
                 <AlertTriangle size={48} className="text-gold-500 mb-4" />
                 <h2 className="text-xl font-display font-bold uppercase text-[color:var(--text)] mb-2">Login Required</h2>
-                <p>You must be signed in to create a pool.</p>
+                <p>You must be signed in to edit a pool.</p>
                 <div className="mt-6 flex gap-4">
                     <Button variant="ghost" onClick={onCancel}>Cancel</Button>
                 </div>
@@ -107,73 +68,66 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
         setConfig(prev => ({ ...prev, ...updates }));
     };
 
-    const handleNext = () => {
-        // Auto-set default lock time when moving from Game Selection
-        if (step === 0 && config.gameTime) {
-            // Check if we haven't already customized it (hacky but safer defaults)
-            // Or just enforce "Kickoff" as default initial
-            setConfig(prev => ({
-                ...prev,
-                reminders: {
-                    ...prev.reminders!,
-                    lock: {
-                        ...prev.reminders!.lock,
-                        enabled: true,
-                        lockAt: config.gameTime
-                    }
-                }
-            }));
-        }
-        setStep(s => Math.min(s + 1, STEPS.length - 1));
-    };
+    // Edit only. A new Side Hustle pool is made in the create wizard, through
+    // the server; this screen has no create path.
+    if (!initialData?.id) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[30vh] text-muted font-body" data-testid="props-wizard-no-pool">
+                <p>Open a pool to change its settings. To make a new pool, use "Create a pool".</p>
+                <div className="mt-6"><Button variant="ghost" onClick={onCancel}>Back</Button></div>
+            </div>
+        );
+    }
+
+    const questionsFrozen = propQuestionsFrozen(initialData, isSuperAdmin);
+    const lockEditable = propLockEditable(initialData, Date.now());
+    const payoutsProblem = propPayoutsProblem(config.props?.payouts);
+    const payoutTotal = (config.props?.payouts ?? []).reduce((a, b) => a + (Number(b) || 0), 0);
+    const lockDate = (config as { lockDate?: number }).lockDate;
+
+    const handleNext = () => setStep(s => Math.min(s + 1, STEPS.length - 1));
     const handleBack = () => setStep(s => Math.max(s - 1, 0));
 
+    // Save from any step. Only the changed fields are written; the questions
+    // always carry the grades the pool has now.
     const handleSubmit = async () => {
-        setIsSubmitting(true);
         setError(null);
-
+        if (!String(config.name ?? '').trim()) {
+            setError('The pool needs a name.');
+            return;
+        }
+        if (payoutsProblem) {
+            setError(payoutsProblem);
+            return;
+        }
+        const lockProblem = lockChangeProblem((before as { lockDate?: number }).lockDate, lockDate, Date.now());
+        if (lockProblem) {
+            setError(lockProblem);
+            return;
+        }
+        const next = { ...config } as Record<string, unknown>;
+        if (questionsFrozen && next.props && before.props) {
+            next.props = { ...(next.props as object), questions: before.props.questions };
+        }
+        setIsSubmitting(true);
         try {
-            if (initialData && initialData.id) {
-                // UPDATE MODE
-                await dbService.updatePool(initialData.id, config as any);
-                onComplete(initialData.id);
-            } else {
-                // CREATE MODE
-                const payload: any = {
-                    ...config,
-                    createdAt: Date.now(),
-                    isLocked: false,
-                    status: 'active',
-                    ownerId: user.uid,
-                    type: 'PROPS',
-                    // Shims for backend validation (it expects Squares pool fields)
-                    costPerSquare: 0,
-                    maxSquaresPerPlayer: 0,
-                    // Billing injection — single-event pool, 14-day trial
-                    billing: {
-                        status: 'trial',
-                        tier: 'free_tier',
-                        pricePaid: 0,
-                        trialEndsAt: Date.now() + (14 * 24 * 60 * 60 * 1000),
-                        maxPlayersAllowed: 10,
-                        featuresUnlocked: {
-                            whatIfSimulator: false,
-                            customBranding: hasCustomBranding,
-                            aiCommissioner: hasAiCommissioner
-                        },
-                        couponCode: (config as any).billing?.couponCode || undefined
-                    },
-                };
-
-                const newPoolId = await dbService.createPool(payload);
-
-                // Redirect to the new pool page
-                window.location.href = `/pool/${payload.urlSlug || newPoolId}`;
-                onComplete(newPoolId);
+            // The grades come from the pool AS IT IS NOW, read just before the
+            // save. `initialData` is from when this screen opened: a question
+            // graded since then would be saved back as not graded (codex r2).
+            const fresh = await dbService.getPoolById(initialData.id);
+            const gradesFrom = (fresh as { props?: { questions?: PropQuestion[] } } | null)?.props?.questions
+                ?? initialData.props?.questions;
+            const changes = changedPropsPoolFields(before as Record<string, unknown>, next, gradesFrom);
+            if (Object.keys(changes).length === 0) {
+                toast.info('Nothing changed.');
+                return;
             }
-
-        } catch (err: any) {
-            setError(err.message || 'Failed to save pool.');
+            await dbService.updatePool(initialData.id, changes);
+            toast.success('Pool saved.');
+            onComplete(initialData.id);
+        } catch (err) {
+            setError(getUserMessage(err, 'The pool did not save. Try again.'));
+        } finally {
             setIsSubmitting(false);
         }
     };
@@ -189,6 +143,11 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                         <button onClick={onCancel} className="flex items-center gap-2 text-muted hover:text-[color:var(--text)] transition-colors duration-150">
                             <ArrowLeft size={20} /> Cancel
                         </button>
+                        <Button size="sm" onClick={handleSubmit} disabled={isSubmitting} data-testid="props-wizard-save">
+                            {isSubmitting ? <Loader size={14} className="animate-spin" /> : <Check size={14} />} Save changes
+                        </Button>
+                    </div>
+                    <div className="flex items-center justify-center mb-8">
                         <div className="flex items-center gap-2">
                             {STEPS.map((s, idx) => (
                                 <button
@@ -241,14 +200,33 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="md:col-span-2">
-                                        <label className={LABEL}>Pool Name</label>
-                                        <input
+                                        <label htmlFor="propswizard-pool-name-244" className={LABEL}>Pool Name</label>
+                                        <input id="propswizard-pool-name-244"
                                             type="text"
                                             value={config.name}
                                             onChange={(e) => updateConfig({ name: e.target.value })}
                                             className={CONTROL}
-                                            placeholder="e.g. Super Bowl 2025 Props"
+                                            placeholder="e.g. Big Game Props"
                                         />
+                                    </div>
+
+                                    <div className="md:col-span-2">
+                                        <label htmlFor="propswizard-lock-date" className={LABEL}>Picks lock at</label>
+                                        <input id="propswizard-lock-date"
+                                            type="datetime-local"
+                                            disabled={!lockEditable}
+                                            value={lockInputValue(lockDate)}
+                                            onChange={(e) => {
+                                                const ms = e.target.value ? new Date(e.target.value).getTime() : NaN;
+                                                updateConfig({ lockDate: Number.isFinite(ms) ? ms : undefined } as Partial<PropsPool>);
+                                            }}
+                                            className={`${CONTROL} disabled:opacity-60`}
+                                        />
+                                        <p className="text-xs text-faint mt-1">
+                                            {lockEditable
+                                                ? 'Cards close at this time. You can move it only while it is still in the future.'
+                                                : 'Picks are closed. The lock time cannot change now.'}
+                                        </p>
                                     </div>
 
                                     <div>
@@ -266,8 +244,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div>
-                                        <label className={LABEL}>Pool Manager Name</label>
-                                        <input
+                                        <label htmlFor="propswizard-pool-manager-name-269" className={LABEL}>Pool Manager Name</label>
+                                        <input id="propswizard-pool-manager-name-269"
                                             type="text"
                                             value={config.managerName || ''}
                                             onChange={(e) => updateConfig({ managerName: e.target.value })}
@@ -277,8 +255,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div>
-                                        <label className={LABEL}>Contact Email</label>
-                                        <input
+                                        <label htmlFor="propswizard-contact-email-280" className={LABEL}>Contact Email</label>
+                                        <input id="propswizard-contact-email-280"
                                             type="email"
                                             value={config.contactEmail || ''}
                                             onChange={(e) => updateConfig({ contactEmail: e.target.value })}
@@ -288,8 +266,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div>
-                                        <label className={LABEL}>Venmo Handle (@username)</label>
-                                        <input
+                                        <label htmlFor="propswizard-venmo-handle-username-291" className={LABEL}>Venmo Handle (@username)</label>
+                                        <input id="propswizard-venmo-handle-username-291"
                                             type="text"
                                             value={config.paymentHandles?.venmo || ''}
                                             onChange={(e) => updateConfig({ paymentHandles: { ...config.paymentHandles, venmo: e.target.value } })}
@@ -299,8 +277,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
 
                                     <div className="md:col-span-2">
-                                        <label className={LABEL}>Payment Instructions</label>
-                                        <textarea
+                                        <label htmlFor="propswizard-payment-instructions-302" className={LABEL}>Payment Instructions</label>
+                                        <textarea id="propswizard-payment-instructions-302"
                                             value={config.paymentInstructions || ''}
                                             onChange={(e) => updateConfig({ paymentInstructions: e.target.value })}
                                             className={`${CONTROL} h-24 resize-none`}
@@ -344,32 +322,24 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                 {/* Basic Settings */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className={LABEL}>Entry Fee ($)</label>
-                                        <input
+                                        <label htmlFor="propswizard-entry-fee-347" className={LABEL}>Entry Fee ($)</label>
+                                        <input id="propswizard-entry-fee-347"
                                             type="number"
                                             min="0"
                                             value={config.props?.cost}
-                                            onChange={(e) => updateConfig({ props: { ...config.props!, cost: Number(e.target.value) } })}
+                                            onChange={(e) => updateConfig({ props: { ...config.props!, cost: Math.max(0, Number(e.target.value) || 0) } })}
                                             className={`${CONTROL} num font-bold text-gold-600 dark:text-gold-400`}
                                         />
                                     </div>
                                     <div>
-                                        <label className={LABEL}>Max Cards Per Player</label>
-                                        <input
+                                        <label htmlFor="propswizard-max-cards-per-player-357" className={LABEL}>Max Cards Per Player</label>
+                                        <input id="propswizard-max-cards-per-player-357"
                                             type="number"
                                             min="1"
                                             value={config.props?.maxCards}
-                                            onChange={(e) => updateConfig({ props: { ...config.props!, maxCards: Number(e.target.value) } })}
+                                            onChange={(e) => updateConfig({ props: { ...config.props!, maxCards: Math.max(1, Math.trunc(Number(e.target.value) || 1)) } })}
                                             className={`${CONTROL} num font-bold`}
                                         />
-                                    </div>
-                                </div>
-
-                                <div className="p-3.5 bg-gold-500/10 border border-gold-500/25 text-muted text-xs rounded-xl flex gap-2 items-start animate-in fade-in">
-                                    <Sparkles size={16} className="text-gold-500 shrink-0 mt-0.5" />
-                                    <div>
-                                        <strong className="text-[color:var(--text)] block mb-0.5">Start Small, Upgrade Later!</strong>
-                                        Not sure how many players will join? Choose a lower estimate to minimize upfront costs. You can instantly upgrade with one click later for only the pro-rated difference!
                                     </div>
                                 </div>
 
@@ -377,8 +347,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                 <div className="bg-surface p-4 rounded-xl border border-line">
                                     <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4 flex items-center justify-between">
                                         <span>Payout Structure (Percentages)</span>
-                                        <span className={`text-sm num ${(config.props?.payouts?.reduce((a, b) => a + b, 0) || 0) === 100 ? 'text-[#0F7B4A]' : 'text-gold-600 dark:text-gold-400'}`}>
-                                            Total: {config.props?.payouts?.reduce((a, b) => a + b, 0)}%
+                                        <span className={`text-sm num ${payoutsProblem ? 'text-gold-600 dark:text-gold-400' : 'text-[#0F7B4A]'}`}>
+                                            {(config.props?.payouts?.length ?? 0) === 0 ? 'Winner takes all' : `Total: ${payoutTotal}%`}
                                         </span>
                                     </h4>
 
@@ -427,6 +397,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                         >
                                             <Plus size={16} /> Add Place
                                         </button>
+                                        {payoutsProblem && <p className="text-xs text-brandred-600" role="alert">{payoutsProblem}</p>}
                                     </div>
                                 </div>
 
@@ -436,25 +407,9 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     gameState={config as unknown as PropsPool}
                                     updateConfig={updateConfig as any}
                                     isWizardMode={true}
+                                    frozen={questionsFrozen}
                                 />
 
-                                <div className="flex justify-between pt-8 border-t border-line mt-8">
-                                    <Button variant="ghost" onClick={handleBack}>Back</Button>
-                                    <Button onClick={handleNext} className="px-8">
-                                        Next: Reminders
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-
-                        {step === 4 && (
-                            <div className="space-y-6 animate-in slide-in-from-right duration-200">
-                                <WizardStepReminders
-                                    gameState={config as unknown as GameState}
-                                    updateConfig={updateConfig as any}
-                                    onNext={handleNext}
-                                    isProps={true}
-                                />
                                 <div className="flex justify-between pt-8 border-t border-line mt-8">
                                     <Button variant="ghost" onClick={handleBack}>Back</Button>
                                     <Button onClick={handleNext} className="px-8">
@@ -464,7 +419,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                             </div>
                         )}
 
-                        {step === 5 && (
+                        {step === 4 && (
                             <div className="space-y-6 animate-in slide-in-from-right duration-200">
                                 <div className="text-center mb-6">
                                     <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-2">Final Preferences</h2>
@@ -490,8 +445,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                         <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4 flex items-center gap-2"><Mail size={16} className="text-navy-700 dark:text-gold-400" /> Notifications</h4>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className={LABEL}>User Confirmation Email</label>
-                                                <select
+                                                <label htmlFor="propswizard-user-confirmation-email-493" className={LABEL}>User Confirmation Email</label>
+                                                <select id="propswizard-user-confirmation-email-493"
                                                     value={config.emailConfirmation}
                                                     onChange={(e) => updateConfig({ emailConfirmation: e.target.value })}
                                                     className="w-full bg-page border-[1.5px] border-line rounded-md px-3 py-2 text-[color:var(--text)] text-sm outline-none focus:border-navy-600 cursor-pointer"
@@ -513,8 +468,8 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                         <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-4 flex items-center gap-2"><Lock size={16} className="text-gold-500" /> Access Control</h4>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className={LABEL}>Entry Password</label>
-                                                <input type="text" value={config.gridPassword || ''} onChange={(e) => updateConfig({ gridPassword: e.target.value })} className="w-full bg-page border-[1.5px] border-line rounded-md px-3 py-2 text-[color:var(--text)] placeholder:text-faint outline-none focus:border-navy-600" placeholder="Optional" />
+                                                <label htmlFor="propswizard-entry-password-516" className={LABEL}>Entry Password</label>
+                                                <input id="propswizard-entry-password-516" type="text" value={config.gridPassword || ''} onChange={(e) => updateConfig({ gridPassword: e.target.value })} className="w-full bg-page border-[1.5px] border-line rounded-md px-3 py-2 text-[color:var(--text)] placeholder:text-faint outline-none focus:border-navy-600" placeholder="Optional" />
                                             </div>
                                         </div>
                                     </div>
@@ -537,7 +492,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                                     <div className="bg-white p-4 rounded-xl inline-block border border-line">
                                                         <QRCodeSVG
                                                             id="pool-qr-code"
-                                                            value={`${window.location.origin}/#pool/${config.urlSlug || 'new-pool'}`}
+                                                            value={`${window.location.origin}/pool/${config.urlSlug || initialData.id}`}
                                                             size={150}
                                                             level="H"
                                                             includeMargin
@@ -549,47 +504,15 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                                     </div>
                                 </div>
 
-                                <div className="mt-6 font-body">
-                                    <BillingInvoiceCard
-                                        poolName={config.name || 'New Pool'}
-                                        poolType="PROPS"
-                                        estimatedPlayers={25}
-                                        hasAiCommissioner={hasAiCommissioner}
-                                        isWizard={true}
-                                        onTosAcceptChange={setTosAccepted}
-                                        onCouponAppliedChange={(couponCode) => {
-                                            updateConfig({
-                                                billing: {
-                                                    ...((config as any).billing || {}),
-                                                    couponCode: couponCode || undefined
-                                                } as any
-                                            });
-                                        }}
-                                        initialCouponCode={(config as any).billing?.couponCode || ''}
-                                        onFeatureToggle={(featureKey, enabled) => {
-                                            if (featureKey === 'customBranding') setHasCustomBranding(enabled);
-                                            if (featureKey === 'aiCommissioner') setHasAiCommissioner(enabled);
-                                        }}
-                                    />
-
-                                    <div className="mt-4 p-4 bg-surface border border-line rounded-2xl flex gap-3 items-start animate-in fade-in text-muted text-xs">
-                                        <ShieldCheck className="text-gold-500 shrink-0 mt-0.5" size={20} />
-                                        <div>
-                                            <strong className="text-[color:var(--text)] block mb-0.5">100% Free Trial Setup</strong>
-                                            Set up rules, invite participants, and run your pool completely free for 14 days! Pay only when you are ready to upgrade.
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div className="flex justify-between pt-8 border-t border-line mt-8">
                                     <Button variant="ghost" onClick={handleBack}>Back</Button>
                                     <Button
                                         onClick={handleSubmit}
-                                        disabled={isSubmitting || !tosAccepted}
+                                        disabled={isSubmitting}
                                         className="px-8"
                                     >
                                         {isSubmitting ? <Loader className="animate-spin" /> : <Check />}
-                                        {initialData ? 'Update Pool' : 'Create Pool'}
+                                        Save changes
                                     </Button>
                                 </div>
                             </div>

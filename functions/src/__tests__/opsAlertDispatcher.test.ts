@@ -10,7 +10,7 @@ vi.stubGlobal("fetch", fetchMock);
 
 function fakeDb(configDoc: Record<string, unknown> | undefined, addSpy: (col: string, doc: unknown) => void) {
     return {
-        doc: (path: string) => ({
+        doc: (_path: string) => ({
             get: async () => ({ data: () => configDoc }),
         }),
         collection: (name: string) => ({

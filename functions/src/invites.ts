@@ -1,6 +1,6 @@
 import * as admin from "firebase-admin";
 import { createHash } from "crypto";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 import { assertPoolOwnerOrSuperAdmin } from "./poolOps";
 import { validated } from "./lib/validated";
 import { sendPoolInvitesSchema } from "./schemas/poolEngagement";

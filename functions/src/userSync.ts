@@ -3,7 +3,6 @@ import * as functions from "firebase-functions/v1";
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { UserRecord } from "firebase-functions/v1/auth";
-import { onCall, CallableRequest } from "firebase-functions/v2/https";
 import { assertCallerRole } from "./adminClaims";
 import { validated } from "./lib/validated";
 import { syncAllUsersSchema } from "./schemas/noInputAdmin";

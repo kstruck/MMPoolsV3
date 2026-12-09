@@ -143,8 +143,8 @@ export const ChalkComparison: React.FC<ChalkComparisonProps> = ({ tournament, us
 
                         {userEntries.length > 1 && (
                             <div className="flex flex-col gap-2 max-w-xs">
-                                <label className="text-sm font-display font-bold uppercase tracking-[0.08em] text-muted">Select Bracket to Compare</label>
-                                <select
+                                <label htmlFor="chalkcomparison-select-bracket-to-compar-146" className="text-sm font-display font-bold uppercase tracking-[0.08em] text-muted">Select Bracket to Compare</label>
+                                <select id="chalkcomparison-select-bracket-to-compar-146"
                                     value={selectedEntryId}
                                     onChange={(e) => setSelectedEntryId(e.target.value)}
                                     className="bg-surface border border-line rounded-lg px-4 py-2.5 text-[color:var(--text)] focus:outline-none focus:border-gold-500 font-body font-medium"

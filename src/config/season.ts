@@ -6,28 +6,85 @@
 export const POOLS_OPEN = true;
 
 /**
- * 🛑 SQUARES POOL CREATION IS CLOSED (Kevin, 2026-08-28).
+ * 🟢 SQUARES POOL CREATION IS OPEN AGAIN (PLAN-SQUARES-REOPEN PR-D, 2026-11).
  *
- * *"If there are issues with the Squares pools, make that a priority for
- * post-launch and do not allow any Squares pools from being purchased or setup
- * for now. Add a COMING SOON to those."*
+ * It was closed on 2026-08-28 (Kevin: *"do not allow any Squares pools from
+ * being purchased or setup for now. Add a COMING SOON to those."*) because a
+ * pool left on the wizard's default refused every non-owner's first square.
+ * `docs/plans/PLAN-SQUARES-REOPEN.md` fixed that and what the audit behind it
+ * found — the claim path, winner amounts, lock integrity, and a wizard that
+ * links the pool to its game — in PRs A, B and C. This flip is PR-D.
  *
- * The reason, verified: `CreateSquaresPool.tsx` defaults `maxSquaresPerPlayer`
- * to `0` and labels it "(0 = no limit)", but `functions/src/squares.ts:93`
- * refuses a claim whenever `mySquares >= pool.maxSquaresPerPlayer` — so at 0 a
- * non-owner is refused their FIRST square and the pool is unplayable by anyone
- * except the commissioner. Selling that is worse than not selling it.
+ * TO CLOSE SQUARES AGAIN, fastest first:
+ *   1. No deploy: Super-Admin → System → pool types, switch SQUARES off
+ *      (`system/config.poolTypeFlags.SQUARES = false`). The callable refuses
+ *      the type at once and the wizard shows "temporarily unavailable".
+ *   2. In code: set this back to `false` AND put 'SQUARES' back in
+ *      `HARD_CLOSED_POOL_TYPES` (both copies), deploy functions, rebuild `www`.
+ *      That is the closure no config document can out-vote.
  *
- * THIS SWITCH DOES NOT EXEMPT SUPER ADMINS, deliberately. "Do not allow any"
- * is unconditional, and a bypass is exactly how a broken pool gets created by
- * the one account that never sees the failure (the owner is the only player the
- * `!== userId` clause lets through). Flipping it back to `true` is one commit
- * and one Coolify rebuild.
+ * It is still its OWN switch, apart from `POOLS_OPEN`: closing it does not
+ * touch any other pool type. While `false` it exempts nobody, super admins
+ * included — the owner is the one player a broken claim path lets through, so
+ * a bypass is exactly how a broken pool gets created by the one account that
+ * never sees the failure.
  *
- * EXISTING squares pools are untouched — they still open, score and pay out.
- * This closes CREATION only. The fix list lives in `SQUARES-BACKLOG.md`.
+ * This is a BUILD-TIME constant: a change needs a Coolify `www` rebuild.
  */
-export const SQUARES_CREATION_OPEN = false;
+export const SQUARES_CREATION_OPEN = true;
+
+/**
+ * PLAYOFF CHALLENGE POOL CREATION (PLAN-PLAYOFF-CHALLENGE-READY C2).
+ *
+ * `false` until Kevin opens it. Before this switch the pool picker showed a
+ * card that was a plain `<div>` reading "Opens December 2026", while the
+ * `/create/playoff` route behind it was open to anyone who typed the address.
+ * Now the card and the route read this one switch.
+ *
+ * BEFORE SETTING IT TO `true`, all three must be done:
+ *   1. The server half (PR #828) is deployed: functions, then rules.
+ *   2. Super-Admin has saved the Playoff Challenge Configuration for this
+ *      season with the new `www`. Until then a new pool gets no teams, and
+ *      picks stay closed.
+ *   3. `system/config.poolTypeFlags.NFL_PLAYOFFS` is not `false`.
+ *
+ * While `false`, a SUPER_ADMIN can still create one (`canAccessPlayoffCreation`
+ * in `utils/auth.ts`), so the whole flow can be tested before it is sold.
+ *
+ * It is its OWN switch, apart from `POOLS_OPEN`: opening or closing it touches
+ * no other pool type. Once the playoffs start the server refuses a new pool
+ * for the season whatever this says.
+ *
+ * BUILD-TIME constant: a change needs a Coolify `www` rebuild.
+ */
+export const PLAYOFF_CREATION_OPEN = false;
+
+/**
+ * The homepage "Squares are FREE" promo (Kevin, 2026-11-19). It opened as a
+ * Thanksgiving special; on 2026-12-02 Kevin extended it through the end of
+ * the year, and the card now reads "Holiday special · free through Dec 31".
+ *
+ * It is a CLAIM about price, and the price lives somewhere else: Super-Admin's
+ * squares tier is one band, 11-9999 at $0, through 2026-12-31 (plan K10,
+ * extended), and a $0 squares pool launches free at any size since #786. When
+ * Kevin sets the 2027 prices (PLAN-SQUARES-PRICING option B), set this to
+ * `false` IN THE SAME SITTING, or the homepage promises a price that is gone.
+ *
+ * Off, the hero falls back to the "Create an NFL Pool" button. It also needs
+ * `SQUARES_CREATION_OPEN`: a promo for a closed pool type is never shown.
+ *
+ * BUILD-TIME constant: a change needs a Coolify `www` rebuild.
+ */
+export const SQUARES_FREE_PROMO = true;
+
+/**
+ * Pick'em, Survivor and Margin creation (Kevin, 2026-12-02): closed because
+ * the NFL season is past halfway. `/create/pickem|survivor|margin` redirect
+ * home and the "Choose Your Game" cards sit locked under Offseason. Super
+ * admins still get through. Set `true` next season AND move the three cards
+ * back. A UI gate only: the server rules are unchanged. BUILD-TIME constant.
+ */
+export const NFL_SEASON_POOLS_OPEN = false;
 
 /**
  * 🛑 THE SEASON'S MILESTONE DATES — ONE SOURCE, BECAUSE FIVE COPIES DISAGREED.

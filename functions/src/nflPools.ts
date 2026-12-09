@@ -15,7 +15,7 @@ import { sendNFLPickConfirmation, type CommittedPickSave } from "./nflPickConfir
 import { ensureMemberRecord, membersCol } from "./lib/memberRecord";
 import { assertEntryAdmitted, assertEntryNameFree, entryCountWrite, entryHasPick, freeDefaultEntryName, ownerStateAfter, resolveOwnedEntry } from "./lib/multiEntry";
 import type { MemberRecord } from "./shared/memberRecord";
-import { effectiveWeekLockAt, isGameLocked as isGameLockedAt, isGameLockedForGame, effectiveLockSettings, usesWeeklyHardLock, weekLockDecision, ensureHardLockFreeze } from "./lib/effectiveLock";
+import { isGameLocked as isGameLockedAt, isGameLockedForGame, effectiveLockSettings, usesWeeklyHardLock, weekLockDecision, ensureHardLockFreeze } from "./lib/effectiveLock";
 import { isTerminalGame, isWeekComplete } from "./lib/weekCompletion";
 import {
   validateCreateInput,
@@ -26,9 +26,7 @@ import {
 import { normalizeCreatePayoutLists } from './lib/weeklyPayoutsGate';
 import {
   NFLGame,
-  NFLPickemPool,
   NFLSurvivorPool,
-  NFLMarginPool,
   NFLPickemEntry,
   SurvivorEntry,
   MarginEntry,
@@ -68,7 +66,6 @@ import { isVoidedPool } from './lib/autoScoreDecisions';
 import { assertPoolAcceptsPlay } from './lib/settlement';
 import { resolveGameSpreads } from './lib/frozenSpreads';
 import { pickSubjectName } from './lib/displayName';
-import { fetchNFLWeekSchedule } from './nflSchedule';
 import { recomputeWeekConsensus } from './consensus';
 import { validated } from "./lib/validated";
 import { createPoolPermissiveSchema, submitNFLPicksSchema } from "./schemas/poolCore";

@@ -18,7 +18,7 @@ import {
     addDoc
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { db, functions } from "../firebase";
+import { auth, db, functions } from "../firebase";
 import { poolRepository } from "./poolRepository";
 import { userRepository } from "./userRepository";
 import { errorHandler, ErrorSeverity } from "./errorHandler";
@@ -62,7 +62,9 @@ import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropC
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
 import type { PublicProfile } from "@shared/profile";
+import { playoffSeasonFor } from "@shared/playoffRules";
 import type { PoolSettlement, SettlementPreview } from "@shared/settlement";
+import type { PropGradeSuggestResult } from "../components/Props/gradeSuggest";
 
 /**
  * A `publicProfiles/{uid}` document as READ (not as written). Every field of the
@@ -179,6 +181,33 @@ export interface PoolPicksReveal {
      * a non-optional field. (PLAN-MEMBER-PICK-PROGRESS T3, codex r4.)
      */
     progress?: { complete: number; total: number };
+    /**
+     * Entry id → the points that entry has on picks this caller cannot see yet
+     * and whose games are not decided: a SUM, no pick content
+     * (PLAN-PTS-LEFT-HIDDEN-TOTAL). Pick'em only. Optional for the same reason as
+     * `progress`: a client built ahead of the functions deploy reads `undefined`
+     * and keeps showing "?".
+     */
+    hiddenLeft?: Record<string, number>;
+    /**
+     * 🛑 STAMPED BY THE CLIENT — the server never sends this. The ids of the
+     * games that were NOT YET DECIDED, by the page's own live game statuses,
+     * WHEN THE REQUEST WAS SENT (`fetchStampedReveal`).
+     *
+     * `hiddenLeft` is a snapshot; the game statuses the page renders are live.
+     * A hidden game that is decided NOW but was open when the total was fetched
+     * may still be counted in that total, so Pts Left would read too high until
+     * the next poll (up to five minutes for a member). This is what lets
+     * `tallyGridRow` see that and print "?" until that poll.
+     *
+     * Not an exact window, and deliberately one-sided: the stamp is taken before
+     * the call, so it can include a game the server had already seen decided.
+     * That prints a "?" for one poll over a total that was right; it never
+     * prints a wrong number. Absent when the schedule had not loaded when the
+     * request was sent: then nothing can be compared and the total is used as
+     * before.
+     */
+    hiddenLeftOpenGameIds?: string[];
 }
 
 // --- Monetization dashboard read shapes (PLAN-BUYFLOW-OVERHAUL Phase 6) -------
@@ -311,6 +340,57 @@ export interface GlobalStats {
     totalUsers: number;
     totalDonated?: number;
     lastUpdated?: number;
+}
+
+export interface PropsRepairPoolReport {
+    poolId: string;
+    idsAssigned: number;
+    cardsRekeyed: number;
+    cardsUnmatched: number;
+    emailsRemoved: number;
+    scoresChanged: number;
+    cardCount: { stored: number; actual: number } | null;
+    skipped?: string;
+    changed: boolean;
+}
+
+export interface PropsRepairResult {
+    success: boolean;
+    dryRun: boolean;
+    scanned: number;
+    needingRepair: number;
+    nextStartAfter: string | null;
+    pools: PropsRepairPoolReport[];
+    skipped: PropsRepairPoolReport[];
+}
+
+/**
+ * The prop cards this viewer may read (PLAN-SIDE-HUSTLE-READY item 4).
+ *
+ * Before picks close a card is readable only by its player, the commissioner
+ * and a super admin, so a query for the whole collection is REFUSED for an
+ * ordinary player. When that happens this falls back to the player's own
+ * cards, which the rules always allow. After the lock the first query passes
+ * for everyone. A player who has the page open across the lock sees the other
+ * cards on the next load.
+ */
+function subscribeToVisiblePropCards(poolId: string, callback: (cards: PropCard[]) => void): () => void {
+    const cardsRef = collection(db, 'pools', poolId, 'propCards');
+    const deliver = (snapshot: { docs: Array<{ id: string; data: () => unknown }> }) => {
+        callback(snapshot.docs.map((d) => ({ ...(d.data() as PropCard), id: d.id })));
+    };
+    let unsubscribe = onSnapshot(cardsRef, deliver, () => {
+        const uid = auth.currentUser?.uid;
+        if (!uid) {
+            callback([]);
+            return;
+        }
+        unsubscribe = onSnapshot(query(cardsRef, where('userId', '==', uid)), deliver, (error) => {
+            logger.error("Error subscribing to prop cards:", error);
+            callback([]);
+        });
+    });
+    return () => unsubscribe();
 }
 
 export const dbService = {
@@ -520,9 +600,50 @@ export const dbService = {
         await fn(withCorrelationId({ poolId, answers, tiebreakerVal, userName, cardName, email }));
     },
 
-    gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number) => {
+    /**
+     * Grade one question. `expect` is sent ONLY when the commissioner accepts
+     * an AI suggestion: the server then grades the question only if it is the
+     * one that was read and nobody graded it meanwhile.
+     */
+    gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number, expect?: { fingerprint: string; gameId: string; linked: boolean }) => {
         const fn = httpsCallable(functions, 'gradeProp');
-        await fn(withCorrelationId({ poolId, questionId, correctOptionIndex }));
+        await fn(withCorrelationId({ poolId, questionId, correctOptionIndex, ...(expect ? { expect: { fingerprint: expect.fingerprint, gameId: expect.gameId, linked: expect.linked } } : {}) }));
+    },
+
+    /**
+     * Ask the AI to PROPOSE answers from one finished game. Commissioner
+     * only; picks must be closed. It writes no grade: a grade is `gradeProp`.
+     */
+    suggestPropGrades: async (poolId: string, gameId: string): Promise<PropGradeSuggestResult> => {
+        const fn = httpsCallable(functions, 'suggestPropGrades', { timeout: 100_000 });
+        const res = await fn(withCorrelationId({ poolId, gameId }));
+        return res.data as PropGradeSuggestResult;
+    },
+
+    /** Take a grade off a question (`clear`), or mark it as scoring for nobody (`void`). */
+    setPropQuestionState: async (poolId: string, questionId: string, action: 'clear' | 'void') => {
+        const fn = httpsCallable(functions, 'gradeProp');
+        await fn(withCorrelationId({ poolId, questionId, action }));
+    },
+
+    /** The actual tiebreaker value, or null to clear it. Commissioner only; picks must be closed. */
+    setPropTiebreakerResult: async (poolId: string, value: number | null) => {
+        const fn = httpsCallable(functions, 'setPropTiebreakerResult');
+        await fn(withCorrelationId({ poolId, value }));
+    },
+
+    /**
+     * Repair props pools saved before question ids existed. SUPER_ADMIN only.
+     * A dry run unless `apply` is true; one page of pools a call.
+     */
+    repairPropsPools: async (args: { apply: boolean; poolId?: string; startAfter?: string }): Promise<PropsRepairResult> => {
+        const fn = httpsCallable(functions, 'repairPropsPools');
+        const res = await fn(withCorrelationId({
+            dryRun: !args.apply,
+            ...(args.poolId ? { poolId: args.poolId } : {}),
+            ...(args.startAfter ? { startAfter: args.startAfter } : {}),
+        }));
+        return res.data as PropsRepairResult;
     },
 
     getPropCards: async (poolId: string) => {
@@ -981,13 +1102,8 @@ export const dbService = {
         });
     },
 
-    subscribeToPropCards: (poolId: string, callback: (cards: PropCard[]) => void) => {
-        const q = query(collection(db, 'pools', poolId, 'propCards'));
-        return onSnapshot(q, (snapshot) => {
-            const cards = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PropCard));
-            callback(cards);
-        });
-    },
+    subscribeToPropCards: (poolId: string, callback: (cards: PropCard[]) => void) =>
+        subscribeToVisiblePropCards(poolId, callback),
 
     subscribeToUserPropCards: (poolId: string, userId: string, callback: (cards: PropCard[]) => void) => {
         const q = query(collection(db, 'pools', poolId, 'propCards'), where('userId', '==', userId));
@@ -997,21 +1113,46 @@ export const dbService = {
         });
     },
 
-    subscribeToAllPropCards: (poolId: string, callback: (cards: PropCard[]) => void) => {
-        const q = collection(db, 'pools', poolId, 'propCards');
+    /**
+     * The signed-in player's own Playoff Challenge picks, by entry id.
+     *
+     * While picks are open they are not on the pool document. A query on
+     * `userId`, not a read by entry id: the rules allow a read only of the
+     * player's own documents, and a read of a missing document is refused.
+     * On an error `onError` runs and `callback` does NOT: "the read failed"
+     * and "the player has no picks" are different, and the page must not
+     * open an edit form with default picks over picks it could not read.
+     */
+    subscribeToMyPlayoffPicks: (
+        poolId: string,
+        userId: string,
+        callback: (picks: Record<string, { rankings: Record<string, number>; tiebreaker: number; updatedAt?: number }>) => void,
+        onError: () => void,
+    ) => {
+        const q = query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId));
         return onSnapshot(q, (snapshot) => {
-            const cards = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as PropCard);
-            callback(cards);
+            const picks: Record<string, { rankings: Record<string, number>; tiebreaker: number; updatedAt?: number }> = {};
+            snapshot.docs.forEach((d) => {
+                const data = d.data() as { rankings?: Record<string, number>; tiebreaker?: number; updatedAt?: number };
+                if (!data.rankings) return;
+                picks[d.id] = { rankings: data.rankings, tiebreaker: typeof data.tiebreaker === 'number' ? data.tiebreaker : 0, updatedAt: data.updatedAt };
+            });
+            callback(picks);
         }, (error) => {
-            logger.error("Error subscribing to all prop cards:", error);
-            callback([]);
+            logger.error('subscribeToMyPlayoffPicks failed', error);
+            onError();
         });
     },
 
+    subscribeToAllPropCards: (poolId: string, callback: (cards: PropCard[]) => void) =>
+        subscribeToVisiblePropCards(poolId, callback),
+
+    // The commissioner's delete. A callable (`managePropCard`): the rules
+    // refuse every client write to `propCards`.
     deletePropCard: async (poolId: string, cardId: string) => {
         try {
-            const cardRef = doc(db, 'pools', poolId, 'propCards', cardId);
-            await deleteDoc(cardRef);
+            const fn = httpsCallable(functions, 'managePropCard');
+            await fn(withCorrelationId({ poolId, cardId, action: 'delete' }));
         } catch (error) {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
@@ -1021,10 +1162,27 @@ export const dbService = {
         }
     },
 
+    // Every card change is a callable now. The shape of `updates` says which:
+    // `answers` is a player's own edit (`updatePropCard`); `isPaid` and
+    // `userName` are the commissioner's (`managePropCard`). Any other key —
+    // `userEmail` from the old player editor, for one — is not stored: a card
+    // carries no email.
     updatePropCard: async (poolId: string, cardId: string, updates: Partial<PropCard> | Record<string, unknown>) => {
         try {
-            const cardRef = doc(db, 'pools', poolId, 'propCards', cardId);
-            await updateDoc(cardRef, updates);
+            const u = updates as Record<string, unknown>;
+            if (u.answers !== undefined) {
+                const fn = httpsCallable(functions, 'updatePropCard');
+                await fn(withCorrelationId(stripEmptyCallableFields({
+                    poolId, cardId, answers: u.answers, tiebreakerVal: u.tiebreakerVal, cardName: u.cardName,
+                })));
+            }
+            const manage = httpsCallable(functions, 'managePropCard');
+            if (typeof u.isPaid === 'boolean') {
+                await manage(withCorrelationId({ poolId, cardId, action: 'setPaid', isPaid: u.isPaid }));
+            }
+            if (typeof u.userName === 'string' && u.userName.trim() !== '') {
+                await manage(withCorrelationId({ poolId, cardId, action: 'rename', userName: u.userName.trim() }));
+            }
         } catch (error) {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
@@ -1048,16 +1206,94 @@ export const dbService = {
     },
 
     // --- CLOUD FUNCTIONS ---
-    toggleWinnerPaid: async (poolId: string, winnerId: string): Promise<{ success: boolean; isPaid: boolean }> => {
+    /**
+     * `expected` is the winner the commissioner was looking at. The server
+     * refuses if the record now names someone else, so a click meant for a
+     * winner that has since changed cannot mark the new one paid.
+     */
+    toggleWinnerPaid: async (
+        poolId: string,
+        winnerId: string,
+        expected?: { owner: string; squareId: number; /** What is being asked for: paid, or not paid. */ paid?: boolean },
+    ): Promise<{ success: boolean; isPaid: boolean; unchanged?: boolean }> => {
         try {
             const fn = httpsCallable(functions, 'toggleWinnerPaid');
-            const result = await fn(withCorrelationId({ poolId, winnerId }));
-            return result.data as { success: boolean; isPaid: boolean };
+            const result = await fn(withCorrelationId({
+                poolId, winnerId,
+                ...(expected ? { expectedOwner: expected.owner, expectedSquareId: expected.squareId } : {}),
+                ...(typeof expected?.paid === 'boolean' ? { paid: expected.paid } : {}),
+            }));
+            return result.data as { success: boolean; isPaid: boolean; unchanged?: boolean };
         } catch (error) {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
                 context: { operation: 'toggleWinnerPaid', poolId, winnerId }
             });
+            throw error;
+        }
+    },
+
+    /** Squares: bring the winner records in line with the scores on the pool. */
+    recomputeSquaresWinners: async (
+        poolId: string,
+        /** The quarter scores the commissioner is looking at; the server refuses if the stored ones differ. */
+        expectedScores?: Record<'q1' | 'half' | 'q3' | 'final', { home: number; away: number } | null>,
+    ): Promise<{ success: boolean; changed: number; eventsNotRecorded?: boolean }> => {
+        const fn = httpsCallable(functions, 'recomputeSquaresWinners');
+        const result = await fn(withCorrelationId({ poolId, ...(expectedScores ? { expectedScores } : {}) }));
+        return result.data as { success: boolean; changed: number; eventsNotRecorded?: boolean };
+    },
+
+    /** Squares: the one-time server-side random draw for an unclaimed final prize. */
+    drawSquaresFinalPrize: async (poolId: string): Promise<{ success: boolean; squareId: number; owner: string; amount: number }> => {
+        try {
+            const fn = httpsCallable(functions, 'drawSquaresFinalPrize');
+            const result = await fn(withCorrelationId({ poolId }));
+            return result.data as { success: boolean; squareId: number; owner: string; amount: number };
+        } catch (error) {
+            await errorHandler.handleError(error, {
+                severity: ErrorSeverity.HIGH,
+                context: { operation: 'drawSquaresFinalPrize', poolId }
+            });
+            throw error;
+        }
+    },
+
+    /** Squares: reopen the grid for sales before kickoff. Discards the drawn numbers. */
+    unlockSquaresPool: async (poolId: string): Promise<{ success: boolean; numbersDiscarded: boolean }> => {
+        try {
+            const fn = httpsCallable(functions, 'unlockSquaresPool');
+            const result = await fn(withCorrelationId({ poolId }));
+            return result.data as { success: boolean; numbersDiscarded: boolean };
+        } catch (error) {
+            await errorHandler.handleError(error, {
+                severity: ErrorSeverity.HIGH,
+                context: { operation: 'unlockSquaresPool', poolId }
+            });
+            throw error;
+        }
+    },
+
+    /**
+     * Link a squares pool to a game (or unlink it, `gameId: null`) — the SERVER
+     * looks the game up in the score feed (PLAN-SQUARES-SERVER-FIELDS).
+     * Rejects with the server's own explanation (`failed-precondition`,
+     * `not-found`, `unavailable`), which the caller shows; those are refusals,
+     * not faults, so they are not sent to the error reporter.
+     */
+    linkSquaresPoolGame: async (poolId: string, gameId: string | null, league?: 'nfl' | 'college'): Promise<{ linked: boolean }> => {
+        try {
+            const fn = httpsCallable(functions, 'linkSquaresPoolGame');
+            const result = await fn(withCorrelationId({ poolId, gameId, ...(league ? { league } : {}) }));
+            return result.data as { linked: boolean };
+        } catch (error) {
+            const code = (error as { code?: string } | null)?.code;
+            if (code !== 'functions/failed-precondition' && code !== 'functions/not-found' && code !== 'functions/unavailable') {
+                await errorHandler.handleError(error, {
+                    severity: ErrorSeverity.HIGH,
+                    context: { operation: 'linkSquaresPoolGame', poolId }
+                });
+            }
             throw error;
         }
     },
@@ -1136,6 +1372,30 @@ export const dbService = {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
                 context: { operation: 'reserveSquare', poolId, squareId }
+            });
+            throw error;
+        }
+    },
+
+    /**
+     * Reserve a whole selection in ONE call, all or nothing. Replaces a
+     * `reserveSquare` per square: a refusal part-way through that left the
+     * earlier squares reserved while reporting the claim as failed.
+     */
+    reserveSquares: async (
+        poolId: string, squareIds: number[], customerDetails?: PlayerDetails, guestDeviceKey?: string, pickedAsName?: string,
+        /** The organizer entering squares for somebody else — see `isEnteringForSomeoneElse`. */
+        onBehalf?: boolean,
+    ): Promise<{ reserved: number[]; alreadyHeld: number[] }> => {
+        try {
+            const fn = httpsCallable(functions, 'reserveSquares');
+            const result = await fn(withCorrelationId({ poolId, squareIds, customerDetails, guestDeviceKey, pickedAsName, ...(onBehalf ? { onBehalf: true } : {}) }));
+            const data = (result.data ?? {}) as { reserved?: number[]; alreadyHeld?: number[] };
+            return { reserved: data.reserved ?? [], alreadyHeld: data.alreadyHeld ?? [] };
+        } catch (error) {
+            await errorHandler.handleError(error, {
+                severity: ErrorSeverity.MEDIUM,
+                context: { operation: 'reserveSquares', poolId, squareIds }
             });
             throw error;
         }
@@ -1252,12 +1512,25 @@ export const dbService = {
         }
     },
 
-    claimMySquares: async (poolId: string, guestDeviceKey: string): Promise<{ success: boolean; warnings: string[] }> => {
+    /**
+     * Take this browser's guest squares into the signed-in account.
+     *
+     * `quiet` is for the pool page's speculative call on load: most visitors
+     * hold no guest squares, so a failure there is not something to tell them.
+     */
+    claimMySquares: async (poolId: string, guestDeviceKey: string, opts?: { quiet?: boolean }): Promise<{ success: boolean; claimed: number[]; warnings: string[]; overLimit: boolean }> => {
         try {
             const fn = httpsCallable(functions, 'claimMySquares');
             const result = await fn(withCorrelationId({ poolId, guestDeviceKey }));
-            return result.data as { success: boolean; warnings: string[] };
+            const data = (result.data ?? {}) as { success?: boolean; claimed?: number[]; warnings?: string[]; overLimit?: boolean };
+            // `overLimit`: the call worked and moved NOTHING, because the squares
+            // would have put the account past the pool's limit.
+            return { success: data.success !== false, claimed: data.claimed ?? [], warnings: data.warnings ?? [], overLimit: data.overLimit === true };
         } catch (error) {
+            if (opts?.quiet) {
+                logger.warn('[claimMySquares] speculative claim failed', error);
+                return { success: false, claimed: [], warnings: [], overLimit: false };
+            }
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
                 context: { operation: 'claimMySquares', poolId }
@@ -1830,8 +2103,12 @@ export const dbService = {
 
     savePlayoffConfig: async (teams: PlayoffTeam[]) => {
         try {
+            // The season is saved with the teams. The server copies the field
+            // only onto pools of the same season, so last year's saved field
+            // can never reach this year's pools (PLAN-PLAYOFF-CHALLENGE-READY).
             await setDoc(doc(db, "config", "playoffs"), {
                 teams,
+                season: playoffSeasonFor(Date.now()),
                 updatedAt: Date.now()
             });
         } catch (error) {

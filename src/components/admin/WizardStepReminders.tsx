@@ -61,8 +61,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                     {safeReminders.payment.enabled && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2">
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Grace Period (Minutes)</label>
-                                <input
+                                <label htmlFor="wizardstepreminders-grace-period-minutes-64" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Grace Period (Minutes)</label>
+                                <input id="wizardstepreminders-grace-period-minutes-64"
                                     type="number"
                                     value={safeReminders.payment.graceMinutes}
                                     onChange={(e) => updateConfig({ reminders: { ...safeReminders, payment: { ...safeReminders.payment, graceMinutes: parseInt(e.target.value) || 0 } } })}
@@ -71,8 +71,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                                 <p className="text-[10px] text-faint mt-1">Wait time after reservation before detailed reminder.</p>
                             </div>
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Repeat Every (Hours)</label>
-                                <input
+                                <label htmlFor="wizardstepreminders-repeat-every-hours-74" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Repeat Every (Hours)</label>
+                                <input id="wizardstepreminders-repeat-every-hours-74"
                                     type="number"
                                     value={safeReminders.payment.repeatEveryHours}
                                     onChange={(e) => updateConfig({ reminders: { ...safeReminders, payment: { ...safeReminders.payment, repeatEveryHours: parseInt(e.target.value) || 0 } } })}
@@ -94,16 +94,23 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
 
                             {/* Auto-Release Configuration */}
                             <div className="md:col-span-2 pt-4 border-t border-line mt-2">
-                                <label className="flex items-center justify-between cursor-pointer p-2 mb-2">
+                                <label className="flex items-center justify-between p-2 mb-2">
                                     <div>
-                                        <span className="font-display font-bold uppercase text-brandred-600 block flex items-center gap-2">
+                                        <span className="font-display font-bold uppercase text-muted block flex items-center gap-2">
                                             <Trash2 size={14} /> Auto-Release Unpaid Squares
                                         </span>
-                                        <span className="text-xs text-faint">Automatically remove reservation if not paid in time.</span>
+                                        {/* NOT AVAILABLE, and it never was: the job that would do
+                                            this has never released a square, and running it as written
+                                            could release one that was paid for (PLAN-SQUARES-REOPEN K6).
+                                            It can be switched OFF if an older pool has it on, not on. */}
+                                        <span className="text-xs text-faint" data-testid="auto-release-note">
+                                            Not available yet. Unpaid squares are not released automatically — release one yourself on the Players tab.
+                                        </span>
                                     </div>
                                     <input
                                         type="checkbox"
                                         checked={safeReminders.payment.autoRelease}
+                                        disabled={!safeReminders.payment.autoRelease}
                                         onChange={(e) => updateConfig({ reminders: { ...safeReminders, payment: { ...safeReminders.payment, autoRelease: e.target.checked } } })}
                                         className="size-5 rounded-[5px] border-[1.5px] border-line bg-page checked:bg-brandred-600 checked:border-brandred-600 accent-brandred-600 focus:ring-brandred-500"
                                     />
@@ -150,8 +157,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                     </label>
 
                     <div className={`bg-card p-4 rounded-lg border border-line ${!safeReminders.lock.enabled ? 'opacity-50 pointer-events-none grayscale' : ''}`}>
-                        <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-2">Trigger Time</label>
-                        <select
+                        <label htmlFor="wizardstepreminders-trigger-time-160" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-2">Trigger Time</label>
+                        <select id="wizardstepreminders-trigger-time-160"
                             className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-3 font-body text-[15px] text-[color:var(--text)] mb-4 cursor-pointer transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none"
                             onChange={(e) => {
                                 const val = e.target.value;
@@ -195,8 +202,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                             <div className="animate-in fade-in slide-in-from-top-2 border-t border-line pt-4 mt-2">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="text-[10px] text-faint uppercase font-display font-bold tracking-[0.08em] mb-1 block">Date</label>
-                                        <input
+                                        <label htmlFor="wizardstepreminders-date-205" className="text-[10px] text-faint uppercase font-display font-bold tracking-[0.08em] mb-1 block">Date</label>
+                                        <input id="wizardstepreminders-date-205"
                                             type="date"
                                             value={(() => {
                                                 // Fix: Use LOCAL date, not UTC (toISOString uses UTC)

@@ -70,11 +70,11 @@ export const WIZARDS: readonly WizardDef[] = [
     poolType: 'NFL_PLAYOFFS',
     // NOT "picks lock at Wild Card kickoff". Nothing sets that — `lockDate` is
     // optional and the wizard default is empty. (qodo #12 on PR #475.)
-    title: 'Create an NFL Playoff pool',
+    title: 'Create a Playoff Challenge pool',
     shortName: 'Playoff wizard',
     summary:
-      'Set up a pool played across the playoff rounds, with every pick locking at once on the date you choose. Seven steps, ending with reminders and launch.',
-    steps: ['basics', 'details', 'fee', 'payouts', 'branding', 'reminders', 'launch'],
+      'Set up a pool played across the playoff rounds, with every pick locking at once on the date you choose. Six steps, ending with branding and launch.',
+    steps: ['basics', 'details', 'fee', 'payouts', 'branding', 'launch'],
   },
   {
     id: 'wizard.bracket',
@@ -93,8 +93,8 @@ export const WIZARDS: readonly WizardDef[] = [
     title: 'Create a squares pool',
     shortName: 'Squares wizard',
     summary:
-      'Set up a hundred-square grid on one game. Five steps: the basics, the matchup and grid rules, what a square costs, your branding, and launch.',
-    steps: ['basics', 'grid', 'fee', 'branding', 'launch'],
+      'Set up a hundred-square grid on one game. Six steps: the basics, the game and grid rules, what a square costs, the prize split, your branding, and launch.',
+    steps: ['basics', 'grid', 'fee', 'payouts', 'branding', 'launch'],
   },
   {
     id: 'wizard.props',
@@ -103,8 +103,8 @@ export const WIZARDS: readonly WizardDef[] = [
     title: 'Create a props pool',
     shortName: 'Props wizard',
     summary:
-      'Set up a card of questions players answer before one game. Five steps: the basics, the questions, what a card costs, your branding, and launch.',
-    steps: ['basics', 'setup', 'fee', 'branding', 'launch'],
+      'Set up a card of questions players answer before one game. Six steps: the basics, the questions, what a card costs, the prize split, your branding, and launch.',
+    steps: ['basics', 'setup', 'fee', 'payouts', 'branding', 'launch'],
   },
 ];
 
@@ -133,11 +133,6 @@ const SHARED_STEP_COPY: Readonly<Record<string, { title: string; summary: string
     title: 'Branding',
     summary: 'Optional. Add a logo and two colours so the pool looks like yours.',
   },
-  reminders: {
-    title: 'Reminders',
-    summary:
-      'Choose which automatic emails go out — a nudge the day before, an hour before, a note when picks lock, and a winner announcement.',
-  },
   launch: {
     title: 'Launch',
     summary:
@@ -165,7 +160,7 @@ const RULES_STEP_COPY: Readonly<Record<string, { title: string; summary: string 
   'wizard.playoff': {
     title: 'Playoff details',
     summary:
-      'Which season the pool covers and the date every pick locks on. All picks are made in one go before the playoffs start, so there is one lock time for the whole pool.',
+      'Which season the pool covers, the date every pick locks on, how many entries one person may have and what each round is worth. All picks are made in one go before the playoffs start, so there is one lock time for the whole pool.',
   },
   'wizard.bracket': {
     title: 'Tournament',
@@ -174,12 +169,25 @@ const RULES_STEP_COPY: Readonly<Record<string, { title: string; summary: string 
   'wizard.squares': {
     title: 'Matchup & grid',
     summary:
-      'Which game the grid covers, how many squares one person may take, and whether the numbers are drawn once or again each quarter.',
+      'Which game the grid covers, how many squares one person may take, and whether the numbers are drawn once or again each quarter. Pick the game from the schedule and the pool scores and locks itself.',
   },
   'wizard.props': {
     title: 'Questions',
     summary:
       'Write the questions players answer and the choices for each one. Everyone answers the same card, and the card is graded after the game.',
+  },
+};
+
+/**
+ * A shared step whose copy is wrong for ONE wizard. The shared payouts page
+ * talks about finishing places; a squares pool has none — it pays four
+ * quarters — so its payouts step says so rather than borrowing that sentence.
+ */
+const STEP_COPY_OVERRIDES: Readonly<Record<string, { title: string; summary: string }>> = {
+  'wizard.squares.payouts': {
+    title: 'Payouts',
+    summary:
+      'Decide how the pot is split between the four quarters, whether a share goes to charity, and what happens to a prize when nobody owns the winning square.',
   },
 };
 
@@ -196,6 +204,8 @@ export const RULES_STEP: Readonly<Record<string, string>> = {
 
 function stepCopy(wizardId: string, step: string): { title: string; summary: string } {
   if (RULES_STEP[wizardId] === step) return RULES_STEP_COPY[wizardId];
+  const override = STEP_COPY_OVERRIDES[`${wizardId}.${step}`];
+  if (override) return override;
   const shared = SHARED_STEP_COPY[step];
   if (!shared) {
     throw new Error(`help: wizard step "${step}" of ${wizardId} has no page copy`);

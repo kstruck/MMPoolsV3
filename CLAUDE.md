@@ -61,6 +61,24 @@ gh api --paginate repos/kstruck/MMPoolsV3/pulls/<n>/comments    # inline finding
 gh api --paginate repos/kstruck/MMPoolsV3/pulls/<n>/reviews     # review-surface report
 ```
 
+⚠️ **`gh` DOES NOT EXIST IN THE CLOUD CONTAINER.** Claude Code on the web has no
+`gh`, no `hub` and no GitHub token in the shell — GitHub access there is the
+`mcp__github__*` tools only (`pull_request_read` with `method: "get_comments"` /
+`"get_reviews"`, `issue_read` with `method: "get_comments"`). The three commands
+below are the **Windows-box** form. A cloud session that runs them gets
+`gh: command not found` and must not read that as "no report": this section says
+an empty result means the report is absent, and a missing binary would satisfy
+the mandatory gate with no review at all — the same hole `--paginate` exists to
+close, through a different door.
+
+⚠️ **qodo SKIPS DRAFT PRs, and cloud sessions are told to open PRs as drafts.**
+Those two rules silently cancel each other: a draft PR gets no qodo review ever,
+so §2b's "qodo is clean" can never be satisfied and the PR sits at a gate it
+cannot pass. `mmp-qodo-cycle` §0 recorded the draft behaviour; nothing recorded
+the collision. **Open as a draft, then mark it ready when you want the review** —
+`gh pr ready <N>`, or `mcp__github__update_pull_request` with `draft: false`.
+A PR that stayed a draft has NOT been reviewed by qodo, whatever the watcher says.
+
 ⚠️ **`--paginate`, and REST rather than `gh pr view --json`, on all three.**
 `gh pr view --json` is GraphQL and returns a first page only; the REST endpoints
 return 30 per page. On a PR with more than a page of comments or reviews, either
@@ -163,7 +181,10 @@ from 2026-09-01** (dormant 2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-
 
 ## 2c. Cross-model review is REQUIRED before opening a PR
 
-`codex` (OpenAI) is installed and on PATH — verified `codex-cli 0.144.5`.
+`codex` (OpenAI) is installed and on PATH — `codex-cli 0.163.0` in the cloud
+container, re-measured 2026-11-18 (this line said 0.155.1 until then, and
+0.144.5 before that). **It works on the Windows box, and it works in the cloud
+container once you log it in — see the warning below.**
 **Run it on your own diff before opening any PR:**
 
 ```
@@ -171,6 +192,51 @@ git fetch origin                                  # ALWAYS first — see below
 codex exec review --base origin/main              # the whole PR diff
 codex exec review --uncommitted                   # work not yet committed
 ```
+
+⚠️ **IN THE CLOUD CONTAINER codex STARTS LOGGED OUT. LOG IT IN — DO NOT RECORD
+THE ROUND AS OWED.** Claude Code on the web has `codex` on PATH, and every call
+dies with `401 Unauthorized: Missing bearer or basic authentication` against
+`api.openai.com` until you authenticate. **The key is there** — the environment
+carries `OPENAI_API_KEY`; `codex login status` says `Not logged in`, which is
+the actual fault:
+
+```bash
+printenv OPENAI_API_KEY | codex login --with-api-key   # the --api-key FLAG is no longer supported
+codex exec review --base origin/main -m gpt-6.2-sol    # the model the API allows (Kevin, 2026-12-03)
+```
+
+**The model follows the LOGIN, so run `codex login status` first.** On an API
+key it is `gpt-6.2-sol` (Kevin's ruling, 2026-12-03); this line said
+`gpt-5.6-terra` until then. Measured that day on the Windows box, codex-cli
+0.154.0: on a ChatGPT-account login `-m gpt-6.2-sol` fails with `400 The
+'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account`
+while `-m gpt-5.6-terra` answers; after Kevin logged the box in with an API key,
+`-m gpt-6.2-sol` answers. So the Windows box is on an API key from 2026-12-03
+and its rounds are API-billed. Not measured: the cloud container. Probe before a
+paid round, on either login:
+
+```bash
+codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null
+```
+
+Measured 2026-11-18 on #699: three rounds ran in the cloud this way, and rounds
+1 and 2 each found a real defect.
+
+⚠️ **This paragraph said the exact opposite until 2026-11-18, and it was wrong
+in the expensive direction.** It read "CODEX CANNOT RUN FROM THE CLOUD
+CONTAINER … There is no key in that environment", so a cloud session following
+it skipped a mandatory reviewer and wrote "the codex round is OWED" into the PR
+body instead. qodo found it as a defect in the very PR that added it — the PR
+whose subject is docs drifting from measured reality. The lesson is the one §2c
+already teaches: **an unavailable reviewer is never a clean reviewer, and
+"unavailable" is a claim that needs re-measuring, not inheriting.**
+
+**An unavailable reviewer is still never a clean reviewer.** If authentication
+genuinely fails, or the review itself cannot complete, run the other gates,
+self-review the diff, and write into the PR body, in those words, that **the
+codex round is OWED** — naming what failed, so the next session can tell a real
+outage from a stale belief. Do not report §2c as satisfied, and do not count a
+failed invocation as a round. Reserve the OWED handoff for that case only.
 
 ⚠️ **`--base main`, not `origin/main`, is a trap in this repo.** Every worktree
 shares one `main` ref, and it is only advanced by whoever runs `git pull` in the
@@ -257,6 +323,53 @@ existed to stop. Written, reviewed, and holed in the same hour.
 §2b.** Codex is not automatically right — verify its claims against the code
 before acting, as with any reviewer.
 
+**The Claude pre-review is optional, runs BEFORE codex, and is NOT a round
+(added 2026-11-23).** `node scripts/agent/pre-review.mjs` runs a read-only
+Claude Agent SDK reviewer over `origin/main...HEAD`. It is paid for by the
+Claude plan's monthly API credit, which Claude Code itself cannot spend and
+which expires each billing cycle. Use it to remove the cheap findings before a
+paid codex round.
+
+⚠️ **"Paid by the credit" is a claim about BILLING, and only the Console
+billing page can confirm it** (`platform.claude.com/settings/billing`:
+"Promotional credits" must fall, the purchased balance must not). This
+paragraph said "a run costs nothing extra" until 2026-11-23, and the first real
+run cost **$1.06 of real money**. It was started from inside a Claude Code
+session, the reviewer inherited that session's `CLAUDE_CODE_*` variables, and it
+was billed as Claude Code — while the script's own check
+(`apiKeySource=ANTHROPIC_API_KEY`) passed. Measured with same-size calls on one
+key: plain API → credit; Agent SDK with no `CLAUDE*` inherited → credit; Agent
+SDK with them inherited → purchased balance. `buildChildEnv` now drops every
+inherited `CLAUDE*` and `ANTHROPIC_*` variable. If a run ever ends in
+`Credit balance is too low` with credit remaining, that is this failure again:
+read the billing page before running anything else.
+
+**Nothing in the script can refuse a wrongly billed run — only an EMPTY
+purchased balance does.** Auto-reload OFF stops the card being charged for
+*more*; it does not protect credits already bought. A misrouted run spends the
+existing purchased balance down to zero first and is refused only after that
+(on 2026-11-23 that balance was $14.77, all of it exposed). So before relying on
+a refusal, read the "Credit balance" figure at the top of the billing page: at
+$0.00 with auto-reload off, a misrouted request fails with
+`Credit balance is too low` and costs nothing; at any positive figure it is paid
+from real money, silently. After a run, check that figure did not move.
+
+```
+npm --prefix scripts/agent ci                 # once per worktree
+node scripts/agent/pre-review.mjs             # exit 0 CLEAN, 1 FINDINGS, 2 INCONCLUSIVE
+```
+
+It does not change the stopping rule, and it never substitutes for codex or
+qodo. The reason is the one this section is built on: a second model does not
+share the first one's blind spots, and this reviewer is the same model family
+as the author, so it shares them. A clean pre-review is not a clean round. Exit
+2 means the review did not complete (no key, credit exhausted, budget or turn
+limit hit) and is never "clean". The key lives in `MMP_AGENT_API_KEY` — never
+in `ANTHROPIC_API_KEY`, which Claude Code reads and which would then fail every
+session with `Credit balance too low`. Each run appends its cost to
+`%USERPROFILE%\.mmp-agent\cost-log.tsv`; whether it actually reduces codex
+rounds is unmeasured until that log has rows.
+
 **Expect several rounds. Use judgement up to 10 per artifact; past 10, ask
 Kevin first and say WHY that artifact needs more (Kevin, 2026-07-27).** The cap
 was 5 earlier that week; it was raised after a 5-round stop left two P1 findings
@@ -323,7 +436,7 @@ absorb findings, report to Kevin, and only then start the next. Batching ~10 PRs
 in a night is what produced the defect count above; throughput was never the
 constraint, correctness is.
 
-## 2e. 🛑 THE GATE LIST IS SEVEN COMMANDS, NOT FIVE — `npx tsc -b` DOES NOT TYPECHECK `functions/`
+## 2e. 🛑 THE GATE LIST IS EIGHT COMMANDS, NOT FIVE — `npx tsc -b` DOES NOT TYPECHECK `functions/`
 
 Run ALL of these before opening a PR. Report the real numbers.
 
@@ -335,7 +448,7 @@ npm --prefix functions run test:rules          # firestore rules
 npx tsc -b  &&  npm run build                  # FRONTEND typecheck + build
 npm --prefix functions run typecheck           # FUNCTIONS typecheck (tsconfig.test.json)
 npm --prefix functions run build               # FUNCTIONS build (tsconfig.json)
-npm run lint                                   # delta must be ZERO
+npm run lint:ratchet                           # --max-warnings 993; exits 1 ABOVE THE CAP (see below)
 ```
 
 **Why the last two are on the list.** On 2026-08-27, PR #612 shipped a change
@@ -356,12 +469,48 @@ as a failed `npx firebase deploy` after the PR was merged.
 The cause is structural, not a one-off: **the root `tsconfig` does not include
 `functions/`.** `npx tsc -b` at the repo root can never see a type error in
 Cloud Functions code, so any PR touching `functions/src/**` needs the two
-functions-scoped commands explicitly. CI runs them; the local list did not.
+functions-scoped commands explicitly.
 
-**The lint baseline is 1855 warnings / 0 errors (measured on `origin/main` at
-#724, 2026-10-10; it read 1881 here until then) — MEASURE it, do not trust it.**
-Commit your work, `git checkout --detach origin/main`, re-run `npm run lint`,
-compare, come back.
+CI now runs **both** of them. Until 2026-09-19 it ran only `typecheck`; the
+`functions` **build** was on this list and in no automated gate anywhere, so the
+emit step that `firebase deploy` actually performs was exercised by nothing but a
+deploy. That is fixed in `.github/workflows/ci.yml` (`Build functions (deploy
+config)`).
+
+**The lint baseline is 993 warnings / 0 errors, and it is MACHINE-ENFORCED as
+of 2026-09-19.** (Lowered from 1855 by the lint cleanup PR, 2026-11-30: the
+deprecated `label-has-for` rule is off, test files may use `any`, and the
+`_` prefix marks intentionally unused names.) Run `npm run lint:ratchet` — `eslint . --max-warnings 993` —
+which is also what CI's `lint` job runs. Bare `npm run lint` is `eslint .`: it
+exits 0 at any warning count, so it only ever gated *errors*.
+
+This replaces the manual ritual that used to live here (commit, `git checkout
+--detach origin/main`, re-run, compare, come back). Nobody ran it, and the proof
+is that the number written here was **1881** while the measured count on
+`37ac1aa` was **1855** — 26 low, drifting in the direction nobody checks. A
+ratchet whose pawl is a human procedure is not a ratchet.
+
+⚠️ **THE CAP IS A CEILING, NOT A ZERO-DELTA GATE.** `--max-warnings 993` exits
+1 only ABOVE 993, so while the measured count sits below the cap the difference
+is headroom: new warnings up to that many pass CI's required `lint` job. The
+gate-list line above claimed "exits 1 on ANY new warning" until 2026-11-18,
+which is the stronger promise the machine does not make (qodo's finding on
+#699). Measured when the cap was lowered: **993**, i.e. no headroom: the cap now equals the floor.
+
+So until the cap is lowered to meet the floor, **a PR that adds warnings must
+compare its own count against `origin/main`** rather than trusting a green
+`lint` job:
+
+```bash
+npm run lint 2>&1 | tail -3                  # this branch
+git stash && git checkout --detach origin/main && npm run lint 2>&1 | tail -3
+```
+
+**To lower the floor** — which is the only direction it should move — fix the
+warnings, then edit `--max-warnings` in `package.json` and say so in the PR.
+`tests/loop-engineering-invariants.test.ts` fails if that number and the one in
+this section ever disagree, so the doc cannot go stale again the way it just
+did.
 
 ## 3. Deploy facts (do not re-derive)
 

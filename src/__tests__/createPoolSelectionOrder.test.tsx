@@ -3,25 +3,15 @@
 // (Opt-in, same convention as helpPanel.test.tsx and headerNav.test.tsx — the
 // repo default is the node environment and must stay that way.)
 /**
- * "Choose Your Game" — the order of the four active-pool cards (UI-1).
+ * "Choose Your Game" — which cards sit where (Kevin, 2026-12-02).
  *
- * Kevin's ruling: the NFL season-long games come first and Gameday Squares
- * moves last, so the desktop `md:grid-cols-2` grid reads
+ * The NFL season is past halfway, so Pick'em, Survivor and Margin moved to
+ * "Offseason Pools" and Bracket + Playoff Challenge took their places at the
+ * top. Bracket stays locked for now; Squares is the one open card in the top
+ * grid. Read from the rendered DOM, so the order is what paints.
  *
- *     Weekly Pick'em   |  Survivor Pool
- *     Margin Pool      |  Gameday Squares
- *
- * WHY A RENDER TEST AND NOT A SOURCE SCAN. The thing Kevin sees is document
- * order in the browser, and a source-level `indexOf` check would pass on a
- * file where the cards were reordered in the source but re-sorted by CSS
- * (`order:`, `flex-direction: row-reverse`, a `.sort()` over a card array).
- * It would also pass on a card that renders to nothing. Reading the headings
- * back out of the rendered DOM is the only form of this assertion that is
- * about what actually paints.
- *
- * The four names are read from ONE query over the rendered container, so the
- * assertion is about their relative position in the document — not four
- * independent "is it present" checks that would hold in any order.
+ * The Playoff Challenge card is a real button since PLAN-PLAYOFF-CHALLENGE-READY
+ * C2: disabled while `PLAYOFF_CREATION_OPEN` is false, except for a super admin.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
@@ -36,12 +26,15 @@ vi.mock('../services/authService', () => ({
   authService: { resendVerification: vi.fn().mockResolvedValue(undefined) },
 }));
 
-/** Kevin's order, top-to-bottom in the DOM. */
-const EXPECTED = ['Weekly Pick\'em', 'Survivor Pool', 'Margin Pool', 'Gameday Squares'];
+const EXPECTED = [
+  'March Madness Bracket', 'Playoff Challenge', 'Gameday Squares',
+  'Side Hustle (Props Only)',
+  "Weekly Pick'em", 'Survivor Pool', 'Margin Pool',
+];
 
 const noop = () => {};
 
-const renderSelection = () =>
+const renderSelection = (user: unknown = null) =>
   render(
     <MemoryRouter initialEntries={['/create']}>
       <ThemeProvider>
@@ -50,7 +43,7 @@ const renderSelection = () =>
           onSelectBracket={noop}
           onSelectPlayoff={noop}
           onSelectProps={noop}
-          user={null}
+          user={user as never}
           isManager={false}
           onOpenAuth={noop}
           onLogout={noop}
@@ -59,19 +52,6 @@ const renderSelection = () =>
       </ThemeProvider>
     </MemoryRouter>,
   );
-
-/**
- * Every card heading in the "Active NFL & Gameday Pools" grid, in DOM order.
- *
- * One `querySelectorAll` over the whole rendered tree — `querySelectorAll`
- * returns document order, so the array IS the reading order. Filtered to the
- * four names because the page also renders h3s for Side Hustle and the two
- * offseason cards, which this ticket does not move.
- */
-const cardHeadingsInDomOrder = (container: HTMLElement): string[] =>
-  Array.from(container.querySelectorAll('h3'))
-    .map((h) => (h.textContent ?? '').trim())
-    .filter((text) => EXPECTED.includes(text));
 
 beforeAll(() => {
   // jsdom ships no matchMedia; ThemeProvider reads it for the OS preference.
@@ -89,30 +69,38 @@ beforeAll(() => {
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-describe('CreatePoolSelection — active pool card order', () => {
-  it('finds all four cards — the filter is not silently dropping one', () => {
-    // Without this, renaming a card heading would shrink the list and the
-    // order assertion below would pass vacuously on three names, or two.
+describe('CreatePoolSelection — card order and locks', () => {
+  it('renders Bracket, Playoff, Squares, Props, then the three season-long pools', () => {
     const { container } = renderSelection();
-    const found = cardHeadingsInDomOrder(container);
-    expect(
-      found.length,
-      `expected the four active-pool headings ${JSON.stringify(EXPECTED)}, found ${JSON.stringify(found)}`,
-    ).toBe(4);
+    const found = Array.from(container.querySelectorAll('h3')).map((h) => (h.textContent ?? '').trim()).filter((x) => EXPECTED.includes(x));
+    expect(found).toEqual(EXPECTED);
   });
 
-  it('renders Pick\'em, Survivor, Margin, then Gameday Squares — in that DOM order', () => {
+  it('keeps every locked game out of any button', () => {
     const { container } = renderSelection();
-    expect(cardHeadingsInDomOrder(container)).toEqual(EXPECTED);
+    const locked = ['March Madness Bracket', "Weekly Pick'em", 'Survivor Pool', 'Margin Pool'];
+    const headings = Array.from(container.querySelectorAll('h3')).filter((h) => locked.includes((h.textContent ?? '').trim()));
+    expect(headings.length).toBe(locked.length);
+    headings.forEach((h) => {
+      expect(h.closest('button')).toBeNull();
+      expect(h.closest('.cursor-not-allowed')).not.toBeNull();
+    });
   });
 
-  it('puts the two season-long NFL games on the desktop first row', () => {
-    // Restates the ticket's *reason* in grid terms so the guard survives a
-    // future card being inserted: the grid is `md:grid-cols-2`, so "first row"
-    // means the first two cards. Squares must not climb back into it.
-    const { container } = renderSelection();
-    const [first, second] = cardHeadingsInDomOrder(container);
-    expect([first, second]).toEqual(['Weekly Pick\'em', 'Survivor Pool']);
-    expect(cardHeadingsInDomOrder(container).at(-1)).toBe('Gameday Squares');
+  const playoffCard = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('h3')).find((h) => (h.textContent ?? '').trim() === 'Playoff Challenge')?.closest('button') ?? null;
+
+  it('the Playoff Challenge card is a button that is disabled while creation is closed', () => {
+    const card = playoffCard(renderSelection().container);
+    expect(card).not.toBeNull();
+    expect(card?.disabled).toBe(true);
+    expect(card?.textContent).toContain('Coming Soon');
+    expect(card?.textContent).not.toContain('December');
+  });
+
+  it('a super admin can start one while it is closed, to test it before it is sold', () => {
+    const card = playoffCard(renderSelection({ id: 'sa', role: 'SUPER_ADMIN', name: 'Sam Admin', email: 'sa@example.com' }).container);
+    expect(card?.disabled).toBe(false);
+    expect(card?.textContent).toContain('Setup Playoff Challenge');
   });
 });

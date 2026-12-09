@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PlayoffTeam } from '../../types';
+import { wildCardMatchups } from '@shared/playoffRules';
 
 import { getTeamLogo } from '../../constants';
 
@@ -7,80 +8,54 @@ interface ScheduleDisplayProps {
     teams: PlayoffTeam[];
 }
 
-interface Matchup {
-    away: string; // Team IDs or references
-    home: string;
-    awayScore?: number;
-    homeScore?: number;
-    time: string;
-    day: string;
-}
-
-// Hardcoded for Demo/Request (Wild Card Weekend 2024-25 projection or User Scenario)
-// Based on User Screenshot:
-// Rams @ Panthers
-// Packers @ Bears
-// Bills @ Jaguars
-// 49ers @ Eagles
-// Chargers @ Patriots
-// Texans @ Steelers
-const DEMO_SCHEDULE: Matchup[] = [
-    { away: 'lar', home: 'car', time: '4:30 PM ET', day: 'Saturday' },
-    { away: 'gb', home: 'chi', time: '8:15 PM ET', day: 'Saturday' },
-    { away: 'buf', home: 'jax', time: '1:00 PM ET', day: 'Sunday' },
-    { away: 'sf', home: 'phi', time: '4:30 PM ET', day: 'Sunday' },
-    { away: 'lac', home: 'ne', time: '8:15 PM ET', day: 'Sunday' },
-    { away: 'hou', home: 'pit', time: '8:15 PM ET', day: 'Monday' },
-];
-
-const BYE_TEAMS = ['den', 'sea'];
-
+/**
+ * The Wild Card round, read from the pool's own teams and seeds.
+ *
+ * This used to be a hardcoded list of six games from one past season, shown
+ * on every pool in every year. Now the matchups come from the seeds (2 v 7,
+ * 3 v 6, 4 v 5 in each conference; seed 1 has the bye). No dates or times are
+ * shown: nothing here knows them.
+ */
 export const ScheduleDisplay: React.FC<ScheduleDisplayProps> = ({ teams }) => {
+    const round = wildCardMatchups(teams);
 
-    const resolveTeam = (idOrName: string) => {
-        // Try to find in pool teams first
-        const poolTeam = teams.find(t => t.id === idOrName || t.name.toLowerCase().includes(idOrName.toLowerCase()));
-        if (poolTeam) return poolTeam;
-
-        // Fallback mock
-        return {
-            id: idOrName,
-            name: idOrName.toUpperCase(),
-            seed: 0,
-            conference: 'NFC'
-        } as PlayoffTeam;
-    };
+    if (!round) {
+        return (
+            <div className="bg-card p-6 rounded-xl border border-line shadow-card text-[color:var(--text)]">
+                <h3 className="font-display font-bold uppercase tracking-[0.05em] text-center text-lg mb-3 border-b border-line pb-2">Wild Card matchups</h3>
+                <p className="text-sm font-body text-muted text-center">The playoff field is not set yet. The matchups show here when all 14 teams and their seeds are in.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-card p-6 rounded-xl border border-line shadow-card text-[color:var(--text)]">
-            <h3 className="font-display font-bold uppercase tracking-[0.05em] text-center text-lg mb-6 border-b border-line pb-2">Post Season Week 1 schedule</h3>
+            <h3 className="font-display font-bold uppercase tracking-[0.05em] text-center text-lg mb-6 border-b border-line pb-2">Wild Card matchups</h3>
 
             <div className="space-y-6">
-                {DEMO_SCHEDULE.map((game, idx) => {
-                    const awayTeam = resolveTeam(game.away);
-                    const homeTeam = resolveTeam(game.home);
-                    const awayLogo = getTeamLogo(awayTeam.name) || getTeamLogo(awayTeam.id);
-                    const homeLogo = getTeamLogo(homeTeam.name) || getTeamLogo(homeTeam.id);
+                {round.matchups.map((game) => {
+                    const awayLogo = getTeamLogo(game.away.name) || getTeamLogo(game.away.id);
+                    const homeLogo = getTeamLogo(game.home.name) || getTeamLogo(game.home.id);
 
                     return (
-                        <div key={idx} className="flex items-center justify-between gap-4 font-body">
+                        <div key={`${game.away.id}-${game.home.id}`} className="flex items-center justify-between gap-4 font-body">
                             {/* Away */}
                             <div className="flex-1 flex flex-col items-end text-right">
-                                <span className="font-bold text-sm md:text-base leading-tight">{awayTeam.name}</span>
-                                <span className="text-xs text-muted num">({awayTeam.seed ? `${awayTeam.seed} Seed` : '12-5'})</span>
+                                <span className="font-bold text-sm md:text-base leading-tight">{game.away.name}</span>
+                                <span className="text-xs text-muted num">({game.conference} {game.away.seed} seed)</span>
                             </div>
 
                             {/* Center */}
                             <div className="flex items-center gap-3 shrink-0">
-                                {awayLogo && <img src={awayLogo} alt={awayTeam.name} className="w-8 h-8 md:w-10 md:h-10 object-contain" />}
+                                {awayLogo && <img src={awayLogo} alt={game.away.name} className="w-8 h-8 md:w-10 md:h-10 object-contain" />}
                                 <span className="font-display font-bold uppercase text-muted text-sm">at</span>
-                                {homeLogo && <img src={homeLogo} alt={homeTeam.name} className="w-8 h-8 md:w-10 md:h-10 object-contain" />}
+                                {homeLogo && <img src={homeLogo} alt={game.home.name} className="w-8 h-8 md:w-10 md:h-10 object-contain" />}
                             </div>
 
                             {/* Home */}
                             <div className="flex-1 flex flex-col items-start text-left">
-                                <span className="font-bold text-sm md:text-base leading-tight">{homeTeam.name}</span>
-                                <span className="text-xs text-muted num">({homeTeam.seed ? `${homeTeam.seed} Seed` : '11-6'})</span>
+                                <span className="font-bold text-sm md:text-base leading-tight">{game.home.name}</span>
+                                <span className="text-xs text-muted num">({game.conference} {game.home.seed} seed)</span>
                             </div>
                         </div>
                     );
@@ -89,17 +64,14 @@ export const ScheduleDisplay: React.FC<ScheduleDisplayProps> = ({ teams }) => {
 
             {/* Byes */}
             <div className="mt-8 pt-4 border-t border-line">
-                <h4 className="font-display font-bold uppercase tracking-[0.08em] text-sm mb-2">Teams with Byes:</h4>
+                <h4 className="font-display font-bold uppercase tracking-[0.08em] text-sm mb-2">Teams with byes:</h4>
                 <div className="flex flex-col gap-1">
-                    {BYE_TEAMS.map(teamId => {
-                        const team = resolveTeam(teamId);
-                        return (
-                            <div key={teamId} className="text-sm font-body font-medium text-muted flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 bg-gold-500 rounded-full"></span>
-                                {team.name}
-                            </div>
-                        );
-                    })}
+                    {round.byes.map((team) => (
+                        <div key={team.id} className="text-sm font-body font-medium text-muted flex items-center gap-2">
+                            <span className="w-1.5 h-1.5 bg-gold-500 rounded-full"></span>
+                            {team.name}
+                        </div>
+                    ))}
                 </div>
             </div>
         </div>

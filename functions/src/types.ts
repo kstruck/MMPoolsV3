@@ -13,9 +13,22 @@ export interface Square {
     // restricted /pools/{poolId}/squarePrivate/{squareId} subcollection (audit H1).
     isPaid?: boolean;
     reservedAt?: number | null;
+    /** When the square was claimed. NOT `reservedAt` — see `planClaim` in shared/squaresClaim.ts. */
+    claimedAt?: number | null;
+    /**
+     * LEGACY — the guest's raw device key. No longer written (PLAN-SQUARES-REOPEN
+     * A3): it sat on the world-readable pool document. Still present on squares
+     * reserved before 2026-11; nothing honours it.
+     */
     guestDeviceKey?: string | null;
+    /** `sha256(poolId:key)` of the guest's device key — see lib/guestKey.ts. */
+    guestKeyHash?: string | null;
     guestClaimId?: string | null;
+    /** The account that holds the square. Stamped at reserve for a signed-in player. */
     reservedByUid?: string | null;
+    pickedAsName?: string | null;
+    paymentConfirmedAt?: number | null;
+    paymentConfirmedByUid?: string | null;
 }
 
 export interface GameScore {
@@ -37,6 +50,13 @@ export interface Winner {
     isPaid?: boolean;
     paidAt?: number; // Timestamp
     paidByUid?: string; // Who marked it paid
+    // Set on `final_rollover` by drawSquaresFinalPrize — the one-time random draw.
+    drawnAt?: unknown;
+    drawnByUid?: string;
+    drawnFrom?: number; // how many sold squares the draw chose from
+    drawnOwner?: string; // what the draw chose, apart from the computed `owner`
+    drawnSquareId?: number;
+    paidAmount?: number | null; // what the prize was when it was marked paid
 }
 
 export interface Scores {
@@ -104,6 +124,10 @@ export interface PropQuestion {
     text: string;
     options: string[];
     correctOption?: number; // 0 or 1, etc.
+    points?: number;
+    type?: 'standard' | 'tiebreaker';
+    /** A void question scores for nobody (gradeProp, action "void"). */
+    void?: boolean;
 }
 
 export interface PropCard {
@@ -114,6 +138,8 @@ export interface PropCard {
     answers: Record<string, number>; // { questionId: optionIndex }
     score: number;
     tiebreakerVal?: number;
+    isPaid?: boolean;
+    updatedAt?: number;
 }
 
 export interface GameState {
@@ -144,7 +170,6 @@ export interface GameState {
     numberSets: number; // 1 or 4
 
     // Display Settings
-    gridSize: string; // "10x10"
     numberTheSquares: boolean;
     showPaid: boolean;
 
@@ -188,7 +213,7 @@ export interface GameState {
         scoreChangePayout: boolean; // Pay fixed amount on every score change
         scoreChangePayoutStrategy?: 'equal_split' | 'hybrid';
         scoreChangeHybridWeights?: { final: number; halftime: number; other: number };
-        scoreChangeHandleUnsold?: 'rollover_next' | 'house';
+        scoreChangeHandleUnsold?: 'rollover_next' | 'house' | 'split_winners';
         includeOTInScorePayouts?: boolean;
         combineTDandXP?: boolean;
     };
@@ -259,6 +284,9 @@ export type AuditEventType =
     | 'POOL_STATUS_CHANGED'
     | 'POOL_LOCKED'
     | 'POOL_UNLOCKED'
+    // PLAN-SQUARES-SERVER-FIELDS: a squares pool linked to (or unlinked from) a game
+    // by linkSquaresPoolGame. Payload {gameId, league, homeTeam, awayTeam, kickoff} or {unlinked}.
+    | 'POOL_GAME_LINKED'
     | 'DIGITS_GENERATED'
     | 'SCORE_FINALIZED'
     | 'WINNER_COMPUTED'
@@ -270,6 +298,12 @@ export type AuditEventType =
     | 'ADMIN_OVERRIDE_SQUARE_STATE'
     | 'PROP_CARD_PURCHASED'
     | 'PROP_QUESTION_GRADED'
+    | 'PROP_GRADES_SUGGESTED'
+    | 'PROP_CARD_UPDATED'
+    | 'PROP_CARD_DELETED'
+    | 'PROP_CARD_PAID'
+    | 'PROP_CARD_RENAMED'
+    | 'PROP_TIEBREAKER_SET'
     | 'SQUARE_MARKED_PAID'
     | 'PAYMENT_CONFIRMED'
     | 'AI_ARTIFACT_CREATED'
@@ -441,14 +475,9 @@ export interface Team {
 
 // --- Core Pool Types
 import {
-  NFLGame,
   NFLPickemPool,
   NFLSurvivorPool,
   NFLMarginPool,
-  NFLPickemEntry,
-  SurvivorEntry,
-  MarginEntry,
-  WeeklyRecap
 } from './nflPoolTypes';
 
 export * from './nflPoolTypes';
@@ -475,8 +504,14 @@ export interface PlayoffEntry {
     userId: string;
     userName: string;
     entryName?: string; // NEW: Custom entry name
-    rankings: Record<string, number>; // teamId -> rank (1-14)
-    tiebreaker: number;
+    /**
+     * teamId -> rank (1-14). NOT on the pool document while picks are open:
+     * until the reveal it lives in `pools/{id}/playoffPicks/{entryId}`
+     * (`lib/playoffPicks.ts`). Optional for that reason.
+     */
+    rankings?: Record<string, number>;
+    /** Super Bowl total guess. Kept with the rankings until the reveal. */
+    tiebreaker?: number;
     totalScore: number;
     submittedAt: number;
     paid?: boolean; // NEW: Payment status
@@ -491,6 +526,11 @@ export interface PlayoffPool {
     ownerId: string;
     urlSlug?: string;
     season: string;
+    /**
+     * True once the picks are on this document (lib/playoffPicks.ts). Written
+     * by the server only. A revealed pool is closed for good.
+     */
+    picksRevealed?: boolean;
     createdAt: number;
 
     settings: {

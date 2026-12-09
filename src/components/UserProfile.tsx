@@ -514,11 +514,11 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                             <h2 className="text-muted text-xs font-display font-bold uppercase mb-6 tracking-[0.08em] border-b border-line pb-2">Payment Info <span className="text-faint font-body font-normal normal-case">(Pre-fills when you create pools)</span></h2>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] flex items-center gap-2">
+                                    <label htmlFor="userprofile-venmo-handle-517" className="text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] flex items-center gap-2">
                                         <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#008CFF]" fill="currentColor"><path d="M19.424 3.27c.663 0 1.194.585 1.194 1.302 0 .716-.536 1.218-1.194 1.218h-4.456c-.557 0-1.097.494-1.207 1.086l-1.9 9.674c-.11.592-.65 1.086-1.207 1.086H7.18c-.663 0-1.194-.586-1.194-1.303s.531-1.218 1.194-1.218h3.474c.557 0 1.097-.494 1.207-1.086l1.9-9.673c.11-.592.65-1.086 1.207-1.086h4.456z" /></svg>
                                         Venmo Handle
                                     </label>
-                                    <input
+                                    <input id="userprofile-venmo-handle-517"
                                         type="text"
                                         value={formData.paymentHandles?.venmo || ''}
                                         onChange={(e) => setFormData({ ...formData, paymentHandles: { ...formData.paymentHandles, venmo: e.target.value } })}
@@ -527,11 +527,11 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] flex items-center gap-2">
+                                    <label htmlFor="userprofile-zelle-email-phone-530" className="text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] flex items-center gap-2">
                                         <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#6D1ED4]" fill="currentColor"><circle cx="12" cy="12" r="10" /></svg>
                                         Zelle Email/Phone
                                     </label>
-                                    <input
+                                    <input id="userprofile-zelle-email-phone-530"
                                         type="text"
                                         value={formData.paymentHandles?.zelle || ''}
                                         onChange={(e) => setFormData({ ...formData, paymentHandles: { ...formData.paymentHandles, zelle: e.target.value } })}
@@ -681,8 +681,8 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         </p>
                         <form onSubmit={handleEmailUpdate} className="space-y-4">
                             <div>
-                                <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">New Email</label>
-                                <input
+                                <label htmlFor="userprofile-new-email-684" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">New Email</label>
+                                <input id="userprofile-new-email-684"
                                     type="email"
                                     value={newEmail}
                                     onChange={(e) => setNewEmail(e.target.value)}
@@ -692,8 +692,8 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Current Password</label>
-                                <input
+                                <label htmlFor="userprofile-current-password-695" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Current Password</label>
+                                <input id="userprofile-current-password-695"
                                     type="password"
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}

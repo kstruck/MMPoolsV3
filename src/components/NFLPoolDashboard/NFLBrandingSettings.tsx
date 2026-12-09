@@ -133,10 +133,10 @@ export const NFLBrandingSettings: React.FC<NFLBrandingSettingsProps> = ({ pool }
                 </p>
 
                 <div>
-                    <label className="font-display font-bold uppercase text-[10px] tracking-[0.08em] text-muted block mb-1.5">
+                    <label htmlFor="nflbrandingsettings-logo-url-136" className="font-display font-bold uppercase text-[10px] tracking-[0.08em] text-muted block mb-1.5">
                         Logo URL
                     </label>
-                    <input
+                    <input id="nflbrandingsettings-logo-url-136"
                         type="text"
                         value={logoUrl}
                         onChange={(e) => setLogoUrl(e.target.value)}

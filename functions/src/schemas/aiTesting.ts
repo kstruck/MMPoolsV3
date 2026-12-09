@@ -2,7 +2,7 @@
  * Input schemas for the three AI-testing callables (aiTesting.ts) —
  * PLAN-API-TRUST-BOUNDARY Phase 2. They were raw destructures of
  * `request.data`, so a null payload became a swallowed `internal` instead of
- * `invalid-argument`, and unbounded strings rode straight into Gemini prompt
+ * `invalid-argument`, and unbounded strings rode straight into AI prompt
  * construction on a 300s/1GiB budget.
  *
  * SUPER_ADMIN-only tooling, so the object payloads (`scenario`, `testResult`,

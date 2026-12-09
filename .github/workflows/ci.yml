@@ -46,6 +46,16 @@ jobs:
         run: npm run typecheck
         working-directory: functions
 
+      # REQUIRED by CLAUDE.md §2e and previously absent here. `typecheck` runs
+      # tsconfig.test.json (noEmit); this runs tsconfig.json, which is the config
+      # firebase.json's predeploy uses. The type coverage is the same — test.json
+      # is a documented strict superset — so what this adds is the EMIT: a
+      # rootDir violation or a failed write surfaces on a PR instead of at
+      # `firebase deploy`, which is where #612's class of failure surfaced.
+      - name: Build functions (deploy config)
+        run: npm run build
+        working-directory: functions
+
       # REQUIRED: full test suite (scoring engines, billing/checkout, onboarding).
       - name: Test
         run: npm test
@@ -116,6 +126,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: nginx -t
         run: docker run --rm -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t
+      # 2026-12-03 outage: Cloudflare cached 404s for new bundles. A missing
+      # static file must be no-store; a real one must stay cacheable.
+      - name: Missing assets are never cacheable, real ones are
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/html/assets"
+          echo ok > "$RUNNER_TEMP/html/index.html"
+          echo ok > "$RUNNER_TEMP/html/assets/real.js"
+          echo ok > "$RUNNER_TEMP/html/assets/real.png"
+          docker run -d --name mmp-nginx -p 8080:80 \
+            -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$RUNNER_TEMP/html:/usr/share/nginx/html:ro" nginx:alpine
+          curl -sS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8080/
+          check() { # path, expected status, expected Cache-Control, forbidden text
+            headers=$(curl -sS -o /dev/null -D - "http://localhost:8080$1" | tr -d '\r')
+            echo "--- $1"; echo "$headers" | grep -iE '^(HTTP|cache-control|expires)'
+            grep -qE "^HTTP/[0-9.]+ $2" <<<"$headers"
+            grep -iE '^cache-control:' <<<"$headers" | grep -q "$3"
+            if grep -iE '^cache-control:' <<<"$headers" | grep -q "$4"; then echo "unexpected: $4"; exit 1; fi
+          }
+          check /assets/real.js     200 'max-age=31536000' 'no-store'
+          check /assets/real.js     200 'immutable'        'no-store'
+          check /assets/real.png    200 'max-age=604800'   'no-store'
+          check /assets/missing.js  404 'no-store'         'max-age\|immutable'
+          check /assets/missing.css 404 'no-store'         'max-age\|immutable'
+          check /assets/missing.png 404 'no-store'         'max-age\|public'
 
   # Required on every pull request. Any lint failure blocks the merge via the
   # repository ruleset's `lint` required status check.
@@ -128,7 +164,15 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      # RATCHET, not a plain lint run. `npm run lint` is `eslint .`, which exits 0
+      # at 1855 warnings and exits 0 at 2400 — so it gated errors and nothing
+      # else, and the warning floor was defended by a MANUAL procedure in
+      # CLAUDE.md §2e (commit, detach to origin/main, re-run, compare, come
+      # back). Nobody ran it: the baseline written there was 1881 while the
+      # measured count on 37ac1aa was 1855, 26 low and drifting unobserved.
+      # `lint:ratchet` pins --max-warnings, so the floor only moves when someone
+      # edits package.json on purpose and says why in the PR.
+      - run: npm run lint:ratchet
 
   # ---------------------------------------------------------------------------
   # NON-BLOCKING (Kevin, decision D4, 2026-08-24). The Playwright e2e suite —

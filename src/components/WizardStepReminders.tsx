@@ -60,8 +60,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                     {safeReminders.payment.enabled && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2">
                             <div>
-                                <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Grace Period (Minutes)</label>
-                                <input
+                                <label htmlFor="wizardstepreminders-grace-period-minutes-63" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Grace Period (Minutes)</label>
+                                <input id="wizardstepreminders-grace-period-minutes-63"
                                     type="number"
                                     value={safeReminders.payment.graceMinutes}
                                     onChange={(e) => updateConfig({ reminders: { ...safeReminders, payment: { ...safeReminders.payment, graceMinutes: parseInt(e.target.value) || 0 } } })}
@@ -70,8 +70,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                                 <p className="text-[10px] text-faint mt-1">Wait time after reservation before detailed reminder.</p>
                             </div>
                             <div>
-                                <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Repeat Every (Hours)</label>
-                                <input
+                                <label htmlFor="wizardstepreminders-repeat-every-hours-73" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Repeat Every (Hours)</label>
+                                <input id="wizardstepreminders-repeat-every-hours-73"
                                     type="number"
                                     value={safeReminders.payment.repeatEveryHours}
                                     onChange={(e) => updateConfig({ reminders: { ...safeReminders, payment: { ...safeReminders.payment, repeatEveryHours: parseInt(e.target.value) || 0 } } })}
@@ -148,8 +148,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                     </label>
 
                     <div className={`bg-surface p-4 rounded-lg border border-line ${!safeReminders.lock.enabled ? 'opacity-50 pointer-events-none grayscale' : ''}`}>
-                        <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-2">Trigger Time</label>
-                        <select
+                        <label htmlFor="wizardstepreminders-trigger-time-151" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-2">Trigger Time</label>
+                        <select id="wizardstepreminders-trigger-time-151"
                             className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-3 font-body text-[15px] text-[color:var(--text)] mb-4 transition-colors focus:border-navy-600 focus:outline-none cursor-pointer"
                             onChange={(e) => {
                                 const val = e.target.value;
@@ -199,8 +199,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                             <div className="animate-in fade-in slide-in-from-top-2 border-t border-line pt-4 mt-2">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-muted mb-1 block">Date</label>
-                                        <input
+                                        <label htmlFor="wizardstepreminders-date-202" className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-muted mb-1 block">Date</label>
+                                        <input id="wizardstepreminders-date-202"
                                             type="date"
                                             value={(() => {
                                                 const d = new Date(safeReminders.lock.lockAt!);
@@ -361,8 +361,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                     {charityConfig.enabled && (
                         <div className="space-y-4 animate-in fade-in bg-surface p-4 rounded-lg border border-line">
                             <div>
-                                <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Organization Name</label>
-                                <input
+                                <label htmlFor="wizardstepreminders-organization-name-364" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Organization Name</label>
+                                <input id="wizardstepreminders-organization-name-364"
                                     type="text"
                                     value={charityConfig.name}
                                     onChange={(e) => updateConfig({ charity: { ...charityConfig, name: e.target.value } })}
@@ -384,8 +384,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Link (Optional)</label>
-                                    <input
+                                    <label htmlFor="wizardstepreminders-link-optional-387" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Link (Optional)</label>
+                                    <input id="wizardstepreminders-link-optional-387"
                                         type="url"
                                         value={charityConfig.url || ''}
                                         onChange={(e) => updateConfig({ charity: { ...charityConfig, url: e.target.value } })}
@@ -395,8 +395,8 @@ export const WizardStepReminders: React.FC<WizardStepRemindersProps> = ({ gameSt
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Description</label>
-                                <textarea
+                                <label htmlFor="wizardstepreminders-description-398" className="block text-[12px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] mb-1">Description</label>
+                                <textarea id="wizardstepreminders-description-398"
                                     value={charityConfig.description || ''}
                                     onChange={(e) => updateConfig({ charity: { ...charityConfig, description: e.target.value } })}
                                     rows={2}

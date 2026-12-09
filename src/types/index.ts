@@ -76,8 +76,14 @@ export interface PlayoffEntry {
   userId: string;
   userName: string; // Denormalized for display
   entryName?: string; // NEW: Custom entry name
-  rankings: Record<string, number>; // teamId -> rank (1-14)
-  tiebreaker: number; // Super Bowl Total Score
+  /**
+   * teamId -> rank (1-14). NOT on the pool document while picks are open: the
+   * player's own picks come from `pools/{id}/playoffPicks/{entryId}`. The
+   * server puts them here when picks close (`picksRevealed`).
+   */
+  rankings?: Record<string, number>;
+  /** Super Bowl total score. Absent while picks are open, like `rankings`. */
+  tiebreaker?: number;
   totalScore: number;
   submittedAt: number;
   paid?: boolean; // NEW: Payment status
@@ -99,6 +105,10 @@ export interface PlayoffPool {
     entryFee: number;
     paymentInstructions: string;
     isListedPublic: boolean;
+    /** Entries one player may hold. The server reads 50 when this is not stored. */
+    maxEntriesPerUser?: number;
+    /** Entries the whole pool may hold. Not stored means no pool-wide limit. */
+    maxEntriesTotal?: number;
     payouts: PayoutSettings;
     scoring: {
       roundMultipliers: {
@@ -119,6 +129,8 @@ export interface PlayoffPool {
   zelle?: string;
   cashapp?: string;
   paypal?: string;
+  /** The canonical handles. The four fields above are the legacy copies; Google Pay lives only here. */
+  paymentHandles?: { venmo?: string; zelle?: string; cashapp?: string; paypal?: string; googlePay?: string };
 
   // NEW: Branding Customization
   branding?: {
@@ -157,7 +169,12 @@ export interface PlayoffPool {
   };
 
   isLocked: boolean;
+  /** True once the server has put every entry's picks on this document. Server-only. Then the pool cannot be unlocked. */
+  picksRevealed?: boolean;
+  /** When picks close, in milliseconds. Required on a pool made since PLAN-PLAYOFF-CHALLENGE-READY. */
   lockDate?: number;
+  /** Both Super Bowl scores added together, once known. Written by the server; the tiebreaker answer. */
+  superBowlTotal?: number | null;
   billing?: PoolBilling;
   entryCount?: number;
 }
@@ -169,6 +186,8 @@ export interface PropsPool {
   ownerId: string;
   managerUid: string;
   participantIds?: string[];
+  /** Optional charity setting. The donation comes off the pot before the winners share it. */
+  charity?: CharityConfig;
   createdAt: number;
 
   // Custom Branding
@@ -203,6 +222,10 @@ export interface PropsPool {
   status?: 'active' | 'archived';
   isPublic?: boolean;
   entryCount?: number;
+  /** Server-owned: how many prop cards the pool has (purchase and delete keep it). */
+  propCardCount?: number;
+  /** Server-owned: the actual tiebreaker value, once the commissioner sets it. */
+  propTiebreakerActual?: number;
 
   // Reminders
   reminders?: ReminderSettings;
@@ -261,9 +284,14 @@ export interface Square {
   // in the restricted /pools/{poolId}/squarePrivate/{squareId} subcollection (audit H1).
   isPaid?: boolean;
   pickedAsName?: string;
+  /** LEGACY: the raw guest device key. No longer written; nothing honours it. */
   guestDeviceKey?: string | null;
+  /** Hash of the guest's device key (server-computed). Never the key itself. */
+  guestKeyHash?: string | null;
   guestClaimId?: string | null;
   reservedAt?: number | null;
+  /** When the square was claimed. NOT `reservedAt` — see `planClaim` in shared/squaresClaim.ts. */
+  claimedAt?: number | null;
   paidAt?: number | null;
   reservedByUid?: string | null;
   paidByUid?: string | null;
@@ -330,6 +358,8 @@ export interface PropQuestion {
   correctOption?: number; // 0, 1, 2, or 3
   points?: number; // Point value for correct answer (default: 1)
   type?: 'standard' | 'tiebreaker'; // Question type (default: 'standard')
+  /** A void question scores for nobody (gradeProp, action "void"). */
+  void?: boolean;
   category?: string; // Optional category (e.g. "Q1", "Player", "Fun")
   categories?: string[]; // Multiple categories support
 }
@@ -395,7 +425,6 @@ export interface GameState {
   numberSets: number; // 1 or 4
 
   // Display Settings
-  gridSize: string; // "10x10"
   numberTheSquares: boolean;
   showPaid: boolean;
 
@@ -465,6 +494,10 @@ export interface GameState {
     payouts?: number[]; // Percentage split [1st, 2nd, 3rd...]
     questions: PropQuestion[];
   };
+  /** Server-owned: how many prop cards the pool has (purchase and delete keep it). */
+  propCardCount?: number;
+  /** Server-owned: the actual tiebreaker value, once the commissioner sets it. */
+  propTiebreakerActual?: number;
   lastBroadcastTime?: number; // Timestamp of last mass email
   status?: 'active' | 'archived'; // Pool lifecycle status (default: active)
   waitlist?: WaitlistEntry[]; // Users waiting for squares to open up
@@ -636,6 +669,16 @@ export interface Winner {
    */
   paidAt?: number | FirestoreTimestampLike | null;
   paidByUid?: string; // Who marked it paid
+  /** Set on `final_rollover` once the server's one-time random draw has been made. */
+  drawnAt?: number | FirestoreTimestampLike | null;
+  drawnByUid?: string;
+  /** How many sold squares the draw chose from. */
+  drawnFrom?: number;
+  /** What the draw chose — kept apart from `owner` / `squareId`, which follow the rules. */
+  drawnOwner?: string;
+  drawnSquareId?: number;
+  /** What the prize was when it was marked paid. The prize itself can change afterwards. */
+  paidAmount?: number | null;
 }
 
 // --- AUDIT LOG ---
@@ -643,6 +686,7 @@ export type AuditEventType =
   | 'POOL_CREATED'
   | 'POOL_LOCKED'
   | 'POOL_UNLOCKED'
+  | 'POOL_GAME_LINKED'
   | 'POOL_STATUS_CHANGED'
   | 'DIGITS_GENERATED' // payload: { period, commitHash }
   | 'SCORE_FINALIZED'  // payload: { period, home, away, eventId, sourceHash }
@@ -657,6 +701,12 @@ export type AuditEventType =
   | 'ADMIN_OVERRIDE_SQUARE_STATE'
   | 'PROP_CARD_PURCHASED'
   | 'PROP_QUESTION_GRADED'
+  | 'PROP_GRADES_SUGGESTED'
+  | 'PROP_CARD_UPDATED'
+  | 'PROP_CARD_DELETED'
+  | 'PROP_CARD_PAID'
+  | 'PROP_CARD_RENAMED'
+  | 'PROP_TIEBREAKER_SET'
   | 'AI_ARTIFACT_CREATED'
   | 'SURVIVOR_REBUY'
   | 'SURVIVOR_AUTO_STRIKE'
@@ -728,6 +778,9 @@ export interface AIRequest {
   /** Machine-readable reason when status is ERROR (e.g. 'AI_NOT_UNLOCKED',
    *  written by onAIRequest's entitlement gate — PLAN-COST-CONTROLS 0.5.2). */
   error?: string;
+  /** The provider's short reason code when `error` is 'AI_FAILED' or
+   *  'BANTER_FAILED' (e.g. 'BILLING_ERROR'); 'UNKNOWN' when there is none. */
+  errorDetail?: string;
   responseArtifactId?: string;
   createdAt: number;
   updatedAt?: number;
@@ -1002,6 +1055,13 @@ export interface SystemSettings {
   autoClose?: { enabled?: boolean; dryRun?: boolean };
   // Live-score ticker scroll duration in seconds (higher = slower). Default 60.
   tickerDurationSec?: number;
+  // EMERGENCY STOP for squares winner records. `paused: true` stops every
+  // path that writes them; absent or false means running. It is read by the
+  // server only, inside the transaction that would write
+  // (functions/src/lib/squaresPause.ts) — declared here so the shape of this
+  // document says it exists. Nothing on the client reads or writes it: the
+  // settings page saves field by field (`updateDoc`), so it cannot drop it.
+  squaresWinners?: { paused?: boolean };
 }
 
 
