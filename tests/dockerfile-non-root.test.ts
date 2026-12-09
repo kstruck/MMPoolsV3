@@ -85,13 +85,20 @@ describe('the www image runs as a non-root user', () => {
         const setup = stage.find((i) => keyword(i) === 'RUN' && i.includes('chown'))!;
         const staging = setup.split('&& if ')[1];
         // Unset counts as production, as the start script counts it.
-        expect(staging).toContain('[ -n "$VITE_FIREBASE_PROJECT_ID" ] && [ "$VITE_FIREBASE_PROJECT_ID" != "gridiron-gamble-uzuqo" ]; then');
+        expect(staging).toContain('[ -n "$built" ] && [ "$built" != "gridiron-gamble-uzuqo" ]; then');
+        // `built` is the recorded project, cleaned exactly as the start script
+        // cleans it. A raw build argument with a trailing space would be
+        // staging here and production at start.
+        const clean = `built="$(tr -d ' \\t\\r\\n' < `;
+        expect(setup).toContain(`${clean}/etc/nginx/mmp-build-project)"`);
+        expect(read('scripts/docker/40-mmp-environment.sh')).toContain(`${clean}"$BUILD_PROJECT_FILE")"`);
+        expect(setup).not.toContain('$VITE_FIREBASE_PROJECT_ID');
         const owned = staging.slice(staging.indexOf('chown -R nginx:nginx') + 'chown -R nginx:nginx'.length, staging.indexOf('; fi')).trim().split(' ');
         expect(owned.sort()).toEqual(['/etc/nginx/conf.d', '/etc/nginx/mmp-env', '/usr/share/nginx/html']);
-        // The ARG is in scope in this stage, before the RUN that reads it.
-        const arg = stage.indexOf('ARG VITE_FIREBASE_PROJECT_ID');
-        expect(arg).toBeGreaterThan(-1);
-        expect(arg).toBeLessThan(stage.indexOf(setup));
+        // The record is written before the RUN that reads it.
+        const record = stage.findIndex((i) => i.includes('> /etc/nginx/mmp-build-project'));
+        expect(record).toBeGreaterThan(-1);
+        expect(record).toBeLessThan(stage.indexOf(setup));
         // The id in the condition is the one the start script calls production.
         expect(read('scripts/docker/40-mmp-environment.sh')).toContain('PROD_PROJECT_ID="gridiron-gamble-uzuqo"');
     });

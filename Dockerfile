@@ -129,6 +129,11 @@ RUN chmod -R 755 /usr/share/nginx/html && chmod 755 /docker-entrypoint.d/40-mmp-
 # start script treats it. /etc/nginx/mmp-env is made here in both cases: the
 # script's `mkdir -p` could not make it inside root's /etc/nginx.
 #
+# The project is read from the SAME record, with the SAME clean-up
+# (`tr -d ' \t\r\n'`), as the start script reads it (codex r2). Reading the raw
+# build argument here would let "gridiron-gamble-uzuqo " (a trailing space in
+# the Coolify field) count as staging at build and as production at start.
+#
 # PORT 80 IS KEPT. A non-root process may bind it inside a container because
 # Docker (20.10 and later) sets net.ipv4.ip_unprivileged_port_start=0 there.
 # Coolify's port setting does not change. On a runtime without that default
@@ -139,7 +144,8 @@ RUN sed -i -e '/^user[[:space:]]/d' -e 's#^pid[[:space:]].*#pid /tmp/nginx.pid;#
     && ! grep -q '^user[[:space:]]' /etc/nginx/nginx.conf \
     && mkdir -p /etc/nginx/mmp-env \
     && chown -R nginx:nginx /var/cache/nginx \
-    && if [ -n "$VITE_FIREBASE_PROJECT_ID" ] && [ "$VITE_FIREBASE_PROJECT_ID" != "gridiron-gamble-uzuqo" ]; then \
+    && built="$(tr -d ' \t\r\n' < /etc/nginx/mmp-build-project)" \
+    && if [ -n "$built" ] && [ "$built" != "gridiron-gamble-uzuqo" ]; then \
         chown -R nginx:nginx /etc/nginx/conf.d /etc/nginx/mmp-env /usr/share/nginx/html; \
     fi
 USER nginx
