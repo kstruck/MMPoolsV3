@@ -1268,7 +1268,7 @@ export const fixPoolScores = validated(
         // trust-boundary retrofit, not a resourcing change.
         options: { timeoutSeconds: 300, memory: "512MiB" },
     },
-    async (input, request) => {
+    async (input, _request) => {
 
     const db = admin.firestore();
     const targetPoolId = input.poolId;

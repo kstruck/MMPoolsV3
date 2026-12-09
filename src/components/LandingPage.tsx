@@ -5,10 +5,12 @@ import { Trophy, LayoutGrid, CheckCircle2, Heart, Users, Shield, Zap, Percent, T
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { SquaresFreePromo, FreeTag } from './landing/SquaresFreePromo';
+import { HeroGameShowcase } from './landing/HeroGameShowcase';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { useSquaresFreeOffer } from '../hooks/useSquaresFreeOffer';
 import { canAccessPoolCreation, canAccessSquaresCreation, POOL_CREATION_ENABLED } from '../utils/auth';
 import { cn } from './ui/cn';
-import { NFL_KICKOFF_MS, SUPER_BOWL_MS, SUPER_BOWL_TITLE, milestoneLabel, SQUARES_FREE_PROMO, SQUARES_CREATION_OPEN } from '../config/season';
+import { SQUARES_FREE_PROMO, SQUARES_CREATION_OPEN } from '../config/season';
 
 interface LandingPageProps {
   user?: User | null;
@@ -48,6 +50,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
   const squaresLiveFree = useSquaresFreeOffer();
   const squaresPromo = SQUARES_FREE_PROMO && SQUARES_CREATION_OPEN && squaresLiveFree;
   const canCreateSquares = canAccessSquaresCreation(user);
+  // The hero badge states whether SQUARES can be hosted: both build switches
+  // and the no-deploy one (system/config). Not the price-dependent promo, and
+  // not `canCreate` (a super admin must read the same status as everyone).
+  const { poolTypeFlags } = useFeatureFlags();
+  const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;
 
   return (
     <div className="min-h-screen bg-page text-[color:var(--text)] font-body">
@@ -79,12 +86,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
             {/* G1/D6 — the ONE launch-status line on the front door that was
                 unconditional. With creation open, "coming soon" sits directly
                 above an enabled "Create an NFL Pool" button and next to the
-                invite traffic it is meant to convert. `POOL_CREATION_ENABLED`,
+                invite traffic it is meant to convert. `squaresOpen` (above),
                 not `canCreate`: this is a statement about the product, not
                 about the visitor (a super admin must not read a different
                 launch status from everyone else). */}
             <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-brandred-500">
-              {POOL_CREATION_ENABLED ? '2026 NFL Season Pools Are Open' : '2026 NFL Season Pools Coming Soon'}
+              {squaresOpen ? 'Super Bowl Squares Pools Are Open' : 'Super Bowl Squares Pools Coming Soon'}
             </span>
           </div>
 
@@ -135,7 +142,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
 
           <h1 className="font-display font-extrabold uppercase text-4xl md:text-[74px] text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
             The Ultimate Platform for <br />
-            <span className="text-gold-400">NFL Survivor & Pick'em Pools</span>
+            <span className="text-gold-400">Super Bowl Squares Pools</span>
           </h1>
 
           {/* Trust-stat row */}
@@ -162,41 +169,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
           </div>
 
           <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
-            Host standard, high-stakes, or charity office pools. Seamlessly featuring <strong className="text-white">used-team locking</strong>, confidence weight systems, and Margin of victory cascades.
+            {/* Kevin, 2026-12-02: with the season past halfway, Survivor and
+                Pick'em are no longer viable to start, so the hero pushes the
+                games that still are: Squares for the Super Bowl, the Playoff
+                Challenge, and Side Hustle Props. */}
+            The Super Bowl is only a few months away. Host a <strong className="text-white">100-square Super Bowl grid</strong>, rank all 14 teams in the <strong className="text-white">Playoff Challenge</strong>, or write your own prop sheet with <strong className="text-white">Side Hustle Props</strong>.
           </p>
 
           {/* Hero Visual */}
-          <div className="mt-16 md:mt-20 relative mx-auto max-w-5xl animate-in fade-in slide-in-from-bottom-20 duration-500 delay-150">
-            <div className="absolute inset-0 bg-gradient-to-b from-navy-950 via-transparent to-transparent z-20"></div>
-            <div className={cn(heroCardCls, 'rounded-3xl p-2 shadow-panel')}>
-              <div className="rounded-xl overflow-hidden relative group bg-navy-950">
-                <img
-                  src="/nfl-pools-hero.webp"
-                  alt="March Melee Pools NFL Survivor and Weekly Pick'em Dashboard"
-                  loading="lazy"
-                  width={1024}
-                  height={1024}
-                  className="w-full h-auto object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-navy-950 via-transparent to-transparent opacity-60"></div>
-              </div>
-            </div>
-            <div className="absolute -bottom-6 md:-bottom-10 left-1/2 transform -translate-x-1/2 bg-navy-900/90 backdrop-blur-md border border-[rgba(230,206,150,0.16)] rounded-full py-3 px-8 shadow-panel z-30 flex gap-8 whitespace-nowrap overflow-x-auto max-w-[90vw]">
-              <div className="flex flex-col items-center">
-                <span className="font-display font-bold uppercase text-xs tracking-[0.08em] text-[#9FB0CC]">NFL Kickoff</span>
-                <span className="font-display font-bold text-gold-400 num">{milestoneLabel(NFL_KICKOFF_MS)}</span>
-              </div>
-              <div className="w-px h-8 bg-[rgba(230,206,150,0.16)]"></div>
-              <div className="flex flex-col items-center">
-                <span className="font-display font-bold uppercase text-xs tracking-[0.08em] text-[#9FB0CC]">Mid-Season Rebuy</span>
-                <span className="font-display font-bold text-white num">Week 4-6 Cutoff</span>
-              </div>
-              <div className="w-px h-8 bg-[rgba(230,206,150,0.16)]"></div>
-              <div className="flex flex-col items-center">
-                <span className="font-display font-bold uppercase text-xs tracking-[0.08em] text-[#9FB0CC]">{SUPER_BOWL_TITLE}</span>
-                <span className="font-display font-bold text-white num">{milestoneLabel(SUPER_BOWL_MS)}</span>
-              </div>
-            </div>
+          <div className="mt-12 md:mt-16 mx-auto max-w-5xl animate-in fade-in slide-in-from-bottom-20 duration-500 delay-150">
+            <HeroGameShowcase onHostSquares={canCreateSquares ? onCreateSquaresPool : undefined} />
           </div>
         </div>
       </section>
@@ -213,7 +195,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
             <div className="relative">
               <div className="w-16 h-16 mx-auto bg-brandred-600 rounded-full flex items-center justify-center font-display font-extrabold text-2xl text-white mb-6 shadow-red-cta num">1</div>
               <h3 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">Create Your Pool</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Customize your rulesets: pick straight/confidence (Pick'em), set strikes & rebuys (Survivor), or launch Margin pools in under 2 minutes.</p>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>Set up a Squares grid or write a Side Hustle Props sheet, choose your payouts, and you are ready to invite.</p>
             </div>
             <div className="relative">
               <div className="w-16 h-16 mx-auto bg-gold-foil rounded-full flex items-center justify-center font-display font-extrabold text-2xl text-navy-900 mb-6 num">2</div>
@@ -441,22 +423,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager = fals
       {/* Expanded FAQ — flips */}
       <section className="py-24 border-t border-line bg-page">
         <div className="max-w-4xl mx-auto px-6">
-          <h2 className={cn(h2Cls, 'text-center mb-16')}>NFL Pool FAQs</h2>
+          <h2 className={cn(h2Cls, 'text-center mb-16')}>Football Pool FAQs</h2>
 
           <div className="space-y-6">
             <div className={cn(cardCls, 'p-6')}>
-              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">Is it free to start an online football pool?</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Yes! Setting up a pool, configuring rules, and registering members is completely free. We offer premium options for massive leagues and branded layouts.</p>
+              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">How does a football squares pool work?</h3>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>{"Players claim squares on a 10x10 grid. Numbers are then assigned to each row and column at random. The last digit of each team's score picks the winning square."}</p>
             </div>
 
             <div className={cn(cardCls, 'p-6')}>
-              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">How does the lock buffer deadline work?</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Picks are verified securely on the server. If a game has kicked off (minus your host's configured lock buffer, e.g. 5 minutes), the entry locks. Locked picks are visible to everyone to prevent cheat exploits.</p>
+              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">What are Side Hustle Props?</h3>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>{"You write your own question sheet for a game or event. Players submit answers, you mark the correct ones, and the standings update."}</p>
             </div>
 
             <div className={cn(cardCls, 'p-6')}>
-              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">What is the "Negative Burden" in Margin pools?</h3>
-              <p className={cn(bodyMuted, 'leading-relaxed')}>Negative Burden tracks the absolute sum of your losing selections. It is used as the primary tiebreaker in Margin Pools to reward consistent accuracy over risky selections.</p>
+              <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">What is the Playoff Challenge?</h3>
+              <p className={cn(bodyMuted, 'leading-relaxed')}>{"You rank all 14 NFL playoff teams. Your teams earn points when they win, and later rounds pay more. It is not open for new pools yet."}</p>
             </div>
           </div>
         </div>

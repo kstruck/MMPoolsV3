@@ -6,6 +6,5 @@ export { StepBasics } from './steps/StepBasics';
 export { StepFeeAndPayment } from './steps/StepFeeAndPayment';
 export { StepPayouts } from './steps/StepPayouts';
 export { StepBranding, StepBrandingThemed } from './steps/StepBranding';
-export { StepReminders } from './steps/StepReminders';
 export { LaunchStep } from './create/LaunchStep';
 export type { LaunchStepProps } from './create/LaunchStep';

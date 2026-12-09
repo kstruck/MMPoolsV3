@@ -300,7 +300,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                                 });
                                 setMessage({ text: `Payment lock is now ${!currentLock ? 'enabled' : 'disabled'}.`, type: 'success' });
                                 setTimeout(() => setMessage(null), 3000);
-                            } catch (err) {
+                            } catch {
                                 setMessage({ text: 'Failed to update payment lock status.', type: 'error' });
                                 setTimeout(() => setMessage(null), 3000);
                             }

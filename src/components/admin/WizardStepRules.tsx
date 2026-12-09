@@ -52,8 +52,8 @@ export const WizardStepRules: React.FC<WizardStepRulesProps> = ({ gameState, upd
                         </div>
                     </div>
                     <div>
-                        <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Number Sets</label>
-                        <select
+                        <label htmlFor="wizardsteprules-number-sets-55" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Number Sets</label>
+                        <select id="wizardsteprules-number-sets-55"
                             value={gameState.numberSets}
                             disabled={locked}
                             onChange={(e) => updateConfig({ numberSets: parseInt(e.target.value) || 1 })}
@@ -64,8 +64,8 @@ export const WizardStepRules: React.FC<WizardStepRulesProps> = ({ gameState, upd
                         </select>
                     </div>
                     <div>
-                        <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Show "Paid" Status</label>
-                        <select
+                        <label htmlFor="wizardsteprules-show-paid-status-67" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Show "Paid" Status</label>
+                        <select id="wizardsteprules-show-paid-status-67"
                             value={gameState.showPaid ? 'Yes' : 'No'}
                             onChange={(e) => updateConfig({ showPaid: e.target.value === 'Yes' })}
                             className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-3 font-body text-[15px] text-[color:var(--text)] cursor-pointer transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none"

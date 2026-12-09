@@ -22,7 +22,7 @@ const homeSchemas = [
         '@type': 'WebSite',
         url: SITE_URL,
         name: 'March Melee Pools',
-        description: "Easy online NFL Survivor, Weekly Pick'em, Margin pools and Super Bowl squares",
+        description: 'Super Bowl Squares, NFL Playoff Challenge and Side Hustle Props pools online',
         potentialAction: {
             '@type': 'SearchAction',
             target: `${SITE_URL}/browse?q={search_term_string}`,
@@ -36,7 +36,7 @@ const homeSchemas = [
         applicationCategory: 'WebApplication',
         operatingSystem: 'Web',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        description: 'Online platform for private NFL survivor, pick\'em, and margin of victory pools',
+        description: 'Online platform for private football squares, playoff and props pools',
         url: SITE_URL,
     },
     {
@@ -45,18 +45,18 @@ const homeSchemas = [
         mainEntity: [
             {
                 '@type': 'Question',
-                name: 'Is it free to start an NFL pool?',
-                acceptedAnswer: { '@type': 'Answer', text: 'Yes! You can initialize a standard pool for free, featuring real-time scoreboard syncing.' },
+                name: "How does a football squares pool work?",
+                acceptedAnswer: { '@type': 'Answer', text: "Players claim squares on a 10x10 grid. Numbers are then assigned to each row and column at random. The last digit of each team's score picks the winning square." },
             },
             {
                 '@type': 'Question',
-                name: 'How does NFL Survivor rebuying work?',
-                acceptedAnswer: { '@type': 'Answer', text: 'If configured by the host, players can purchase rebuys before the specified deadline week directly inside their dashboard.' },
+                name: "What are Side Hustle Props?",
+                acceptedAnswer: { '@type': 'Answer', text: "You write your own question sheet for a game or event. Players submit answers, you mark the correct ones, and the standings update." },
             },
             {
                 '@type': 'Question',
-                name: 'What is the Margin pool?',
-                acceptedAnswer: { '@type': 'Answer', text: 'In Margin pools, you pick one team each week. Your score is their margin of victory (or defeat). Ties are broken using a 5-step negative burden cascade.' },
+                name: "What is the Playoff Challenge?",
+                acceptedAnswer: { '@type': 'Answer', text: "You rank all 14 NFL playoff teams. Your teams earn points when they win, and later rounds pay more. It is not open for new pools yet." },
             },
         ],
     },
@@ -66,9 +66,9 @@ const homeSchemas = [
 // Path → metadata. Keys are exact pathnames (no trailing slash except root).
 export const SEO_CONFIG: Record<string, RouteSeo> = {
     '/': {
-        title: "March Melee Pools - Free NFL Survivor, Pick'em & Margin Pools",
-        description: 'Host free NFL Survivor, Weekly Pick\'em, and Margin of Victory pools online. Real-time scoreboard integrations, automated tiebreaker sorting, and commission-free charity trackers.',
-        keywords: "NFL Survivor Pool, Weekly Pick'em, Margin of Victory Pool, Super Bowl Squares, Office Football Pools, Online Pool Manager, free survivor pool host",
+        title: 'Super Bowl Squares, Playoff Challenge & Props - March Melee Pools',
+        description: 'Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group.',
+        keywords: 'Super Bowl Squares, football squares, NFL Playoff Challenge, Side Hustle Props, Super Bowl prop bets, Office Football Pools, Online Pool Manager',
         schemas: homeSchemas,
     },
     '/gameday-squares': {

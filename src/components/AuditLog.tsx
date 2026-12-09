@@ -22,7 +22,7 @@ const FILTER_MAP: Record<FilterType, AuditEventType[]> = {
     'SQUARES': ['SQUARE_RESERVED', 'SQUARE_RELEASED', 'PROP_CARD_PURCHASED'],
     'LOCK': ['POOL_LOCKED', 'POOL_UNLOCKED', 'POOL_CREATED'],
     'DIGITS': ['DIGITS_GENERATED'],
-    'SCORES': ['SCORE_FINALIZED', 'ADMIN_OVERRIDE_SCORE', 'PROP_QUESTION_GRADED'],
+    'SCORES': ['SCORE_FINALIZED', 'ADMIN_OVERRIDE_SCORE', 'PROP_QUESTION_GRADED', 'PROP_GRADES_SUGGESTED'],
     'WINNERS': ['WINNER_COMPUTED'],
     'OVERRIDES': ['ADMIN_OVERRIDE_SCORE', 'ADMIN_OVERRIDE_WINNER', 'ADMIN_OVERRIDE_DIGITS', 'ADMIN_OVERRIDE_SQUARE_STATE']
 };
@@ -119,7 +119,7 @@ export const AuditLog: React.FC<AuditLogProps> = ({ poolId, onClose }) => {
         if (type === 'WINNER_COMPUTED') return <DollarSign size={16} className="text-gold-500" />;
         if (type === 'SQUARE_RESERVED') return <User size={16} className="text-navy-600 dark:text-gold-400" />;
         if (type === 'SQUARE_RELEASED') return <User size={16} className="text-muted" />;
-        if (type === 'ADMIN_OVERRIDE_SCORE' || type === 'PROP_QUESTION_GRADED') return <HelpCircle className="text-gold-500" size={16} />;
+        if (type === 'ADMIN_OVERRIDE_SCORE' || type === 'PROP_QUESTION_GRADED' || type === 'PROP_GRADES_SUGGESTED') return <HelpCircle className="text-gold-500" size={16} />;
         if (type === 'PROP_CARD_PURCHASED') return <UserPlus className="text-navy-600 dark:text-gold-400" size={16} />;
         if (type.startsWith('ADMIN_OVERRIDE')) return <AlertTriangle size={16} className="text-brandred-600" />;
         return <Info size={16} className="text-muted" />;

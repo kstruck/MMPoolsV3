@@ -271,8 +271,8 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                     )}
 
                     <div>
-                        <label className="block mb-1.5 font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)]">Pool Name</label>
-                        <input
+                        <label htmlFor="wizardstepgame-pool-name-274" className="block mb-1.5 font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)]">Pool Name</label>
+                        <input id="wizardstepgame-pool-name-274"
                             type="text"
                             value={gameState.name || ''}
                             onChange={(e) => updateConfig({ name: e.target.value })}

@@ -1,7 +1,7 @@
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall } from "firebase-functions/v2/https";
 import { isReservedSubjectId } from "./shared/profile";
 import { withHeartbeat } from "./lib/heartbeat";
 import { assertCallerRole } from "./lib/assertRole";

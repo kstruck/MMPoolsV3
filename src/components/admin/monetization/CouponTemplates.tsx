@@ -176,8 +176,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                 </h3>
 
                 <div>
-                    <label className={LABEL}>Name</label>
-                    <input
+                    <label htmlFor="coupontemplates-name-179" className={LABEL}>Name</label>
+                    <input id="coupontemplates-name-179"
                         className={INPUT}
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -188,8 +188,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
 
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className={LABEL}>Discount type</label>
-                        <select
+                        <label htmlFor="coupontemplates-discount-type-191" className={LABEL}>Discount type</label>
+                        <select id="coupontemplates-discount-type-191"
                             className={INPUT}
                             value={form.discountType}
                             onChange={(e) =>
@@ -201,8 +201,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                         </select>
                     </div>
                     <div>
-                        <label className={LABEL}>Value</label>
-                        <input
+                        <label htmlFor="coupontemplates-value-204" className={LABEL}>Value</label>
+                        <input id="coupontemplates-value-204"
                             type="number"
                             className={INPUT}
                             value={form.discountValue}
@@ -215,8 +215,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
 
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className={LABEL}>Max uses (optional)</label>
-                        <input
+                        <label htmlFor="coupontemplates-max-uses-optional-218" className={LABEL}>Max uses (optional)</label>
+                        <input id="coupontemplates-max-uses-optional-218"
                             type="number"
                             className={INPUT}
                             value={form.maxUses}
@@ -225,8 +225,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                         />
                     </div>
                     <div>
-                        <label className={LABEL}>Per-user limit (optional)</label>
-                        <input
+                        <label htmlFor="coupontemplates-per-user-limit-optional-228" className={LABEL}>Per-user limit (optional)</label>
+                        <input id="coupontemplates-per-user-limit-optional-228"
                             type="number"
                             className={INPUT}
                             value={form.perUserLimit}
@@ -237,8 +237,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                 </div>
 
                 <div>
-                    <label className={LABEL}>Expires (optional)</label>
-                    <input
+                    <label htmlFor="coupontemplates-expires-optional-240" className={LABEL}>Expires (optional)</label>
+                    <input id="coupontemplates-expires-optional-240"
                         type="datetime-local"
                         className={INPUT}
                         value={form.expiresAt}
@@ -284,8 +284,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                 </label>
 
                 <div>
-                    <label className={LABEL}>Notes (optional)</label>
-                    <textarea
+                    <label htmlFor="coupontemplates-notes-optional-287" className={LABEL}>Notes (optional)</label>
+                    <textarea id="coupontemplates-notes-optional-287"
                         className={INPUT}
                         rows={2}
                         value={form.notes}
@@ -384,8 +384,8 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                             at zero.
                         </p>
                         <div>
-                            <label className={LABEL}>New coupon code</label>
-                            <input
+                            <label htmlFor="coupontemplates-new-coupon-code-387" className={LABEL}>New coupon code</label>
+                            <input id="coupontemplates-new-coupon-code-387"
                                 className={INPUT}
                                 value={mintCode}
                                 onChange={(e) => setMintCode(e.target.value.replace(/\s/g, '').toUpperCase())}

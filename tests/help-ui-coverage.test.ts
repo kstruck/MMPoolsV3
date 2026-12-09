@@ -364,10 +364,6 @@ describe('every wizard control has help or a written reason', () => {
  */
 describe('copy that names a default matches the wizard', () => {
   const CLAIMS: readonly { topic: string; file: string; defaultLine: RegExp; says: string }[] = [
-    { topic: 'reminders.auto24h', file: 'create/CreatePlayoffPool.tsx', defaultLine: /auto24h:\s*true/, says: 'On by default' },
-    { topic: 'reminders.auto1h', file: 'create/CreatePlayoffPool.tsx', defaultLine: /auto1h:\s*true/, says: 'On by default' },
-    { topic: 'reminders.autoLock', file: 'create/CreatePlayoffPool.tsx', defaultLine: /autoLock:\s*true/, says: 'On by default' },
-    { topic: 'reminders.announceWinner', file: 'create/CreatePlayoffPool.tsx', defaultLine: /announceWinner:\s*true/, says: 'On by default' },
     { topic: 'seasonType', file: 'create/CreateNFLPickemPool.tsx', defaultLine: /seasonType:\s*'2'/, says: 'Regular season is the default' },
     { topic: 'settings.pickMode', file: 'create/CreateNFLPickemPool.tsx', defaultLine: /pickMode:\s*'STRAIGHT'/, says: 'Straight up is the default' },
   ];

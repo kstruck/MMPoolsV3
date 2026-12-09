@@ -1,4 +1,5 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
+import { isPlayoffSeason, playoffSeasonFor } from '@shared/playoffRules';
 import { logger } from '../../utils/logger';
 import React, { useState, useEffect } from 'react';
 import type { PlayoffTeam } from '../../types';
@@ -40,7 +41,11 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
                 const docSnap = await getDoc(docRef);
                 if (docSnap.exists()) {
                     const data = docSnap.data();
-                    if (data.results) {
+                    // Only THIS season's results are loaded. The stored document
+                    // carries its season; one with another season (or none) is
+                    // last year's, and loading it here would let a Save write
+                    // last year's winners into this year's pools.
+                    if (data.results && isPlayoffSeason(data.season, playoffSeasonFor(Date.now()))) {
                         setResults(prev => ({
                             ...prev,
                             ...data.results

@@ -941,8 +941,8 @@ const BracketPhase: React.FC<{
             <div className="flex items-center gap-3">
                 {/* Tiebreaker */}
                 <div className="flex items-center gap-2">
-                    <label className="text-xs text-[#9FB0CC] font-body">Tiebreaker (total score):</label>
-                    <input
+                    <label htmlFor="tournamentsimulator-tiebreaker-total-score-944" className="text-xs text-[#9FB0CC] font-body">Tiebreaker (total score):</label>
+                    <input id="tournamentsimulator-tiebreaker-total-score-944"
                         type="number"
                         value={tieBreakerInput}
                         onChange={(e) => onTieBreakerChange(e.target.value)}

@@ -320,8 +320,8 @@ export const SuperAdminNFLSpreads: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div>
-          <label className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] block mb-2">Season</label>
-          <input
+          <label htmlFor="superadminnflspreads-season-323" className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] block mb-2">Season</label>
+          <input id="superadminnflspreads-season-323"
             type="text"
             value={season}
             onChange={(e) => setSeason(e.target.value)}
@@ -329,8 +329,8 @@ export const SuperAdminNFLSpreads: React.FC = () => {
           />
         </div>
         <div>
-          <label className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] block mb-2">Type</label>
-          <select
+          <label htmlFor="superadminnflspreads-type-332" className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] block mb-2">Type</label>
+          <select id="superadminnflspreads-type-332"
             value={seasonType}
             onChange={(e) => {
               const st = parseInt(e.target.value);
@@ -344,8 +344,8 @@ export const SuperAdminNFLSpreads: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] block mb-2">Week</label>
-          <select
+          <label htmlFor="superadminnflspreads-week-347" className="text-[10px] font-display font-bold uppercase tracking-[0.08em] text-[color:var(--text)] block mb-2">Week</label>
+          <select id="superadminnflspreads-week-347"
             value={week}
             onChange={(e) => setWeek(parseInt(e.target.value))}
             className="w-full rounded-md border-[1.5px] border-line bg-page px-4 py-2.5 text-[color:var(--text)] font-bold text-sm cursor-pointer transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none"

@@ -113,11 +113,11 @@ describe('the wizard explains and validates the colours', () => {
         expect(step).toContain("themedDashboard ? 'Primary color — header & buttons' : 'Primary color'");
         expect(step).toContain('{themedDashboard ? (');
         expect(step).toContain('export function StepBrandingThemed()');
-        for (const wizard of ['CreateNFLPickemPool', 'CreateNFLMarginPool', 'CreateNFLSurvivorPool']) {
+        for (const wizard of ['CreateNFLPickemPool', 'CreateNFLMarginPool', 'CreateNFLSurvivorPool', 'CreatePlayoffPool']) {
             expect(read(`src/components/wizard/create/${wizard}.tsx`), wizard)
                 .toContain('Component: StepBrandingThemed');
         }
-        for (const wizard of ['CreateBracketPool', 'CreatePropsPool', 'CreateSquaresPool', 'CreatePlayoffPool']) {
+        for (const wizard of ['CreateBracketPool', 'CreatePropsPool', 'CreateSquaresPool']) {
             expect(read(`src/components/wizard/create/${wizard}.tsx`), wizard)
                 .toContain('Component: StepBranding }');
         }

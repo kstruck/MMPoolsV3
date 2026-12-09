@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Pool, NFLGame } from '../src/types';
 
 // Mock DB callers to verify integration state flows
 const mockSubmitPicks = vi.fn().mockImplementation(async (data) => {
