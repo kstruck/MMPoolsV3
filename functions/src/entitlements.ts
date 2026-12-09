@@ -19,10 +19,9 @@
  * per-transaction limit.
  */
 
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import { randomUUID } from "crypto";
-import { assertCallerRole } from "./adminClaims";
 import { validated } from "./lib/validated";
 import { assertPoolTypePurchasable } from "./lib/systemGuards";
 import { adminGrantEntitlementSchema, adminRevokeEntitlementSchema } from "./schemas/entitlements";

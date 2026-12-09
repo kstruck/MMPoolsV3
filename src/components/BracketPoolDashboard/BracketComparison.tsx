@@ -110,8 +110,8 @@ export const BracketComparison: React.FC<BracketComparisonProps> = ({ tournament
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
                         {/* Entry 1 Selector */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-sm font-display font-bold uppercase tracking-[0.08em] text-muted">First Bracket (Green = Match)</label>
-                            <select
+                            <label htmlFor="bracketcomparison-first-bracket-green-matc-113" className="text-sm font-display font-bold uppercase tracking-[0.08em] text-muted">First Bracket (Green = Match)</label>
+                            <select id="bracketcomparison-first-bracket-green-matc-113"
                                 value={entry1Id}
                                 onChange={(e) => setEntry1Id(e.target.value)}
                                 className="bg-surface border border-line rounded-lg px-4 py-2.5 text-[color:var(--text)] focus:outline-none focus:border-gold-500 font-body font-medium"
@@ -124,8 +124,8 @@ export const BracketComparison: React.FC<BracketComparisonProps> = ({ tournament
 
                         {/* Entry 2 Selector */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-sm font-display font-bold uppercase tracking-[0.08em] text-muted">Second Bracket (Red = Difference)</label>
-                            <select
+                            <label htmlFor="bracketcomparison-second-bracket-red-diffe-127" className="text-sm font-display font-bold uppercase tracking-[0.08em] text-muted">Second Bracket (Red = Difference)</label>
+                            <select id="bracketcomparison-second-bracket-red-diffe-127"
                                 value={entry2Id}
                                 onChange={(e) => setEntry2Id(e.target.value)}
                                 className="bg-surface border border-line rounded-lg px-4 py-2.5 text-[color:var(--text)] focus:outline-none focus:border-brandred-500 font-body font-medium"

@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import type { Coupon, PoolType } from '../types';
+import type { Coupon } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Pure validation function — mirrors the logic inside redeemCoupon transaction

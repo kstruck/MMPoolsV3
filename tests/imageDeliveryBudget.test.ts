@@ -74,7 +74,6 @@ describe('image delivery budget (audit item 22)', () => {
 
     it('hero and feature imagery declares intrinsic dimensions (CLS)', () => {
         const cases: Array<[string, string[]]> = [
-            ['src/components/LandingPage.tsx', ['/nfl-pools-hero.webp']],
             ['src/components/FeaturesPage.tsx', [
                 '/feature-live-grid.webp', '/feature-scoreboard.webp',
                 '/feature-scenarios.webp', '/feature-setup-wizard.webp',

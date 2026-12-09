@@ -84,7 +84,7 @@ export const TestingDashboard: React.FC = () => {
                     AI-Enhanced Testing Dashboard
                 </h2>
                 <p className="text-muted font-body mb-6">
-                    Use Gemini AI to intelligently generate test scenarios, validate logic, and create comprehensive reports for all pool types.
+                    Use Claude AI to intelligently generate test scenarios, validate logic, and create comprehensive reports for all pool types.
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

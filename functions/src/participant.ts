@@ -2,7 +2,7 @@
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 import { validated } from "./lib/validated";
 import { createClaimCodeSchema, claimByCodeSchema } from "./schemas/participantOps";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";

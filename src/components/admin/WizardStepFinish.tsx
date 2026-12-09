@@ -45,8 +45,8 @@ export const WizardStepFinish: React.FC<WizardStepFinishProps> = ({
                         <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-4 flex items-center gap-2"><Mail size={16} className="text-navy-600 dark:text-navy-500" /> Email Notifications</h4>
                         <div className="space-y-4">
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">User Picks Confirmation</label>
-                                <select
+                                <label htmlFor="wizardstepfinish-user-picks-confirmation-48" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">User Picks Confirmation</label>
+                                <select id="wizardstepfinish-user-picks-confirmation-48"
                                     value={gameState.emailConfirmation}
                                     onChange={(e) => updateConfig({ emailConfirmation: e.target.value })}
                                     className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-2.5 font-body text-sm text-[color:var(--text)] cursor-pointer transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none"
@@ -73,8 +73,8 @@ export const WizardStepFinish: React.FC<WizardStepFinishProps> = ({
                         <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-4 flex items-center gap-2"><Lock size={16} className="text-gold-700 dark:text-gold-400" /> Access Control</h4>
                         <div className="space-y-4">
                             <div>
-                                <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Grid Password</label>
-                                <input type="text" value={gameState.gridPassword} onChange={(e) => updateConfig({ gridPassword: e.target.value })} className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-2.5 font-body text-[15px] text-[color:var(--text)] placeholder:text-faint transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none" placeholder="Optional" />
+                                <label htmlFor="wizardstepfinish-grid-password-76" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">Grid Password</label>
+                                <input id="wizardstepfinish-grid-password-76" type="text" value={gameState.gridPassword} onChange={(e) => updateConfig({ gridPassword: e.target.value })} className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-2.5 font-body text-[15px] text-[color:var(--text)] placeholder:text-faint transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none" placeholder="Optional" />
                             </div>
                             <label className="flex items-center gap-2 cursor-pointer pt-2">
                                 <input type="checkbox" checked={gameState.isPublic} onChange={(e) => updateConfig({ isPublic: e.target.checked })} className="size-5 rounded-[5px] border-[1.5px] border-line bg-page checked:bg-navy-800 checked:border-navy-800 accent-navy-800 focus:ring-navy-600" />

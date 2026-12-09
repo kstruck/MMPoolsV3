@@ -34,12 +34,40 @@ export const POOLS_OPEN = true;
 export const SQUARES_CREATION_OPEN = true;
 
 /**
- * The homepage "Squares are FREE for a limited time" promo (Kevin, 2026-11-19).
+ * PLAYOFF CHALLENGE POOL CREATION (PLAN-PLAYOFF-CHALLENGE-READY C2).
+ *
+ * `false` until Kevin opens it. Before this switch the pool picker showed a
+ * card that was a plain `<div>` reading "Opens December 2026", while the
+ * `/create/playoff` route behind it was open to anyone who typed the address.
+ * Now the card and the route read this one switch.
+ *
+ * BEFORE SETTING IT TO `true`, all three must be done:
+ *   1. The server half (PR #828) is deployed: functions, then rules.
+ *   2. Super-Admin has saved the Playoff Challenge Configuration for this
+ *      season with the new `www`. Until then a new pool gets no teams, and
+ *      picks stay closed.
+ *   3. `system/config.poolTypeFlags.NFL_PLAYOFFS` is not `false`.
+ *
+ * While `false`, a SUPER_ADMIN can still create one (`canAccessPlayoffCreation`
+ * in `utils/auth.ts`), so the whole flow can be tested before it is sold.
+ *
+ * It is its OWN switch, apart from `POOLS_OPEN`: opening or closing it touches
+ * no other pool type. Once the playoffs start the server refuses a new pool
+ * for the season whatever this says.
+ *
+ * BUILD-TIME constant: a change needs a Coolify `www` rebuild.
+ */
+export const PLAYOFF_CREATION_OPEN = false;
+
+/**
+ * The homepage "Squares are FREE" promo (Kevin, 2026-11-19). It opened as a
+ * Thanksgiving special; on 2026-12-02 Kevin extended it through the end of
+ * the year, and the card now reads "Holiday special · free through Dec 31".
  *
  * It is a CLAIM about price, and the price lives somewhere else: Super-Admin's
- * squares tier is one band, 11-9999 at $0, until after Thanksgiving (plan K10),
- * and a $0 squares pool launches free at any size since #786. When Kevin sets
- * the post-Thanksgiving prices (PLAN-SQUARES-PRICING option B), set this to
+ * squares tier is one band, 11-9999 at $0, through 2026-12-31 (plan K10,
+ * extended), and a $0 squares pool launches free at any size since #786. When
+ * Kevin sets the 2027 prices (PLAN-SQUARES-PRICING option B), set this to
  * `false` IN THE SAME SITTING, or the homepage promises a price that is gone.
  *
  * Off, the hero falls back to the "Create an NFL Pool" button. It also needs
@@ -48,6 +76,15 @@ export const SQUARES_CREATION_OPEN = true;
  * BUILD-TIME constant: a change needs a Coolify `www` rebuild.
  */
 export const SQUARES_FREE_PROMO = true;
+
+/**
+ * Pick'em, Survivor and Margin creation (Kevin, 2026-12-02): closed because
+ * the NFL season is past halfway. `/create/pickem|survivor|margin` redirect
+ * home and the "Choose Your Game" cards sit locked under Offseason. Super
+ * admins still get through. Set `true` next season AND move the three cards
+ * back. A UI gate only: the server rules are unchanged. BUILD-TIME constant.
+ */
+export const NFL_SEASON_POOLS_OPEN = false;
 
 /**
  * 🛑 THE SEASON'S MILESTONE DATES — ONE SOURCE, BECAUSE FIVE COPIES DISAGREED.

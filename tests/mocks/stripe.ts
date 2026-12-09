@@ -6,7 +6,7 @@ export const mockCreateSession = vi.fn().mockResolvedValue({
 });
 
 export class Stripe {
-    constructor(key: string, config?: any) {}
+    constructor(_key: string, _config?: any) {}
     checkout = {
         sessions: {
             create: mockCreateSession

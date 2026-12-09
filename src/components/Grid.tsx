@@ -116,7 +116,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                setIsIdentitySet(true);
                setIsIdentityOpen(false); // Auto-collapse if we know them
             }
-         } catch (e) { }
+         } catch { }
       }
    }, []);
 
@@ -291,7 +291,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
          } else {
             setWaitlistMsg({ type: 'error', text: result.message || 'Failed to join waitlist.' });
          }
-      } catch (e) {
+      } catch {
          setWaitlistMsg({ type: 'error', text: 'An error occurred. Please try again.' });
       } finally {
          setWaitlistSubmitting(false);
@@ -372,7 +372,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
             setIsConfirming(false);
             setIsIdentityOpen(true);
          }
-      } catch (e) {
+      } catch {
          setErrorMsg('An unexpected error occurred.');
          setIsConfirming(false);
       } finally {
@@ -577,8 +577,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                         <div className="md:col-span-2">
-                           <label className="block text-xs font-display font-bold text-gold-600 uppercase tracking-[0.08em] mb-1">Your Name *</label>
-                           <input
+                           <label htmlFor="grid-your-name-580" className="block text-xs font-display font-bold text-gold-600 uppercase tracking-[0.08em] mb-1">Your Name *</label>
+                           <input id="grid-your-name-580"
                               type="text"
                               value={playerInfo.name}
                               onChange={(e) => { setPlayerInfo(prev => ({ ...prev, name: e.target.value })); setErrorMsg(null); }}
@@ -593,8 +593,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                         </div>
                         {/* ... Details fields ... */}
                         <div>
-                           <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email Address</label>
-                           <input
+                           <label htmlFor="grid-email-address-596" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email Address</label>
+                           <input id="grid-email-address-596"
                               type="email"
                               value={playerInfo.details.email}
                               disabled={!!currentUser}
@@ -605,8 +605,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                         </div>
                         {gameState.collectPhone && (
                            <div>
-                              <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Phone Number</label>
-                              <input
+                              <label htmlFor="grid-phone-number-608" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Phone Number</label>
+                              <input id="grid-phone-number-608"
                                 type="tel"
                                  value={playerInfo.details.phone}
                                  onChange={(e) => updateDetail('phone', e.target.value)}
@@ -868,8 +868,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
                      <div className="space-y-4 mb-6">
                         <div>
-                           <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Your Name *</label>
-                           <input
+                           <label htmlFor="grid-your-name-871" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Your Name *</label>
+                           <input id="grid-your-name-871"
                               type="text"
                               value={playerInfo.name}
                               onChange={(e) => setPlayerInfo(prev => ({ ...prev, name: e.target.value }))}
@@ -879,8 +879,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                            />
                         </div>
                         <div>
-                           <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email Address</label>
-                           <input
+                           <label htmlFor="grid-email-address-882" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email Address</label>
+                           <input id="grid-email-address-882"
                               type="email"
                               value={playerInfo.details.email}
                               disabled={!!currentUser}
@@ -963,8 +963,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
                      <div className="space-y-4 mb-6">
                         <div>
-                           <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Your Name *</label>
-                           <input
+                           <label htmlFor="grid-your-name-966" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Your Name *</label>
+                           <input id="grid-your-name-966"
                               type="text"
                               value={waitlistName}
                               onChange={(e) => setWaitlistName(e.target.value)}
@@ -973,8 +973,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                            />
                         </div>
                         <div>
-                           <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email *</label>
-                           <input
+                           <label htmlFor="grid-email-976" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email *</label>
+                           <input id="grid-email-976"
                               type="email"
                               value={waitlistEmail}
                               onChange={(e) => setWaitlistEmail(e.target.value)}

@@ -7,8 +7,8 @@
  * Runner: vitest (matches existing project setup)
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { PoolBilling, BillingConfig, Pool } from '../types';
+import { describe, it, expect } from 'vitest';
+import type { PoolBilling, BillingConfig } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Firestore Mock Infrastructure

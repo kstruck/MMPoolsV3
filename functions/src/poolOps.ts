@@ -36,6 +36,10 @@ import { memberLiableEntries } from './shared/memberRecord';
 import { leaseIsLive, readScoringLease, readLockRevision, retryWhileScoring } from './lib/scoringLease';
 import { confirmedAdminClaim } from './lib/confirmedRole';
 import { rethrowOrInternal } from "./lib/safeError";
+import { hasAnyPlayoffResult, playoffMillis, playoffSeasonFor } from './shared/playoffRules';
+import { readStoredPlayoffResults, seasonPlayoffTeams } from './lib/playoffSeason';
+import { normalizePropQuestions, resolvePropMaxCards } from './shared/propsRules';
+import { newPropQuestionId } from './lib/propIds';
 
 /**
  * Is `uid` the pool's owner or its legacy designated manager?
@@ -417,6 +421,72 @@ export const createPool = validated(
                 ...(launchCouponCode ? { couponCode: launchCouponCode } : {}),
             },
         };
+
+        // NFL Playoff Challenge: the season, the teams and the lock time are
+        // the server's (PLAN-PLAYOFF-CHALLENGE-READY). The wizard used to send
+        // a fixed 2023-24 team list, and the pool showed it until a super
+        // admin re-synced. Now the pool gets this season's saved field, or no
+        // teams until one is saved — picks are refused while there are none.
+        if (poolType === 'NFL_PLAYOFFS') {
+            const playoffSeason = playoffSeasonFor(now.toMillis());
+            const lockAt = playoffMillis(newPool.lockDate);
+            if (lockAt === null || lockAt <= now.toMillis()) {
+                throw new HttpsError('invalid-argument', 'Lock date and time must be in the future.');
+            }
+            // Once this season has a result the playoffs have started. A pool
+            // made now would open with empty results, so it would take picks
+            // on games already played and miss the scores already stored
+            // (codex r1). It is refused instead: there is nothing left to pick.
+            const [configSnap, resultsSnap] = await Promise.all([
+                db.doc('config/playoffs').get(),
+                db.doc('system/playoff_results').get(),
+            ]);
+            if (hasAnyPlayoffResult(readStoredPlayoffResults(resultsSnap.data(), playoffSeason).results)) {
+                throw new HttpsError('failed-precondition', 'The playoffs have started. A Playoff Challenge pool can no longer be created this season.');
+            }
+            newPool.season = playoffSeason;
+            newPool.lockDate = lockAt;
+            newPool.teams = seasonPlayoffTeams(configSnap.data(), playoffSeason) ?? [];
+            newPool.results = {};
+            newPool.entries = {};
+            // Picks are kept off this document until they close
+            // (lib/playoffPicks.ts). `false`, not absent: the job that looks
+            // for closed pools still to reveal finds them by this value.
+            newPool.picksRevealed = false;
+            delete newPool.superBowlTotal;
+        }
+
+        // SIDE HUSTLE (PLAN-SIDE-HUSTLE-READY). The card count and the
+        // tiebreaker result are the server's on every pool type: a create
+        // payload cannot carry either.
+        delete newPool.propCardCount;
+        delete newPool.propTiebreakerActual;
+        if (poolType === 'PROPS') {
+            // A stand-alone props pool closes at its lock time. It had none:
+            // it stayed open until the commissioner pressed Lock.
+            const lockAt = playoffMillis(newPool.lockDate);
+            if (lockAt === null || lockAt <= now.toMillis()) {
+                throw new HttpsError('invalid-argument', 'Lock date and time must be in the future.');
+            }
+            newPool.lockDate = lockAt;
+            // Every question gets a stable id here, whatever the client sent.
+            // A card stores its answers BY question id; the wizard sent none,
+            // so every answer of every card landed under one key and a card
+            // could hold one answer at most.
+            let questions;
+            try {
+                questions = normalizePropQuestions(newPool.props?.questions, newPropQuestionId);
+            } catch (e) {
+                throw new HttpsError('invalid-argument', e instanceof Error ? e.message : 'The questions are not valid.');
+            }
+            newPool.props = {
+                ...newPool.props,
+                enabled: true,
+                maxCards: resolvePropMaxCards(newPool.props?.maxCards),
+                questions,
+            };
+            newPool.propCardCount = 0;
+        }
 
         // simRunId computed above the creation guard; stamped here.
         if (simRunId) newPool.simRunId = simRunId;

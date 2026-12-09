@@ -1,11 +1,10 @@
 import React from 'react';
-import { useNavigate } from 'react-router';
 import { Trophy, Grid3X3, Lock, ArrowRight, ArrowLeft, Check } from 'lucide-react';
 // import { settingsService } from '../services/settingsService';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import type { User } from '../types';
-import { canAccessPoolCreation, canAccessSquaresCreation } from '../utils/auth';
+import { canAccessPoolCreation, canAccessSquaresCreation, canAccessPlayoffCreation } from '../utils/auth';
 
 interface CreatePoolSelectionProps {
     onSelectSquares: () => void;
@@ -30,19 +29,20 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
     onCreatePool,
     onSelectProps
 }) => {
-    const navigate = useNavigate();
     const canCreate = canAccessPoolCreation(user);
     // Squares has its own switch (config/season.ts), so it can be closed
     // without closing the rest. Everything else follows the master switch.
     const canCreateSquares = canAccessSquaresCreation(user);
+    // The Playoff Challenge has its own switch too (`PLAYOFF_CREATION_OPEN`).
+    // The card below and the `/create/playoff` route read the same function.
+    const canCreatePlayoff = canAccessPlayoffCreation(user);
 
     // Prevent unused variable TS errors for offseason options
     React.useEffect(() => {
         if (false) {
             onSelectBracket();
-            onSelectPlayoff();
         }
-    }, [onSelectBracket, onSelectPlayoff]);
+    }, [onSelectBracket]);
 
     return (
         <div className="min-h-screen bg-page text-[color:var(--text)] font-body flex flex-col">
@@ -81,66 +81,53 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* WEEKLY PICK'EM CARD */}
-                            <button
-                                onClick={canCreate ? () => navigate('/create/pickem') : undefined}
-                                disabled={!canCreate}
-                                className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-6 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
+                            {/* BRACKET OPTION - DISABLED/OFFSEASON */}
+                            <div
+                                className="group relative border border-line bg-surface rounded-2xl p-8 text-left opacity-60 cursor-not-allowed shadow-none flex flex-col"
                             >
-                                <div className="absolute top-4 right-4 bg-navy-600/10 dark:bg-navy-600/30 p-2.5 rounded-xl group-hover:bg-navy-700 transition-colors">
-                                    <Trophy size={20} className="text-navy-700 dark:text-[#9FB0CC] group-hover:text-white" />
+                                <div className="absolute top-4 right-4 bg-card p-3 rounded-xl border border-line">
+                                    <Lock size={24} className="text-faint" />
                                 </div>
-                                <h3 className="font-display font-bold uppercase text-[22px] leading-[0.95] text-[color:var(--text)] mb-2 pr-10">Weekly Pick'em</h3>
-                                <p className="text-muted text-sm mb-4 flex-grow font-body">Pick winners for all games weekly. Supports Standard (1pt/win) or unique Confidence rankings.</p>
-                                <ul className="text-xs text-muted space-y-2 mb-6 mt-auto font-body">
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Standard &amp; Confidence options</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Custom weekly deadlines</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Live leaderboards &amp; scoring</li>
+                                <div className="flex items-center gap-2 mb-2">
+                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">March Madness Bracket</h3>
+                                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
+                                        Offseason
+                                    </span>
+                                </div>
+                                <p className="text-muted mb-6 text-sm font-body">Traditional 64-team tournament bracket. Pick winners for every round. Features automated scoring, live updates, and "Who to Root For" analytics.</p>
+                                <ul className="text-xs text-faint space-y-2 mb-8 mt-auto font-body">
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Live bracket updates</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Round-by-round scoring</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Mobile-friendly tree</li>
                                 </ul>
-                                <span className="inline-flex items-center gap-1.5 text-gold-700 dark:text-gold-400 text-sm font-display font-bold uppercase tracking-[0.05em] fine:group-hover:translate-x-1 transition-transform mt-auto">
-                                    {canCreate ? <>Setup Pick'em <ArrowRight size={14} /></> : 'Coming Soon'}
-                                </span>
-                            </button>
 
-                            {/* SURVIVOR CARD */}
-                            <button
-                                onClick={canCreate ? () => navigate('/create/survivor') : undefined}
-                                disabled={!canCreate}
-                                className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-6 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
-                            >
-                                <div className="absolute top-4 right-4 bg-navy-950/10 dark:bg-navy-950/60 p-2.5 rounded-xl group-hover:bg-navy-950 transition-colors">
-                                    <Trophy size={20} className="text-navy-800 dark:text-[#9FB0CC] group-hover:text-white" />
-                                </div>
-                                <h3 className="font-display font-bold uppercase text-[22px] leading-[0.95] text-[color:var(--text)] mb-2 pr-10">Survivor Pool</h3>
-                                <p className="text-muted text-sm mb-4 flex-grow font-body">Pick 1 winner per week. By default a loss or tie is a strike. Supports mulligans, buy-backs and configurable tie and team-reuse rules.</p>
-                                <ul className="text-xs text-muted space-y-2 mb-6 mt-auto font-body">
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> 1 strike or custom multi-strikes</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Mulligans &amp; buy-back settings</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Automated tiebreakers &amp; lists</li>
-                                </ul>
-                                <span className="inline-flex items-center gap-1.5 text-gold-700 dark:text-gold-400 text-sm font-display font-bold uppercase tracking-[0.05em] fine:group-hover:translate-x-1 transition-transform mt-auto">
-                                    {canCreate ? <>Setup Survivor <ArrowRight size={14} /></> : 'Coming Soon'}
+                                <span className="inline-flex items-center gap-2 text-muted font-display font-bold uppercase tracking-[0.05em] text-sm">
+                                    Closed — Opens March 2027
                                 </span>
-                            </button>
+                            </div>
 
-                            {/* MARGIN CARD */}
+                            {/* NFL PLAYOFF CHALLENGE — a real button, driven by its own
+                                switch (`PLAYOFF_CREATION_OPEN`). It used to be a plain
+                                <div> with a fixed opening month printed on it while the
+                                route behind it was open. */}
                             <button
-                                onClick={canCreate ? () => navigate('/create/margin') : undefined}
-                                disabled={!canCreate}
-                                className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-6 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
+                                onClick={canCreatePlayoff ? onSelectPlayoff : undefined}
+                                disabled={!canCreatePlayoff}
+                                title={canCreatePlayoff ? undefined : 'The Playoff Challenge is coming soon'}
+                                className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-8 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
                             >
-                                <div className="absolute top-4 right-4 bg-gold-500/15 p-2.5 rounded-xl group-hover:bg-gold-foil transition-colors">
-                                    <Trophy size={20} className="text-gold-700 dark:text-gold-400 group-hover:text-navy-950" />
+                                <div className="absolute top-4 right-4 bg-navy-600/10 dark:bg-navy-600/30 p-3 rounded-xl group-hover:bg-navy-700 transition-colors">
+                                    <Trophy size={24} className="text-navy-700 dark:text-[#9FB0CC] group-hover:text-white" />
                                 </div>
-                                <h3 className="font-display font-bold uppercase text-[22px] leading-[0.95] text-[color:var(--text)] mb-2 pr-10">Margin Pool</h3>
-                                <p className="text-muted text-sm mb-4 flex-grow font-body">Choose 1 team per week. Score is their margin of victory. Negative differential hurts you.</p>
-                                <ul className="text-xs text-muted space-y-2 mb-6 mt-auto font-body">
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Margin of victory acts as score</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Anti-repeat team selection logic</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Progressive live standings</li>
+                                <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-[color:var(--text)] mb-2 pr-12">Playoff Challenge</h3>
+                                <p className="text-muted mb-6 text-sm font-body">Rank all 14 NFL playoff teams, 14 for the team you trust most down to 1. Each win scores that team&apos;s rank times the round multiplier: 1x, 2x, 3x and 4x unless you change them.</p>
+                                <ul className="text-xs text-muted space-y-2 mb-8 mt-auto font-body">
+                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> One ranking for the whole playoffs</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Round multipliers you set</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Scores update from the results</li>
                                 </ul>
                                 <span className="inline-flex items-center gap-1.5 text-gold-700 dark:text-gold-400 text-sm font-display font-bold uppercase tracking-[0.05em] fine:group-hover:translate-x-1 transition-transform mt-auto">
-                                    {canCreate ? <>Setup Margin <ArrowRight size={14} /></> : 'Coming Soon'}
+                                    {canCreatePlayoff ? <>Setup Playoff Challenge <ArrowRight size={14} /></> : 'Coming Soon'}
                                 </span>
                             </button>
 
@@ -208,52 +195,75 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* BRACKET OPTION - DISABLED/OFFSEASON */}
+                            {/* WEEKLY PICK'EM - DISABLED/OFFSEASON */}
                             <div
                                 className="group relative border border-line bg-surface rounded-2xl p-8 text-left opacity-60 cursor-not-allowed shadow-none flex flex-col"
                             >
                                 <div className="absolute top-4 right-4 bg-card p-3 rounded-xl border border-line">
                                     <Lock size={24} className="text-faint" />
                                 </div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">March Madness Bracket</h3>
+                                <div className="flex items-center gap-2 mb-2 pr-14">
+                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Weekly Pick'em</h3>
                                     <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
                                         Offseason
                                     </span>
                                 </div>
-                                <p className="text-muted mb-6 text-sm font-body">Traditional 64-team tournament bracket. Pick winners for every round. Features automated scoring, live updates, and "Who to Root For" analytics.</p>
+                                <p className="text-muted mb-6 text-sm font-body">Pick winners for all games weekly. Supports Standard (1pt/win) or unique Confidence rankings.</p>
                                 <ul className="text-xs text-faint space-y-2 mb-8 mt-auto font-body">
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Live bracket updates</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Round-by-round scoring</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Mobile-friendly tree</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Standard &amp; Confidence options</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Custom weekly deadlines</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Live leaderboards &amp; scoring</li>
                                 </ul>
-
                                 <span className="inline-flex items-center gap-2 text-muted font-display font-bold uppercase tracking-[0.05em] text-sm">
-                                    Closed — Opens March 2027
+                                    Closed — Returns next NFL season
                                 </span>
                             </div>
 
-                            {/* NFL PLAYOFFS OPTION - DISABLED/OFFSEASON */}
+                            {/* SURVIVOR - DISABLED/OFFSEASON */}
                             <div
                                 className="group relative border border-line bg-surface rounded-2xl p-8 text-left opacity-60 cursor-not-allowed shadow-none flex flex-col"
                             >
                                 <div className="absolute top-4 right-4 bg-card p-3 rounded-xl border border-line">
                                     <Lock size={24} className="text-faint" />
                                 </div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Playoff Challenge</h3>
-                                    <span className="bg-navy-600/10 dark:bg-navy-600/30 text-navy-700 dark:text-[#9FB0CC] border border-navy-600/20 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
-                                        Upcoming
+                                <div className="flex items-center gap-2 mb-2 pr-14">
+                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Survivor Pool</h3>
+                                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
+                                        Offseason
                                     </span>
                                 </div>
-                                <p className="text-muted mb-6 text-sm font-body">Rank all 14 NFL playoff teams. Standard wild card multipliers and underdog seed bonuses reward high-strategy selections.</p>
+                                <p className="text-muted mb-6 text-sm font-body">Pick 1 winner per week. By default a loss or tie is a strike. Supports mulligans, buy-backs and configurable tie and team-reuse rules.</p>
                                 <ul className="text-xs text-faint space-y-2 mb-8 mt-auto font-body">
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Progressive scoring</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Drag &amp; Drop Rankings</li>
-                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Strategic multipliers</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> 1 strike or custom multi-strikes</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Mulligans &amp; buy-back settings</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Automated tiebreakers &amp; lists</li>
                                 </ul>
                                 <span className="inline-flex items-center gap-2 text-muted font-display font-bold uppercase tracking-[0.05em] text-sm">
-                                    Opens December 2026
+                                    Closed — Returns next NFL season
+                                </span>
+                            </div>
+
+                            {/* MARGIN - DISABLED/OFFSEASON */}
+                            <div
+                                className="group relative border border-line bg-surface rounded-2xl p-8 text-left opacity-60 cursor-not-allowed shadow-none flex flex-col"
+                            >
+                                <div className="absolute top-4 right-4 bg-card p-3 rounded-xl border border-line">
+                                    <Lock size={24} className="text-faint" />
+                                </div>
+                                <div className="flex items-center gap-2 mb-2 pr-14">
+                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Margin Pool</h3>
+                                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
+                                        Offseason
+                                    </span>
+                                </div>
+                                <p className="text-muted mb-6 text-sm font-body">Choose 1 team per week. Score is their margin of victory. Negative differential hurts you.</p>
+                                <ul className="text-xs text-faint space-y-2 mb-8 mt-auto font-body">
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Margin of victory acts as score</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Anti-repeat team selection logic</li>
+                                    <li className="flex items-center gap-2"><Check size={14} className="shrink-0" /> Progressive live standings</li>
+                                </ul>
+                                <span className="inline-flex items-center gap-2 text-muted font-display font-bold uppercase tracking-[0.05em] text-sm">
+                                    Closed — Returns next NFL season
                                 </span>
                             </div>
                         </div>

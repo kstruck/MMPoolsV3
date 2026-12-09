@@ -1,5 +1,5 @@
 import type { User } from '../types';
-import { POOLS_OPEN, SQUARES_CREATION_OPEN } from '../config/season';
+import { POOLS_OPEN, SQUARES_CREATION_OPEN, PLAYOFF_CREATION_OPEN, NFL_SEASON_POOLS_OPEN } from '../config/season';
 import { normalizeRole, canCreatePools } from './roles';
 
 /**
@@ -90,6 +90,11 @@ export const canAccessPoolCreation = (user: User | null | undefined): boolean =>
     return POOLS_OPEN || isSuperAdmin(user);
 };
 
+/** Whether Pick'em / Survivor / Margin creation may be reached (`NFL_SEASON_POOLS_OPEN`). */
+export const canAccessSeasonPoolCreation = (user: User | null | undefined): boolean => {
+    return isSuperAdmin(user) || (NFL_SEASON_POOLS_OPEN && canAccessPoolCreation(user));
+};
+
 /**
  * Whether SQUARES creation may be reached. Open since PLAN-SQUARES-REOPEN PR-D:
  * anyone who can create a pool can create a squares pool.
@@ -102,6 +107,20 @@ export const canAccessPoolCreation = (user: User | null | undefined): boolean =>
  */
 export const canAccessSquaresCreation = (user: User | null | undefined): boolean => {
     return SQUARES_CREATION_OPEN && canAccessPoolCreation(user);
+};
+
+/**
+ * Whether PLAYOFF CHALLENGE creation may be reached.
+ *
+ * Open to everyone who can create a pool once `PLAYOFF_CREATION_OPEN` is
+ * `true` (`config/season.ts`). While it is `false` a SUPER_ADMIN is still let
+ * through, on purpose: the pool is tested end to end before it is sold, and
+ * the one person who does that is the owner. This is the opposite of the
+ * squares switch, which exempts nobody, because squares was closed for a
+ * defect and this one is closed only because it is not on sale yet.
+ */
+export const canAccessPlayoffCreation = (user: User | null | undefined): boolean => {
+    return (PLAYOFF_CREATION_OPEN && canAccessPoolCreation(user)) || isSuperAdmin(user);
 };
 
 /** Check if user can manage entries (owner or super admin, used in bracket/playoff pools) */

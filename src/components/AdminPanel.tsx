@@ -557,7 +557,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const updatePropPlayerDetails = async (uid: string, details: { name: string, email: string, phone: string, notes: string }) => {
     const userCards = propCards.filter(c => c.userId === uid && c.id);
-    const updates: Partial<PropCard> = { userName: details.name, userEmail: details.email };
+    // The name only. A card stores no email, phone or notes.
+    const updates: Partial<PropCard> = { userName: details.name };
     await Promise.all(userCards.map(c => dbService.updatePropCard(gameState.id, c.id!, updates)));
     setEditingPlayer(null);
   };
@@ -1393,21 +1394,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <h3 className="text-xl font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] mb-4">Edit Player Details</h3>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Name</label>
-                      <input type="text" value={editingPlayer.name} onChange={(e) => setEditingPlayer({ ...editingPlayer, name: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
+                      <label htmlFor="adminpanel-name-1396" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Name</label>
+                      <input id="adminpanel-name-1396" type="text" value={editingPlayer.name} onChange={(e) => setEditingPlayer({ ...editingPlayer, name: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
+                    </div>
+                    {playerTab !== 'props' && (<>
+                    <div>
+                      <label htmlFor="adminpanel-email-1400" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email</label>
+                      <input id="adminpanel-email-1400" type="email" value={editingPlayer.email} onChange={(e) => setEditingPlayer({ ...editingPlayer, email: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
                     </div>
                     <div>
-                      <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email</label>
-                      <input type="email" value={editingPlayer.email} onChange={(e) => setEditingPlayer({ ...editingPlayer, email: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
+                      <label htmlFor="adminpanel-phone-1404" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Phone</label>
+                      <input id="adminpanel-phone-1404" type="text" value={editingPlayer.phone} onChange={(e) => setEditingPlayer({ ...editingPlayer, phone: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
                     </div>
                     <div>
-                      <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Phone</label>
-                      <input type="text" value={editingPlayer.phone} onChange={(e) => setEditingPlayer({ ...editingPlayer, phone: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
+                      <label htmlFor="adminpanel-notes-1408" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Notes</label>
+                      <textarea id="adminpanel-notes-1408" value={editingPlayer.notes} onChange={(e) => setEditingPlayer({ ...editingPlayer, notes: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500 h-24 resize-none" />
                     </div>
-                    <div>
-                      <label className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Notes</label>
-                      <textarea value={editingPlayer.notes} onChange={(e) => setEditingPlayer({ ...editingPlayer, notes: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500 h-24 resize-none" />
-                    </div>
+                    </>)}
+                    {playerTab === 'props' && (
+                      <p className="text-xs text-muted" data-testid="props-player-name-only">A Side Hustle card stores the player's name only.</p>
+                    )}
                     <div className="flex justify-end gap-2 pt-4">
                       <button onClick={() => setEditingPlayer(null)} className="px-4 py-2 text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em]">Cancel</button>
                       <Button

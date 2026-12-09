@@ -142,7 +142,7 @@ export async function runScenario(
             // Also explicitly set isLocked: true to ensure test expectations are met (createPool might default to false)
             try {
                 await dbService.updatePool(poolId, { entries, isLocked: true } as any);
-            } catch (e) {
+            } catch {
                 await updateDoc(doc(db, 'pools', poolId), { entries, isLocked: true });
             }
             addStep('Add Entries', 'success', `Successfully added ${testEntries.length} playoff entries and LOCKED pool`);
@@ -169,19 +169,19 @@ export async function runScenario(
 
             // Scoring: Use inverse rank (rank 1 = 14 points, rank 14 = 1 point)
             for (const teamId of (results.WILD_CARD || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.WILD_CARD;
             }
             for (const teamId of (results.DIVISIONAL || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.DIVISIONAL;
             }
             for (const teamId of (results.CONF_CHAMP || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.CONF_CHAMP;
             }
             for (const teamId of (results.SUPER_BOWL || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.SUPER_BOWL;
             }
 
@@ -190,7 +190,7 @@ export async function runScenario(
 
         try {
             await dbService.updatePool(poolId, { entries: updatedEntries } as any);
-        } catch (e) {
+        } catch {
             await updateDoc(doc(db, 'pools', poolId), { entries: updatedEntries });
         }
         addStep('Calculate Scores', 'success', 'Scores calculated and updated');

@@ -1,5 +1,5 @@
 import * as admin from "firebase-admin";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 import { validated } from "./lib/validated";
 import { sendManualReminderSchema } from "./schemas/reminderWaitlist";
 import { assertPoolOwnerOrSuperAdmin } from "./poolOps";

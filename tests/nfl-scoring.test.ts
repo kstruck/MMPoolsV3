@@ -12,7 +12,6 @@ import {
   NFLGame,
   NFLPickemPool,
   NFLSurvivorPool,
-  NFLMarginPool,
   NFLPickemEntry,
   SurvivorEntry,
   MarginEntry

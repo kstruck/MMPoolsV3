@@ -341,7 +341,7 @@ describe('P9 — a new prop card carries the profile name (qodo #691 finding 2)'
   it('a signed-in buyer gets the profile name over both the supplied and the token name', async () => {
     await db.collection('users').doc(UID).set({ name: 'Ron Johnson' });
     expect(await resolvePropCardIdentity(db, auth('Old Token Name'), { userName: 'Stale Client Name' }))
-      .toEqual({ userId: UID, finalUserName: 'Ron Johnson', userEmail: 'ron.johnson@example.com' });
+      .toEqual({ userId: UID, finalUserName: 'Ron Johnson' });
   });
 
   it('a placeholder profile yields to the supplied name, then the token, then Anonymous', async () => {
@@ -352,11 +352,11 @@ describe('P9 — a new prop card carries the profile name (qodo #691 finding 2)'
     expect((await resolvePropCardIdentity(db, auth(undefined), {})).finalUserName).toBe('Anonymous');
   });
 
-  it('a guest is keyed by email and keeps the typed name; name and email are both required', async () => {
-    expect(await resolvePropCardIdentity(db, undefined, { userName: 'Walk-in Guest', email: ' Guest@Example.com ' }))
-      .toEqual({ userId: 'guest:guest@example.com', finalUserName: 'Walk-in Guest', userEmail: ' Guest@Example.com ' });
-    await expect(resolvePropCardIdentity(db, undefined, { userName: 'No Email' })).rejects.toMatchObject({ code: 'unauthenticated' });
-    await expect(resolvePropCardIdentity(db, undefined, { email: 'x@y.z' })).rejects.toMatchObject({ code: 'unauthenticated' });
+  // PLAN-SIDE-HUSTLE-READY item 4: there is no guest card. A buyer is signed
+  // in, and the identity carries no email (a card stores none).
+  it('a caller who is not signed in is refused, whatever name they send', async () => {
+    await expect(resolvePropCardIdentity(db, undefined, { userName: 'Walk-in Guest' })).rejects.toMatchObject({ code: 'unauthenticated' });
+    await expect(resolvePropCardIdentity(db, undefined, {})).rejects.toMatchObject({ code: 'unauthenticated' });
   });
 });
 

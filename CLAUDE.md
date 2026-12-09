@@ -202,7 +202,21 @@ the actual fault:
 
 ```bash
 printenv OPENAI_API_KEY | codex login --with-api-key   # the --api-key FLAG is no longer supported
-codex exec review --base origin/main -m gpt-5.6-terra  # codex's default model is not available to this key
+codex exec review --base origin/main -m gpt-6.2-sol    # the model the API allows (Kevin, 2026-12-03)
+```
+
+**The model follows the LOGIN, so run `codex login status` first.** On an API
+key it is `gpt-6.2-sol` (Kevin's ruling, 2026-12-03); this line said
+`gpt-5.6-terra` until then. Measured that day on the Windows box, codex-cli
+0.154.0: on a ChatGPT-account login `-m gpt-6.2-sol` fails with `400 The
+'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account`
+while `-m gpt-5.6-terra` answers; after Kevin logged the box in with an API key,
+`-m gpt-6.2-sol` answers. So the Windows box is on an API key from 2026-12-03
+and its rounds are API-billed. Not measured: the cloud container. Probe before a
+paid round, on either login:
+
+```bash
+codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null
 ```
 
 Measured 2026-11-18 on #699: three rounds ran in the cloud this way, and rounds
@@ -434,7 +448,7 @@ npm --prefix functions run test:rules          # firestore rules
 npx tsc -b  &&  npm run build                  # FRONTEND typecheck + build
 npm --prefix functions run typecheck           # FUNCTIONS typecheck (tsconfig.test.json)
 npm --prefix functions run build               # FUNCTIONS build (tsconfig.json)
-npm run lint:ratchet                           # --max-warnings 1855; exits 1 ABOVE THE CAP (see below)
+npm run lint:ratchet                           # --max-warnings 993; exits 1 ABOVE THE CAP (see below)
 ```
 
 **Why the last two are on the list.** On 2026-08-27, PR #612 shipped a change
@@ -463,11 +477,12 @@ emit step that `firebase deploy` actually performs was exercised by nothing but 
 deploy. That is fixed in `.github/workflows/ci.yml` (`Build functions (deploy
 config)`).
 
-**The lint baseline is 1855 warnings / 0 errors, and it is MACHINE-ENFORCED as
-of 2026-09-19.** (Independently re-measured on `origin/main` at #724,
-2026-10-10, by #725: still 1855.) Run `npm run lint:ratchet` — `eslint . --max-warnings 1855` —
+**The lint baseline is 993 warnings / 0 errors, and it is MACHINE-ENFORCED as
+of 2026-09-19.** (Lowered from 1855 by the lint cleanup PR, 2026-11-30: the
+deprecated `label-has-for` rule is off, test files may use `any`, and the
+`_` prefix marks intentionally unused names.) Run `npm run lint:ratchet` — `eslint . --max-warnings 993` —
 which is also what CI's `lint` job runs. Bare `npm run lint` is `eslint .`: it
-exits 0 at 1855 warnings and exits 0 at 2400, so it only ever gated *errors*.
+exits 0 at any warning count, so it only ever gated *errors*.
 
 This replaces the manual ritual that used to live here (commit, `git checkout
 --detach origin/main`, re-run, compare, come back). Nobody ran it, and the proof
@@ -475,12 +490,12 @@ is that the number written here was **1881** while the measured count on
 `37ac1aa` was **1855** — 26 low, drifting in the direction nobody checks. A
 ratchet whose pawl is a human procedure is not a ratchet.
 
-⚠️ **THE CAP IS A CEILING, NOT A ZERO-DELTA GATE.** `--max-warnings 1855` exits
-1 only ABOVE 1855, so while the measured count sits below the cap the difference
+⚠️ **THE CAP IS A CEILING, NOT A ZERO-DELTA GATE.** `--max-warnings 993` exits
+1 only ABOVE 993, so while the measured count sits below the cap the difference
 is headroom: new warnings up to that many pass CI's required `lint` job. The
 gate-list line above claimed "exits 1 on ANY new warning" until 2026-11-18,
 which is the stronger promise the machine does not make (qodo's finding on
-#699). Measured on `278c6704`: **1840**, i.e. 15 warnings of headroom.
+#699). Measured when the cap was lowered: **993**, i.e. no headroom: the cap now equals the floor.
 
 So until the cap is lowered to meet the floor, **a PR that adds warnings must
 compare its own count against `origin/main`** rather than trusting a green

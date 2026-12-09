@@ -154,7 +154,7 @@ describe('isPoolCommissionerUid', () => {
 
 // ---------------------------------------------------------------------------
 // codex r3 [P1] on T9: the first version of the fact builder mapped invented
-// keys, so every standings value reached Gemini as null — and with the
+// keys, so every standings value reached the model as null — and with the
 // "no hallucinations" rule that leaves the model nothing to say. The
 // projection's field names are TYPE-SPECIFIC and none is the obvious one.
 // ---------------------------------------------------------------------------

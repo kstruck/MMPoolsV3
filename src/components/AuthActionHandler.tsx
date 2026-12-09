@@ -167,10 +167,10 @@ export const AuthActionHandler: React.FC<AuthActionHandlerProps> = ({
                                 Resetting password for: <span className="font-semibold">{resetEmail}</span>
                             </p>
                             <div>
-                                <label className="block mb-1.5 font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)]">
+                                <label htmlFor="authactionhandler-new-password-170" className="block mb-1.5 font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)]">
                                     New Password
                                 </label>
-                                <input
+                                <input id="authactionhandler-new-password-170"
                                     type="password"
                                     required
                                     value={newPassword}

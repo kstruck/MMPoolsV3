@@ -20,7 +20,7 @@ export const mockCollection = vi.fn((colName) => {
         };
     }
     return {
-        doc: (docId: string) => ({
+        doc: (_docId: string) => ({
             get: mockGet,
             update: mockUpdate,
             collection: vi.fn(() => ({

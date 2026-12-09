@@ -17,8 +17,7 @@
   },
   "main": "lib/index.js",
   "dependencies": {
-    "@google/genai": "^1.44.0",
-    "@google/generative-ai": "^0.24.1",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@sentry/node": "^10.66.0",
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^7.0.5",
@@ -36,9 +35,11 @@
     "@tootallnate/once": ">=3.0.1",
     "uuid": ">=11.1.1",
     "qs": ">=6.13.0",
-    "websocket-driver": ">=0.7.5",
+    "websocket-driver": "^0.8.1",
     "brace-expansion": "^5.0.9",
-    "postcss": ">=8.5.18"
+    "postcss": ">=8.5.18",
+    "cross-spawn": "^7.1.0",
+    "ws": "^8.23.0"
   },
   "private": true
 }
