@@ -249,17 +249,21 @@ describe('the Gemini code is gone (Kevin, 2026-12-06)', () => {
     // Claude (#842), with no importer. A dead SDK is still installed, audited
     // and shipped with every deploy.
     const functionsRoot = join(__dirname, '..', '..');
+    // The Gemini SDKs by name, old and new. Not every `@google/` package: one
+    // that is not a Gemini SDK would not bring Gemini back.
+    const GEMINI_SDKS = ['@google/generative-ai', '@google/genai'];
 
     it('no Google AI SDK is a dependency of the functions', () => {
         const pkg = JSON.parse(readFileSync(join(functionsRoot, 'package.json'), 'utf8'));
         const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
-        expect(deps.filter((d) => d.startsWith('@google/'))).toEqual([]);
+        expect(deps.filter((d) => GEMINI_SDKS.includes(d))).toEqual([]);
         expect(deps).toContain('@anthropic-ai/sdk');
     });
 
     it('the lockfile does not install one either', () => {
         const lock = JSON.parse(readFileSync(join(functionsRoot, 'package-lock.json'), 'utf8'));
-        expect(Object.keys(lock.packages).filter((p) => p.includes('@google/generative-ai'))).toEqual([]);
+        const installed = Object.keys(lock.packages).filter((p) => GEMINI_SDKS.some((sdk) => p === `node_modules/${sdk}` || p.endsWith(`/node_modules/${sdk}`)));
+        expect(installed).toEqual([]);
     });
 
     it('the Gemini provider module does not exist', () => {
