@@ -67,13 +67,33 @@ describe('the www image runs as a non-root user', () => {
         expect(setup).toContain("! grep -q '^user[[:space:]]' /etc/nginx/nginx.conf");
     });
 
-    it('owns only the places the start script and nginx write, never /etc/nginx itself', () => {
+    it('a production image hands over the cache directory and nothing else', () => {
         const setup = stage.find((i) => keyword(i) === 'RUN' && i.includes('chown'))!;
-        const owned = setup.slice(setup.indexOf('chown -R nginx:nginx') + 'chown -R nginx:nginx'.length).trim().split(' ');
-        expect(owned.sort()).toEqual(['/etc/nginx/conf.d', '/etc/nginx/mmp-env', '/usr/share/nginx/html', '/var/cache/nginx']);
+        // Split the RUN at the staging condition: what is before it runs for
+        // every image, production included.
+        const [always, staging] = setup.split('&& if ');
+        expect(staging, 'a staging-only branch').toBeDefined();
+        expect(always.match(/chown [^&;]*/g)?.map((c) => c.trim())).toEqual(['chown -R nginx:nginx /var/cache/nginx']);
         // The start script does `mkdir -p` on this; a non-root user cannot make
-        // it inside root's /etc/nginx, so the image makes it.
-        expect(setup).toContain('mkdir -p /etc/nginx/mmp-env');
+        // it inside root's /etc/nginx, so the image makes it, root-owned.
+        expect(always).toContain('mkdir -p /etc/nginx/mmp-env');
+        // No chmod that opens a directory to everybody.
+        expect(setup).not.toMatch(/chmod[^&;]*(777|a\+w|o\+w)/);
+    });
+
+    it('only an image built for a non-production project may write its config and site files', () => {
+        const setup = stage.find((i) => keyword(i) === 'RUN' && i.includes('chown'))!;
+        const staging = setup.split('&& if ')[1];
+        // Unset counts as production, as the start script counts it.
+        expect(staging).toContain('[ -n "$VITE_FIREBASE_PROJECT_ID" ] && [ "$VITE_FIREBASE_PROJECT_ID" != "gridiron-gamble-uzuqo" ]; then');
+        const owned = staging.slice(staging.indexOf('chown -R nginx:nginx') + 'chown -R nginx:nginx'.length, staging.indexOf('; fi')).trim().split(' ');
+        expect(owned.sort()).toEqual(['/etc/nginx/conf.d', '/etc/nginx/mmp-env', '/usr/share/nginx/html']);
+        // The ARG is in scope in this stage, before the RUN that reads it.
+        const arg = stage.indexOf('ARG VITE_FIREBASE_PROJECT_ID');
+        expect(arg).toBeGreaterThan(-1);
+        expect(arg).toBeLessThan(stage.indexOf(setup));
+        // The id in the condition is the one the start script calls production.
+        expect(read('scripts/docker/40-mmp-environment.sh')).toContain('PROD_PROJECT_ID="gridiron-gamble-uzuqo"');
     });
 
     it('the start script writes only inside those places', () => {
@@ -102,19 +122,22 @@ describe('the image itself is run by CI', () => {
     const ci = read('.github/workflows/ci.yml');
     const job = ci.slice(ci.indexOf('\n  www-image:'), ci.indexOf('\n  lint:'));
 
-    it('a job builds the tracked Dockerfile for production and runs the container check', () => {
+    it('a job builds the tracked Dockerfile for production and for a staging project, and runs both', () => {
         expect(ci).toContain('\n  www-image:');
-        expect(job).toContain('docker build --build-arg VITE_FIREBASE_PROJECT_ID=gridiron-gamble-uzuqo -t mmp-www:ci .');
-        expect(job).toContain('bash tests/docker/www-image.sh mmp-www:ci');
+        expect(job).toContain('docker build --build-arg VITE_FIREBASE_PROJECT_ID=gridiron-gamble-uzuqo -t mmp-www:ci-production .');
+        expect(job).toContain('docker build --build-arg VITE_FIREBASE_PROJECT_ID=mmp-staging-check -t mmp-www:ci-staging .');
+        expect(job).toContain('bash tests/docker/www-image.sh mmp-www:ci-production mmp-www:ci-staging mmp-staging-check');
     });
 
     it('the container check asserts the non-root facts', () => {
         const script = read('tests/docker/www-image.sh');
         for (const fact of [
-            'the container runs as uid 0',
-            'process(es) in the container run as uid 0',
+            'container runs as uid 0',
+            'container run as uid 0',
             'GET / is not 200',
+            "production's serving user can write $path",
             'the start script did not finish its staging rewrite',
+            'a production image started as staging',
             'nginx exited $code on stop',
         ]) {
             expect(script, fact).toContain(fact);

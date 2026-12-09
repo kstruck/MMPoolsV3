@@ -105,18 +105,29 @@ RUN chmod -R 755 /usr/share/nginx/html && chmod 755 /docker-entrypoint.d/40-mmp-
 # (Aikido scan 2026-12-08, ACP #79). Before this, the entrypoint and the nginx
 # master process ran as root; only the workers dropped to `nginx`.
 #
-# What a non-root nginx needs, and nothing more:
+# What a non-root nginx needs to start, and nothing more:
 #   - the pid file somewhere it can write (the stock config says /run);
 #   - no `user` directive (it only works for root, and warns otherwise);
-#   - its cache directory;
-#   - on a STAGING container only, scripts/docker/40-mmp-environment.sh
-#     rewrites conf.d/default.conf, writes mmp-env/noindex.conf and replaces
-#     robots.txt / sitemap.xml, so those three places are its own. `sed -i`
-#     writes a temp file beside the target, so the directory is owned too.
-#     /etc/nginx itself stays root's: mmp-env is made here, not at start.
-#
+#   - its cache directory.
 # The two `grep`s fail the build if a future base image words those lines
 # another way, instead of shipping an image that cannot start.
+#
+# A PRODUCTION IMAGE GETS NO OTHER WRITE ACCESS (codex r1). The site files, the
+# nginx config and /etc/nginx/mmp-env stay root's, as they were when only the
+# workers ran as `nginx`: the user that answers requests can read them and
+# cannot change them. The master is that same user now, so a writable config
+# would be one a worker could rewrite and then make the master reload.
+#
+# A STAGING IMAGE is the exception, decided HERE, at build time, by the project
+# the bundle is built for. On a staging container
+# scripts/docker/40-mmp-environment.sh rewrites conf.d/default.conf, writes
+# mmp-env/noindex.conf and replaces robots.txt / sitemap.xml, and it refuses to
+# run as staging unless the image was built for that same non-production
+# project. So an image built for any project but production's hands those
+# three places to `nginx` (`sed -i` writes a temp file beside its target, so
+# the directories too). An unset project is treated as production, as the
+# start script treats it. /etc/nginx/mmp-env is made here in both cases: the
+# script's `mkdir -p` could not make it inside root's /etc/nginx.
 #
 # PORT 80 IS KEPT. A non-root process may bind it inside a container because
 # Docker (20.10 and later) sets net.ipv4.ip_unprivileged_port_start=0 there.
@@ -127,7 +138,10 @@ RUN sed -i -e '/^user[[:space:]]/d' -e 's#^pid[[:space:]].*#pid /tmp/nginx.pid;#
     && grep -q '^pid /tmp/nginx.pid;$' /etc/nginx/nginx.conf \
     && ! grep -q '^user[[:space:]]' /etc/nginx/nginx.conf \
     && mkdir -p /etc/nginx/mmp-env \
-    && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d /etc/nginx/mmp-env /usr/share/nginx/html
+    && chown -R nginx:nginx /var/cache/nginx \
+    && if [ -n "$VITE_FIREBASE_PROJECT_ID" ] && [ "$VITE_FIREBASE_PROJECT_ID" != "gridiron-gamble-uzuqo" ]; then \
+        chown -R nginx:nginx /etc/nginx/conf.d /etc/nginx/mmp-env /usr/share/nginx/html; \
+    fi
 USER nginx
 
 EXPOSE 80
