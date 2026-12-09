@@ -353,6 +353,14 @@ export interface PropsRepairPoolReport {
     changed: boolean;
 }
 
+/** One proposed answer from suggestPropGrades. `optionIndex` null = Claude could not tell. */
+export interface PropGradeSuggestion {
+    questionId: string;
+    optionIndex: number | null;
+    confidence: 'high' | 'medium' | 'low';
+    reason: string;
+}
+
 export interface PropsRepairResult {
     success: boolean;
     dryRun: boolean;
@@ -602,6 +610,16 @@ export const dbService = {
     gradeProp: async (poolId: string, questionId: string, correctOptionIndex: number) => {
         const fn = httpsCallable(functions, 'gradeProp');
         await fn(withCorrelationId({ poolId, questionId, correctOptionIndex }));
+    },
+
+    /**
+     * Ask Claude for a PROPOSED answer per question (PLAN-PROPS-AI-GRADE-ASSIST).
+     * Grades nothing: the commissioner accepts each one through `gradeProp`.
+     */
+    suggestPropGrades: async (poolId: string): Promise<{ suggestions: PropGradeSuggestion[]; gameStatus: string }> => {
+        const fn = httpsCallable(functions, 'suggestPropGrades');
+        const res = await fn(withCorrelationId({ poolId }));
+        return res.data as { suggestions: PropGradeSuggestion[]; gameStatus: string };
     },
 
     /** Take a grade off a question (`clear`), or mark it as scoring for nobody (`void`). */

@@ -48,6 +48,8 @@ export const propsCreateInputSchema = contactFieldsSchema.extend({
   theme: z.string().optional(),
   branding: brandingSchema.optional(),
   gameId: z.string().optional(),
+  // The picked game's league, for the AI grading helper's box-score read.
+  league: z.enum(['nfl', 'college']).optional(),
   homeTeam: z.string().optional(),
   awayTeam: z.string().optional(),
   seasonType: z.enum(['1', '2', '3']).optional(),

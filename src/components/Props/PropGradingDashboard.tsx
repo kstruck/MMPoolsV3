@@ -1,8 +1,8 @@
 import { logger } from '../../utils/logger';
 import React, { useState, useEffect } from 'react';
 import type { GameState, PropCard } from '../../types';
-import { Check, Trophy, Target, Lock } from 'lucide-react';
-import { dbService } from '../../services/dbService';
+import { Check, Trophy, Target, Lock, Sparkles } from 'lucide-react';
+import { dbService, type PropGradeSuggestion } from '../../services/dbService';
 import { RankChip, StatTile } from '../ui';
 import { useToast } from '../ui/Toast';
 import { getUserMessage } from '../../utils/errorMessages';
@@ -26,6 +26,12 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
     const [isGrading, setIsGrading] = useState<string | null>(null);
     const [tiebreakerInput, setTiebreakerInput] = useState('');
     const [savingTiebreaker, setSavingTiebreaker] = useState(false);
+    // AI grading help (PLAN-PROPS-AI-GRADE-ASSIST). Proposals live in this
+    // screen's state only: nothing is graded until the commissioner clicks
+    // "Use this answer" and confirms, which is the same gradeProp call as a
+    // hand grade.
+    const [suggestions, setSuggestions] = useState<Record<string, PropGradeSuggestion>>({});
+    const [asking, setAsking] = useState(false);
 
     const questions = gameState.props?.questions || [];
     const closed = picksClosed ?? propPicksClosed(gameState, Date.now());
@@ -84,6 +90,23 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
         });
         if (!ok) return;
         await run(qId, () => dbService.setPropQuestionState(gameState.id, qId, 'void'));
+    };
+
+    const askForSuggestions = async () => {
+        if (!closed || asking) return;
+        setAsking(true);
+        try {
+            const result = await dbService.suggestPropGrades(gameState.id);
+            const byId: Record<string, PropGradeSuggestion> = {};
+            for (const s of result.suggestions || []) byId[s.questionId] = s;
+            setSuggestions(byId);
+            const usable = Object.values(byId).filter((s) => s.optionIndex !== null).length;
+            toast.success(`Claude suggested ${usable} of ${questions.length} answers. Nothing is graded until you use one.`);
+        } catch (e) {
+            toast.error(getUserMessage(e, 'Claude could not suggest answers. Grade by hand, or try again.'));
+        } finally {
+            setAsking(false);
+        }
     };
 
     const saveTiebreaker = async (value: number | null) => {
@@ -170,11 +193,31 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                     <h3 className="text-lg font-display font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
                         <Target className="text-navy-700 dark:text-gold-400" size={20} /> Grade Questions
                     </h3>
+                    <div className="bg-card p-4 rounded-xl border border-line">
+                        <p className="text-sm text-muted mb-3">
+                            After the game is final, Claude can read the box score and suggest an answer for each question. Nothing is graded until you press "Use this answer" and confirm. Check each one.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={askForSuggestions}
+                            disabled={!closed || asking}
+                            className="bg-navy-800 hover:bg-navy-700 disabled:opacity-50 text-white px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm inline-flex items-center gap-2"
+                        >
+                            <Sparkles size={16} /> {asking ? 'Asking Claude…' : 'Suggest answers with Claude'}
+                        </button>
+                    </div>
                     <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
                         {questions.map((q, idx) => {
                             const isVoid = q.void === true;
                             const isGraded = !isVoid && q.correctOption !== undefined;
                             const isLoading = isGrading === q.id;
+                            const suggestion = suggestions[q.id];
+                            // Re-checked here against the pool's CURRENT options: a
+                            // suggestion is only offered if its index still exists.
+                            const suggestedOption = suggestion && typeof suggestion.optionIndex === 'number'
+                                && suggestion.optionIndex >= 0 && suggestion.optionIndex < q.options.length
+                                ? suggestion.optionIndex : null;
+                            const suggestionApplied = isGraded && suggestedOption !== null && q.correctOption === suggestedOption;
                             return (
                                 <div key={q.id} className={`bg-card p-4 rounded-xl border ${isGraded ? 'border-[#0F7B4A]/50' : isVoid ? 'border-brandred-600/40' : 'border-line'}`}>
                                     <div className="flex items-start justify-between mb-3">
@@ -207,6 +250,31 @@ export const PropGradingDashboard: React.FC<PropGradingDashboardProps> = ({ game
                                             );
                                         })}
                                     </div>
+                                    {suggestion && (
+                                        <div className="mt-3 rounded-lg border border-dashed border-line bg-surface p-3 text-sm" data-testid={`suggestion-${q.id}`}>
+                                            {suggestedOption !== null ? (
+                                                <>
+                                                    <div className="text-[color:var(--text)]">
+                                                        Claude suggests: <strong>{q.options[suggestedOption]}</strong>
+                                                        <span className="text-muted"> ({suggestion.confidence} confidence)</span>
+                                                    </div>
+                                                    {suggestion.reason && <div className="text-muted mt-1">{suggestion.reason}</div>}
+                                                    {!suggestionApplied && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleGrade(q.id, suggestedOption)}
+                                                            disabled={isLoading || !closed}
+                                                            className="mt-2 text-navy-700 dark:text-gold-400 font-bold underline disabled:opacity-50"
+                                                        >
+                                                            Use this answer
+                                                        </button>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <div className="text-muted">Claude could not tell from the box score. {suggestion.reason}</div>
+                                            )}
+                                        </div>
+                                    )}
                                     <div className="flex gap-4 mt-3 text-xs">
                                         {(isGraded || isVoid) && (
                                             <button type="button" onClick={() => handleClear(q.id)} disabled={isLoading || !closed} className="text-muted hover:text-[color:var(--text)] underline disabled:opacity-50">

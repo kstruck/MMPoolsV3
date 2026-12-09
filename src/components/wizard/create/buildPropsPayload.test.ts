@@ -122,6 +122,18 @@ describe('buildPropsPayload', () => {
     expect(out.lockDate).toBe(new Date('2026-12-06T12:55').getTime());
     expect('pickedGame' in out).toBe(false);
     expect('lockChoice' in out).toBe(false);
-    expect('gameId' in out).toBe(false);
+    // The picked game's id and league ARE sent (PLAN-PROPS-AI-GRADE-ASSIST):
+    // the AI grading helper reads that game's box score.
+    expect(out.gameId).toBe('401');
+    expect(out.league).toBe('nfl');
+  });
+  it('sends college for a picked college game, and no game for a typed matchup', () => {
+    const base2 = { name: 'P', props: { cost: 0, maxCards: 1, payouts: [100], questions: [] }, lockDate: '2026-12-06T12:55' };
+    const college = buildPropsPayload({ ...base2, pickedGame: { id: '402', kickoff: 1, league: 'college' } }) as Record<string, unknown>;
+    expect(college.gameId).toBe('402');
+    expect(college.league).toBe('college');
+    const typed = buildPropsPayload({ ...base2, homeTeam: 'A', awayTeam: 'B', pickedGame: null }) as Record<string, unknown>;
+    expect(typed.gameId).toBeUndefined();
+    expect(typed.league).toBeUndefined();
   });
 });

@@ -31,7 +31,7 @@ const smallBtnCls = 'rounded-md border border-slate-700 px-3 py-1.5 text-xs font
 const timeText = (ms: number): string =>
   new Date(ms).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-type PickedGame = { id: string; kickoff: number } | null;
+type PickedGame = { id: string; kickoff: number; league?: ScheduleLeague } | null;
 
 /**
  * The answers of one question: ONE BOX PER ANSWER. They were typed into one
@@ -173,9 +173,11 @@ function SeedPicker(props: { questions: readonly unknown[]; onAdd: (seed: PropSe
  * time, as a choice of "how long before kickoff". The team boxes and a typed
  * lock time stay, for a game that is not on the schedule.
  *
- * The picked game is FORM STATE ONLY (`pickedGame`, `lockChoice`). A props
- * pool is graded by its commissioner, not from the score feed, so no game id
- * is stored on the pool; what is sent is the teams and the lock time.
+ * The picked game is form state (`pickedGame`, `lockChoice`). What is sent is
+ * the teams, the lock time, and the picked game's ESPN id and league. The id
+ * was left off until PLAN-PROPS-AI-GRADE-ASSIST: a props pool is still graded
+ * by its commissioner, but the AI grading helper reads that game's final box
+ * score to propose answers, and it has no other way to find the game.
  */
 export function StepPropsSetup() {
   const { register, control, setValue, watch, formState } = useFormContext();
@@ -211,7 +213,7 @@ export function StepPropsSetup() {
   };
 
   const pick = (g: ScheduleGame) => {
-    set('pickedGame', { id: g.id, kickoff: g.kickoff });
+    set('pickedGame', { id: g.id, kickoff: g.kickoff, league });
     set('homeTeam', g.homeTeam);
     set('awayTeam', g.awayTeam);
     // Never a choice whose time has passed (a game that is minutes away).
@@ -404,7 +406,8 @@ const defaultValues: Record<string, unknown> = {
   name: '', managerName: '', contactEmail: '', isPublic: true,
   homeTeam: '', awayTeam: '', theme: 'default', lockDate: '',
   // The game picked on the setup step, and how long before its kickoff the
-  // pool locks. Form state only: `buildPropsPayload` sends neither.
+  // pool locks. `buildPropsPayload` sends the picked game's id and league (for
+  // the AI grading helper) and neither of these objects.
   pickedGame: null, lockChoice: LOCK_DEFAULT,
   paymentInstructions: '',
   paymentHandles: { venmo: '', zelle: '', cashapp: '', paypal: '', googlePay: '' },

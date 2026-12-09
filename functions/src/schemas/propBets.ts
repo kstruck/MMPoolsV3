@@ -32,6 +32,12 @@ export const gradePropSchema = z
     });
 
 /**
+ * suggestPropGrades — { poolId }. Asks Claude for a proposed answer per
+ * question and returns it; it grades nothing (PLAN-PROPS-AI-GRADE-ASSIST).
+ */
+export const suggestPropGradesSchema = z.strictObject({ poolId });
+
+/**
  * managePropCard: the commissioner's card actions. Before this callable the
  * pool page wrote `propCards` from the browser, and the rules refused it for
  * everyone but a super admin: mark-paid and delete did nothing for a real

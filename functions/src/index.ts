@@ -12,6 +12,7 @@ export { lockPool } from "./poolParams";
 export { reserveSquare, reserveSquares, markSquaresPaid, updatePlayer, releaseSquares } from './squares';
 export { confirmPayment } from './confirmPayment';
 export { purchasePropCard, gradeProp, updatePropCard, managePropCard, setPropTiebreakerResult, repairPropsPools } from './propBets';
+export { suggestPropGrades } from './propGradeAssist';
 export { syncGameStatus, fixPoolScores, simulateGameUpdate } from "./scoreUpdates";
 export { recomputeSquaresWinners, drawSquaresFinalPrize, unlockSquaresPool, linkSquaresPoolGame } from "./squaresAdmin";
 export { onWinnerUpdate, onAIRequest, onWeeklyRecapCreated } from "./aiCommissioner";

@@ -176,7 +176,7 @@ describe('the game and the lock time', () => {
 
     expect(form.getValues('homeTeam')).toBe('Detroit Lions');
     expect(form.getValues('awayTeam')).toBe('Green Bay Packers');
-    expect(form.getValues('pickedGame')).toEqual({ id: '401', kickoff: KICKOFF });
+    expect(form.getValues('pickedGame')).toEqual({ id: '401', kickoff: KICKOFF , league: 'nfl' });
     // The exact instant, as a number: text has no time zone (codex r1).
     expect(form.getValues('lockDate')).toBe(KICKOFF - 5 * 60_000);
     expect(screen.getByTestId('props-picked-game').textContent).toContain('Green Bay Packers at Detroit Lions');

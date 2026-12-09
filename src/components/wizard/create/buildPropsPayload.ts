@@ -69,7 +69,10 @@ export function buildPropsPayload(values: Record<string, unknown>): Record<strin
     lockDate: toMillis(v.lockDate),
     homeTeam: v.homeTeam || undefined,
     awayTeam: v.awayTeam || undefined,
-    gameId: v.gameId || undefined,
+    // The picked game (PLAN-PROPS-AI-GRADE-ASSIST): the AI grading helper reads
+    // its box score. A typed matchup has no game, so no id.
+    gameId: v.pickedGame?.id || v.gameId || undefined,
+    league: v.pickedGame?.id && v.pickedGame?.league === 'college' ? 'college' : v.pickedGame?.id ? 'nfl' : undefined,
     theme: v.theme || 'default',
     managerName: v.managerName || undefined,
     contactEmail: v.contactEmail || undefined,

@@ -168,9 +168,13 @@ describe('the create wizard', () => {
         expect(createWizard).not.toContain('comma-separated');
     });
 
-    it('sends no game id: a props pool is graded by hand, not from the score feed', () => {
+    // Was "sends no game id" until PLAN-PROPS-AI-GRADE-ASSIST: the AI grading
+    // helper reads the picked game's box score, so the picked game's id and
+    // league are sent (from `pickedGame`, in buildPropsPayload). Grading is
+    // still by hand: nothing grades from the feed without a commissioner click.
+    it('sends the picked game id only through pickedGame, never a free gameId field', () => {
         expect(createWizard).not.toMatch(/set\('gameId'/);
-        expect(createWizard).toContain("set('pickedGame', { id: g.id, kickoff: g.kickoff });");
+        expect(createWizard).toContain("set('pickedGame', { id: g.id, kickoff: g.kickoff, league });");
     });
 
     it('is behind the pool-type switch, so a closed type is refused at the door', () => {

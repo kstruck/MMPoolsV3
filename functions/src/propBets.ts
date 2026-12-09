@@ -84,7 +84,7 @@ function assertBilling(pool: PoolDoc): void {
  * super admin? `hasConfirmedRole` reads `users/{uid}` only when the token
  * claims the role, so a normal caller costs no read.
  */
-async function isPropsCommissioner(pool: PoolDoc, request: CallableRequest<unknown>): Promise<boolean> {
+export async function isPropsCommissioner(pool: PoolDoc, request: CallableRequest<unknown>): Promise<boolean> {
     const uid = request.auth!.uid;
     const owner = pool.ownerId || pool.createdByUid;
     if (uid === owner || uid === pool.managerUid) return true;
