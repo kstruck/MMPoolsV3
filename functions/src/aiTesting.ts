@@ -1,13 +1,13 @@
 /**
  * AI Testing Cloud Functions
- * Backend functions that use Gemini AI for test scenario generation,
+ * Backend functions that use Claude for test scenario generation,
  * result validation, and report generation
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { geminiApiKey, generateAIResponse } from "./gemini";
+import { claudeApiKey, generateAIResponse } from "./claude";
+import type { JsonSchema } from "./claude";
 import { assertCallerRole } from "./lib/assertRole";
-import { Type } from "@google/genai";
 import { z } from "zod";
 import {
     generateTestScenarioSchema,
@@ -26,69 +26,89 @@ function parseAiTestingInput<S extends z.ZodType>(schema: S, data: unknown): z.i
     return r.data;
 }
 
+/**
+ * These callables run with `timeoutSeconds: 300` and write long answers, so
+ * they get a longer timeout than the 45 s default of `generateAIResponse`
+ * (that default is sized for the Firestore triggers).
+ *
+ * The limit that matters is the BROWSER's, not the function's 300 s: the three
+ * callers in `src/services/aiTestingService.ts` set no callable timeout, so
+ * they stop waiting after the Firebase default of 70 s. A server that worked on
+ * past that would finish a paid request nobody is waiting for, and a retry from
+ * the screen would pay for it twice (codex r3). So the whole call is held to
+ * 60 s, inside the 70 s.
+ */
+const AI_TESTING_OPTIONS = { timeoutMs: 55_000, deadlineMs: 60_000 };
+
 // ===== SCENARIO GENERATION =====
 
-const SCENARIO_GENERATION_SCHEMA = {
+const SCENARIO_GENERATION_SCHEMA: JsonSchema = {
 
-    type: Type.OBJECT,
+    type: "object",
     properties: {
-        scenarioName: { type: Type.STRING },
-        description: { type: Type.STRING },
+        scenarioName: { type: "string" },
+        description: { type: "string" },
         poolConfig: {
-            type: Type.OBJECT,
+            type: "object",
             properties: {
-                name: { type: Type.STRING },
-                type: { type: Type.STRING },
+                name: { type: "string" },
+                type: { type: "string" },
                 props: {
-                    type: Type.OBJECT,
+                    type: "object",
                     properties: {
-                        costPerCard: { type: Type.NUMBER },
-                        isLocked: { type: Type.BOOLEAN }
+                        costPerCard: { type: "number" },
+                        isLocked: { type: "boolean" }
                     },
-                    required: ["costPerCard", "isLocked"]
+                    required: ["costPerCard", "isLocked"],
+                    additionalProperties: false
                 },
-                maxPlayers: { type: Type.NUMBER }
+                maxPlayers: { type: "number" }
             },
-            required: ["name", "type", "props", "maxPlayers"]
+            required: ["name", "type", "props", "maxPlayers"],
+            additionalProperties: false
         },
         testUsers: {
-            type: Type.ARRAY,
+            type: "array",
             items: {
-                type: Type.OBJECT,
+                type: "object",
                 properties: {
-                    name: { type: Type.STRING },
-                    strategy: { type: Type.STRING },
-                    behavior: { type: Type.STRING },
+                    name: { type: "string" },
+                    strategy: { type: "string" },
+                    behavior: { type: "string" },
                 },
-                required: ["name", "strategy", "behavior"]
+                required: ["name", "strategy", "behavior"],
+                additionalProperties: false
             },
         },
         expectedOutcome: {
-            type: Type.OBJECT,
+            type: "object",
             properties: {
-                winner: { type: Type.STRING },
-                topThree: { type: Type.ARRAY, items: { type: Type.STRING } },
-                edgeCases: { type: Type.ARRAY, items: { type: Type.STRING } },
+                winner: { type: "string" },
+                topThree: { type: "array", items: { type: "string" } },
+                edgeCases: { type: "array", items: { type: "string" } },
             },
-            required: ["winner", "topThree", "edgeCases"]
+            required: ["winner", "topThree", "edgeCases"],
+            additionalProperties: false
         },
         actions: {
-            type: Type.ARRAY,
+            type: "array",
             items: {
-                type: Type.OBJECT,
+                type: "object",
                 properties: {
-                    actionType: { type: Type.STRING, description: "Use 'SCORE_UPDATE' for score changes" },
-                    period: { type: Type.STRING, description: "Q1, Q2, Q3, FINAL" },
-                    homeScore: { type: Type.NUMBER },
-                    awayScore: { type: Type.NUMBER },
-                    description: { type: Type.STRING }
+                    actionType: { type: "string", description: "Use 'SCORE_UPDATE' for score changes" },
+                    period: { type: "string", description: "Q1, Q2, Q3, FINAL" },
+                    homeScore: { type: "number" },
+                    awayScore: { type: "number" },
+                    description: { type: "string" }
                 },
-                required: ["actionType", "period", "homeScore", "awayScore"]
+                required: ["actionType", "period", "homeScore", "awayScore"],
+                additionalProperties: false
             }
         },
-        validationChecks: { type: Type.ARRAY, items: { type: Type.STRING } },
+        validationChecks: { type: "array", items: { type: "string" } },
     },
     required: ["scenarioName", "description", "poolConfig", "testUsers", "expectedOutcome", "validationChecks"],
+    additionalProperties: false,
 };
 
 const buildScenarioPrompt = (poolType: string): string => `
@@ -111,10 +131,10 @@ Example: { "actionType": "SCORE_UPDATE", "period": "Q1", "homeScore": 7, "awaySc
 `;
 
 export const generateTestScenario = onCall(
-    { secrets: [geminiApiKey], timeoutSeconds: 300, memory: "1GiB" },
+    { secrets: [claudeApiKey], timeoutSeconds: 300, memory: "1GiB" },
     async (request) => {
-        // Test-only tooling that runs expensive Gemini jobs — SUPER_ADMIN only.
-        // Without this, any authenticated user could drain the Gemini quota / bill.
+        // Test-only tooling that runs expensive AI jobs — SUPER_ADMIN only.
+        // Without this, any authenticated user could drain the AI provider quota / bill.
         // CLAIM+DOC (PLAN-AUDIT-BACKEND-RESIDUE 17a): the check used to read the
         // JWT claim alone, so a demoted admin holding an un-expired token still
         // passed. assertCallerRole requires users/{uid}.role to agree — the same
@@ -135,7 +155,8 @@ export const generateTestScenario = onCall(
             const result = await generateAIResponse(
                 systemPrompt,
                 facts,
-                SCENARIO_GENERATION_SCHEMA
+                SCENARIO_GENERATION_SCHEMA,
+                AI_TESTING_OPTIONS
             );
 
             return {
@@ -149,6 +170,37 @@ export const generateTestScenario = onCall(
     });
 
 // ===== RESULT VALIDATION =====
+
+/**
+ * The shape the browser reads (`ValidationResult` in
+ * `src/services/aiTestingService.ts`). With no schema the model's answer was
+ * only ASKED to be JSON, so prose came back as `{ raw_response }` and the
+ * callable reported success with none of these fields (codex r5).
+ */
+const VALIDATION_SCHEMA: JsonSchema = {
+    type: "object",
+    properties: {
+        passed: { type: "boolean" },
+        confidence: { type: "number", description: "0 to 100." },
+        findings: {
+            type: "array",
+            items: {
+                type: "object",
+                properties: {
+                    type: { type: "string", enum: ["success", "warning", "error"] },
+                    message: { type: "string" },
+                    evidence: { type: "string" },
+                },
+                required: ["type", "message"],
+                additionalProperties: false,
+            },
+        },
+        anomalies: { type: "array", items: { type: "string" } },
+        recommendations: { type: "array", items: { type: "string" } },
+    },
+    required: ["passed", "confidence", "findings", "anomalies", "recommendations"],
+    additionalProperties: false,
+};
 
 const buildValidationPrompt = (poolType: string): string => `
 You are a QA expert analyzing test results for a ${poolType} pool.
@@ -167,10 +219,10 @@ Be precise and cite evidence from the test results.
 `;
 
 export const validateTestResults = onCall(
-    { secrets: [geminiApiKey], timeoutSeconds: 300, memory: "1GiB" },
+    { secrets: [claudeApiKey], timeoutSeconds: 300, memory: "1GiB" },
     async (request) => {
-        // Test-only tooling that runs expensive Gemini jobs — SUPER_ADMIN only.
-        // Without this, any authenticated user could drain the Gemini quota / bill.
+        // Test-only tooling that runs expensive AI jobs — SUPER_ADMIN only.
+        // Without this, any authenticated user could drain the AI provider quota / bill.
         // CLAIM+DOC (PLAN-AUDIT-BACKEND-RESIDUE 17a): the check used to read the
         // JWT claim alone, so a demoted admin holding an un-expired token still
         // passed. assertCallerRole requires users/{uid}.role to agree — the same
@@ -186,13 +238,11 @@ export const validateTestResults = onCall(
                 timestamp: new Date().toISOString(),
             };
 
-            // Force text-based generation for robustness
-            const textPrompt = systemPrompt + "\n\nRETURN ONLY RAW JSON. NO MARKDOWN. NOCODE BLOCKS.";
-
             const result = await generateAIResponse(
-                textPrompt,
+                systemPrompt,
                 facts,
-                null // Pass null to bypass schema generation
+                VALIDATION_SCHEMA,
+                AI_TESTING_OPTIONS
             );
 
             return result;
@@ -203,6 +253,21 @@ export const validateTestResults = onCall(
     });
 
 // ===== REPORT GENERATION =====
+
+/** The shape the browser reads (`TestReport` in `src/services/aiTestingService.ts`). */
+const REPORT_SCHEMA: JsonSchema = {
+    type: "object",
+    properties: {
+        executiveSummary: { type: "string" },
+        testCoverage: { type: "array", items: { type: "string" } },
+        keyFindings: { type: "array", items: { type: "string" } },
+        detailedResults: { type: "string", description: "Markdown." },
+        recommendations: { type: "array", items: { type: "string" } },
+        nextSteps: { type: "array", items: { type: "string" } },
+    },
+    required: ["executiveSummary", "testCoverage", "keyFindings", "detailedResults", "recommendations", "nextSteps"],
+    additionalProperties: false,
+};
 
 const buildReportPrompt = (): string => `
 You are a QA report writer creating comprehensive test reports.
@@ -221,10 +286,10 @@ Provide actionable recommendations.
 `;
 
 export const generateTestReport = onCall(
-    { secrets: [geminiApiKey], timeoutSeconds: 300, memory: "1GiB" },
+    { secrets: [claudeApiKey], timeoutSeconds: 300, memory: "1GiB" },
     async (request) => {
-        // Test-only tooling that runs expensive Gemini jobs — SUPER_ADMIN only.
-        // Without this, any authenticated user could drain the Gemini quota / bill.
+        // Test-only tooling that runs expensive AI jobs — SUPER_ADMIN only.
+        // Without this, any authenticated user could drain the AI provider quota / bill.
         // CLAIM+DOC (PLAN-AUDIT-BACKEND-RESIDUE 17a): the check used to read the
         // JWT claim alone, so a demoted admin holding an un-expired token still
         // passed. assertCallerRole requires users/{uid}.role to agree — the same
@@ -242,12 +307,11 @@ export const generateTestReport = onCall(
                 timestamp: new Date().toISOString(),
             };
 
-            // Force text-based generation
-            const textPrompt = systemPrompt + "\n\nRETURN ONLY RAW JSON. NO MARKDOWN. NOCODE BLOCKS.";
             const result = await generateAIResponse(
-                textPrompt,
+                systemPrompt,
                 facts,
-                null
+                REPORT_SCHEMA,
+                AI_TESTING_OPTIONS
             );
 
             return result;

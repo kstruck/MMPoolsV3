@@ -103,7 +103,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                 <section className="py-20 px-4 bg-page">
                     <div className="max-w-5xl mx-auto text-center mb-16">
                         <div className="inline-flex items-center gap-2 text-gold-600 dark:text-gold-400 font-display font-bold uppercase tracking-[0.16em] text-sm mb-4">
-                            <Brain size={20} /> Powered by Gemini AI
+                            <Brain size={20} /> Powered by Claude AI
                         </div>
                         <h2 className="font-display font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-[color:var(--text)] mb-6">Meet Your New <br />AI Commissioner.</h2>
                         <p className="text-xl font-body text-muted max-w-2xl mx-auto">
