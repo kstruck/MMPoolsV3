@@ -37,7 +37,7 @@ vi.mock('firebase-functions/params', () => ({
     defineSecret: (name: string) => ({ name, value: () => h.secret.value }),
 }));
 
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { generateAIResponse, AIProviderError, CLAUDE_MODEL, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from '../claude';
 
@@ -241,5 +241,28 @@ describe('the admin test callables stay inside the browser wait', () => {
 
     it('all three callables pass those options', () => {
         expect(src.match(/AI_TESTING_OPTIONS\n\s*\);/g) ?? []).toHaveLength(3);
+    });
+});
+
+describe('the Gemini code is gone (Kevin, 2026-12-06)', () => {
+    // `@google/generative-ai` stayed in the dependencies after the switch to
+    // Claude (#842), with no importer. A dead SDK is still installed, audited
+    // and shipped with every deploy.
+    const functionsRoot = join(__dirname, '..', '..');
+
+    it('no Google AI SDK is a dependency of the functions', () => {
+        const pkg = JSON.parse(readFileSync(join(functionsRoot, 'package.json'), 'utf8'));
+        const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+        expect(deps.filter((d) => d.startsWith('@google/'))).toEqual([]);
+        expect(deps).toContain('@anthropic-ai/sdk');
+    });
+
+    it('the lockfile does not install one either', () => {
+        const lock = JSON.parse(readFileSync(join(functionsRoot, 'package-lock.json'), 'utf8'));
+        expect(Object.keys(lock.packages).filter((p) => p.includes('@google/generative-ai'))).toEqual([]);
+    });
+
+    it('the Gemini provider module does not exist', () => {
+        expect(existsSync(join(functionsRoot, 'src', 'gemini.ts'))).toBe(false);
     });
 });
