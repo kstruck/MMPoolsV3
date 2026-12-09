@@ -1093,7 +1093,29 @@ service cloud.firestore {
         (request.auth.uid == userId && (
           // Self-create default role. MEMBER is canonical (T6); PARTICIPANT kept
           // during the write-path migration + backfill so no ordering hazard.
-          (resource == null && (request.resource.data.role == 'MEMBER' || request.resource.data.role == 'PARTICIPANT')) ||
+          //
+          // 🛑 THE ENTITLEMENT FIELDS ARE SERVER-OWNED ON CREATE TOO, NOT JUST
+          // UPDATE (PLAN-USERS-CREATE-ENTITLEMENT-GUARD). The `resource != null`
+          // branch below has always blocked role/referralCredits/
+          // freePoolsAvailable/poolCredits/activeBundleType/bundleExpiresAt, but
+          // this create branch constrained only `role` — so a fresh account
+          // could self-create its own users/{uid} doc carrying
+          // `freePoolsAvailable: 9999` (or a forged `poolCredits` entry) and
+          // self-grant free paid pools: stripe.ts reads both at checkout to
+          // activate a pool for $0 and decrement the balance. The server trigger
+          // (onUserCreated) is async and only FILLS missing index fields on its
+          // exists-path, so a client that wins the create race keeps the forged
+          // value; accounts are free, so the race is retryable. `role` is NOT in
+          // this list because create REQUIRES it (MEMBER/PARTICIPANT, above);
+          // the five credit/entitlement fields are stamped only by the Admin SDK
+          // (referral.ts, stripe.ts, adminBillingOps.ts), which bypasses rules.
+          // A legitimate signup payload carries none of them.
+          (resource == null
+            && (request.resource.data.role == 'MEMBER' || request.resource.data.role == 'PARTICIPANT')
+            && !request.resource.data.keys().hasAny([
+              'referralCredits', 'freePoolsAvailable',
+              'poolCredits', 'activeBundleType', 'bundleExpiresAt'
+            ])) ||
           (resource != null && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
             'role', 'referralCredits', 'freePoolsAvailable',
             'poolCredits', 'activeBundleType', 'bundleExpiresAt'

@@ -9,6 +9,7 @@
 > |---|---|---|
 > | #842 | The AI Commissioner asks Claude Haiku 5.5; the Gemini code is gone | merged `be471fa6`, deployed |
 > | #847 | Side Hustle: Claude suggests a grade per question, the commissioner accepts each one | merged `58282add`, deployed |
+> | #850 | Removes the unused `@google/generative-ai` package from `functions/`; a test keeps Gemini SDKs out | merged `ce71b506`, **NOT deployed** (no runtime change; it ships with the next functions deploy) |
 >
 > #845 is the same work as #847. GitHub closed it when #842 merged and its
 > base branch was deleted; #847 is the same commits on `main`.
@@ -55,9 +56,18 @@
 > - Plan risks R1 and R6–R9, and the carried rules finding in plan §7, stay
 >   open as written there.
 >
-> **Leftover open PRs, not this session's, for Kevin to rule on:** #841, #843
-> and #848 have titles that match work already on `main` (#842, #847). They
-> were not read or closed here.
+> **Three parallel PRs from ACP board agents are CLOSED, unmerged (Kevin,
+> 2026-12-09; state measured with `gh pr view`).** Do not reopen them:
+> - #841 (ACP #65): a Gemini model-picker fix. `gemini.ts` is gone on `main`;
+>   the "say why a request failed" part is on `main` from #842.
+> - #843 (ACP #70): a copy of #842. Its one part that `main` did not have, the
+>   unused Google package, went in as #850.
+> - #848 (ACP #71): a second build of AI grading help. `main` has #847.
+>
+> **A choice #848 raised that is NOT made:** #848 had the create wizard save
+> the picked game (`gameId`, `league`) on a stand-alone Props pool. That
+> reverses Kevin's 2026-12-04 choice, so it was not done. On `main` the
+> commissioner picks the game on the Grading tab.
 
 > ## 🟡 2026-12-03 — **PLAYOFF CHALLENGE AND SIDE HUSTLE: SEVEN PRs ARE OPEN. NOTHING IS MERGED OR DEPLOYED.**
 >
