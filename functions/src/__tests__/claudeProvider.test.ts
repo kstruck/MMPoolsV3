@@ -37,11 +37,17 @@ vi.mock('firebase-functions/params', () => ({
     defineSecret: (name: string) => ({ name, value: () => h.secret.value }),
 }));
 
+// The usage recorder writes to Firestore. What it is given is the subject of
+// `claudeUsageAccounting.test.ts`; here it is a stand-in that does nothing.
+vi.mock('../lib/usageEvents', () => ({ recordUsageEvent: async () => undefined }));
+
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { generateAIResponse, AIProviderError, CLAUDE_MODEL, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from '../claude';
 
 const answer = (content: unknown[], stop_reason = 'end_turn') => ({ content, stop_reason });
+/** Who the call is for. Required on every call (PLAN-COST-CONTROLS 1.3). */
+const CTX = { feature: 'ai.test' };
 const text = (value: string) => ({ type: 'text', text: value });
 const GOOD = JSON.stringify({ headline: 'H', summaryBullets: ['a'], explanationSteps: ['b'], confidence: 0.9 });
 
@@ -68,7 +74,7 @@ describe('generateAIResponse (Claude)', () => {
 
     it('asks one fixed model for JSON that matches the schema', async () => {
         h.create.mockResolvedValue(answer([text(GOOD)]));
-        const out = await generateAIResponse('SYSTEM RULES', { score: 7 });
+        const out = await generateAIResponse('SYSTEM RULES', { score: 7 }, CTX);
         expect(out.headline).toBe('H');
 
         // One try: an SDK retry waits out the provider's Retry-After, and a deadline
@@ -91,31 +97,31 @@ describe('generateAIResponse (Claude)', () => {
 
     it('reads the text blocks by type: the answer can come after a thinking block', async () => {
         h.create.mockResolvedValue(answer([{ type: 'thinking', thinking: '', signature: 's' }, text(GOOD)]));
-        expect((await generateAIResponse('S', {})).confidence).toBe(0.9);
+        expect((await generateAIResponse('S', {}, CTX)).confidence).toBe(0.9);
     });
 
     it('a safety refusal is a failure with the reason REFUSAL, not an answer', async () => {
         h.create.mockResolvedValue(answer([text('I cannot help with that.')], 'refusal'));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('REFUSAL');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('REFUSAL');
     });
 
     it('a cut-off answer is a failure with the reason MAX_TOKENS', async () => {
         h.create.mockResolvedValue(answer([text('{"headline": "H", "summ')], 'max_tokens'));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('MAX_TOKENS');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('MAX_TOKENS');
     });
 
     it('with a schema, text that is not JSON is BAD_JSON', async () => {
         h.create.mockResolvedValue(answer([text('Here is my answer.')]));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('BAD_JSON');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('BAD_JSON');
     });
 
     it('with no schema it sends no format, takes fenced JSON, and passes free text on', async () => {
         h.create.mockResolvedValue(answer([text('```json\n{"ok": true}\n```')]));
-        expect(await generateAIResponse('S', {}, null)).toEqual({ ok: true });
+        expect(await generateAIResponse('S', {}, CTX, null)).toEqual({ ok: true });
         expect(h.create.mock.calls[0][0].output_config).not.toHaveProperty('format');
 
         h.create.mockResolvedValue(answer([text('All good.')]));
-        expect(await generateAIResponse('S', {}, null)).toEqual({ raw_response: 'All good.' });
+        expect(await generateAIResponse('S', {}, CTX, null)).toEqual({ raw_response: 'All good.' });
     });
 
     it('leaves code fences inside a structured answer alone', async () => {
@@ -123,16 +129,16 @@ describe('generateAIResponse (Claude)', () => {
         // every fence in the whole text before the parse (codex r6).
         const md = 'Result:\n```json\n{"a": 1}\n```\nDone.';
         h.create.mockResolvedValue(answer([text(JSON.stringify({ headline: 'H', summaryBullets: [], explanationSteps: [md], confidence: 1 }))]));
-        expect((await generateAIResponse('S', {})).explanationSteps[0]).toBe(md);
+        expect((await generateAIResponse('S', {}, CTX)).explanationSteps[0]).toBe(md);
 
         // With no schema, only a fence around the WHOLE answer is removed.
         h.create.mockResolvedValue(answer([text('```json\n' + JSON.stringify({ note: md }) + '\n```')]));
-        expect(await generateAIResponse('S', {}, null)).toEqual({ note: md });
+        expect(await generateAIResponse('S', {}, CTX, null)).toEqual({ note: md });
     });
 
     it('takes a longer timeout when the caller gives one', async () => {
         h.create.mockResolvedValue(answer([text(GOOD)]));
-        await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000 });
+        await generateAIResponse('S', {}, CTX, undefined, { timeoutMs: 120_000 });
         expect(h.clientOptions[0].timeout).toBe(120_000);
     });
 
@@ -142,18 +148,18 @@ describe('generateAIResponse (Claude)', () => {
         const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
         h.create.mockResolvedValue(answer([text(GOOD)]));
 
-        await generateAIResponse('S', {});
+        await generateAIResponse('S', {}, CTX);
         expect(timeoutSpy).toHaveBeenLastCalledWith(50_000);
         expect(h.create.mock.calls[0][1].signal).toBe(timeoutSpy.mock.results[0].value);
 
-        await generateAIResponse('S', {}, undefined, { timeoutMs: 120_000, deadlineMs: 270_000 });
+        await generateAIResponse('S', {}, CTX, undefined, { timeoutMs: 120_000, deadlineMs: 270_000 });
         expect(timeoutSpy).toHaveBeenLastCalledWith(270_000);
         timeoutSpy.mockRestore();
     });
 
     it('a call stopped by that deadline is a TIMEOUT', async () => {
         h.create.mockRejectedValue(new h.APIUserAbortError('Request was aborted.'));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('TIMEOUT');
     });
 
     it('is a TIMEOUT too when the body stalls after the headers: a bare AbortError, not an SDK class', async () => {
@@ -161,36 +167,36 @@ describe('generateAIResponse (Claude)', () => {
         // with no status and no type (codex r4).
         const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
         h.create.mockRejectedValue(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('TIMEOUT');
         timeoutSpy.mockRestore();
 
         // The same bare error with the deadline NOT fired is not called a timeout.
         h.create.mockRejectedValue(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('UNKNOWN');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('UNKNOWN');
     });
 
     it('a rate limit reaches the request as itself, never as a TIMEOUT', async () => {
         h.create.mockRejectedValue(Object.assign(new Error('429'), { status: 429, type: 'rate_limit_error' }));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('RATE_LIMIT_ERROR');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('RATE_LIMIT_ERROR');
         expect(h.create).toHaveBeenCalledTimes(1);
     });
 
     it('carries the API error type as the reason (an account with no credit)', async () => {
         h.create.mockRejectedValue(Object.assign(new Error('402 credit balance is too low'), { status: 402, type: 'billing_error' }));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('BILLING_ERROR');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('BILLING_ERROR');
     });
 
     it('names a timeout and a dropped connection, which have no HTTP status', async () => {
         h.create.mockRejectedValue(new h.APIConnectionTimeoutError('timed out'));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('TIMEOUT');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('TIMEOUT');
         h.create.mockRejectedValue(new h.APIConnectionError('socket hang up'));
-        expect(await reasonOf(generateAIResponse('S', {}))).toBe('CONNECTION_ERROR');
+        expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('CONNECTION_ERROR');
     });
 
     it('a missing secret fails before any request, with a reason the screen can show', async () => {
         for (const missing of [undefined, '']) {
             h.secret.value = missing;
-            expect(await reasonOf(generateAIResponse('S', {}))).toBe('NO_API_KEY');
+            expect(await reasonOf(generateAIResponse('S', {}, CTX))).toBe('NO_API_KEY');
         }
         expect(h.create).not.toHaveBeenCalled();
         expect(h.clientOptions).toHaveLength(0);
@@ -231,9 +237,13 @@ describe('the admin test callables stay inside the browser wait', () => {
     it('every callable gives a schema: none asks for JSON in words only', () => {
         // Prose from a schema-less call came back as `{ raw_response }` and the
         // callable reported success without the fields the browser reads (codex r5).
-        expect(src).not.toMatch(/generateAIResponse\([^;]*\bnull\b/);
+        //
+        // The schema is the 4th argument: the 3rd says who the call is for
+        // (PLAN-COST-CONTROLS 1.3), and it holds a `?? null` of its own. So the
+        // check is on a `null` that is a whole argument, not on the word.
+        expect(src).not.toMatch(/generateAIResponse\([^;]*,\s*null\s*[,)]/);
         for (const name of ['SCENARIO_GENERATION_SCHEMA', 'VALIDATION_SCHEMA', 'REPORT_SCHEMA']) {
-            expect(src, name).toMatch(new RegExp(`facts,\\s*${name},\\s*AI_TESTING_OPTIONS`));
+            expect(src, name).toMatch(new RegExp(`facts,\\s*\\{ feature: "ai\\.test\\.[a-z]+", userId: [^}]*\\},\\s*${name},\\s*AI_TESTING_OPTIONS`));
         }
         // Structured outputs refuse an open object: one closing line per `required`.
         expect(src.match(/additionalProperties: false/g) ?? []).toHaveLength((src.match(/\brequired: \[/g) ?? []).length);

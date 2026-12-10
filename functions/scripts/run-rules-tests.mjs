@@ -46,7 +46,22 @@ process.chdir(repoRoot);
 // 19 as of PLAN-PROPS-AI-GRADE-SUGGEST (propGradeUsage.rules.test.mjs).
 // 20 as of PLAN-USERS-CREATE-ENTITLEMENT-GUARD (usersEntitlementFields.rules.test.mjs).
 // Both branches said 19, each for its own file; the merge recounted the folder.
-const MIN_FILES = 20;
+// 21 as of PLAN-COST-CONTROLS Phase 1 (providerUsage.rules.test.mjs), recounted
+// from the folder when the phase was re-cut for the Claude provider.
+//
+// ⚠️ THIS COUNTER IS A MERGE HAZARD AND HAS NOW BEEN WRONG TWICE. It is
+// ADDITIVE: two branches that each add one rules test both bump it by one, so
+// each side is individually right and their merge is short by one. The second
+// time was worse than the first — both sides happened to land on 13, so the
+// NUMBER merged with no conflict at all and only the comment above it clashed.
+// Had the comments also agreed, git would have auto-merged a floor one below
+// the real count, silently, which is precisely the empty-pass this guard
+// exists to prevent.
+//
+// So: on ANY merge that touches this line, do not reconcile the two numbers —
+// recount from the filesystem:
+//     ls functions/scripts/*.rules.test.mjs | wc -l
+const MIN_FILES = 21;
 // Every test file initialises rules-unit-testing with this project id.
 const PROJECT_ID = 'gridiron-gamble-uzuqo';
 const host = process.env.FIRESTORE_EMULATOR_HOST;
