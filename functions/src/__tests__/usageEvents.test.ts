@@ -77,6 +77,8 @@ import {
   dailyAggregateExpiry,
   USAGE_WRITE_BUDGET_MS,
   USAGE_SLOW_WRITE_PAUSE_MS,
+  USAGE_MAX_IN_FLIGHT_WRITES,
+  droppedUsageWriteCount,
   resetUsageWriteBackoffForTests,
 } from '../lib/usageEvents';
 
@@ -326,21 +328,33 @@ describe('usageEvents — the write has a wait budget', () => {
     try {
       const sms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'skipped' as const, messageCount: 0 };
       let commits = 0;
-      h.commitImpl = () => { commits++; return new Promise(() => {}); };
+      const open: (() => void)[] = [];
+      h.commitImpl = () => { commits++; return new Promise<void>((resolve) => { open.push(resolve); }); };
 
       // Call 1 pays the full budget.
       const first = recordUsageEvent(sms);
       await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS + 1);
       await first;
 
-      // Calls 2..201 return with NO time passing, and each write still starts.
+      // Calls 2..201 return with NO time passing. Their writes start only up
+      // to the in-flight limit: a stalled backend is not sent 200 more commits
+      // (codex r2). The others are dropped, and the drop is counted.
       const before = Date.now();
       for (let i = 0; i < 200; i++) await recordUsageEvent(sms);
       expect(Date.now() - before, 'a later call waited').toBe(0);
-      expect(commits, 'a later write was not started').toBe(201);
+      expect(commits, 'writes started past the in-flight limit').toBe(USAGE_MAX_IN_FLIGHT_WRITES);
+      expect(droppedUsageWriteCount()).toBe(201 - USAGE_MAX_IN_FLIGHT_WRITES);
 
-      // Once the pause is over, a call waits for its write again.
+      // The pause is over, but the 20 writes are still open: an event is
+      // still dropped, with no wait.
       await vi.advanceTimersByTimeAsync(USAGE_SLOW_WRITE_PAUSE_MS);
+      await recordUsageEvent(sms);
+      expect(commits).toBe(USAGE_MAX_IN_FLIGHT_WRITES);
+
+      // The backend recovers: the open writes land. A call waits for its
+      // write again.
+      for (const resolve of open.splice(0)) resolve();
+      await vi.advanceTimersByTimeAsync(0);
       let done = false;
       const later = recordUsageEvent(sms).then(() => { done = true; });
       await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS - 1);
@@ -352,6 +366,26 @@ describe('usageEvents — the write has a wait budget', () => {
       h.commitImpl = undefined;
       vi.useRealTimers();
     }
+  });
+
+  it('a write that settles frees its place: the limit is on OPEN writes, not on writes', async () => {
+    // 3 x the limit, one after the other, each one prompt: none is dropped.
+    for (let i = 0; i < USAGE_MAX_IN_FLIGHT_WRITES * 3; i++) {
+      await recordUsageEvent({ provider: 'courier', feature: 'sms.member', poolId: 'p', outcome: 'success', messageCount: 1 });
+    }
+    expect(droppedUsageWriteCount()).toBe(0);
+    expect(h.setCalls).toHaveLength(USAGE_MAX_IN_FLIGHT_WRITES * 3);
+  });
+
+  it('a write that REJECTS frees its place too', async () => {
+    h.addShouldThrow = true;
+    for (let i = 0; i < USAGE_MAX_IN_FLIGHT_WRITES * 2; i++) {
+      await recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 });
+    }
+    h.addShouldThrow = false;
+    await recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 });
+    expect(droppedUsageWriteCount()).toBe(0);
+    expect(h.setCalls).toHaveLength(1);
   });
 
   it('a write that FAILS inside the budget starts no pause: only a slow one does', async () => {

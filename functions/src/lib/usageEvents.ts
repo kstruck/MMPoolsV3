@@ -67,9 +67,31 @@ export const USAGE_SLOW_WRITE_PAUSE_MS = 60_000;
 
 let noWaitUntilMs = 0;
 
-/** Test seam: the pause is module state and must not leak between tests. */
+/**
+ * The most usage writes that may be open at one time, per function instance.
+ *
+ * During a pause the caller does not wait, so nothing else limits how many
+ * commits a loop can start against a backend that is already slow. Past this
+ * number a new event is DROPPED, not queued: it is counted and logged, and no
+ * write is started for it (codex round 2 on the Claude re-cut). In normal
+ * operation each caller waits for its own write, so the count stays at the
+ * number of calls an instance runs at one time and this limit is not reached.
+ */
+export const USAGE_MAX_IN_FLIGHT_WRITES = 20;
+
+let inFlightWrites = 0;
+let droppedWrites = 0;
+
+/** How many events this instance dropped at the in-flight limit. */
+export function droppedUsageWriteCount(): number {
+    return droppedWrites;
+}
+
+/** Test seam: the pause and the counters are module state and must not leak between tests. */
 export function resetUsageWriteBackoffForTests(): void {
     noWaitUntilMs = 0;
+    inFlightWrites = 0;
+    droppedWrites = 0;
 }
 
 /** Retention for daily aggregates (D3: 24 months), applied via an `expiresAt` field. */
@@ -254,10 +276,24 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
         // Bounded wait, not a cancellation: the commit keeps going if we stop
         // waiting. The `.catch` below is what keeps a late rejection from
         // surfacing as an unhandled promise rejection once we have moved on.
+        if (inFlightWrites >= USAGE_MAX_IN_FLIGHT_WRITES) {
+            droppedWrites++;
+            // The provider and the feature only: no prompt, no recipient.
+            console.warn(
+                `[usageEvents] ${inFlightWrites} usage writes are still open; this event is DROPPED, not written ` +
+                `(${input.provider}/${input.feature}, ${input.outcome}). Dropped by this instance so far: ${droppedWrites}.`
+            );
+            return;
+        }
+        inFlightWrites++;
         const commit = batch.commit();
-        commit.catch((e) => {
-            console.warn("[usageEvents] usage write rejected after the wait budget", e);
-        });
+        commit.then(
+            () => { inFlightWrites--; },
+            (e) => {
+                inFlightWrites--;
+                console.warn("[usageEvents] usage write rejected after the wait budget", e);
+            },
+        );
 
         // A write ran past the budget a moment ago: do not wait for this one.
         if (Date.now() < noWaitUntilMs) return;

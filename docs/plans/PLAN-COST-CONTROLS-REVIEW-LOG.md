@@ -521,3 +521,33 @@ All three ACCEPTED. Each was checked against the code first.
 
 Gates after the fixes: `functions` typecheck clean; `functions` unit suite
 161 files, 2765 tests, all pass.
+
+## Round 2 — head `c35ccadc`
+
+Codex's summary, verbatim: "The timeout bounds how long callers wait, but the
+backoff still allows stalled Firestore commits to accumulate during reminder
+runs."
+
+1. **[P2] Bound in-flight telemetry writes during the backoff window** —
+   `lib/usageEvents.ts:257-263`. "The backoff stops waiting for writes but still
+   starts a new `batch.commit()` for every event. If Firestore stalls during a
+   large reminder run, the sequential recipient loop can turn into a burst of
+   concurrent Firestore writes ... Cap in-flight telemetry commits before
+   starting another one, and explicitly count or log events dropped when the cap
+   is reached."
+
+### Claude's response
+
+**Accepted.** This is a defect in the round 1 fix, which is the pattern §2c
+predicts for round 2. `USAGE_MAX_IN_FLIGHT_WRITES` (20) limits the writes one
+instance has open. Past it an event is dropped: no write is started, the drop
+is counted (`droppedUsageWriteCount()`), and one log line names the provider,
+the feature and the outcome. A write frees its place when it settles, whether
+it resolved or rejected. Three tests: 200 calls against a stalled backend start
+20 writes and drop 181; 60 prompt writes in a row drop none; rejected writes
+free their place.
+
+What is still true and is not fixed: an event dropped or not waited for is an
+event the ledger does not have. That happens only while Firestore is slow, and
+the log line and the counter make it visible. A durable queue is the complete
+answer and it is out of scope for a best-effort recorder.
