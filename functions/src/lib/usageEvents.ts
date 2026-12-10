@@ -261,7 +261,12 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             cacheWriteTokens: FieldValue.increment(input.cacheWriteTokens ?? 0),
             messageCount: FieldValue.increment(input.messageCount ?? 0),
             estimatedCostUSD: FieldValue.increment(cost.estimatedCostUSD ?? 0),
-            unpricedCalls: FieldValue.increment(cost.priced ? 0 : 1),
+            // A SKIPPED event made no provider request (kill-switch off, or no
+            // credentials), so its cost is zero and KNOWN. Counting it here
+            // made a day of skipped sends read as a day of unknown spend
+            // (codex round 3 on the Claude re-cut). An `error` still counts:
+            // whether a failed request was billed is not known from here.
+            unpricedCalls: FieldValue.increment(cost.priced || input.outcome === "skipped" ? 0 : 1),
             priceCatalogVersion: cost.catalogVersion,
             updatedAt: FieldValue.serverTimestamp(),
             // D3 gives aggregates 24 months, and this field is what makes that

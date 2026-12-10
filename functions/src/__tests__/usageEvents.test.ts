@@ -147,6 +147,36 @@ describe('usageEvents — what gets written', () => {
   });
 });
 
+describe('usageEvents — unpricedCalls means UNKNOWN cost, not zero cost', () => {
+  const inc = (field: string) => (h.setCalls[0].data[field] as { __inc: number }).__inc;
+
+  it('a skipped event is not counted: no provider request was made', async () => {
+    await recordUsageEvent({ provider: 'courier', feature: 'sms.member', poolId: 'p1', outcome: 'skipped', messageCount: 0, errorCode: 'killswitch_disabled' });
+    expect(inc('skipped')).toBe(1);
+    expect(inc('unpricedCalls'), 'a skipped send read as unknown spend').toBe(0);
+  });
+
+  it('a skipped AI call (no API key) is not counted', async () => {
+    await recordUsageEvent({ provider: 'claude', feature: 'ai.winner', outcome: 'skipped', errorCode: 'not_configured' });
+    expect(inc('unpricedCalls')).toBe(0);
+  });
+
+  it('a sent SMS IS counted: the catalog has no SMS price', async () => {
+    await recordUsageEvent({ provider: 'courier', feature: 'sms.member', poolId: 'p1', outcome: 'success', messageCount: 1 });
+    expect(inc('unpricedCalls')).toBe(1);
+  });
+
+  it('a failed AI call IS counted: whether it was billed is not known', async () => {
+    await recordUsageEvent({ provider: 'claude', feature: 'ai.winner', outcome: 'error', model: 'claude-haiku-5-5', errorCode: 'HTTP_503' });
+    expect(inc('unpricedCalls')).toBe(1);
+  });
+
+  it('a priced AI call is not counted', async () => {
+    await recordUsageEvent({ provider: 'claude', feature: 'ai.winner', outcome: 'success', model: 'claude-haiku-5-5', inputTokens: 10, outputTokens: 10 });
+    expect(inc('unpricedCalls')).toBe(0);
+  });
+});
+
 describe('usageEvents — the two writes are atomic', () => {
   it('a failed commit writes NEITHER the event nor the aggregate', async () => {
     // Written as two separate awaits, the event could land while the aggregate

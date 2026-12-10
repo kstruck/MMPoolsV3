@@ -551,3 +551,24 @@ What is still true and is not fixed: an event dropped or not waited for is an
 event the ledger does not have. That happens only while Firestore is slow, and
 the log line and the counter make it visible. A durable queue is the complete
 answer and it is out of scope for a best-effort recorder.
+
+## Round 3 — head `92c1ef6e`
+
+Codex's summary, verbatim: "The daily rollup reports skipped requests as
+unpriced usage even though they cannot incur provider charges."
+
+1. **[P2] Exclude skipped calls from the unpriced usage count** —
+   `lib/usageEvents.ts:263-264`. "When the SMS kill switch is off or provider
+   credentials are missing, no provider request is made, but the daily rollup
+   increments `unpricedCalls` anyway. This makes a day with only skipped
+   attempts look like it contains usage with unknown spend."
+
+### Claude's response
+
+**Accepted.** This one is in #820's code, not in the port, and cycle 3 did not
+see it. It matters today: member SMS is off, so every reminder SMS is a skipped
+event, and each one counted as a call of unknown cost. `unpricedCalls` now
+leaves out `skipped` events. An `error` event still counts, on purpose: whether
+a failed request was billed is not known from the caller's side. Five tests pin
+the five cases (skipped SMS, skipped AI call, sent SMS, failed AI call, priced
+AI call).
