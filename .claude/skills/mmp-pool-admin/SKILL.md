@@ -10,7 +10,7 @@ Support requests cost 40 minutes to 2 hours each in Sept 2026, mostly from re-de
 ## 0. Rules
 
 - Diagnose read-only first. Report the cause before proposing any change.
-- A production data write is a prod-data mutation under `mmp-change-control`: dry run by default, `--apply` only after Kevin approves, an audit event written, and a verify read afterwards.
+- A production data write is a prod-data mutation under `mmp-change-control`, and its Rule 1 applies in full. Read Rule 1 before you write a repair script; it wins over this summary. The script must: do a dry run by default and report what it would write; refuse to write more than a stated number of documents in one run (the per-run cap); write only with `--apply`, which Kevin runs after he has read the dry-run output and approved it; write an audit event; and print a verify read afterwards. A hand-run repair for named users has no schedule, so the `--apply` flag in Kevin's hands is its switch. Anything that runs on a schedule, or that is left in the repo to run again, also needs Rule 1's fail-closed runtime kill-switch (default OFF, a read error counts as OFF). Do not hand Kevin an `--apply` command for a script that lacks any of these.
 - Auto mode blocks admin-SDK writes to prod. Write and dry-run the script yourself, show the dry-run output, then give Kevin the exact `--apply` command to run. Do not try to work around the block.
 - Prefer an existing callable or Super-Admin Operations card over a script (`mmp-superadmin-surface` section 6 lists them).
 - If the cause is a code bug, fix the data for the affected users and open a PR for the code; both, not one.
@@ -54,7 +54,7 @@ const admin = require('firebase-admin');
 
 ### Entry or pool missing from My Entries
 
-1. Run `censusMembership.mjs`. A uid with a Member Record but missing from `participantIds` is drift.
+1. Run `censusMembership.mjs`. A uid with a Member Record but missing from `participantIds` is drift. With no flag the script reads NFL Pick'em, Survivor and Margin pools ONLY: for a bracket, squares, playoff or props pool pass `--all-types`, or it reports no drift without reading the pool.
 2. Known cause: a SUPER_ADMIN is treated as a member on the pool page, so never sees Join; picks submitted that way wrote `members` and `entries` but not `participantIds`. PR #686 made an accepted pick an implicit join, so new cases should not appear; old ones need repair.
 3. Repair (dry run first): `FieldValue.arrayUnion(uid)` on `participantIds`, write `users/{uid}/participations/{poolId}`, write an audit event. Re-run the census and expect no rows.
 
