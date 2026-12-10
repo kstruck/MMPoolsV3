@@ -10,10 +10,16 @@
 // complete, or could not start). 2 is never "clean".
 //
 // 🛑 WHAT THIS IS NOT (CLAUDE.md §2c). It is not a codex round and it does not
-// replace codex or qodo. A second model does not share the first one's blind
-// spots; this reviewer is the SAME model family as the author, so it shares
-// them. It runs BEFORE the paid codex round to remove the cheap findings, and
-// the stopping rule still needs codex clean, qodo clean and your own read.
+// replace codex, nor the second reviewer CLAUDE.md §2b names. A second model
+// does not share the first one's blind spots; this reviewer is the SAME model
+// family as the author, so it shares them. It runs BEFORE the paid codex round
+// to remove the cheap findings, and the stopping rule still needs codex clean,
+// that second reviewer reported-and-absorbed, and your own read.
+//
+// ⚠️ This comment said "qodo clean" until 2026-12-03. qodo was CANCELLED on
+// 2026-12-02 and can never report, so that wording described a gate nothing
+// could satisfy. Greptile is the trial replacement; §2b is the live answer and
+// this comment is not — check there rather than trusting this line.
 //
 // It reviews COMMITTED work only (HEAD), like `codex exec review --base`.
 

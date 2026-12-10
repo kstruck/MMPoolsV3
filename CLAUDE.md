@@ -26,158 +26,145 @@ Each skill carries a "When NOT to use this skill" routing table to its
 siblings and provenance/re-verify commands — trust the commands over the
 prose if they disagree; skills are point-in-time snapshots.
 
-## 2b. qodo — LIVE (Kevin, 2026-09-01: "Qodo back on, go ahead and start using for each PR going forward")
+## 2b. The second reviewer — qodo is CANCELLED; Greptile is on trial (Kevin, 2026-12-02)
 
 <!-- Dates in this repo are ET (#259). Commits from a late-evening session stamp
      the PREVIOUS day in local MT (-0600) — e.g. 07-24 22:24 MT is 07-25 00:24 ET.
      A git date one day behind a doc date is expected, not a defect. -->
 
-🟢 **RESTORED 2026-09-01.** Credits are topped up — qodo posted a full real
-review on #653 (4 bug findings, 5 skill insights) before Kevin's ruling landed,
-and its first two class-instance findings there were both valid. The 2026-08-19
-pause (credits exhausted; billing notices blocking #483–#485) is over. With the
-restore:
+🛑 **qodo IS CANCELLED. THE SUBSCRIPTION IS GONE — IT CAN NEVER REPORT AGAIN.**
+Kevin, 2026-12-02: *"Qodo subscription cancelled. No longer active. I am testing
+greptile (https://www.greptile.com/) as a replacement."*
 
-- **The stopping rule is THREE conditions again** — qodo clean AND a codex round
-  clean AND your own read of the diff agrees.
-- **The §2c over-cap exception is live again** — a §2b-forced round may go up to
-  5 past the 10-round cap, recorded in the PR body, per the 2026-08-18 ruling.
-- **`mmp-qodo-cycle` is LIVE** — arm the watcher, pull all three surfaces,
-  verdict every finding before fixing.
+**Do not wait for qodo. Do not arm its watcher. Do not open `mmp-qodo-cycle`.**
+This is not a pause like 2026-07-25 or 2026-08-19; there is no restore coming.
 
-Dormancy history, kept for the record: paused 2026-07-25 → 2026-07-30, and
-again 2026-08-19 → 2026-09-01.
+⚠️ **THIS SECTION SAID "LIVE" FOR A DAY AFTER THE CANCELLATION, AND IT COST A
+PR.** On 2026-12-02 a session read the stale text, marked #820 ready so qodo
+could review it, waited out the 1–17 minute window, spent the one permitted
+draft-toggle re-review trigger, and then had to report that qodo never posted —
+because it could not. A mandatory gate that no longer has a reviewer behind it
+is unsatisfiable, and a PR parked at it waits forever. That is the whole reason
+this section is rewritten rather than annotated.
 
----
+### The stopping rule is TWO conditions plus a named second reviewer
 
-### The full procedure (LIVE)
+Stop when **a codex round comes back clean AND your own read of the diff agrees**
+(§2c), and when the second reviewer currently on trial has **reported and had
+every finding absorbed or rejected with written evidence**. Greptile fills that
+seat today. If no second reviewer is working, say so in the PR body in those
+words and let Kevin decide — never report the gate as satisfied.
 
-**Run it on every PR.** A single report spreads across **three** surfaces and any
-one of them can be empty, so a report is not absent until all three are:
+### Greptile — on trial, and these are its measured limits
 
-```
-gh api --paginate repos/kstruck/MMPoolsV3/issues/<n>/comments   # summary / zero-findings report
-gh api --paginate repos/kstruck/MMPoolsV3/pulls/<n>/comments    # inline findings
-gh api --paginate repos/kstruck/MMPoolsV3/pulls/<n>/reviews     # review-surface report
-```
+Greptile reviews automatically on a non-draft PR; it **skips drafts**, so a PR
+opened as a draft gets no review until it is marked ready. Measured over #820
+and #821, 2026-12-02/03:
 
-⚠️ **`gh` DOES NOT EXIST IN THE CLOUD CONTAINER.** Claude Code on the web has no
-`gh`, no `hub` and no GitHub token in the shell — GitHub access there is the
-`mcp__github__*` tools only (`pull_request_read` with `method: "get_comments"` /
-`"get_reviews"`, `issue_read` with `method: "get_comments"`). The three commands
-below are the **Windows-box** form. A cloud session that runs them gets
-`gh: command not found` and must not read that as "no report": this section says
-an empty result means the report is absent, and a missing binary would satisfy
-the mandatory gate with no review at all — the same hole `--paginate` exists to
-close, through a different door.
-
-⚠️ **qodo SKIPS DRAFT PRs, and cloud sessions are told to open PRs as drafts.**
-Those two rules silently cancel each other: a draft PR gets no qodo review ever,
-so §2b's "qodo is clean" can never be satisfied and the PR sits at a gate it
-cannot pass. `mmp-qodo-cycle` §0 recorded the draft behaviour; nothing recorded
-the collision. **Open as a draft, then mark it ready when you want the review** —
-`gh pr ready <N>`, or `mcp__github__update_pull_request` with `draft: false`.
-A PR that stayed a draft has NOT been reviewed by qodo, whatever the watcher says.
-
-⚠️ **`--paginate`, and REST rather than `gh pr view --json`, on all three.**
-`gh pr view --json` is GraphQL and returns a first page only; the REST endpoints
-return 30 per page. On a PR with more than a page of comments or reviews, either
-shortcut can come back empty **after qodo has posted** — and this section says an
-empty result means the report is absent, which would let the mandatory gate be
-called clean with no review at all. `.claude/skills/mmp-qodo-cycle/SKILL.md` has
-the full watcher; prefer it over running these by hand.
-
-🛑 **ARM THE WATCHER IN THE TURN YOU OPEN THE PR, AND GIVE KEVIN NO MERGE
-COMMAND UNTIL QODO'S VERDICT IS READ (promoted from auto-memory 2026-10-10).**
-qodo posts 1–17 minutes after a PR opens, so "nothing on the three surfaces
-yet" means it has not reported — it never means clean. A PR whose gates and
-codex round are green is still not mergeable until the watcher has returned a
-report and every finding in it has a written verdict. This was already a memory
-rule and it was broken anyway: #664 merged ahead of its report, and on
-2026-10-09 four PRs in one session did (#717, #720, #721, #723) — nine findings
-then had to be absorbed after merge, in #722 and #724, on code that was already
-on `main`. If the watcher times out, say so and hand Kevin the choice; do not
-hand him a merge command with the gate unread.
-
-**Absorb or reject each finding with written evidence.** A rejection is a
-legitimate outcome and needs reasoning **on the PR**, not silence. qodo marks
-absorbed findings `✓ Resolved`, and that mark is the confirmation — not your own
-belief that you addressed it.
-
-### Calibration — what its findings were actually worth here
-
-Judge on evidence, but this is the prior. Over its previous run on this repo:
-
-- **Defect findings: 17/17 valid**, and they caught things code-reading did not —
-  a live production spread-unlock bug (#235), a `RangeError` on corrupt feed data
-  (#231), and a vulnerable `brace-expansion` in `functions/` that a root-only fix
-  missed and CI's root-scoped audit could never catch (#240).
-- **Style/compliance findings: 7/7 rejected** as miscalibrated to this camelCase
-  TypeScript repo (snake_case ×3, import order, `:any` counts, dependency
-  placement).
-
-So: take its defect findings seriously, and expect to reject its style ones with
-a one-line reason.
-
-### How qodo and codex divide the work (Kevin's ruling, 2026-07-30)
-
-**Both run on every PR.** qodo costs nothing per run — it is a subscription —
-while each `codex exec review` is a paid API call, so the round budget is spent
-on codex, not qodo.
-
-**The stopping rule is joint.** Stop when **qodo is clean AND a codex round is
-clean AND your own read of the diff agrees**.
-
-⚠️ **ORDER MATTERS: codex runs BEFORE the PR, qodo runs ON it.** So any code you
-write to close a qodo finding is code codex has never seen. **Re-run codex on the
-final diff before calling the gate satisfied** — §2c's "new code written to close a
-finding earns its own round" does not stop applying because the finding came from
-the other reviewer.
-
-⚠️ **"qodo is clean" means qodo has REPORTED and every finding it raised is fixed
-or rejected with written reasoning — NOT that a fresh qodo pass came back empty.**
-qodo was observed **not** re-reviewing after a fix push on the same PR, so gating
-on a second clean pass is unsatisfiable and would deadlock this rule on exactly
-the PRs where it found something real. Its `✓ Resolved` marks are the
-confirmation.
-
-⚠️ **You CAN make it re-review, and you MUST try before recording a timeout**
-(added 2026-08-02, measured on #338, #345 and #343): a push does not trigger it,
-but toggling the PR draft → ready does, within ~90 seconds and stamped at the
-current head. Move the watcher's `SINCE` forward FIRST, then toggle, then arm —
-otherwise the pre-fix artifacts satisfy the watcher instantly and it hands you the
-old review as a fresh one.
+- **It is a good reviewer.** It found a real attribution hole codex's three
+  rounds and a hand enumeration both missed (`testSmsHttp` passing an empty
+  context, so every `sms.test` event landed with no user), and a real latency
+  defect (the usage recorder awaiting `batch.commit()` unbounded while twelve
+  call sites awaited it). It also corrected a *wrong claim in a PR description*
+  about which packages were production-reachable — it read the lockfiles while
+  the claim had been made from an installed `node_modules`.
+- **It escalates well.** It raised one finding across three heads, and the third
+  raise — arguing from the PR's own history that the class of step does get
+  missed — was the one that should have changed the author's mind, and did.
+- 🛑 **BUT IT HANDS OUT AN APPROVAL BADGE WHILE ITS OWN REVIEW IS PAUSED.** On
+  2026-12-03 its credits ran out. `Greptile Security` returned **`neutral`**
+  with *"Your organization has run out of review credits"* — started and
+  completed inside one second — `Greptile Review` **did not appear as a check at
+  all**, and an `APPROVED` review still sat on the PR. **Verify the check runs,
+  never the badge:** `Greptile Security` must be `success` (not `neutral`), and
+  `Greptile Review` must be present and `success`. A review stamped before your
+  trigger is stale, and GitHub re-points a review's `commit_id` to the current
+  head, so **judge freshness by `submitted_at`, never by the SHA printed beside
+  it**.
+- **To force a re-review** at the current head, toggle draft (this is also the
+  old qodo trick, and it still works):
 
 ```bash
 SINCE=$(date -u -d '1 second ago' +%Y-%m-%dT%H:%M:%SZ)
+
+# Windows box / anywhere with full gh:
 gh pr ready <N> --undo
 gh pr ready <N>
+
+# Claude Code on the web: gh porcelain and GraphQL are refused there, and the
+# draft routes are served under a ccr/ shim instead. These are NOT GitHub REST
+# endpoints — `pulls/<N>/convert_to_draft` without the prefix 404s, and so does
+# the hyphenated public spelling. Verified working on #820 and #821, 2026-12-02/03.
+gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/convert_to_draft -X POST
+gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/ready_for_review  -X POST
 ```
 
-⚠️ **qodo UPDATES its review comment in place — `created_at` does not move.**
-Measured on #346: the re-review was `updated_at` 09:11:55Z on a comment created
-08:35:48Z. Filter on `updated_at`, or the watcher reports TIMEOUT on a PR qodo has
-just re-reviewed. It also posts a `Qodo is busy working` placeholder first, and
-can REVISE the report minutes later — on #346 `Bugs (0)` became `Bugs (3)`. Settle
-on the timestamp holding steady, never on first sight.
+  Move `SINCE` forward FIRST, or the pre-existing artifacts satisfy you
+  instantly and you read an old review as a fresh one.
 
-This matters most exactly where the gate is weakest: a rebased PR whose only qodo
-evidence is a review of code no longer in it. *Waiting* on a re-review is still
-not allowed, and a timeout AFTER the toggle is still "qodo did not re-review",
-never "qodo is clean". Full procedure in `.claude/skills/mmp-qodo-cycle`.
+⚠️ **A push can dismiss its approval, and that is an accepted cost.** Never hold
+a push the PR needs in order to keep an approval — say once whose approval went.
+Dismissal is not consistent: on #820 a push on 2026-12-03 left the approval
+standing, so check rather than predict.
 
-**Spend fewer codex rounds.** Two independent reviewers coming back clean is
-stronger evidence than one doing so, so when qodo is also clean you should reach
-the bar in **fewer codex rounds** than the §2c cap allows — spend the cap only
-when the reviewers disagree, when findings keep landing, or on a plan-gated
-change. The cap is a ceiling, never a target.
+### The §2c over-cap exception is INERT again
 
-`gh pr checks <n>` (CI) is required and gates independently of both.
+It existed only to serve a qodo finding. With qodo gone nothing can force a
+round past the cap, so **the cap is 10, flat.** Past 10, ask Kevin.
 
-`.claude/skills/mmp-qodo-cycle/SKILL.md` carries the absorption loop — watch the
-PR, pull all three surfaces, make a validity call on every finding BEFORE fixing,
-rerun the full gate set, report a per-finding verdict table. It is **LIVE again
-from 2026-09-01** (dormant 2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-01).
+### `mmp-qodo-cycle` is DEAD, not dormant
+
+The skill is kept only as the historical record of how the qodo loop worked.
+Do not load it on a PR. Its calibration data is still worth reading once if you
+ever evaluate another reviewer: qodo's defect findings were 17/17 valid on this
+repo, and its style findings 7/7 rejected as miscalibrated to a camelCase
+TypeScript codebase.
+
+Dormancy history, kept for the record: paused 2026-07-25 → 2026-07-30, paused
+2026-08-19 → 2026-09-01, restored 2026-09-01, **cancelled 2026-12-02.**
+
+---
+
+### The qodo procedure — REMOVED 2026-12-03, kept in git history only
+
+The three-surface watcher, the re-review toggle, the absorption loop and the
+`gh api --paginate` warnings that used to live here were **deleted** rather than
+marked dormant. They described how to wait for a reviewer that no longer exists,
+and leaving them under a cancelled-reviewer heading is how a session ends up
+arming a watcher for a gate it can never pass — which is precisely what happened
+to #820 on 2026-12-02 (found by a codex round on this very rewrite: the heading
+said "do not open `mmp-qodo-cycle`" while the section below still said to arm
+it).
+
+`git log -p -- CLAUDE.md` has the full text if another subscription reviewer is
+ever adopted. Two parts of it generalize and are worth re-reading first:
+
+- **A report is not absent until every surface is empty.** qodo spread one
+  report across issue comments, inline PR comments and the reviews endpoint, and
+  it UPDATED its comment in place, so `created_at` never moved. Any future
+  reviewer gets checked on all three surfaces, filtered on `updated_at`, and
+  **paged until a page comes back empty** — not a single `page=1`, which is its
+  own way of missing a finding on a busy PR:
+
+  ```bash
+  for s in issues/<N>/comments pulls/<N>/comments pulls/<N>/reviews; do
+    p=1; while :; do
+      out=$(gh api "repos/kstruck/MMPoolsV3/$s?per_page=100&page=$p")
+      [ "$(jq length <<<"$out")" -eq 0 ] && break
+      jq -r '.[] | "\(.user.login)\t\(.updated_at // .submitted_at)"' <<<"$out"
+      p=$((p+1))
+    done
+  done
+  ```
+
+  Use the loop rather than `--paginate`: in Claude Code on the web `--paginate`
+  can stop silently after the first page, which is the worse failure because it
+  looks like a complete answer. Greptile in §2b is checked the same way.
+- **Nothing on a PR page is evidence by itself.** The qodo era's lesson was that
+  an empty surface means "has not reported", never "clean". Greptile added the
+  mirror image: an `APPROVED` badge can sit on top of a credit-paused run that
+  never looked at the code. Read the check runs.
+
 
 ## 2c. Cross-model review is REQUIRED before opening a PR
 
@@ -360,7 +347,8 @@ node scripts/agent/pre-review.mjs             # exit 0 CLEAN, 1 FINDINGS, 2 INCO
 ```
 
 It does not change the stopping rule, and it never substitutes for codex or
-qodo. The reason is the one this section is built on: a second model does not
+for whichever second reviewer §2b names (Greptile today; qodo until its
+2026-12-02 cancellation). The reason is the one this section is built on: a second model does not
 share the first one's blind spots, and this reviewer is the same model family
 as the author, so it shares them. A clean pre-review is not a clean round. Exit
 2 means the review did not complete (no key, credit exhausted, budget or turn
@@ -377,11 +365,17 @@ unresolved on #311, and resolving them turned out to need six more rounds — th
 new code written to close a finding has never been reviewed, so it earns its own
 round. Codex runs are paid, so do not burn rounds on trivial diffs.
 
-🟢 **THE EXCEPTION BELOW IS LIVE AGAIN (§2b restored 2026-09-01).** It was
-inert 2026-08-19 → 2026-09-01 while qodo was off.
+🛑 **THE EXCEPTION BELOW IS INERT (qodo CANCELLED 2026-12-02, §2b).** It exists
+only to serve a qodo finding, and qodo can no longer report, so nothing can
+force a round past the cap. **The cap is 10, flat.** It was also inert
+2026-08-19 → 2026-09-01; this time there is no restore coming. Kept because the
+defect it caught on #472 is still the reason the overage existed at all.
 
-⚠️ **EXCEPTION — a §2b-forced round may go up to 5 PAST the cap, no ask needed
-(Kevin, 2026-08-18).** §2b requires a codex round on any code written to close a
+⚠️ **HISTORICAL — DO NOT ACT ON THIS PARAGRAPH. It described a qodo-forced
+round and qodo is cancelled (2026-12-02), so nothing can trigger it. The cap is
+10. Kept for the ruling's reasoning, not as a live permission.** The rule was:
+a §2b-forced round may go up to 5 PAST the cap, no ask needed (Kevin,
+2026-08-18), because §2b required a codex round on any code written to close a
 **qodo** finding. On a PR that has already spent ten rounds and then gets a qodo
 report, that mandate and this cap contradict each other, and the PR cannot
 satisfy both. Kevin's ruling: **run up to 5 additional rounds in that case** —
@@ -404,11 +398,14 @@ unreachable, and `buildRegistry` accepted it. Do not treat the extra rounds as
 a formality to skip; the overage exists because the code most likely to be
 wrong is the code written last, to close somebody else's finding.
 
-**The stopping rule is evidence, not the counter**: stop when **qodo is clean
-AND a codex round comes back clean AND your own read of the diff agrees** —
-THREE conditions again since §2b's 2026-09-01 restore ("qodo is clean" is
-defined in §2b: reported, every finding fixed or rejected with written
-reasoning). If you stop with findings still open, write them into the PR body as named, unresolved
+**The stopping rule is evidence, not the counter**: stop when **a codex round
+comes back clean AND your own read of the diff agrees**, plus the second
+reviewer §2b currently names — Greptile today — having **reported** with every
+finding absorbed or rejected in writing. The qodo condition is gone with the
+subscription (2026-12-02), so do not hold a PR for it; and an unavailable
+reviewer is never a clean reviewer, so if the named one cannot report, write
+that into the PR body in those words rather than counting the gate satisfied.
+If you stop with findings still open, write them into the PR body as named, unresolved
 findings, say plainly that the PR carries them, and let Kevin decide. Never report
 a PR as done while silently holding findings.
 
@@ -450,6 +447,74 @@ npm --prefix functions run typecheck           # FUNCTIONS typecheck (tsconfig.t
 npm --prefix functions run build               # FUNCTIONS build (tsconfig.json)
 npm run lint:ratchet                           # --max-warnings 993; exits 1 ABOVE THE CAP (see below)
 ```
+
+🛑 **THE AUDIT GATE RUNS IN **THREE** TREES, AND A ROOT-ONLY RUN LOOKS CLEAN
+WHILE CI IS RED.** `.github/workflows/security-scan.yml` runs
+`scripts/auditGate.mjs` three times, each after its own `npm ci` — root,
+`functions/`, and **`scripts/agent/`** (the Agent SDK loop runner). Reproduce it
+the way CI does, not once from the root:
+
+⚠️ **CI INSTALLS npm 11 FIRST, AND THE REASON IS MEASURED.** npm 10 — the
+version bundled with node 22 — audits against an endpoint the registry has
+RETIRED; it answers `400 Invalid package tree` and npm treats that as fatal, so
+this REQUIRED check went red on every branch including `main` until
+`security-scan.yml` pinned `npm install -g npm@11`. Check `npm --version`
+before trusting a local run: a result from npm 10 is not the same experiment as
+CI's.
+
+⚠️ **The retry is CI's, not the script's.** `auditGate.mjs` runs `npm audit`
+once; on a registry failure it prints `audit endpoint returned an error` and
+exits non-zero. The three-attempt loop lives in `security-scan.yml`, which
+retries ONLY on that string and fails outright on anything else — so a one-off
+local failure is not the transient CI would have ridden out. To match CI, wrap
+it:
+
+```bash
+for i in 1 2 3; do
+  out=$(node scripts/auditGate.mjs 2>&1) && { echo "$out"; break; }
+  echo "$out"; grep -q "audit endpoint returned an error" <<<"$out" || break
+  echo "registry error (attempt $i/3) — retrying in 20s"; sleep 20
+done
+```
+
+```bash
+# Subshells, NOT bare `cd` — pasted sequentially, a bare `cd functions` leaves
+# you there and the next `cd scripts/agent` resolves to functions/scripts/agent,
+# fails, and SKIPS THE THIRD TREE while the transcript still looks like three
+# runs. (codex caught this in the commit that added this very block.)
+node scripts/auditGate.mjs                          # root
+(cd functions     && node ../scripts/auditGate.mjs) # functions/
+(cd scripts/agent && node ../auditGate.mjs)         # scripts/agent/
+```
+
+Measured 2026-12-03 on #821: a fix verified once from the root took CI from 11
+blocking advisories to 1, and the survivor was a **critical** cross-spawn pinned
+in `scripts/agent/package-lock.json` — a tree the author did not know existed.
+The tell is in the output and is easy to read past: the allow-list note prints
+**once per tree**, so three copies means three trees.
+
+⚠️ **THE LOCKFILE IS THE EVIDENCE, NOT `npm ls`.** `npm audit` — and therefore
+this gate — reads the lockfile. `npm ls <pkg>` reads `node_modules`, which can
+be absent (it prints `(empty)` in `scripts/agent`, where the lockfile still
+pinned a vulnerable version) or stale after a lockfile is reverted. Both of
+2026-12-03's wrong answers on #821 came from trusting an installed tree: a
+"dev-only" claim that was false in both trees, and a gate believed green while
+CI disagreed. Read the lockfile:
+
+```
+python3 -c "import json;d=json.load(open('package-lock.json'));print(sorted({v.get('version') for k,v in d['packages'].items() if k.endswith('node_modules/<pkg>')}))"
+```
+
+⚠️ **`npm audit fix` CAN MAKE IT WORSE — CHECK, DO NOT ASSUME.** On #821 it
+bumped `tar` 7.5.22 → 7.5.24 and took the count from 11 blocking to 16: the
+newer version carried a fresh batch of node-tar advisories, one of them a
+regression. Take each floor from the advisory's own affected range and raise an
+`overrides` entry in the manifest of **whichever tree reports it** — and there
+are THREE: `package.json`, `functions/package.json` and
+`scripts/agent/package.json`. All three already carry an `overrides` section, so
+there is no new mechanism to introduce. Fixing only the first two is exactly how
+#821 left a critical `cross-spawn` pinned in `scripts/agent` while the root
+looked clean.
 
 **Why the last two are on the list.** On 2026-08-27, PR #612 shipped a change
 that added a fifth literal to a four-literal union in
