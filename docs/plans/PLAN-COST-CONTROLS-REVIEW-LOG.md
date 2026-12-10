@@ -703,3 +703,38 @@ Both ACCEPTED.
    the catalog is $0.00000001, so every token is exact and the rounding only
    removes float noise. Tests: one input token and one cache-read token are not
    zero; one call summed 1000 times is exact to nine decimals.
+
+## Round 8 — head `689b1a4e`
+
+Codex's summary, verbatim: "The usage recorder can undercount paid calls during
+healthy concurrent traffic and can prematurely stop waiting for writes after a
+budget-window rollover. These findings are from static review; tests were not
+run."
+
+1. **[P2] Don't drop usage events during normal concurrent traffic** —
+   `lib/usageEvents.ts:316-324`. "The 20-write cap applies even when Firestore
+   is healthy and every commit is still within its wait budget ... if 21 paid
+   requests finish on one instance before the first usage commit settles, the
+   last request returns without writing either its raw event or its daily
+   increment ... Apply the cap to writes that have outlived their wait budget
+   rather than to all in-flight commits."
+2. **[P2] Charge usage-write waits to the window that admitted them** —
+   `lib/usageEvents.ts:368-372`. "If a write starts just before the 60-second
+   rollover and another request opens a new window while that write is pending,
+   the old write's `finally` charges its full delay to the new window."
+
+### Claude's response
+
+Both ACCEPTED. Both are defects in code this cycle wrote (rounds 2 and 5), and
+finding 1 is the same hazard I used to reject round 6's finding 1: losing an
+event on a HEALTHY backend. I named the hazard there and had built it here.
+
+1. **Accepted.** The limit counts only writes that nobody is waiting for: one
+   whose caller gave up at the budget, or one started with no allowance left.
+   `USAGE_MAX_IN_FLIGHT_WRITES` is renamed `USAGE_MAX_UNWAITED_WRITES`. Test: a
+   burst of 60 overlapping healthy writes starts 60 commits and drops none. The
+   stalled-backend test is unchanged in its numbers (20 started, 180 dropped).
+2. **Accepted.** The window that grants an allowance is the one charged for it;
+   a wait that ends in a later window charges nothing. Test: three 1.9 s writes
+   that straddle the rollover leave the new window with its allowance, and the
+   next calls are waited for.

@@ -97,22 +97,27 @@ function waitAllowanceMs(nowMs: number): number {
 }
 
 /**
- * The most usage writes that may be open at one time, per function instance.
+ * The most usage writes that may be open with NOBODY WAITING for them, per
+ * function instance.
  *
  * Once a window's wait allowance is spent the caller does not wait, so nothing
  * else limits how many commits a loop can start against a backend that is
- * already slow. Past this
- * number a new event is DROPPED, not queued: it is counted and logged, and no
- * write is started for it (codex round 2 on the Claude re-cut). In normal
- * operation each caller waits for its own write, so the count stays at the
- * number of calls an instance runs at one time and this limit is not reached.
+ * already slow. Past this number a new event is DROPPED, not queued: it is
+ * counted and logged, and no write is started for it (codex round 2 on the
+ * Claude re-cut).
+ *
+ * ⚠️ Only writes that nobody waits for count: one whose caller gave up at the
+ * budget, or one started with no allowance left. A write its caller is still
+ * waiting for does NOT count. It did, until codex round 8: then 21 paid calls
+ * that ended in the same moment on one healthy instance lost the 21st event,
+ * and a gen-2 instance does run that many requests at one time.
  */
-export const USAGE_MAX_IN_FLIGHT_WRITES = 20;
+export const USAGE_MAX_UNWAITED_WRITES = 20;
 
-let inFlightWrites = 0;
+let unwaitedOpenWrites = 0;
 let droppedWrites = 0;
 
-/** How many events this instance dropped at the in-flight limit. */
+/** How many events this instance dropped at the unwaited-write limit. */
 export function droppedUsageWriteCount(): number {
     return droppedWrites;
 }
@@ -122,7 +127,7 @@ export function resetUsageWriteBackoffForTests(): void {
     waitWindowStartMs = 0;
     waitedInWindowMs = 0;
     waitExhaustedLoggedForWindowMs = -1;
-    inFlightWrites = 0;
+    unwaitedOpenWrites = 0;
     droppedWrites = 0;
 }
 
@@ -313,30 +318,46 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
         // Bounded wait, not a cancellation: the commit keeps going if we stop
         // waiting. The `.catch` below is what keeps a late rejection from
         // surfacing as an unhandled promise rejection once we have moved on.
-        if (inFlightWrites >= USAGE_MAX_IN_FLIGHT_WRITES) {
+        if (unwaitedOpenWrites >= USAGE_MAX_UNWAITED_WRITES) {
             droppedWrites++;
             // The provider and the feature only: no prompt, no recipient.
             console.warn(
-                `[usageEvents] ${inFlightWrites} usage writes are still open; this event is DROPPED, not written ` +
-                `(${input.provider}/${input.feature}, ${input.outcome}). Dropped by this instance so far: ${droppedWrites}.`
+                `[usageEvents] ${unwaitedOpenWrites} usage writes are open with nobody waiting; this event is DROPPED, ` +
+                `not written (${input.provider}/${input.feature}, ${input.outcome}). Dropped by this instance so far: ${droppedWrites}.`
             );
             return;
         }
-        inFlightWrites++;
+        // `open` and `unwaited` are this write's own state. `unwaited` is set
+        // at the moment the caller stops waiting, and it is counted only while
+        // the write is still open.
+        let open = true;
+        let unwaited = false;
+        const settle = () => {
+            open = false;
+            if (unwaited) unwaitedOpenWrites--;
+        };
+        const stopWaiting = () => {
+            if (open && !unwaited) {
+                unwaited = true;
+                unwaitedOpenWrites++;
+            }
+        };
         const commit = batch.commit();
-        commit.then(
-            () => { inFlightWrites--; },
-            (e) => {
-                inFlightWrites--;
-                console.warn("[usageEvents] usage write rejected after the wait budget", e);
-            },
-        );
+        commit.then(settle, (e) => {
+            settle();
+            console.warn("[usageEvents] usage write rejected", e);
+        });
 
         // This window's wait allowance is spent: the write is started, and
         // nobody waits for it. One log line per window, not one per event.
         const waitStartedMs = Date.now();
         const allowanceMs = waitAllowanceMs(waitStartedMs);
+        // The window that granted the allowance is the one that is charged
+        // for it. A write that began before a rollover must not spend the
+        // NEW window's allowance when it ends (codex round 8).
+        const grantedByWindowMs = waitWindowStartMs;
         if (allowanceMs <= 0) {
+            stopWaiting();
             if (waitExhaustedLoggedForWindowMs !== waitWindowStartMs) {
                 waitExhaustedLoggedForWindowMs = waitWindowStartMs;
                 console.warn(
@@ -360,6 +381,7 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
                 budget,
             ]);
             if (settled === "timeout") {
+                stopWaiting();
                 console.warn(
                     `[usageEvents] usage write exceeded its ${allowanceMs}ms wait budget; ` +
                     "continuing without confirmation (the write may still land)"
@@ -369,7 +391,9 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             // Without this the pending timer can hold the function instance
             // awake for the rest of the budget after the write has landed.
             if (timer) clearTimeout(timer);
-            waitedInWindowMs += Date.now() - waitStartedMs;
+            if (waitWindowStartMs === grantedByWindowMs) {
+                waitedInWindowMs += Date.now() - waitStartedMs;
+            }
         }
     } catch (e) {
         // Deliberately swallowed — see the module header.

@@ -78,7 +78,7 @@ import {
   USAGE_WRITE_BUDGET_MS,
   USAGE_WAIT_WINDOW_MS,
   USAGE_WAIT_PER_WINDOW_MS,
-  USAGE_MAX_IN_FLIGHT_WRITES,
+  USAGE_MAX_UNWAITED_WRITES,
   droppedUsageWriteCount,
   resetUsageWriteBackoffForTests,
 } from '../lib/usageEvents';
@@ -376,10 +376,11 @@ describe('usageEvents — the write has a wait budget', () => {
       await run;
       expect(Date.now() - start, 'the loop waited past the window allowance').toBeLessThanOrEqual(USAGE_WAIT_PER_WINDOW_MS + 1);
 
-      // Writes start only up to the in-flight limit: a stalled backend is not
-      // sent 200 commits (codex r2). The others are dropped, and counted.
-      expect(commits, 'writes started past the in-flight limit').toBe(USAGE_MAX_IN_FLIGHT_WRITES);
-      expect(droppedUsageWriteCount()).toBe(200 - USAGE_MAX_IN_FLIGHT_WRITES);
+      // Writes start only until 20 are open with nobody waiting: a stalled
+      // backend is not sent 200 commits (codex r2). The others are dropped,
+      // and counted.
+      expect(commits, 'writes started past the unwaited-write limit').toBe(USAGE_MAX_UNWAITED_WRITES);
+      expect(droppedUsageWriteCount()).toBe(200 - USAGE_MAX_UNWAITED_WRITES);
 
       // The backend recovers and the next window starts: a call waits again.
       for (const resolve of open.splice(0)) resolve();
@@ -419,19 +420,59 @@ describe('usageEvents — the write has a wait budget', () => {
     }
   });
 
-  it('calls that OVERLAP each get the per-call budget: the window limit is for a sequential run', async () => {
+  it('calls that OVERLAP each get the per-call budget, and a burst past 20 drops NOTHING', async () => {
     // Codex r6 asked for the allowance to be reserved up front. Rejected: on a
     // healthy backend that would give the 4th overlapping call no wait at all.
+    // Codex r8: the drop limit counted writes that were still being waited
+    // for, so the 21st call of a healthy burst lost its event.
     vi.useFakeTimers();
     try {
-      h.commitImpl = () => new Promise<void>((resolve) => { setTimeout(resolve, 100); });
+      const burst = USAGE_MAX_UNWAITED_WRITES * 3;
+      let commits = 0;
+      h.commitImpl = () => { commits++; return new Promise<void>((resolve) => { setTimeout(resolve, 100); }); };
       let done = 0;
-      const calls = Array.from({ length: 10 }, () => recordUsageEvent(sms).then(() => { done++; }));
+      const calls = Array.from({ length: burst }, () => recordUsageEvent(sms).then(() => { done++; }));
       await vi.advanceTimersByTimeAsync(99);
       expect(done, 'an overlapping call did not wait for its write').toBe(0);
       await vi.advanceTimersByTimeAsync(2);
       await Promise.all(calls);
-      expect(done).toBe(10);
+      expect(done).toBe(burst);
+      expect(commits, 'a healthy burst lost a write').toBe(burst);
+      expect(droppedUsageWriteCount()).toBe(0);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a write that began in the OLD window does not spend the new window when it ends', async () => {
+    // Codex r8. Three slow writes begin just before the rollover and end just
+    // after it. Charged to the new window, they use up its 6 s and the next
+    // calls get no wait.
+    vi.useFakeTimers();
+    try {
+      // Opens the window.
+      await recordUsageEvent(sms);
+      await vi.advanceTimersByTimeAsync(USAGE_WAIT_WINDOW_MS - 1000);
+
+      h.commitImpl = () => new Promise<void>((resolve) => { setTimeout(resolve, 1900); });
+      const old = [recordUsageEvent(sms), recordUsageEvent(sms), recordUsageEvent(sms)];
+      await vi.advanceTimersByTimeAsync(1000);          // the rollover
+      const first = recordUsageEvent(sms);              // opens the new window
+      await vi.advanceTimersByTimeAsync(1900);
+      await Promise.all([...old, first]);
+
+      // New window so far: `first` waited 1.9 s. The old three must add nothing,
+      // so two more 1.9 s waits still fit (5.7 s), and each one is waited for.
+      for (let i = 0; i < 2; i++) {
+        let done = false;
+        const call = recordUsageEvent(sms).then(() => { done = true; });
+        await vi.advanceTimersByTimeAsync(1899);
+        expect(done, `new-window call ${i + 2} was not waited for`).toBe(false);
+        await vi.advanceTimersByTimeAsync(2);
+        await call;
+      }
+      expect(droppedUsageWriteCount()).toBe(0);
     } finally {
       h.commitImpl = undefined;
       vi.useRealTimers();
@@ -440,16 +481,16 @@ describe('usageEvents — the write has a wait budget', () => {
 
   it('a write that settles frees its place: the limit is on OPEN writes, not on writes', async () => {
     // 3 x the limit, one after the other, each one prompt: none is dropped.
-    for (let i = 0; i < USAGE_MAX_IN_FLIGHT_WRITES * 3; i++) {
+    for (let i = 0; i < USAGE_MAX_UNWAITED_WRITES * 3; i++) {
       await recordUsageEvent({ provider: 'courier', feature: 'sms.member', poolId: 'p', outcome: 'success', messageCount: 1 });
     }
     expect(droppedUsageWriteCount()).toBe(0);
-    expect(h.setCalls).toHaveLength(USAGE_MAX_IN_FLIGHT_WRITES * 3);
+    expect(h.setCalls).toHaveLength(USAGE_MAX_UNWAITED_WRITES * 3);
   });
 
   it('a write that REJECTS frees its place too', async () => {
     h.addShouldThrow = true;
-    for (let i = 0; i < USAGE_MAX_IN_FLIGHT_WRITES * 2; i++) {
+    for (let i = 0; i < USAGE_MAX_UNWAITED_WRITES * 2; i++) {
       await recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 });
     }
     h.addShouldThrow = false;
