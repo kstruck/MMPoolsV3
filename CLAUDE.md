@@ -162,7 +162,10 @@ ever adopted. Two parts of it generalize and are worth re-reading first:
   # an empty body makes `[ "" -eq 0 ]` error, the break is skipped, and the loop
   # walks to the next page — silently skipping a page of findings on a transient
   # failure, and never terminating on a persistent one.
-  for s in issues/<N>/comments pulls/<N>/comments pulls/<N>/reviews; do
+  PR=820                           # the PR number — a bare <N> is a shell
+                                   # redirection operator, so the snippet would
+                                   # not even parse with a placeholder there.
+  for s in "issues/$PR/comments" "pulls/$PR/comments" "pulls/$PR/reviews"; do
     p=1
     while :; do
       out=$(gh api "repos/kstruck/MMPoolsV3/$s?per_page=100&page=$p") || {
@@ -507,9 +510,14 @@ audit_tree() {                   # $1 = path to auditGate.mjs from $PWD
   done
 }
 
-audit_tree scripts/auditGate.mjs                          || echo "ROOT FAILED"
-(cd functions     && audit_tree ../scripts/auditGate.mjs) || echo "FUNCTIONS FAILED"
-(cd scripts/agent && audit_tree ../auditGate.mjs)         || echo "AGENT FAILED"
+# Check all three, then FAIL if any failed. A bare `|| echo` would convert the
+# failure to status 0 and undo the propagation above — report and accumulate.
+rc=0
+audit_tree scripts/auditGate.mjs                          || { echo "ROOT FAILED";      rc=1; }
+(cd functions     && audit_tree ../scripts/auditGate.mjs) || { echo "FUNCTIONS FAILED"; rc=1; }
+(cd scripts/agent && audit_tree ../auditGate.mjs)         || { echo "AGENT FAILED";     rc=1; }
+[ "$rc" -eq 0 ] && echo "all three trees PASS" || echo "at least one tree FAILED"
+exit "$rc"
 ```
 
 ```bash
