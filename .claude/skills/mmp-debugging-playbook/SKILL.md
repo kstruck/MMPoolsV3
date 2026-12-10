@@ -140,9 +140,19 @@ production error.
 ### Proving the fix is live
 
 - `npx firebase functions:list` has **no date column**, so it does not prove a
-  new deploy. Prove it with the deploy checkout's `git rev-parse HEAD` equal to
-  the merge commit, plus a function log line from after the deploy time, or a
-  changed setting such as memory showing in `functions:list`.
+  new deploy. The deploy checkout's `git rev-parse HEAD` equal to the merge
+  commit does not prove it either, and nor does a fresh log line: if the deploy
+  failed, the OLD revision is still serving and still writes fresh logs. Prove
+  it with something that saw the new code ship or run:
+  - the deploy output itself, from that checkout at that SHA, ending in
+    `Deploy complete!` with the function named as updated; or
+  - for a v2 function, the serving Cloud Run revision's creation time being
+    after the deploy (GCP console, Cloud Run, the service, Revisions); or
+  - behaviour that only the fixed code has: a log line it alone writes, or a
+    changed setting such as memory showing in `functions:list`.
+
+  `mmp-deploy-and-operate` (the rollback section) gives the order of trust for
+  "which revision is serving"; use it when these disagree.
 - Deploy from an up-to-date checkout: `git pull --ff-only`, then
   `npm --prefix functions ci`, then deploy (S3).
 - Run the built code read-only against the provider to prove the fallback
