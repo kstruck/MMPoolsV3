@@ -133,6 +133,9 @@ git status --short
 git checkout -b <NEW-branch-name> origin/main
 ```
 
+- **Never `git checkout --detach` in a worktree while a `codex exec review` is
+  running there** — it reviews an empty diff, and the round has to be re-run
+  (standing rule from #687, 2026-09-10; its box is now in `docs/archive/`).
 - **Absorb or reject each finding with written evidence.** Codex is not
   automatically right; verify its claims against the code. A rejection is a
   legitimate outcome and must be written down with reasoning.
