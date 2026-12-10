@@ -824,7 +824,7 @@ for this cycle) drew 3 findings in 10 rounds, all small: the served model id
 **What is still open, by my own read:**
 
 1. The wait limit is now ~120 lines of in-memory state for a best-effort
-   recorder. It is tested (15 tests on it) and each rule in it answers a named
+   recorder. It is tested (16 tests on it) and each rule in it answers a named
    finding. It is also the part of this PR most likely to hold one more defect,
    for the reason §2c gives: it was written last.
 2. A skipped-heavy run still uses the shared 6 s wait allowance (above).
