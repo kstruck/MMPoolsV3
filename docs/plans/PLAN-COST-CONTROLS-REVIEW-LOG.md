@@ -462,3 +462,62 @@ OFF by Kevin's decision #3, so the live rate is currently zero. **The fix, if it
 is ever needed, is a sharded counter, and Phase 2 is where it belongs** — that
 phase already introduces a per-pool quota transaction on the same key. Recorded
 here rather than in a comment so it is Kevin's call, not an assumption.
+
+---
+
+# Cycle 4 — Phase 1 rebuilt for the Claude provider (2026-12-09)
+
+Kevin, 2026-12-09: "1, rebuild now". #820 instrumented `functions/src/gemini.ts`,
+which #842 deleted on 2026-12-06. This cycle merges #820's branch onto `main`
+and ports the provider half to `functions/src/claude.ts`: the usage recording,
+the price catalog (Claude Haiku 5.5, both rate cards, read from
+`platform.claude.com/docs/en/about-claude/pricing.md` on 2026-12-09), the
+attribution of `suggestPropGrades` (`ai.propGrade`), and the tests. The Courier
+half, the rules and the recorder are #820's, already reviewed in cycle 3.
+
+Reviewer: `codex exec review --base origin/main -m gpt-6.2-sol` (API-key login).
+The round counter starts at 1: this is a new artifact on a new branch.
+
+## Round 1 — head `e80c3daa`
+
+Codex's summary, verbatim: "The changes can make reminder delivery time out when
+telemetry writes stall, and they omit model and recipient attribution available
+at the call sites. Git execution was denied, so I compared the supplied base and
+HEAD using the repository's Git objects and inspected the changed working-tree
+files; tests were not run."
+
+1. **[P2] Bound telemetry wait across the reminder run** — `reminders.ts:814-816`.
+   "The two-second write budget applies per recipient, and the reminder loops
+   await each SMS result before moving on. If usage commits stall, 270
+   SMS-eligible recipients across the scanned pools can exhaust the job's entire
+   540-second timeout on telemetry alone, even with member SMS switched off."
+2. **[P2] Price Claude usage using the model returned by the provider** —
+   `claude.ts:190-195`. "The success event stores the requested `CLAUDE_MODEL`
+   rather than `response.model`, even though the plan requires recording the
+   model actually used."
+3. **[P2] Include the known recipient UID in reminder SMS usage** —
+   `reminders.ts:815`. "This loop already has the recipient UID, but the usage
+   context only passes the pool ID."
+
+### Claude's response
+
+All three ACCEPTED. Each was checked against the code first.
+
+1. **Accepted.** The arithmetic holds: 270 x 2 s = 540 s, and a skipped send
+   records an event, so the kill-switch being off does not protect the job.
+   Cycle 3 named the per-pool contention risk and did not see this one. Fix in
+   `lib/usageEvents.ts`: after ONE write runs past the budget, later writes are
+   started but not waited for during `USAGE_SLOW_WRITE_PAUSE_MS` (60 s). A slow
+   backend now costs a run about 2 s in every 62, not 2 s per recipient. A write
+   that FAILS inside the budget starts no pause. Two new tests: 200 calls after
+   a slow one return with no time passing and each still starts its write; a
+   fast failure does not switch the wait off. Cost of the trade, stated: an
+   instance frozen during a pause can lose the events it did not wait for.
+2. **Accepted.** `response.model` is recorded, with the requested id as the
+   fallback when the answer names none. Two new tests. An id with no price row
+   records as unpriced, which is the catalog's existing rule.
+3. **Accepted.** Both reminder sends pass `userId` now. The payment-reminder
+   recipient list carries `entry.userId` for that purpose only.
+
+Gates after the fixes: `functions` typecheck clean; `functions` unit suite
+161 files, 2765 tests, all pass.

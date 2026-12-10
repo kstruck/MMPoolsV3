@@ -93,6 +93,20 @@ describe('generateAIResponse — usage accounting', () => {
     expect(h.events[0].cacheWriteTokens).toBe(40);
   });
 
+  it('records the model the PROVIDER says it ran, not the one that was asked for', async () => {
+    // Plan 1.3: "model actually used". A dated id still prices as its family
+    // row; an id of another family is recorded as it is and goes unpriced.
+    h.create.mockResolvedValue({ ...answer(GOOD), model: 'claude-other-9' });
+    await generateAIResponse('sys', {}, CTX);
+    expect(h.events[0].model).toBe('claude-other-9');
+  });
+
+  it('falls back to the requested model when the answer names none', async () => {
+    h.create.mockResolvedValue({ ...answer(GOOD), model: '  ' });
+    await generateAIResponse('sys', {}, CTX);
+    expect(h.events[0].model).toBe(CLAUDE_MODEL);
+  });
+
   it('a token count the provider did not send is null, never 0', async () => {
     // 0 would price the call at nothing. null makes it unpriced.
     h.create.mockResolvedValue(answer(GOOD, 'end_turn', null));

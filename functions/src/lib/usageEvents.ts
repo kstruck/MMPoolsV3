@@ -44,6 +44,34 @@ export const RAW_EVENT_TTL_DAYS = 90;
  */
 export const USAGE_WRITE_BUDGET_MS = 2000;
 
+/**
+ * After ONE write runs past the budget, later writes are not waited for at all
+ * for this long.
+ *
+ * The budget above bounds one call. It does not bound a RUN: the reminder job
+ * sends to its recipients one at a time and awaits each send, so with a slow
+ * Firestore every recipient would pay the full 2 seconds. 270 recipients is the
+ * job's whole 540-second timeout, spent on telemetry, and that is true even
+ * with member SMS switched off, because a skipped send records an event too
+ * (codex round 1 on the Claude re-cut).
+ *
+ * With the pause, a slow backend costs a run one budget per pause window: at
+ * most about 2 seconds in every 62. The writes still start, and they land if
+ * the backend recovers. What is given up is the wait for them, so an instance
+ * that is frozen right after may lose those events. Telemetry is best-effort
+ * by design; a reminder that is not sent is not.
+ *
+ * Per function instance, in memory: there is nothing to share across instances.
+ */
+export const USAGE_SLOW_WRITE_PAUSE_MS = 60_000;
+
+let noWaitUntilMs = 0;
+
+/** Test seam: the pause is module state and must not leak between tests. */
+export function resetUsageWriteBackoffForTests(): void {
+    noWaitUntilMs = 0;
+}
+
 /** Retention for daily aggregates (D3: 24 months), applied via an `expiresAt` field. */
 export const DAILY_AGGREGATE_TTL_MONTHS = 24;
 
@@ -231,6 +259,9 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             console.warn("[usageEvents] usage write rejected after the wait budget", e);
         });
 
+        // A write ran past the budget a moment ago: do not wait for this one.
+        if (Date.now() < noWaitUntilMs) return;
+
         let timer: NodeJS.Timeout | undefined;
         const budget = new Promise<"timeout">((resolve) => {
             timer = setTimeout(() => resolve("timeout"), USAGE_WRITE_BUDGET_MS);
@@ -244,9 +275,11 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
                 budget,
             ]);
             if (settled === "timeout") {
+                noWaitUntilMs = Date.now() + USAGE_SLOW_WRITE_PAUSE_MS;
                 console.warn(
                     `[usageEvents] usage write exceeded its ${USAGE_WRITE_BUDGET_MS}ms wait budget; ` +
-                    "continuing without confirmation (the write may still land)"
+                    "continuing without confirmation (the write may still land). " +
+                    `Later usage writes are not waited for during the next ${USAGE_SLOW_WRITE_PAUSE_MS}ms.`
                 );
             }
         } finally {

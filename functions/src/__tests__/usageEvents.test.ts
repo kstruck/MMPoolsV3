@@ -76,6 +76,8 @@ import {
   DAILY_AGGREGATE_TTL_MONTHS,
   dailyAggregateExpiry,
   USAGE_WRITE_BUDGET_MS,
+  USAGE_SLOW_WRITE_PAUSE_MS,
+  resetUsageWriteBackoffForTests,
 } from '../lib/usageEvents';
 
 beforeEach(() => {
@@ -83,6 +85,7 @@ beforeEach(() => {
   h.setCalls.length = 0;
   h.addShouldThrow = false;
   h.commitImpl = undefined;
+  resetUsageWriteBackoffForTests();
 });
 
 describe('usageEvents — never throws into the caller', () => {
@@ -310,6 +313,61 @@ describe('usageEvents — the write has a wait budget', () => {
       expect(unhandled).toEqual([]);
     } finally {
       process.off('unhandledRejection', onUnhandled);
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  // The budget bounds ONE call. A job that sends to 270 members one at a time
+  // would still pay it 270 times, which is the job's whole timeout (codex r1 on
+  // the Claude re-cut). After one slow write, later ones are not waited for.
+  it('after one slow write, later calls do not wait, until the pause ends', async () => {
+    vi.useFakeTimers();
+    try {
+      const sms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'skipped' as const, messageCount: 0 };
+      let commits = 0;
+      h.commitImpl = () => { commits++; return new Promise(() => {}); };
+
+      // Call 1 pays the full budget.
+      const first = recordUsageEvent(sms);
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS + 1);
+      await first;
+
+      // Calls 2..201 return with NO time passing, and each write still starts.
+      const before = Date.now();
+      for (let i = 0; i < 200; i++) await recordUsageEvent(sms);
+      expect(Date.now() - before, 'a later call waited').toBe(0);
+      expect(commits, 'a later write was not started').toBe(201);
+
+      // Once the pause is over, a call waits for its write again.
+      await vi.advanceTimersByTimeAsync(USAGE_SLOW_WRITE_PAUSE_MS);
+      let done = false;
+      const later = recordUsageEvent(sms).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS - 1);
+      expect(done, 'must wait again after the pause').toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await later;
+      expect(done).toBe(true);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a write that FAILS inside the budget starts no pause: only a slow one does', async () => {
+    h.addShouldThrow = true;
+    await recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 });
+    h.addShouldThrow = false;
+    vi.useFakeTimers();
+    try {
+      h.commitImpl = () => new Promise(() => {});
+      let done = false;
+      const call = recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 }).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS - 1);
+      expect(done, 'a fast failure must not switch the wait off').toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await call;
+    } finally {
       h.commitImpl = undefined;
       vi.useRealTimers();
     }

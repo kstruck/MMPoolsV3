@@ -187,11 +187,18 @@ export const generateAIResponse = async (
         // the same: a missing count must end as unpriced, not as a crash in
         // the code that watches the call.
         const usage: Partial<Anthropic.Usage> = response.usage ?? {};
+        // The model the PROVIDER says it ran, not the one that was asked for
+        // (plan 1.3: "model actually used"). The two are the same id today. If
+        // the provider ever answers with another id, the event must show it and
+        // must be priced by it; an id with no price row records as unpriced.
+        const modelUsed = typeof response.model === "string" && response.model.trim()
+            ? response.model
+            : CLAUDE_MODEL;
         await recordUsageEvent({
             ...attribution,
             outcome: "success",
             latencyMs: Date.now() - startedAt,
-            model: CLAUDE_MODEL,
+            model: modelUsed,
             inputTokens: tokenCount(usage.input_tokens),
             outputTokens: tokenCount(usage.output_tokens),
             cacheReadTokens: tokenCount(usage.cache_read_input_tokens),
