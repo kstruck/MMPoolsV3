@@ -738,3 +738,39 @@ event on a HEALTHY backend. I named the hazard there and had built it here.
    a wait that ends in a later window charges nothing. Test: three 1.9 s writes
    that straddle the rollover leave the new window with its allowance, and the
    next calls are waited for.
+
+## Round 9 — head `79b4767f`
+
+Codex's summary, verbatim: "Concurrent writes can prematurely exhaust the
+telemetry wait budget and bypass the intended limit on background commits."
+
+1. **[P2] Count overlapping telemetry waits only once** —
+   `lib/usageEvents.ts:394-396`. "On a Gen 2 instance, 60 concurrent commits
+   that each finish in 100 ms can exhaust the entire minute's budget after only
+   100 ms of elapsed time. Later calls then return without waiting for their
+   ledger writes ... Charge the union of overlapping wait intervals."
+2. **[P2] Bound outstanding usage commits during concurrent timeouts** —
+   `lib/usageEvents.ts:339-345`. "If Firestore stalls while 80 calls enter
+   together, all 80 can start commits while the count is zero, then all 80 time
+   out and become background writes ... enforce a separate hard limit on total
+   in-flight commits before starting another one."
+
+### Claude's response
+
+Both ACCEPTED.
+
+1. **Accepted.** This is the other half of round 6's finding 1, and it shows
+   that my rejection there was right about the fix and incomplete about the
+   problem: charging each caller's wait in full is wrong for overlapping calls
+   in BOTH directions. The window now counts the time during which at least
+   one caller is waiting. For a sequential run that is the same number as the
+   sum, so rounds 1 and 5 stay closed. A window is charged only for time inside
+   it, which keeps round 8's finding 2 closed by construction, not by a
+   comparison of window ids. Tests: 5 bursts of 60 healthy writes leave the
+   allowance for a later slow write; callers that keep arriving against a
+   stalled backend are all released by 6 s.
+2. **Accepted.** `USAGE_MAX_OPEN_WRITES` (200) is a hard limit on every open
+   write, waited for or not. It is above the 80 requests a gen-2 instance runs
+   at one time, so a healthy burst still drops nothing (round 8), and a test
+   pins that it stays above 80. Test: 250 calls in one moment against a stalled
+   backend start 200 writes and drop 50.

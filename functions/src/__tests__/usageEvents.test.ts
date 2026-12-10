@@ -79,6 +79,7 @@ import {
   USAGE_WAIT_WINDOW_MS,
   USAGE_WAIT_PER_WINDOW_MS,
   USAGE_MAX_UNWAITED_WRITES,
+  USAGE_MAX_OPEN_WRITES,
   droppedUsageWriteCount,
   resetUsageWriteBackoffForTests,
 } from '../lib/usageEvents';
@@ -443,6 +444,94 @@ describe('usageEvents — the write has a wait budget', () => {
       h.commitImpl = undefined;
       vi.useRealTimers();
     }
+  });
+
+  it('waits that OVERLAP are counted once: a healthy burst does not use up the window', async () => {
+    // Codex r9. 60 calls end in one moment and each waits 100 ms. Summed, that
+    // is the whole 6 s allowance for 0.1 s of real time, and every later call
+    // in the minute would not be waited for.
+    vi.useFakeTimers();
+    try {
+      h.commitImpl = () => new Promise<void>((resolve) => { setTimeout(resolve, 100); });
+      for (let burst = 0; burst < 5; burst++) {
+        const calls = Array.from({ length: 60 }, () => recordUsageEvent(sms));
+        await vi.advanceTimersByTimeAsync(100);
+        await Promise.all(calls);
+      }
+      // 5 bursts took 0.5 s of real time. A slow write is still waited for.
+      h.commitImpl = () => new Promise<void>((resolve) => { setTimeout(resolve, 1900); });
+      let done = false;
+      const call = recordUsageEvent(sms).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(1899);
+      expect(done, 'the bursts used up the allowance').toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await call;
+      expect(done).toBe(true);
+      expect(droppedUsageWriteCount()).toBe(0);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('overlapping waits against a STALLED backend still stop at the window allowance', async () => {
+    // The union is bounded as the sum was: waiters that keep arriving cannot
+    // hold "somebody is waiting" open past 6 s in a window.
+    vi.useFakeTimers();
+    try {
+      h.commitImpl = () => new Promise<void>(() => {});
+      const start = Date.now();
+      const waits: { from: number; to: number }[] = [];
+      const calls: Promise<void>[] = [];
+      // A new caller every 500 ms for 20 s. Each is granted what is left.
+      for (let i = 0; i < 40; i++) {
+        const from = Date.now() - start;
+        calls.push(recordUsageEvent(sms).then(() => { waits.push({ from, to: Date.now() - start }); }));
+        await vi.advanceTimersByTimeAsync(500);
+      }
+      await Promise.all(calls);
+      expect(waits).toHaveLength(40);
+      // The callers of the first 6 s are all released by 6 s.
+      for (const w of waits.filter((x) => x.from < USAGE_WAIT_PER_WINDOW_MS)) {
+        expect(w.to, `caller from ${w.from} ms was still waiting past the allowance`).toBeLessThanOrEqual(USAGE_WAIT_PER_WINDOW_MS);
+      }
+      // The first caller did wait: the allowance is used, not skipped.
+      expect(waits.find((x) => x.from === 0)?.to).toBe(USAGE_WRITE_BUDGET_MS);
+      // A caller that arrives after it is spent does not wait at all.
+      for (const w of waits.filter((x) => x.from >= USAGE_WAIT_PER_WINDOW_MS)) {
+        expect(w.to, `caller from ${w.from} ms waited`).toBe(w.from);
+      }
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a burst that arrives in ONE moment against a stalled backend is stopped at the hard limit', async () => {
+    // Codex r9. The unwaited limit sees nothing here: when write N starts,
+    // writes 1..N-1 are all still being waited for.
+    vi.useFakeTimers();
+    try {
+      let commits = 0;
+      h.commitImpl = () => { commits++; return new Promise<void>(() => {}); };
+      const calls = Array.from({ length: USAGE_MAX_OPEN_WRITES + 50 }, () => recordUsageEvent(sms));
+      expect(commits, 'writes started past the hard limit').toBe(USAGE_MAX_OPEN_WRITES);
+      expect(droppedUsageWriteCount()).toBe(50);
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS + 1);
+      await Promise.all(calls);
+      // They all timed out together. Nothing more starts while they are open.
+      await recordUsageEvent(sms);
+      expect(commits).toBe(USAGE_MAX_OPEN_WRITES);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('the hard limit is above what one instance runs at one time', () => {
+    // 80 is the gen-2 default and lib/globalOptions.ts does not change it.
+    expect(USAGE_MAX_OPEN_WRITES).toBeGreaterThan(80);
+    expect(USAGE_MAX_OPEN_WRITES).toBeGreaterThan(USAGE_MAX_UNWAITED_WRITES);
   });
 
   it('a write that began in the OLD window does not spend the new window when it ends', async () => {

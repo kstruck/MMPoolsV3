@@ -45,8 +45,8 @@ export const RAW_EVENT_TTL_DAYS = 90;
 export const USAGE_WRITE_BUDGET_MS = 2000;
 
 /**
- * The most time a run of calls, one after the other, may spend waiting for
- * usage writes inside one window.
+ * The most WALL-CLOCK time an instance may spend with a caller waiting for a
+ * usage write, inside one window.
  *
  * The budget above bounds one call. It does not bound a RUN: the reminder job
  * sends to its recipients one at a time and awaits each send, so with a slow
@@ -57,43 +57,68 @@ export const USAGE_WRITE_BUDGET_MS = 2000;
  * write passes 2 seconds does not close this: 300 writes at 1.9 seconds each
  * never trip it and cost 570 seconds (codex round 5).
  *
- * So the limit is on the SUM. Each call may wait for what is left of this
+ * So the limit is on elapsed time. Each call may wait for what is left of this
  * window's allowance, and never more than the per-call budget. When the
  * allowance is spent, writes still start but nobody waits for them until the
  * next window. Worst case for a run: 6 seconds in every 60, which is 54 seconds
  * of a 540-second job.
  *
+ * ⚠️ WAITS THAT OVERLAP ARE COUNTED ONCE. What is measured is the time during
+ * which at least one caller is waiting, not the sum of every caller's wait.
+ * The sum was used until codex round 9: 60 calls that ended in the same moment
+ * on a healthy instance, each waiting 0.1 s for its write, were charged 6
+ * seconds for 0.1 second of real time, and every later call in that minute was
+ * not waited for. For a run of calls one after the other the two measures are
+ * the same number, so the bound on a run is unchanged.
+ *
+ * A window is charged only for time inside it: when a window rolls over while
+ * a wait is open, the new window counts that wait from the rollover (codex
+ * round 8).
+ *
  * What is given up: a write nobody waited for can be lost if the instance is
  * frozen right after. Telemetry is best-effort by design; a reminder that is
- * not sent is not. With a healthy Firestore (about 0.1 s a write) a sequential
- * loop gets about 60 waited writes a minute before this applies.
+ * not sent is not.
  *
  * Per function instance, in memory: there is nothing to share across instances.
- *
- * ⚠️ This is a limit on WALL-CLOCK time lost by a sequential run, and it is
- * charged when a wait ENDS. It is not a cap on caller-seconds: 20 calls that
- * overlap can each wait their own 2 seconds. That is on purpose (codex round 6
- * asked for the allowance to be reserved before the wait; rejected). Calls
- * that overlap do not add to each other's wall time, and each is still held to
- * the per-call budget. Reserving 2 seconds per call up front would hand the
- * 4th overlapping call an allowance of zero on a HEALTHY backend, where its
- * write needs a tenth of a second, and a write nobody waits for is the one an
- * instance freeze can lose. That trades real events for a tidy sum.
  */
 export const USAGE_WAIT_WINDOW_MS = 60_000;
 export const USAGE_WAIT_PER_WINDOW_MS = 6_000;
 
 let waitWindowStartMs = 0;
+/** Waiting time of this window that has ENDED: time with no caller waiting now. */
 let waitedInWindowMs = 0;
+/** Callers waiting at this moment, and when that stretch of waiting began. */
+let activeWaiters = 0;
+let waitingSinceMs = 0;
 let waitExhaustedLoggedForWindowMs = -1;
 
-/** How long this call may wait for its write: 0 when the window's allowance is spent. */
-function waitAllowanceMs(nowMs: number): number {
+function rollWaitWindow(nowMs: number): void {
     if (nowMs - waitWindowStartMs >= USAGE_WAIT_WINDOW_MS) {
         waitWindowStartMs = nowMs;
         waitedInWindowMs = 0;
+        // A stretch of waiting that is open across the rollover: the new
+        // window counts it from here.
+        if (activeWaiters > 0) waitingSinceMs = nowMs;
     }
-    return Math.max(0, Math.min(USAGE_WRITE_BUDGET_MS, USAGE_WAIT_PER_WINDOW_MS - waitedInWindowMs));
+}
+
+/** How long this call may wait for its write: 0 when the window's allowance is spent. */
+function waitAllowanceMs(nowMs: number): number {
+    rollWaitWindow(nowMs);
+    const openStretchMs = activeWaiters > 0 ? nowMs - waitingSinceMs : 0;
+    const leftMs = USAGE_WAIT_PER_WINDOW_MS - waitedInWindowMs - openStretchMs;
+    return Math.max(0, Math.min(USAGE_WRITE_BUDGET_MS, leftMs));
+}
+
+function beginWait(nowMs: number): void {
+    if (activeWaiters === 0) waitingSinceMs = nowMs;
+    activeWaiters++;
+}
+
+function endWait(nowMs: number): void {
+    rollWaitWindow(nowMs);
+    activeWaiters--;
+    if (activeWaiters === 0) waitedInWindowMs += nowMs - waitingSinceMs;
 }
 
 /**
@@ -114,10 +139,27 @@ function waitAllowanceMs(nowMs: number): number {
  */
 export const USAGE_MAX_UNWAITED_WRITES = 20;
 
+/**
+ * The most usage writes that may be open at all, waited for or not, per
+ * function instance.
+ *
+ * The limit above counts a write only after its caller has stopped waiting.
+ * So a burst that arrives in one moment against a stalled backend passes it
+ * whole: each write is still "waited for" when the next one starts (codex
+ * round 9). This is the hard stop for that case.
+ *
+ * It must stay ABOVE the number of requests one instance runs at one time, or
+ * it drops events on a healthy backend, which is the round 8 defect. That
+ * number is 80 here (the gen-2 default; `lib/globalOptions.ts` does not change
+ * it). A function that sets a higher `concurrency` must raise this with it.
+ */
+export const USAGE_MAX_OPEN_WRITES = 200;
+
+let openWrites = 0;
 let unwaitedOpenWrites = 0;
 let droppedWrites = 0;
 
-/** How many events this instance dropped at the unwaited-write limit. */
+/** How many events this instance dropped at one of the two open-write limits. */
 export function droppedUsageWriteCount(): number {
     return droppedWrites;
 }
@@ -127,6 +169,9 @@ export function resetUsageWriteBackoffForTests(): void {
     waitWindowStartMs = 0;
     waitedInWindowMs = 0;
     waitExhaustedLoggedForWindowMs = -1;
+    activeWaiters = 0;
+    waitingSinceMs = 0;
+    openWrites = 0;
     unwaitedOpenWrites = 0;
     droppedWrites = 0;
 }
@@ -318,12 +363,13 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
         // Bounded wait, not a cancellation: the commit keeps going if we stop
         // waiting. The `.catch` below is what keeps a late rejection from
         // surfacing as an unhandled promise rejection once we have moved on.
-        if (unwaitedOpenWrites >= USAGE_MAX_UNWAITED_WRITES) {
+        if (unwaitedOpenWrites >= USAGE_MAX_UNWAITED_WRITES || openWrites >= USAGE_MAX_OPEN_WRITES) {
             droppedWrites++;
             // The provider and the feature only: no prompt, no recipient.
             console.warn(
-                `[usageEvents] ${unwaitedOpenWrites} usage writes are open with nobody waiting; this event is DROPPED, ` +
-                `not written (${input.provider}/${input.feature}, ${input.outcome}). Dropped by this instance so far: ${droppedWrites}.`
+                `[usageEvents] ${openWrites} usage writes are open, ${unwaitedOpenWrites} of them with nobody waiting; ` +
+                `this event is DROPPED, not written (${input.provider}/${input.feature}, ${input.outcome}). ` +
+                `Dropped by this instance so far: ${droppedWrites}.`
             );
             return;
         }
@@ -334,6 +380,7 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
         let unwaited = false;
         const settle = () => {
             open = false;
+            openWrites--;
             if (unwaited) unwaitedOpenWrites--;
         };
         const stopWaiting = () => {
@@ -342,6 +389,7 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
                 unwaitedOpenWrites++;
             }
         };
+        openWrites++;
         const commit = batch.commit();
         commit.then(settle, (e) => {
             settle();
@@ -350,12 +398,7 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
 
         // This window's wait allowance is spent: the write is started, and
         // nobody waits for it. One log line per window, not one per event.
-        const waitStartedMs = Date.now();
-        const allowanceMs = waitAllowanceMs(waitStartedMs);
-        // The window that granted the allowance is the one that is charged
-        // for it. A write that began before a rollover must not spend the
-        // NEW window's allowance when it ends (codex round 8).
-        const grantedByWindowMs = waitWindowStartMs;
+        const allowanceMs = waitAllowanceMs(Date.now());
         if (allowanceMs <= 0) {
             stopWaiting();
             if (waitExhaustedLoggedForWindowMs !== waitWindowStartMs) {
@@ -372,6 +415,7 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
         const budget = new Promise<"timeout">((resolve) => {
             timer = setTimeout(() => resolve("timeout"), allowanceMs);
         });
+        beginWait(Date.now());
         try {
             // `commit` is already catch-handled above, so race on a copy that
             // resolves either way — a rejection must not beat the budget and
@@ -391,9 +435,7 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             // Without this the pending timer can hold the function instance
             // awake for the rest of the budget after the write has landed.
             if (timer) clearTimeout(timer);
-            if (waitWindowStartMs === grantedByWindowMs) {
-                waitedInWindowMs += Date.now() - waitStartedMs;
-            }
+            endWait(Date.now());
         }
     } catch (e) {
         // Deliberately swallowed — see the module header.
