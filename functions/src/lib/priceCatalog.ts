@@ -95,6 +95,9 @@ export interface CostEstimate {
  */
 const DATED_SNAPSHOT_SUFFIX = /-\d{8}$/;
 
+/** Costs are kept to nine decimals of a dollar. See `estimateClaudeCostUSD`. */
+const COST_DECIMALS_FACTOR = 1_000_000_000;
+
 export function lookupTokenPrice(
     model: string | null | undefined,
     table: Readonly<Record<string, TokenPrice>> = CLAUDE_PRICES,
@@ -171,8 +174,15 @@ export function estimateClaudeCostUSD(model: string | null | undefined, tokens: 
     return {
         // Sub-cent costs are the norm here, so rounding to cents would record
         // almost every call as $0.00 and make the monthly rollup read zero.
-        // Six decimals keeps a single request meaningful.
-        estimatedCostUSD: Math.round(usd * 1_000_000) / 1_000_000,
+        //
+        // NINE decimals, and the rounding is only there to remove float noise.
+        // The smallest price of one token in the catalog is $0.00000001 (a
+        // standard cache read), so nine decimals keeps every token exactly. It
+        // was six, which cut up to half a millionth of a dollar from each
+        // call, always the same way for the same token counts, and the daily
+        // rollup sums these (codex round 7 on the Claude re-cut). Round for
+        // display where it is displayed, not here.
+        estimatedCostUSD: Math.round(usd * COST_DECIMALS_FACTOR) / COST_DECIMALS_FACTOR,
         priced: true,
         pricedAs: found.key,
         catalogVersion: PRICE_CATALOG_VERSION,

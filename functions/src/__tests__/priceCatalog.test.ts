@@ -49,6 +49,19 @@ describe('priceCatalog — the live model', () => {
     expect(r.estimatedCostUSD).toBeGreaterThan(0);
   });
 
+  it('one token is not rounded away, and the same call summed 1000 times is exact', () => {
+    // 1 uncached input token is $0.0000001. Six decimals made it 0.
+    expect(estimateClaudeCostUSD('claude-haiku-5-5', { inputTokens: 1, outputTokens: 0 }).estimatedCostUSD).toBe(0.0000001);
+    // 1 cache-read token is $0.00000001, the smallest price in the catalog.
+    expect(estimateClaudeCostUSD('claude-haiku-5-5', { inputTokens: 0, outputTokens: 0, cacheReadTokens: 1 }).estimatedCostUSD).toBe(0.00000001);
+    // 1,234 in + 567 out = $0.0001234 + $0.0002835 = $0.0004069 a call.
+    const one = estimateClaudeCostUSD('claude-haiku-5-5', { inputTokens: 1_234, outputTokens: 567 }).estimatedCostUSD!;
+    expect(one).toBe(0.0004069);
+    let sum = 0;
+    for (let i = 0; i < 1000; i++) sum += one;
+    expect(sum).toBeCloseTo(0.4069, 9);
+  });
+
   it('a prompt of exactly 100,000 tokens is still on the standard card', () => {
     const r = estimateClaudeCostUSD('claude-haiku-5-5', { inputTokens: 100_000, outputTokens: 0 });
     expect(r.estimatedCostUSD).toBeCloseTo(0.01, 6);
@@ -57,8 +70,8 @@ describe('priceCatalog — the live model', () => {
   it('a prompt over 100,000 tokens moves the WHOLE request to the long-prompt card', () => {
     // 100,001 in at $0.50/M, and the 10,000 out at $2.50/M, not $0.50/M.
     const r = estimateClaudeCostUSD('claude-haiku-5-5', { inputTokens: 100_001, outputTokens: 10_000 });
-    // 0.0500005 + 0.025 = 0.0750005, kept to six decimals.
-    expect(r.estimatedCostUSD).toBeCloseTo(0.075, 5);
+    // 0.0500005 + 0.025 = 0.0750005: the last token is not rounded away.
+    expect(r.estimatedCostUSD).toBe(0.0750005);
     // Five times the standard card. A marginal reading would be far below it.
     const standard = 100_001 / 1e6 * 0.1 + 10_000 / 1e6 * 0.5;
     expect(r.estimatedCostUSD! / standard).toBeCloseTo(5, 3);

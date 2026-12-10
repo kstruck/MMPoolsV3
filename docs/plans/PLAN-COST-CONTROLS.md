@@ -364,16 +364,40 @@ retention-promise the plan does not keep (D3 says 90 days). It cannot be
 declared in `firestore.indexes.json`; TTL lives at the GCP/Firestore
 configuration level, so nothing in this repo can assert it.
 
-**Required after the Phase 1 deploy (Kevin, console or gcloud):**
+**Required after the Phase 1 deploy (Kevin, console or gcloud): TWO policies,
+one per collection group.** The daily aggregates carry an `expiresAt` too (24
+months, D3), and it is as inert as the raw events' one until its own policy
+exists. This section named only the raw-event policy until 2026-12-09 (codex
+round 7 on the Claude re-cut): an operator who followed it got 90-day raw
+events and aggregates that never expire.
 
 ```
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=provider_usage_events \
-  --enable-ttl --project=gridiron-gamble-uzuqo
+npm run deploy:ttl
 ```
 
-Until that runs, treat the 90-day retention line in §Retention as ASPIRATIONAL,
-not in force.
+That script is these two calls, and it is safe to run again:
+
+```
+gcloud firestore fields ttls update expiresAt --collection-group=provider_usage_events --enable-ttl --project=gridiron-gamble-uzuqo
+gcloud firestore fields ttls update expiresAt --collection-group=provider_usage_daily --enable-ttl --project=gridiron-gamble-uzuqo
+```
+
+With no `gcloud` on the machine, the same two policies are made in the Google
+Cloud console, in Firestore's TTL page: one policy per collection group, field
+`expiresAt`.
+
+**To verify both:**
+
+```
+gcloud firestore fields ttls list --project=gridiron-gamble-uzuqo
+```
+
+Both `provider_usage_events` and `provider_usage_daily` must be listed with
+`expiresAt` in state `ACTIVE` (`CREATING` at first; it can take a day). The
+console's TTL page shows the same two rows. Nothing in the repo can check this.
+
+Until both exist, treat the 90-day and the 24-month retention lines in
+§Retention as ASPIRATIONAL, not in force.
 
 ## Phase 2 — Enforce rate limits and spend controls
 

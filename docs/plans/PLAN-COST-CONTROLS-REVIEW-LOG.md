@@ -672,3 +672,34 @@ wait budget, and unrecognized model variants can be reported as priced."
    plus a dated snapshot suffix (`-` and eight digits). Every other longer id
    is unpriced and counts as unpriced. Eight ids that the prefix rule priced
    are pinned as null, and `claude-haiku-5-5-preview` on the live table.
+
+## Round 7 — head `d52c5e54`
+
+Codex's summary, verbatim: "The documented rollout leaves daily aggregate
+retention unenforced, and per-request rounding biases the spend totals."
+
+1. **[P2] Include daily aggregate TTL in the required rollout steps** —
+   `PLAN-COST-CONTROLS.md:367-373`. "The required post-deploy command enables
+   TTL only for raw events ... Replace the raw-only command with
+   `npm run deploy:ttl`, which configures both collections, and document how to
+   verify both policies."
+2. **[P3] Round estimated spend after aggregation, not per request** —
+   `lib/priceCatalog.ts:172-175`. "Rounding each estimate to six decimal places
+   before the daily increment permanently discards sub-microdollar amounts."
+
+### Claude's response
+
+Both ACCEPTED.
+
+1. **Accepted.** The plan's Phase 1 section named one policy; `HANDOFF.md` and
+   `package.json` already named two. The section now names both, gives
+   `npm run deploy:ttl`, the console path for a machine with no `gcloud`, and
+   the `gcloud firestore fields ttls list` check. That `list` command and the
+   `ACTIVE` / `CREATING` state names are from memory of the gcloud CLI and were
+   NOT run on 2026-12-09: Kevin's machine has no `gcloud`.
+2. **Accepted.** The size is small (at most half a millionth of a dollar a
+   call) and the direction is fixed for fixed token counts, so it does not
+   cancel. Costs are kept to nine decimals now. The smallest per-token price in
+   the catalog is $0.00000001, so every token is exact and the rounding only
+   removes float noise. Tests: one input token and one cache-read token are not
+   zero; one call summed 1000 times is exact to nine decimals.
