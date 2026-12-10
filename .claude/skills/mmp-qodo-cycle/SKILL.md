@@ -1,25 +1,47 @@
 ---
 name: mmp-qodo-cycle
 description: >
-  LIVE again as of 2026-09-01 — Kevin: "Qodo back on, go ahead and start
-  using for each PR going forward." Load on EVERY PR: arm the watcher, pull
-  all three comment surfaces (issue comments, inline PR comments, reviews —
-  REST + --paginate, never gh pr view --json), make a validity call on every
-  finding BEFORE fixing, rerun the full gate set, and report a per-finding
-  verdict table. The stopping rule is three conditions again (qodo clean +
-  codex clean + own read of the diff, CLAUDE.md §2b/§2c). Dormant history:
-  2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-01 (credits exhausted);
-  the watcher now rejects `qodo:billing-blocked` bodies so a billing notice
-  can never count as a report.
+  🛑 CANCELLED 2026-12-02 — DO NOT LOAD THIS, ON A PR OR OTHERWISE. Kevin:
+  "Qodo subscription cancelled. No longer active. I am testing greptile as a
+  replacement." The subscription is GONE, so qodo can never report and every
+  procedure in here waits for something that cannot arrive. This is not a
+  pause like 2026-07-25 or 2026-08-19 — there is no restore coming. The live
+  second-reviewer rule is CLAUDE.md §2b (Greptile, on trial); the stopping
+  rule is TWO conditions plus that reviewer, NOT three. Kept only as the
+  historical record of how the qodo loop worked, for whoever evaluates the
+  next subscription reviewer. Loading it on a PR parks that PR at a gate
+  nothing can satisfy, which is exactly what happened to #820 on 2026-12-02.
 ---
 
 # mmp-qodo-cycle — absorb a qodo.ai PR review autonomously
 
-> 🟢 **LIVE as of 2026-09-01.** Kevin: "Qodo back on, go ahead and start using
-> for each PR going forward." Run this on every PR; the stopping rule is three
-> conditions again (qodo clean + codex clean + own read — `CLAUDE.md` §2b/§2c).
-> Dormant history: 2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-01, both
-> for exhausted credits.
+> 🛑 **CANCELLED 2026-12-02. DO NOT RUN ANY OF THIS.** Kevin: *"Qodo
+> subscription cancelled. No longer active. I am testing greptile
+> (https://www.greptile.com/) as a replacement."*
+>
+> The subscription is gone. qodo cannot report, so arming the watcher below
+> means waiting forever, and a PR held for its verdict never becomes mergeable.
+> **This is not a pause** like 2026-07-25 → 2026-07-30 or 2026-08-19 →
+> 2026-09-01; both of those ended in a restore and this does not.
+>
+> **The live rule is `CLAUDE.md` §2b:** the stopping rule is TWO conditions —
+> a clean codex round and your own read of the diff — plus whichever second
+> reviewer §2b names having reported with every finding absorbed or rejected in
+> writing. Greptile holds that seat on trial. §2b also carries its measured
+> limits, including that it can show an APPROVED badge while its own review is
+> credit-paused.
+>
+> **Why this file still exists:** as the record of how a subscription-reviewer
+> loop was actually run here, for whoever evaluates the next one. The two parts
+> worth reading first are the three-surface rule (a report is not absent until
+> every surface is empty, and filter on `updated_at` because qodo edited its
+> comment in place) and the calibration numbers below (defect findings 17/17
+> valid, style findings 7/7 rejected).
+>
+> ⚠️ **It was left saying LIVE for a day after the cancellation**, and its
+> `description` — the text a session reads when deciding what to load — still
+> said "Load on EVERY PR". Found by a codex round on the CLAUDE.md rewrite that
+> cancelled it, which had itself missed this file twice.
 >
 > ✅ **The pre-restore defect is FIXED (2026-09-01).** qodo's billing notice
 > carries no `<h3>` heading, and §1's `summary()` used to match `NOISE` against
@@ -64,9 +86,10 @@ tradeoffs), REJECT with reasons and end the cycle — do not chase the tail.
 >
 > The 2026-07-22 "DO NOT WAIT AT ALL" override is gone. It applied while the
 > trial had lapsed and qodo posted only "Qodo reviews are paused because your
-> trial has ended". Kevin's subscription is active again, so the window and the
-> background watcher below are **LIVE**, and a single empty pass is **not** a
-> clean result.
+> trial has ended". That was then; **the subscription is CANCELLED as of
+> 2026-12-02 and none of this is live** — see the banner at the top. Kept
+> because the principle outlived the tool: a billing notice is not a report, and
+> a single empty pass is **not** a clean result.
 >
 > ⚠️ **Do not count activity — look for a QODO RESULT.** Per the observed
 > behaviour directly above, qodo posts a *"Qodo is busy working"* placeholder issue
@@ -112,8 +135,10 @@ the worktree. This repo already has a clobber incident from cross-worktree
 confusion (PR #116/#117, see `mmp-change-control`); do not reintroduce the shape
 of it.
 
-Background watcher — **LIVE again as of 2026-07-30.** (Bash run_in_background;
-harness re-invokes on exit; the tool caps a run at roughly 10 minutes.)
+Background watcher — **HISTORICAL; qodo CANCELLED 2026-12-02, do not run this.**
+(Was: Bash run_in_background; harness re-invokes on exit; the tool caps a run at
+roughly 10 minutes.) The mechanics are reusable for another reviewer; the target
+is not.
 
 **If it wakes still empty, re-arm it unchanged.** **If it wakes mid-settle — i.e.
 it printed nothing but qodo HAS posted — re-arm with the SAME `SINCE` and skip
