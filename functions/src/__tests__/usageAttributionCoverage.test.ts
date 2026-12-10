@@ -167,6 +167,16 @@ describe('Phase 1 exit gate — every paid provider call is attributed', () => {
     expect(found, 'a new AI call site: give it an attribution context, then add it here').toEqual(KNOWN);
   });
 
+  it('onAIRequest records an insight and a dispute as two features, from two fixed labels', () => {
+    // Both categories reach the model through one call (Aikido on #856). The
+    // label is chosen from two literals: `category` is client-written text.
+    const c = code(read('aiCommissioner.ts'));
+    expect(c).toMatch(/const aiFeature = String\(requestData\.category\) === "INSIGHT" \? "ai\.insight" : "ai\.dispute";/);
+    expect(c).toMatch(/generateAIResponse\(COMMISSIONER_SYSTEM_PROMPT, facts, \{ feature: aiFeature, poolId, userId: requestData\.userId \?\? null \}\)/);
+    // No call site builds a label out of the category itself.
+    expect(c).not.toMatch(/feature:\s*(`[^`]*\$\{|[^,}]*requestData\.category)/);
+  });
+
   it('suggestPropGrades says which pool and which caller its paid call is for', () => {
     // This call site reaches the model through an injected `ask`, so its
     // context is built in one place and forwarded in another. Both are pinned.

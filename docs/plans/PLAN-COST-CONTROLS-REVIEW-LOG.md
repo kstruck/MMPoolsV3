@@ -834,3 +834,31 @@ for this cycle) drew 3 findings in 10 rounds, all small: the served model id
    complete answer and is out of scope.
 
 Kevin decides: merge as it is, or one more round on the round 10 fix first.
+
+## Aikido on #856 (2026-12-10 UTC) — three inline comments, after the ten rounds
+
+1. **[Medium] Insight requests are charged to the dispute feature** —
+   `aiCommissioner.ts:380`. **Accepted.** Checked: `src/components/AICommissioner.tsx`
+   sends `category: 'INSIGHT'` and `category: 'DISPUTE'`, and `onAIRequest`
+   recorded both as `ai.dispute`. It is #820's code. The label is now one of two
+   fixed strings, `ai.insight` or `ai.dispute`. Aikido's suggested line does the
+   same thing; the label is not built from `category`, which is client-written.
+   One source-level test.
+2. **[Medium] Usage telemetry remains readable with a stale admin token** —
+   `firestore.rules:1209`. **Rejected for this PR.** The claim is accurate: a
+   demoted SUPER_ADMIN keeps the claim until the token expires (at most an
+   hour). It is a property of `isSuperAdmin()`, which reads the token, and ten
+   read rules in `firestore.rules` use it in that form, `admin_audit` and the
+   billing ledger among them. Adding a `get()` on the user doc to these two
+   collections only would leave the more sensitive ones as they are and make
+   the rules disagree with each other. Whether SUPER_ADMIN reads should check
+   the live role is a repo-wide authorization decision, with its own plan.
+3. **[Medium] Stalled Courier requests bypass usage recording** —
+   `smsService.ts:160`. **Rejected for this PR.** The claim is accurate, and it
+   is `main`'s behaviour: `sendCourierSMS` has no timeout on its request today.
+   A timeout changes when a send is abandoned, in a path that reaches members.
+   Provider timeouts and retries are Phase 3 of this plan. Until then, a Courier
+   request that never returns records no event. Named as open in the PR body.
+
+**The finding 1 fix has no codex round** (the cap was reached before Aikido
+reported). It is one line of logic and one test.

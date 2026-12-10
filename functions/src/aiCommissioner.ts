@@ -377,7 +377,12 @@ export const onAIRequest = onDocumentCreated({
 
     // Generate AI response
     try {
-        const aiContent = await generateAIResponse(COMMISSIONER_SYSTEM_PROMPT, facts, { feature: "ai.dispute", poolId, userId: requestData.userId ?? null });
+        // An INSIGHT request and a DISPUTE request both come through here.
+        // Recorded as two features, so the rollup does not sum one into the
+        // other (Aikido on #856). Two fixed labels: `category` is a string a
+        // client wrote, and it must never become a label or a document id.
+        const aiFeature = String(requestData.category) === "INSIGHT" ? "ai.insight" : "ai.dispute";
+        const aiContent = await generateAIResponse(COMMISSIONER_SYSTEM_PROMPT, facts, { feature: aiFeature, poolId, userId: requestData.userId ?? null });
 
         const artifactId = `resp-${event.params.requestId}`;
         const artifact: AIArtifact = {
