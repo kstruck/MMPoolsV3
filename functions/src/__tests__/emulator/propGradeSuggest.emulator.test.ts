@@ -184,6 +184,8 @@ describe('suggestPropGrades: refusals', () => {
     const res = await suggest(id, OWNER, d);
     expect(res.tooLong).toEqual(['q_long']);
     expect(d.ask.mock.calls[0][0].questions.map((q: Doc) => q.id)).toEqual(['q_win']);
+    // The paid call is attributed to this pool and caller (PLAN-COST-CONTROLS Phase 1.3).
+    expect(d.ask.mock.calls[0][1]).toEqual({ feature: 'ai.propGrade', poolId: id, userId: OWNER });
     const onlyLong = await makePool('p2', { props: { enabled: true, questions: [long] } });
     expect(await refused(onlyLong)).toMatchObject({ code: 'failed-precondition', message: expect.stringMatching(/too long/), asked: 0 });
   });

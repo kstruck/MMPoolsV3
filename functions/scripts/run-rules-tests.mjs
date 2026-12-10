@@ -46,7 +46,12 @@ process.chdir(repoRoot);
 // 19 as of PLAN-PROPS-AI-GRADE-SUGGEST (propGradeUsage.rules.test.mjs).
 // 20 as of PLAN-USERS-CREATE-ENTITLEMENT-GUARD (usersEntitlementFields.rules.test.mjs).
 // Both branches said 19, each for its own file; the merge recounted the folder.
-const MIN_FILES = 20;
+// 21 as of PLAN-COST-CONTROLS Phase 1 (providerUsage.rules.test.mjs), recounted
+// from the folder on the re-cut of #820 (which had said 16 against an older main).
+// ⚠️ ADDITIVE MERGE HAZARD: two branches that each add a file both bump this by
+// one and merge one short. On ANY merge touching this line, recount:
+//     ls functions/scripts/*.rules.test.mjs | wc -l
+const MIN_FILES = 21;
 // Every test file initialises rules-unit-testing with this project id.
 const PROJECT_ID = 'gridiron-gamble-uzuqo';
 const host = process.env.FIRESTORE_EMULATOR_HOST;

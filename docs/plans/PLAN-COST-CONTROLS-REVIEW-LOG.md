@@ -321,3 +321,78 @@ documents. Every guard in this PR was therefore checked by reverting the thing i
 protects and confirming the test goes red: the rules tighten (3 assertions fail),
 the audience assignments, the transaction ordering, the health probe, the 24h
 window, and single-flight.
+
+---
+
+# Cycle 3 — Phase 1 (usage attribution), first build and Gemini re-cut — SUMMARY
+
+_The full round-by-round text lives on the unmerged branch
+`claude/cost-controls-phase1-replay` (#820, which re-cut #518). Summarised here
+because that branch can no longer merge (#842 replaced Gemini with Claude) and
+the findings still bind the Claude re-cut below._
+
+#518 / #820 ran 3 codex rounds (2026-08-23) plus a codex round and two Greptile
+findings on the 2026-12-02/03 re-cut. Every finding below is carried into the
+Claude code, and each one cites its origin in a comment at the place it lands:
+
+| Origin | Finding | Where it lands now |
+|---|---|---|
+| self-review r1 | a parse failure after a billed call double-counted (success + error) | `claude.ts` `providerCallRecorded`; widened to REFUSAL and MAX_TOKENS, which the Claude path also throws after billing |
+| self-review r1 | a missing key threw with no telemetry | `claude.ts` records `skipped` / `NO_API_KEY` |
+| codex r2 #1 | member SMS had no pool, collapsing every pool into one aggregate doc | required `context` on `sendCourierSMS` |
+| codex r2 #2 | `sendOpsSMS` was an unattributed paid path | `opsAlertDispatcher.ts`, 4 return paths |
+| codex r2 #3 | event and aggregate were separate writes | one `db.batch()` |
+| codex r2 #4 | prefix match had no `-` boundary | `lookupModelPrice` |
+| codex r2 #5 | structural guards were loosely scoped | `usageAttributionCoverage.test.ts`, brace-bounded; AST pass rejected (type system is the enforcement) |
+| codex r2 #6 | `expiresAt` is inert without a TTL policy | `npm run deploy:ttl` + plan doc |
+| codex r1 (re-cut) | daily aggregates had no expiry | `dailyAggregateExpiry(dayKey)` |
+| Greptile (re-cut) | `testSmsHttp` sent with an empty context | `{ userId: decoded.uid }` |
+| Greptile (re-cut) | the recorder awaited `batch.commit()` unbounded | `USAGE_WRITE_BUDGET_MS` (2 s) |
+
+Named residual risk, unchanged: per-pool aggregate contention under one large
+reminder blast. Sharded counter if ever needed; Phase 2's job.
+
+---
+
+# Cycle 4 — Phase 1 re-cut onto Claude (replaces #820), 2026-12-10
+
+_Kevin, 2026-12-09: "1, rebuild now". Branch cut from `origin/main` at
+`0ac388d1`; #820's code ported, not merged._
+
+## What changed in the port (beyond renaming the provider)
+
+1. **Attribution parameter position.** `generateAIResponse(system, facts,
+   usageContext, jsonSchema, options)` — required, third, as on #820. The Claude
+   signature had gained `options` since; it stays last.
+2. **Success is recorded the moment the provider answers**, before the refusal /
+   max_tokens / parse checks. All three throw after a billed call on the Claude
+   path, so all three are covered by the double-count flag
+   (`claudeUsageAccounting.test.ts`, one `it.each` case per reason).
+3. **Tokens** come from `usage.input_tokens` / `usage.output_tokens`. Adaptive
+   thinking is billed as output and is already inside `output_tokens`. Cache
+   read/write tokens are NOT folded into input (different rates); this module
+   sets no `cache_control`, so both are 0, and a non-zero value is logged.
+4. **New caller: the prop-grading suggester** (`ai.propGrade`, from #842). Its
+   injected `ask` now takes the context, and `runSuggestPropGrades` passes
+   `{ poolId, userId: uid }`. Guarded by the coverage test and by one assertion
+   in `propGradeSuggest.emulator.test.ts`.
+5. **Price catalog has no Claude numbers.** This session had no web access
+   and could not read Anthropic's price page. The module's own rule forbids a
+   number from memory, so `CLAUDE_PRICES` is empty and every Claude event is
+   `priced: false` with real tokens. **Kevin: fill the `claude-haiku-5-5` row
+   and bump `PRICE_CATALOG_VERSION`.** The lookup rules are tested through an
+   injected table, so filling it needs no test change.
+6. `dailyAggregateId` now sanitises the pool id as well as the feature.
+7. `MIN_FILES` recounted from the folder: 21 (#820 said 16 against an older main).
+
+## Codex rounds — OWED
+
+**No codex round has run on this re-cut.** The session that built it ran
+unattended with a restricted shell: `codex`, `gh` and `git` writes were all
+refused, so it could neither log codex in nor open the PR. That is an
+environment limit, not a clean review. Per §2c, an unavailable reviewer is never
+a clean one: the first session with codex must run
+`codex exec review --base origin/main` before this goes out of draft.
+Greptile has not reviewed it either (§2b).
+
+The pre-review (`scripts/agent/pre-review.mjs`) was not run either.

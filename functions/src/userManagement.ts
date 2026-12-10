@@ -175,7 +175,7 @@ export const sendSecuritySMSAlert = validated(
     try {
         const message = "Security Alert: A request to change your account email has been initiated.";
         // 'skipped' = Courier not configured; not an error, but nothing was sent.
-        const outcome = await sendCourierSMS(userData.phone, message, 'security');
+        const outcome = await sendCourierSMS(userData.phone, message, 'security', { userId: uid });
         const success = outcome === 'queued';
         return { success, message: success ? "Alert sent" : outcome === 'skipped' ? "SMS not configured" : "Failed to send SMS" };
     } catch (error: any) {
@@ -231,7 +231,11 @@ export const testSmsHttp = functions.https.onRequest({ secrets: [courierAuthToke
     console.log(`[TestSMS] Raw phone: ${phone}, E.164: ${e164}`);
     console.log(`[TestSMS] Token present: ${!!courierAuthToken.value()}, Token length: ${courierAuthToken.value()?.length}`);
 
-    const outcome = await sendCourierSMS(phone, "This is a test message from March Melee Pools 🏀", 'test');
+    // The verified admin's uid, not an empty context: a `sms.test` event with
+    // no user attached cannot be traced to whoever asked for the paid send,
+    // which is the gap this whole phase exists to close. The AI test endpoints
+    // in aiTesting.ts already attribute the same way. (Greptile on #820.)
+    const outcome = await sendCourierSMS(phone, "This is a test message from March Melee Pools 🏀", 'test', { userId: decoded.uid });
     const success = outcome === 'queued';
     res.send({ success, outcome, phone_raw: phone, phone_e164: e164, token_present: !!courierAuthToken.value() });
 });

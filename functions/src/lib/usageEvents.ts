@@ -1,0 +1,240 @@
+/**
+ * Paid-provider usage attribution (PLAN-COST-CONTROLS Phase 1.3/1.4).
+ *
+ * Answers the question the plan exists to make answerable: "what did AI cost
+ * last month, per pool?" — from recorded events rather than guesswork.
+ *
+ * ⚠️ THIS MODULE MUST NEVER THROW INTO ITS CALLER. It observes paid calls; a
+ * telemetry failure must not fail the AI generation or the SMS send it is
+ * watching. Same swallow-and-log principle as `lib/sentryServer.ts` and
+ * `logClientError.ts`. Every export catches its own errors and returns.
+ *
+ * ⚠️ WHAT MUST NEVER BE WRITTEN HERE (plan 1.4): prompts, model responses,
+ * user questions, or phone numbers. This collection is readable by SUPER_ADMIN
+ * and retained for 90 days; it records SHAPE and COST, never content. The
+ * `userId`/`poolId` pair is the attribution key and is the only identifying
+ * data that belongs in it.
+ */
+import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
+import { estimateClaudeCostUSD, PRICE_CATALOG_VERSION } from "./priceCatalog";
+
+/** Raw, per-call events. 90-day TTL (D3). */
+export const USAGE_EVENTS_COLLECTION = "provider_usage_events";
+/** Rolled-up daily counters. 24-month retention (D3) — small, kept for season-over-season. */
+export const USAGE_DAILY_COLLECTION = "provider_usage_daily";
+
+/** Retention for raw events (D3: 90 days), applied via an `expiresAt` field. */
+export const RAW_EVENT_TTL_DAYS = 90;
+
+/**
+ * How long a caller will wait for the usage write before giving up on it.
+ *
+ * The module header promises this recorder "must not become a new way for paid
+ * calls to fail", and swallowing a rejected commit only honours half of that:
+ * every production call site `await`s this function, so an unbounded
+ * `batch.commit()` can hold a finished AI answer or an already accepted SMS
+ * open until the CALLER times out. Catching the rejection does nothing while we
+ * are still waiting for it. (Greptile on #820.)
+ *
+ * A Firestore commit cannot be cancelled, so this is a wait budget, not a
+ * deadline: past it we stop waiting and the write continues in the background.
+ * Telemetry is best-effort by design, so losing the confirmation is the correct
+ * trade against delaying a billed call that already succeeded.
+ */
+export const USAGE_WRITE_BUDGET_MS = 2000;
+
+/** Retention for daily aggregates (D3: 24 months), applied via an `expiresAt` field. */
+export const DAILY_AGGREGATE_TTL_MONTHS = 24;
+
+/**
+ * Expiry for a daily aggregate, derived from the DAY the aggregate covers — not
+ * from the clock at write time.
+ *
+ * The aggregate doc is keyed by `dayKey` and written once per call all day long
+ * with `merge: true`, so an expiry taken from `now` would be pushed further out
+ * by every increment and the retention window would run from the day's LAST
+ * call rather than from the day itself. A day-derived value is deterministic
+ * and idempotent. (codex round 1 on #820.)
+ */
+export function dailyAggregateExpiry(dayKey: string): admin.firestore.Timestamp {
+    const [y, m, d] = dayKey.split("-").map(Number);
+    // Month is 0-based here, so adding 24 lands on the same day two years on.
+    // Date.UTC normalizes any overflow, so Feb 29 + 24mo becomes Mar 1.
+    return admin.firestore.Timestamp.fromMillis(
+        Date.UTC(y, m - 1 + DAILY_AGGREGATE_TTL_MONTHS, d)
+    );
+}
+
+/**
+ * `claude` since 2026-12-06 (#842). Events written by #820 while it was open
+ * never reached production (it never merged), so there is no `gemini` history
+ * in these collections to stay compatible with.
+ */
+export type UsageProvider = "claude" | "courier";
+
+/**
+ * Outcome of the provider call.
+ * - `success`  — the provider answered and billed us. A downstream parse or
+ *                refusal check failing afterwards does not change this.
+ * - `error`    — the call was ATTEMPTED and failed. Bills may still apply.
+ * - `skipped`  — no call was made (kill-switch, missing key). Costs nothing,
+ *                but is recorded so a silent feature-off is visible.
+ */
+export type UsageOutcome = "success" | "error" | "skipped";
+
+export interface UsageEventInput {
+    provider: UsageProvider;
+    /** Stable label for the calling feature, e.g. "ai.dispute", "sms.reminder". */
+    feature: string;
+    outcome: UsageOutcome;
+    /** Wall-clock duration of the provider call in ms. */
+    latencyMs?: number | null;
+    poolId?: string | null;
+    userId?: string | null;
+    /** Model the provider actually used (Claude only). */
+    model?: string | null;
+    inputTokens?: number | null;
+    outputTokens?: number | null;
+    /** Courier only: how many messages the send represents. */
+    messageCount?: number | null;
+    /** Short error class, NEVER the provider's raw message (may echo the prompt). */
+    errorCode?: string | null;
+}
+
+/** UTC day key. Deliberately UTC, not ET: aggregates must not shift under DST. */
+export function dayKeyUTC(now: Date): string {
+    return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Aggregate doc id. Includes the pool so "top pools by AI spend" (Phase 6) is a
+ * query rather than a scan, and so the Phase 2.3 per-pool breaker can read one
+ * document. `__none__` keeps the id well-formed for pool-less events (ops SMS).
+ *
+ * Firestore ids may not contain '/', so any slash in a caller-supplied feature
+ * label would create a nested path instead of a document. Sanitized here rather
+ * than trusted, because the label is written by call sites, not by a schema.
+ */
+export function dailyAggregateId(
+    dayKey: string,
+    provider: UsageProvider,
+    feature: string,
+    poolId: string | null | undefined
+): string {
+    const safeFeature = feature.replace(/[/\s]+/g, "_");
+    const safePool = (poolId || "__none__").replace(/[/\s]+/g, "_");
+    return `${dayKey}__${provider}__${safeFeature}__${safePool}`;
+}
+
+/**
+ * Record one paid-provider call. Callers should `await` it (it is cheap and
+ * keeps the write inside the function's lifetime, which a detached promise does
+ * not guarantee on Cloud Functions), but they must never branch on it: it
+ * resolves even when the write fails, and within `USAGE_WRITE_BUDGET_MS`.
+ */
+export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
+    try {
+        const db = admin.firestore();
+        const now = new Date();
+        const dayKey = dayKeyUTC(now);
+
+        const cost = input.provider === "claude"
+            ? estimateClaudeCostUSD(input.model, input.inputTokens, input.outputTokens)
+            : { estimatedCostUSD: null, priced: false, pricedAs: null, catalogVersion: PRICE_CATALOG_VERSION };
+
+        const event = {
+            provider: input.provider,
+            feature: input.feature,
+            outcome: input.outcome,
+            poolId: input.poolId ?? null,
+            userId: input.userId ?? null,
+            model: input.model ?? null,
+            inputTokens: input.inputTokens ?? null,
+            outputTokens: input.outputTokens ?? null,
+            messageCount: input.messageCount ?? null,
+            latencyMs: input.latencyMs ?? null,
+            errorCode: input.errorCode ?? null,
+            estimatedCostUSD: cost.estimatedCostUSD,
+            priced: cost.priced,
+            pricedAs: cost.pricedAs,
+            priceCatalogVersion: cost.catalogVersion,
+            dayKey,
+            createdAt: FieldValue.serverTimestamp(),
+            // Firestore TTL deletes on this field once a TTL policy names it.
+            // ⚠️ The policy itself is a gcloud action (`npm run deploy:ttl`) and
+            // is NOT created by any deploy command — until it exists this field
+            // is inert and raw events accumulate.
+            expiresAt: admin.firestore.Timestamp.fromMillis(
+                now.getTime() + RAW_EVENT_TTL_DAYS * 24 * 60 * 60 * 1000
+            ),
+        };
+
+        // ⚠️ ONE ATOMIC BATCH, not two awaits. Written separately, an event
+        // could land while its aggregate increment failed, leaving the rollup
+        // reading LOW while real calls were billed — and the rollup is what the
+        // Phase 2.3 breaker and the Phase 6 dashboard read (codex round 2,
+        // finding 3, on #820).
+        const batch = db.batch();
+        const eventRef = db.collection(USAGE_EVENTS_COLLECTION).doc();
+        batch.set(eventRef, event);
+
+        const aggRef = db
+            .collection(USAGE_DAILY_COLLECTION)
+            .doc(dailyAggregateId(dayKey, input.provider, input.feature, input.poolId));
+
+        // `unpricedCalls` is what stops a rollup reading as a small bill when it
+        // is really an unknown one: cost sums NULL as nothing, so without this
+        // counter an all-unpriced day and a genuinely free day look identical.
+        batch.set(aggRef, {
+            dayKey,
+            provider: input.provider,
+            feature: input.feature,
+            poolId: input.poolId ?? null,
+            calls: FieldValue.increment(1),
+            successes: FieldValue.increment(input.outcome === "success" ? 1 : 0),
+            errors: FieldValue.increment(input.outcome === "error" ? 1 : 0),
+            skipped: FieldValue.increment(input.outcome === "skipped" ? 1 : 0),
+            inputTokens: FieldValue.increment(input.inputTokens ?? 0),
+            outputTokens: FieldValue.increment(input.outputTokens ?? 0),
+            messageCount: FieldValue.increment(input.messageCount ?? 0),
+            estimatedCostUSD: FieldValue.increment(cost.estimatedCostUSD ?? 0),
+            unpricedCalls: FieldValue.increment(cost.priced ? 0 : 1),
+            priceCatalogVersion: cost.catalogVersion,
+            updatedAt: FieldValue.serverTimestamp(),
+            // D3 gives aggregates 24 months. Derived from `dayKey`, so the
+            // repeated increments above cannot push the window out.
+            expiresAt: dailyAggregateExpiry(dayKey),
+        }, { merge: true });
+
+        // Bounded wait, not a cancellation: the commit keeps going if we stop
+        // waiting. The `.catch` keeps a late rejection from surfacing as an
+        // unhandled promise rejection once we have moved on.
+        const commit = batch.commit();
+        commit.catch((e) => {
+            console.warn("[usageEvents] usage write rejected", e);
+        });
+
+        let timer: NodeJS.Timeout | undefined;
+        const budget = new Promise<"timeout">((resolve) => {
+            timer = setTimeout(() => resolve("timeout"), USAGE_WRITE_BUDGET_MS);
+        });
+        try {
+            const settled = await Promise.race([
+                commit.then(() => "written" as const, () => "failed" as const),
+                budget,
+            ]);
+            if (settled === "timeout") {
+                console.warn(
+                    `[usageEvents] usage write exceeded its ${USAGE_WRITE_BUDGET_MS}ms wait budget; ` +
+                    "continuing without confirmation (the write may still land)"
+                );
+            }
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+    } catch (e) {
+        // Deliberately swallowed — see the module header.
+        console.warn("[usageEvents] failed to record usage event; continuing", e);
+    }
+}

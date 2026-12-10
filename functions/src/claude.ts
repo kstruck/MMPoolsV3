@@ -2,6 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { defineSecret } from "firebase-functions/params";
 import { AIProviderError, providerFailureReason } from "./lib/aiProviderError";
+import { recordUsageEvent } from "./lib/usageEvents";
 
 // Re-exported so existing importers of `./claude` keep working; the logic is
 // pure and lives in `lib/` so it can be unit-tested without the provider SDK.
@@ -81,17 +82,74 @@ export interface GenerateAIOptions {
     deadlineMs?: number;
 }
 
+/**
+ * Attribution context for a Claude call (PLAN-COST-CONTROLS Phase 1.3).
+ *
+ * REQUIRED, and deliberately not optional: the plan's Phase 1 exit gate is that
+ * EVERY external paid call produces an attributable usage event. An optional
+ * parameter would let a new call site silently opt out of attribution, which is
+ * exactly the enumeration gap the sweeps exist to close. Same reasoning as the
+ * `audience` parameter on `sendCourierSMS` in Phase 0.5.3.
+ */
+export interface AIUsageContext {
+    /** Stable feature label, e.g. "ai.dispute" / "ai.winner" / "ai.propGrade". */
+    feature: string;
+    poolId?: string | null;
+    userId?: string | null;
+}
+
+/**
+ * Token counts from a Messages API response, read defensively: a missing count
+ * records as unpriced rather than as zero. Cache reads and writes are billed
+ * at different rates from plain input, so they are NOT folded into
+ * `inputTokens`; this module sets no `cache_control`, so both are 0 today, and
+ * a non-zero value is logged so a future caching change cannot hide in the sum.
+ */
+export function claudeUsageTokens(response: unknown): { inputTokens: number | null; outputTokens: number | null } {
+    const usage = (response as { usage?: Record<string, unknown> } | null | undefined)?.usage ?? {};
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const cacheWrite = num(usage.cache_creation_input_tokens) ?? 0;
+    const cacheRead = num(usage.cache_read_input_tokens) ?? 0;
+    if (cacheWrite || cacheRead) {
+        console.warn(`[claude] cache tokens present (write=${cacheWrite}, read=${cacheRead}) and not priced by the catalog`);
+    }
+    return { inputTokens: num(usage.input_tokens), outputTokens: num(usage.output_tokens) };
+}
+
 export const generateAIResponse = async (
     systemInstruction: string,
     facts: any,
+    usageContext: AIUsageContext,
     jsonSchema: JsonSchema | null = OUTPUT_SCHEMA,
     options: GenerateAIOptions = {},
 ): Promise<any> => {
+    const startedAt = Date.now();
+    const attribution = {
+        provider: "claude" as const,
+        feature: usageContext.feature,
+        poolId: usageContext.poolId ?? null,
+        userId: usageContext.userId ?? null,
+    };
+    // Guards against double-counting ONE provider call. A refusal, a cut-off
+    // answer and a JSON parse failure all throw AFTER the provider answered and
+    // billed us, inside the same try block — so without this flag one call
+    // would record both a success and an error, inflating `calls` in the daily
+    // rollup. The ledger's question is "did the provider run and bill us".
+    let providerCallRecorded = false;
     const apiKey = claudeApiKey.value();
     // Checked BEFORE any network call, so a missing secret says so. An
     // `AIProviderError`, so the reason reaches the request document: a plain
     // Error was written as UNKNOWN, which the screen does not show (codex r2).
     if (!apiKey) {
+        // Recorded as `skipped`: no provider call, so no cost — but a
+        // misconfigured deployment must be VISIBLE in the rollup rather than
+        // indistinguishable from "the feature was never used".
+        await recordUsageEvent({
+            ...attribution,
+            outcome: "skipped",
+            latencyMs: Date.now() - startedAt,
+            errorCode: "NO_API_KEY",
+        });
         console.error("[claude] request failed (NO_API_KEY): CLAUDE_API_KEY is not set.");
         throw new AIProviderError("NO_API_KEY", "CLAUDE_API_KEY is not set.");
     }
@@ -128,6 +186,17 @@ export const generateAIResponse = async (
                 ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
             },
         }, { signal: deadline });
+
+        // Phase 1.3: recorded the moment the provider answers, BEFORE the
+        // refusal / max_tokens / parse checks below — each of those is billed.
+        await recordUsageEvent({
+            ...attribution,
+            outcome: "success",
+            latencyMs: Date.now() - startedAt,
+            model: typeof response.model === "string" && response.model ? response.model : CLAUDE_MODEL,
+            ...claudeUsageTokens(response),
+        });
+        providerCallRecorded = true;
 
         // The answer is NOT `content[0]`: a response can begin with thinking
         // blocks. Read the text blocks by type.
@@ -193,6 +262,19 @@ export const generateAIResponse = async (
             : error instanceof Anthropic.APIConnectionTimeoutError ? "TIMEOUT"
             : error instanceof Anthropic.APIConnectionError ? "CONNECTION_ERROR"
             : providerFailureReason(error);
+        // An ATTEMPTED call that failed may still be billed, and a spike in
+        // errors is itself a cost signal. `errorCode` is the short stable
+        // reason, never the provider's message text, which can echo the prompt
+        // (plan 1.4). Skipped when the provider already answered (see the flag).
+        if (!providerCallRecorded) {
+            await recordUsageEvent({
+                ...attribution,
+                outcome: "error",
+                latencyMs: Date.now() - startedAt,
+                model: CLAUDE_MODEL,
+                errorCode: reason,
+            });
+        }
         // One try only (see the limits above). No second request here.
         console.error(`[claude] request failed (${reason}):`, error?.message || String(error));
 

@@ -1,5 +1,37 @@
 # HANDOFF — Session entry point
 
+> ## 🟡 2026-12-10 — **COST-CONTROLS PHASE 1 RE-CUT ONTO CLAUDE. BUILT, NOT YET A PR. CODEX ROUND OWED.**
+>
+> Kevin, 2026-12-09: "1, rebuild now". #820 (Phase 1: attribute every paid
+> provider call) was written against `gemini.ts` and cannot merge since #842.
+> The re-cut is on its own branch off `origin/main`; it replaces #820.
+>
+> **What it does:** every Claude call (8 call sites, `ai.propGrade` included)
+> and every Courier SMS (member, security, test, ops) writes one
+> `provider_usage_events` doc and increments a per-day/provider/feature/pool
+> `provider_usage_daily` doc. Rules: append-only, SUPER_ADMIN read.
+>
+> **Still to do, in this order:**
+> 1. Run the codex round. It was **not run**: the session that built this had
+>    no `codex`, no `gh` and no git writes. See
+>    `docs/plans/PLAN-COST-CONTROLS-REVIEW-LOG.md` Cycle 4.
+> 2. Open the PR, then close #820 as replaced and link the new PR.
+> 3. **Kevin:** fill the `claude-haiku-5-5` row in
+>    `functions/src/lib/priceCatalog.ts`. It is empty on purpose: the session
+>    could not read Anthropic's price page and the module forbids a number
+>    from memory. Until it is filled, events carry real tokens and
+>    `priced: false`.
+> 4. At deploy: functions + **rules**, then `npm run deploy:ttl` (gcloud; no
+>    firebase deploy creates the TTL policies).
+>
+> Gates measured in that session: functions typecheck, functions build and
+> functions unit tests (161 files, 2746 passed), frontend `tsc -b` + build, and
+> `lint:ratchet` (972 ≤ 993) all pass. Root vitest: 4815 passed, 2 failed in
+> `tests/agent-pre-review.test.ts`, because the sandbox refused
+> `git worktree add`. **Not run:** emulator and rules suites (no Java there).
+>
+> Also owed from that session's brief: the codex round on draft PR #749.
+
 > ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
 >
 > Kevin merged #842 and #847 and deployed both on 2026-12-08. ACP board task

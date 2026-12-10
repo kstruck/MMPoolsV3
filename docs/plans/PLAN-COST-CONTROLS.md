@@ -32,7 +32,27 @@ functions deploy — which is where Kevin wants it (decision #3). Ops and
 security-alert SMS are unaffected (D4). Set `costControls.sms.enabled = true` to
 re-enable member SMS.
 
-📌 **Phases 1, 2, 3, 4, 6 and 7 are NOT started.** Phase 5 is deferred (D5).
+**Phase 1 — BUILT, re-cut onto the Claude provider 2026-12-10. NOT merged, NOT
+deployed.** The first build ([#518](https://github.com/kstruck/MMPoolsV3/pull/518))
+and its re-cut ([#820](https://github.com/kstruck/MMPoolsV3/pull/820)) were
+written against `gemini.ts`; #842 replaced Gemini with Claude
+(`functions/src/claude.ts`) on 2026-12-06, so #820 could no longer merge and was
+rebuilt on a new branch off `origin/main` (Kevin, 2026-12-09: "1, rebuild now").
+Everything in the Phase sections below that names `gemini.ts` predates #842 and
+describes the code of that time.
+
+| Item | State |
+|---|---|
+| 1.3 usage events (tokens, model, latency, outcome, cost, catalog version) | ✅ built — `lib/usageEvents.ts`, `provider_usage_events`, provider `claude` / `courier` |
+| 1.4 daily aggregates per provider/feature/pool | ✅ built — `provider_usage_daily`, same atomic batch, 2 s wait budget |
+| 1.5 versioned price catalog in code | ⚠️ built, **NO CLAUDE NUMBERS YET** — `lib/priceCatalog.ts` `CLAUDE_PRICES` is empty, so every Claude event records real tokens with `priced: false` and a NULL cost (never 0, never a guess). Kevin fills the `claude-haiku-5-5` row from Anthropic's published price and bumps `PRICE_CATALOG_VERSION`. Cost is recomputable from the stored tokens. |
+| wrapper attribution | ✅ built — required context on `generateAIResponse` + `sendCourierSMS`; all 8 AI call sites (4 commissioner triggers, 3 admin test callables, and `ai.propGrade` from #842's prop-grading suggester, attributed to the pool and the caller), all 5 SMS return paths, and `sendOpsSMS` |
+| rules | ✅ built — both collections append-only, SUPER_ADMIN read; `providerUsage.rules.test.mjs` |
+
+⚠️ **Phase 1 adds a manual step to the deploy: the TTL policies** (see the
+Phase 1 section). `npm run deploy:ttl` creates both; no firebase deploy does.
+
+📌 **Phases 2, 3, 4, 6 and 7 are NOT started.** Phase 5 is deferred (D5).
 
 ## Gate status (2026-08-22, updated same day after the environment fix)
 
@@ -281,6 +301,20 @@ no feature calls providers directly), with these repo-specific corrections:
   Firestore — prices change by deploy, with review.
 
 **Exit gate:** every external paid call produces an attributable usage event.
+Held by `functions/src/__tests__/usageAttributionCoverage.test.ts`.
+
+⚠️ **A FIRESTORE TTL POLICY IS A MANUAL STEP AND NO FIREBASE DEPLOY CREATES IT**
+(codex round 2, finding 6, on #518). Phase 1 writes an `expiresAt` timestamp on
+every raw event and every daily aggregate, but that field is **inert** until a
+TTL policy names it. Until then raw events — which carry the `userId`/`poolId`
+attribution pair — accumulate for ever, and D3's 90-day / 24-month retention is
+not in force. TTL cannot be declared in `firestore.indexes.json`.
+
+**Required after the Phase 1 deploy (Kevin):**
+
+```
+npm run deploy:ttl     # gcloud: TTL on expiresAt for provider_usage_events AND provider_usage_daily
+```
 
 ## Phase 2 — Enforce rate limits and spend controls
 

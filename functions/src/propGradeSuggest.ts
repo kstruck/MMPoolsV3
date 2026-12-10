@@ -13,6 +13,7 @@ import * as admin from "firebase-admin";
 import { validated } from "./lib/validated";
 import { writeAuditEvent } from "./audit";
 import { AIProviderError, AI_TRIGGER_TIMEOUT_SECONDS, claudeApiKey, generateAIResponse } from "./claude";
+import type { AIUsageContext } from "./claude";
 import { isPropsCommissioner } from "./propBets";
 import { suggestPropGradesSchema } from "./schemas/propBets";
 import { poolHasProps, propPicksClosed } from "./shared/propsRules";
@@ -67,14 +68,15 @@ const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(
 
 export interface SuggestDeps {
     fetchSummary: (gameId: string) => Promise<GameSummaryOutcome>;
-    ask: (request: SuggestRequest) => Promise<unknown>;
+    /** `usage` is required so the paid call is attributed (PLAN-COST-CONTROLS Phase 1.3). */
+    ask: (request: SuggestRequest, usage: AIUsageContext) => Promise<unknown>;
     now: () => number;
 }
 
 const defaultDeps: SuggestDeps = {
     fetchSummary: (gameId) => fetchGameSummary(gameId),
     // The browser waits 70 s for a callable, so the whole call stops at 60.
-    ask: (request) => generateAIResponse(SUGGEST_SYSTEM_PROMPT, request, SUGGEST_SCHEMA, { timeoutMs: 55_000, deadlineMs: 60_000 }),
+    ask: (request, usage) => generateAIResponse(SUGGEST_SYSTEM_PROMPT, request, usage, SUGGEST_SCHEMA, { timeoutMs: 55_000, deadlineMs: 60_000 }),
     now: () => Date.now(),
 };
 
@@ -233,7 +235,7 @@ export async function runSuggestPropGrades(
     // --- D (second half). Ask ------------------------------------------
     let raw: unknown;
     try {
-        raw = await deps.ask(built.request);
+        raw = await deps.ask(built.request, { feature: "ai.propGrade", poolId: input.poolId, userId: uid });
     } catch (e) {
         const reason = e instanceof AIProviderError ? e.reason : "UNKNOWN";
         // The run is charged already: say how many the pool has left, so the

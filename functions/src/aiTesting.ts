@@ -155,6 +155,7 @@ export const generateTestScenario = onCall(
             const result = await generateAIResponse(
                 systemPrompt,
                 facts,
+                { feature: "ai.test.scenario", userId: request.auth?.uid ?? null },
                 SCENARIO_GENERATION_SCHEMA,
                 AI_TESTING_OPTIONS
             );
@@ -241,6 +242,7 @@ export const validateTestResults = onCall(
             const result = await generateAIResponse(
                 systemPrompt,
                 facts,
+                { feature: "ai.test.validation", userId: request.auth?.uid ?? null },
                 VALIDATION_SCHEMA,
                 AI_TESTING_OPTIONS
             );
@@ -310,6 +312,7 @@ export const generateTestReport = onCall(
             const result = await generateAIResponse(
                 systemPrompt,
                 facts,
+                { feature: "ai.test.report", userId: request.auth?.uid ?? null },
                 REPORT_SCHEMA,
                 AI_TESTING_OPTIONS
             );
