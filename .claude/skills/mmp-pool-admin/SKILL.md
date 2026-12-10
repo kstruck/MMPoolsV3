@@ -68,7 +68,7 @@ const admin = require('firebase-admin');
 ### Member shows as "New User" or an old name
 
 1. Check `users/{uid}.name` (the field the join and `onUserNameChanged` read; not `displayName`) versus `members/{uid}.userName` and the entry docs.
-2. Since #690, saving the profile name propagates. Members named before #690 need one more save to fire the trigger; if the name has not changed, the trigger does not fire, so change it and change it back. A backfill script would be the better fix if many members are affected.
+2. Since #690, saving the profile name propagates. Members named before #690 need one more save to fire the trigger; if the name has not changed, the trigger does not fire, so change it and change it back. Do the two saves one at a time: the trigger runs after the save, and it SKIPS an event whose name is no longer the profile's name (`isCurrentProfileName`), so a quick change-and-back can skip the first event. After the first save, wait until `members/{uid}.userName` shows the temporary name; then save the real name. Do not close the request until `members/{uid}.userName` and every entry doc of that member show the real name: read them, do not assume. A profile save is a write to a user's own data, so the member does it, or Kevin does it with the member's yes. If many members are affected, the right fix is a backfill script under section 0's rules, not a round of profile edits.
 
 ### Delete entry is greyed out
 
