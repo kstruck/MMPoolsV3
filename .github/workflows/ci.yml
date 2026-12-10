@@ -153,6 +153,25 @@ jobs:
           check /assets/missing.css 404 'no-store'         'max-age\|immutable'
           check /assets/missing.png 404 'no-store'         'max-age\|public'
 
+  # Builds the real `www` image from the tracked Dockerfile and runs it
+  # (ACP #79). `nginx-validate` above mounts nginx.conf into the STOCK image,
+  # which runs as root, so it cannot see a start-up failure of our own image:
+  # a pid file or a port the non-root user cannot use, a staging rewrite it
+  # may not write, or a production image whose site files it CAN write.
+  # tests/docker/www-image.sh checks those on the images themselves.
+  www-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the www image for production
+        run: docker build --build-arg VITE_FIREBASE_PROJECT_ID=gridiron-gamble-uzuqo -t mmp-www:ci-production .
+      # A second build, because a staging image differs at BUILD time: only an
+      # image built for a non-production project may write its own config.
+      - name: Build the www image for a staging project
+        run: docker build --build-arg VITE_FIREBASE_PROJECT_ID=mmp-staging-check -t mmp-www:ci-staging .
+      - name: Run both, non-root
+        run: bash tests/docker/www-image.sh mmp-www:ci-production mmp-www:ci-staging mmp-staging-check
+
   # Required on every pull request. Any lint failure blocks the merge via the
   # repository ruleset's `lint` required status check.
   lint:
