@@ -212,6 +212,26 @@ describe('Phase 1 exit gate — every paid provider call is attributed', () => {
     ).toBe(returns);
   });
 
+  it('each member SMS send in reminders.ts names its own kind, its pool and its member', () => {
+    // One audience, two features. With no `kind` both record as `sms.member`
+    // and sum into one daily document per pool (codex r4 on the Claude re-cut).
+    const c = code(read('reminders.ts'));
+    const contexts = [...c.matchAll(/sendCourierSMS\s*\(([\s\S]*?)\)\s*\)\s*;/g)]
+      .map((m) => splitTopLevelArgs(m[1])[3] ?? '');
+    expect(contexts.length).toBe(2);
+    const kinds = contexts.map((ctx) => ctx.match(/kind\s*:\s*'([A-Za-z]+)'/)?.[1]);
+    expect(kinds.sort()).toEqual(['lockReminder', 'paymentReminder']);
+    for (const ctx of contexts) {
+      expect(ctx).toMatch(/poolId\s*:\s*pool\.id/);
+      expect(ctx).toMatch(/userId\s*:/);
+    }
+  });
+
+  it('sendCourierSMS puts the kind into the feature label, after the audience', () => {
+    const c = code(read('notifications/smsService.ts'));
+    expect(c).toMatch(/const feature = context\.kind \? `sms\.\$\{audience\}\.\$\{context\.kind\}` : `sms\.\$\{audience\}`;/);
+  });
+
   it('sendCourierSMS records an event on EVERY return path', () => {
     // Scope to the function body only — matching the whole file is how a
     // structural guard ends up asserting against unrelated code.

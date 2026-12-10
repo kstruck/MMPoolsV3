@@ -572,3 +572,27 @@ leaves out `skipped` events. An `error` event still counts, on purpose: whether
 a failed request was billed is not known from the caller's side. Five tests pin
 the five cases (skipped SMS, skipped AI call, sent SMS, failed AI call, priced
 AI call).
+
+## Round 4 — head `72959d6c`
+
+Codex's summary, verbatim: "The usage ledger cannot distinguish two member SMS
+features, so it does not provide the planned per-feature attribution."
+
+1. **[P2] Attribute payment reminders and recap blasts separately** —
+   `notifications/smsService.ts:73-74`. "`feature` is derived from the SMS
+   audience, so payment reminders and recap blasts both write `sms.member`.
+   When both run for the same pool on the same UTC day, their message counts
+   and outcomes merge into one daily document ... Pass a distinct feature label
+   from each call site and keep `audience` for kill-switch policy."
+
+### Claude's response
+
+**Accepted, with one correction to the finding.** The two member sends are the
+payment reminder (`checkPlayoffReminders`) and the lock reminder
+(`checkBracketReminders`); there is no recap SMS. The defect is as described.
+This is #820's code again. `SmsUsageContext` has an optional `kind`, and the
+feature is `sms.<audience>.<kind>`: `sms.member.paymentReminder` and
+`sms.member.lockReminder`. The kill-switch still reads `audience` only. The
+security alert and the test send are each the one send of their audience, so
+they stay `sms.security` and `sms.test`. A source-level test pins that the two
+sends in `reminders.ts` name different kinds, their pool and their member.

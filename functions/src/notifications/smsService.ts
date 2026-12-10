@@ -59,6 +59,15 @@ function normalizePhone(phone: string): string {
 export interface SmsUsageContext {
     poolId?: string | null;
     userId?: string | null;
+    /**
+     * WHICH member send this is, when one audience has more than one: the
+     * event's feature becomes `sms.<audience>.<kind>`. `audience` decides the
+     * kill-switch; it does not say what the message was for. Without this the
+     * payment reminder and the lock reminder both recorded as `sms.member`,
+     * and on a day when both ran for one pool they summed into one aggregate
+     * document (codex round 4 on the Claude re-cut).
+     */
+    kind?: string;
 }
 
 export async function sendCourierSMS(
@@ -71,7 +80,7 @@ export async function sendCourierSMS(
     // every usage event below — telemetry records shape and cost, never
     // recipients (plan 1.4).
     const startedAt = Date.now();
-    const feature = `sms.${audience}`;
+    const feature = context.kind ? `sms.${audience}.${context.kind}` : `sms.${audience}`;
 
     if (audience === 'member' && !(await isMemberSmsEnabled())) {
         // Same 'skipped' semantics as an unconfigured Courier: a deployment
