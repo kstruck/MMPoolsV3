@@ -80,6 +80,7 @@ import {
   USAGE_WAIT_PER_WINDOW_MS,
   USAGE_MAX_UNWAITED_WRITES,
   USAGE_MAX_OPEN_WRITES,
+  USAGE_SKIPPED_SHARE,
   droppedUsageWriteCount,
   resetUsageWriteBackoffForTests,
 } from '../lib/usageEvents';
@@ -355,7 +356,56 @@ describe('usageEvents — the write has a wait budget', () => {
   // The budget bounds ONE call. A job that sends to 270 members one at a time
   // would still pay it 270 times, which is the job's whole timeout (codex r1 on
   // the Claude re-cut). The limit is on the SUM of the waits in a window.
-  const sms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'skipped' as const, messageCount: 0 };
+  // A send that reached the provider. A SKIPPED one has a smaller share of
+  // the limits, and has its own test below.
+  const sms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'success' as const, messageCount: 1 };
+  const skippedSms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'skipped' as const, messageCount: 0 };
+
+  it('skipped events cannot push out the event of a call that was made', async () => {
+    // Codex r10. Member SMS is off, Firestore is stalled, and a reminder run
+    // records a skip for every recipient. Then the same instance sends a paid
+    // ops SMS: its event must still be written.
+    vi.useFakeTimers();
+    try {
+      let commits = 0;
+      h.commitImpl = () => { commits++; return new Promise<void>(() => {}); };
+      const run = (async () => { for (let i = 0; i < 200; i++) await recordUsageEvent(skippedSms); })();
+      await vi.advanceTimersByTimeAsync(USAGE_WAIT_PER_WINDOW_MS + 1);
+      await run;
+      const skippedLimit = USAGE_MAX_UNWAITED_WRITES * USAGE_SKIPPED_SHARE;
+      expect(commits, 'skipped events started writes past their share').toBe(skippedLimit);
+      expect(droppedUsageWriteCount()).toBe(200 - skippedLimit);
+
+      // The paid events: each one still starts its write, up to the full limit.
+      const paid = USAGE_MAX_UNWAITED_WRITES - skippedLimit;
+      for (let i = 0; i < paid; i++) {
+        await recordUsageEvent({ provider: 'courier', feature: 'sms.ops', outcome: 'success', messageCount: 1 });
+      }
+      expect(commits, 'a paid event was dropped behind skipped ones').toBe(USAGE_MAX_UNWAITED_WRITES);
+      expect(droppedUsageWriteCount()).toBe(200 - skippedLimit);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a burst of skipped events in one moment stops at its share of the hard limit', async () => {
+    vi.useFakeTimers();
+    try {
+      let commits = 0;
+      h.commitImpl = () => { commits++; return new Promise<void>(() => {}); };
+      const calls = Array.from({ length: USAGE_MAX_OPEN_WRITES }, () => recordUsageEvent(skippedSms));
+      expect(commits).toBe(USAGE_MAX_OPEN_WRITES * USAGE_SKIPPED_SHARE);
+      // A call that was made still gets a place.
+      const paid = recordUsageEvent({ provider: 'claude', feature: 'ai.winner', outcome: 'success', model: 'claude-haiku-5-5', inputTokens: 1, outputTokens: 1 });
+      expect(commits).toBe(USAGE_MAX_OPEN_WRITES * USAGE_SKIPPED_SHARE + 1);
+      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS + 1);
+      await Promise.all([...calls, paid]);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
 
   it('against a stalled backend, a loop waits for the window allowance in total and no more', async () => {
     vi.useFakeTimers();

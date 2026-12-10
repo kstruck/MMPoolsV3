@@ -155,6 +155,19 @@ export const USAGE_MAX_UNWAITED_WRITES = 20;
  */
 export const USAGE_MAX_OPEN_WRITES = 200;
 
+/**
+ * The part of each limit above that SKIPPED events may use.
+ *
+ * A skipped event records a call that was not made: no money moved. With
+ * member SMS switched off, a reminder run makes one for every recipient. If
+ * they could fill the limits, a slow Firestore would let them push out the
+ * event of a call that WAS made on the same instance, an ops SMS for example,
+ * and that is the event the ledger exists for (codex round 10 on the Claude
+ * re-cut). So a skipped event is dropped at half of each limit, and the other
+ * half is kept for calls that reached a provider.
+ */
+export const USAGE_SKIPPED_SHARE = 0.5;
+
 let openWrites = 0;
 let unwaitedOpenWrites = 0;
 let droppedWrites = 0;
@@ -363,7 +376,8 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
         // Bounded wait, not a cancellation: the commit keeps going if we stop
         // waiting. The `.catch` below is what keeps a late rejection from
         // surfacing as an unhandled promise rejection once we have moved on.
-        if (unwaitedOpenWrites >= USAGE_MAX_UNWAITED_WRITES || openWrites >= USAGE_MAX_OPEN_WRITES) {
+        const share = input.outcome === "skipped" ? USAGE_SKIPPED_SHARE : 1;
+        if (unwaitedOpenWrites >= USAGE_MAX_UNWAITED_WRITES * share || openWrites >= USAGE_MAX_OPEN_WRITES * share) {
             droppedWrites++;
             // The provider and the feature only: no prompt, no recipient.
             console.warn(

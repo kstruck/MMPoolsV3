@@ -774,3 +774,63 @@ Both ACCEPTED.
    at one time, so a healthy burst still drops nothing (round 8), and a test
    pins that it stays above 80. Test: 250 calls in one moment against a stalled
    backend start 200 writes and drop 50.
+
+## Round 10 — head `1650b10c`
+
+Codex's summary, verbatim: "The shared telemetry write cap lets unpaid skips
+crowd out paid events, undermining Phase 1 attribution during Firestore
+slowdowns. This finding is based on static review; tests were not run."
+
+1. **[P2] Keep skipped SMS writes from exhausting paid-event capacity** —
+   `lib/usageEvents.ts:366-374`. "During a reminder run with member SMS
+   disabled, each skipped recipient still submits a Firestore batch and consumes
+   the same wait budget and pending-write capacity as paid calls. If Firestore
+   is slow enough to fill that capacity, a later paid event on the same
+   instance—for example, an ops SMS—can be dropped before its batch is
+   submitted ... Coalesce skip telemetry or give it a separate budget so it
+   cannot displace paid events."
+
+### Claude's response
+
+**Accepted.** A skipped event is dropped at HALF of each of the two open-write
+limits (`USAGE_SKIPPED_SHARE`), so half of each is kept for calls that reached
+a provider. Tests: 200 skipped events against a stalled backend start 10
+writes, and the 10 paid events after them all start theirs; a burst of 200
+skipped events in one moment starts 100, and a paid call after it still gets a
+place.
+
+Not changed, on purpose: the WAIT allowance is still shared. A paid event that
+arrives after skipped events used the window's 6 s is written and not waited
+for. It is not dropped, which is what the finding is about.
+
+## Resolution — NOT CONVERGED. The cap of 10 is reached.
+
+10 rounds, **16 findings**: 15 accepted, 1 rejected with reasoning (round 6,
+finding 1). No round came back clean.
+
+🛑 **THE ROUND 10 FIX HAS NO CODEX ROUND OF ITS OWN.** §2c's cap is 10, flat,
+and past it the rule is to ask Kevin. The fix is 2 lines of logic and 2 tests,
+and the gates pass with it. That is not a review.
+
+**The pattern, stated plainly.** Rounds 1, 2, 5, 6, 8, 9 and 10 are all about
+one thing: how long, and how many at a time, the recorder may wait for its
+Firestore write when Firestore is slow. Round 1 found a real defect in #820's
+design (a run could lose its whole timeout). Each later round found a real
+defect in the fix of the round before. The provider port itself (the reason
+for this cycle) drew 3 findings in 10 rounds, all small: the served model id
+(rounds 1 and 5) and the model-id match (round 6). The 3 other findings are in
+#820's Courier and rollup code (rounds 3, 4) and in the plan text (round 7).
+
+**What is still open, by my own read:**
+
+1. The wait limit is now ~120 lines of in-memory state for a best-effort
+   recorder. It is tested (15 tests on it) and each rule in it answers a named
+   finding. It is also the part of this PR most likely to hold one more defect,
+   for the reason §2c gives: it was written last.
+2. A skipped-heavy run still uses the shared 6 s wait allowance (above).
+3. An event that is dropped, or not waited for and then lost to an instance
+   freeze, is an event the ledger does not have. That happens only while
+   Firestore is slow, and it is logged and counted. A durable queue is the
+   complete answer and is out of scope.
+
+Kevin decides: merge as it is, or one more round on the round 10 fix first.
