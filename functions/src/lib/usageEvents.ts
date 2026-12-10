@@ -45,33 +45,53 @@ export const RAW_EVENT_TTL_DAYS = 90;
 export const USAGE_WRITE_BUDGET_MS = 2000;
 
 /**
- * After ONE write runs past the budget, later writes are not waited for at all
- * for this long.
+ * The most time ALL callers on one instance may spend waiting for usage writes
+ * inside one window.
  *
  * The budget above bounds one call. It does not bound a RUN: the reminder job
  * sends to its recipients one at a time and awaits each send, so with a slow
- * Firestore every recipient would pay the full 2 seconds. 270 recipients is the
- * job's whole 540-second timeout, spent on telemetry, and that is true even
- * with member SMS switched off, because a skipped send records an event too
- * (codex round 1 on the Claude re-cut).
+ * Firestore every recipient pays for its own write. 270 recipients at 2 seconds
+ * is the job's whole 540-second timeout, spent on telemetry, and that is true
+ * even with member SMS switched off, because a skipped send records an event
+ * too (codex round 1 on the Claude re-cut). A limit that trips only when ONE
+ * write passes 2 seconds does not close this: 300 writes at 1.9 seconds each
+ * never trip it and cost 570 seconds (codex round 5).
  *
- * With the pause, a slow backend costs a run one budget per pause window: at
- * most about 2 seconds in every 62. The writes still start, and they land if
- * the backend recovers. What is given up is the wait for them, so an instance
- * that is frozen right after may lose those events. Telemetry is best-effort
- * by design; a reminder that is not sent is not.
+ * So the limit is on the SUM. Each call may wait for what is left of this
+ * window's allowance, and never more than the per-call budget. When the
+ * allowance is spent, writes still start but nobody waits for them until the
+ * next window. Worst case for a run: 6 seconds in every 60, which is 54 seconds
+ * of a 540-second job.
+ *
+ * What is given up: a write nobody waited for can be lost if the instance is
+ * frozen right after. Telemetry is best-effort by design; a reminder that is
+ * not sent is not. With a healthy Firestore (about 0.1 s a write) a sequential
+ * loop gets about 60 waited writes a minute before this applies.
  *
  * Per function instance, in memory: there is nothing to share across instances.
  */
-export const USAGE_SLOW_WRITE_PAUSE_MS = 60_000;
+export const USAGE_WAIT_WINDOW_MS = 60_000;
+export const USAGE_WAIT_PER_WINDOW_MS = 6_000;
 
-let noWaitUntilMs = 0;
+let waitWindowStartMs = 0;
+let waitedInWindowMs = 0;
+let waitExhaustedLoggedForWindowMs = -1;
+
+/** How long this call may wait for its write: 0 when the window's allowance is spent. */
+function waitAllowanceMs(nowMs: number): number {
+    if (nowMs - waitWindowStartMs >= USAGE_WAIT_WINDOW_MS) {
+        waitWindowStartMs = nowMs;
+        waitedInWindowMs = 0;
+    }
+    return Math.max(0, Math.min(USAGE_WRITE_BUDGET_MS, USAGE_WAIT_PER_WINDOW_MS - waitedInWindowMs));
+}
 
 /**
  * The most usage writes that may be open at one time, per function instance.
  *
- * During a pause the caller does not wait, so nothing else limits how many
- * commits a loop can start against a backend that is already slow. Past this
+ * Once a window's wait allowance is spent the caller does not wait, so nothing
+ * else limits how many commits a loop can start against a backend that is
+ * already slow. Past this
  * number a new event is DROPPED, not queued: it is counted and logged, and no
  * write is started for it (codex round 2 on the Claude re-cut). In normal
  * operation each caller waits for its own write, so the count stays at the
@@ -87,9 +107,11 @@ export function droppedUsageWriteCount(): number {
     return droppedWrites;
 }
 
-/** Test seam: the pause and the counters are module state and must not leak between tests. */
+/** Test seam: the window and the counters are module state and must not leak between tests. */
 export function resetUsageWriteBackoffForTests(): void {
-    noWaitUntilMs = 0;
+    waitWindowStartMs = 0;
+    waitedInWindowMs = 0;
+    waitExhaustedLoggedForWindowMs = -1;
     inFlightWrites = 0;
     droppedWrites = 0;
 }
@@ -300,12 +322,24 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
             },
         );
 
-        // A write ran past the budget a moment ago: do not wait for this one.
-        if (Date.now() < noWaitUntilMs) return;
+        // This window's wait allowance is spent: the write is started, and
+        // nobody waits for it. One log line per window, not one per event.
+        const waitStartedMs = Date.now();
+        const allowanceMs = waitAllowanceMs(waitStartedMs);
+        if (allowanceMs <= 0) {
+            if (waitExhaustedLoggedForWindowMs !== waitWindowStartMs) {
+                waitExhaustedLoggedForWindowMs = waitWindowStartMs;
+                console.warn(
+                    `[usageEvents] ${USAGE_WAIT_PER_WINDOW_MS}ms of waiting for usage writes is spent for this ` +
+                    `${USAGE_WAIT_WINDOW_MS}ms window; later writes are started and not waited for.`
+                );
+            }
+            return;
+        }
 
         let timer: NodeJS.Timeout | undefined;
         const budget = new Promise<"timeout">((resolve) => {
-            timer = setTimeout(() => resolve("timeout"), USAGE_WRITE_BUDGET_MS);
+            timer = setTimeout(() => resolve("timeout"), allowanceMs);
         });
         try {
             // `commit` is already catch-handled above, so race on a copy that
@@ -316,17 +350,16 @@ export async function recordUsageEvent(input: UsageEventInput): Promise<void> {
                 budget,
             ]);
             if (settled === "timeout") {
-                noWaitUntilMs = Date.now() + USAGE_SLOW_WRITE_PAUSE_MS;
                 console.warn(
-                    `[usageEvents] usage write exceeded its ${USAGE_WRITE_BUDGET_MS}ms wait budget; ` +
-                    "continuing without confirmation (the write may still land). " +
-                    `Later usage writes are not waited for during the next ${USAGE_SLOW_WRITE_PAUSE_MS}ms.`
+                    `[usageEvents] usage write exceeded its ${allowanceMs}ms wait budget; ` +
+                    "continuing without confirmation (the write may still land)"
                 );
             }
         } finally {
             // Without this the pending timer can hold the function instance
             // awake for the rest of the budget after the write has landed.
             if (timer) clearTimeout(timer);
+            waitedInWindowMs += Date.now() - waitStartedMs;
         }
     } catch (e) {
         // Deliberately swallowed — see the module header.

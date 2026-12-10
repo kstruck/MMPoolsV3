@@ -76,7 +76,8 @@ import {
   DAILY_AGGREGATE_TTL_MONTHS,
   dailyAggregateExpiry,
   USAGE_WRITE_BUDGET_MS,
-  USAGE_SLOW_WRITE_PAUSE_MS,
+  USAGE_WAIT_WINDOW_MS,
+  USAGE_WAIT_PER_WINDOW_MS,
   USAGE_MAX_IN_FLIGHT_WRITES,
   droppedUsageWriteCount,
   resetUsageWriteBackoffForTests,
@@ -352,46 +353,66 @@ describe('usageEvents — the write has a wait budget', () => {
 
   // The budget bounds ONE call. A job that sends to 270 members one at a time
   // would still pay it 270 times, which is the job's whole timeout (codex r1 on
-  // the Claude re-cut). After one slow write, later ones are not waited for.
-  it('after one slow write, later calls do not wait, until the pause ends', async () => {
+  // the Claude re-cut). The limit is on the SUM of the waits in a window.
+  const sms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'skipped' as const, messageCount: 0 };
+
+  it('against a stalled backend, a loop waits for the window allowance in total and no more', async () => {
     vi.useFakeTimers();
     try {
-      const sms = { provider: 'courier' as const, feature: 'sms.member', outcome: 'skipped' as const, messageCount: 0 };
       let commits = 0;
       const open: (() => void)[] = [];
       h.commitImpl = () => { commits++; return new Promise<void>((resolve) => { open.push(resolve); }); };
 
-      // Call 1 pays the full budget.
-      const first = recordUsageEvent(sms);
-      await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS + 1);
-      await first;
+      // 200 sends, one after the other, as the reminder job does them.
+      let finished = false;
+      const start = Date.now();
+      const run = (async () => {
+        for (let i = 0; i < 200; i++) await recordUsageEvent(sms);
+        finished = true;
+      })();
+      await vi.advanceTimersByTimeAsync(USAGE_WAIT_PER_WINDOW_MS - 1);
+      expect(finished, 'the allowance was not used').toBe(false);
+      await vi.advanceTimersByTimeAsync(2);
+      await run;
+      expect(Date.now() - start, 'the loop waited past the window allowance').toBeLessThanOrEqual(USAGE_WAIT_PER_WINDOW_MS + 1);
 
-      // Calls 2..201 return with NO time passing. Their writes start only up
-      // to the in-flight limit: a stalled backend is not sent 200 more commits
-      // (codex r2). The others are dropped, and the drop is counted.
-      const before = Date.now();
-      for (let i = 0; i < 200; i++) await recordUsageEvent(sms);
-      expect(Date.now() - before, 'a later call waited').toBe(0);
+      // Writes start only up to the in-flight limit: a stalled backend is not
+      // sent 200 commits (codex r2). The others are dropped, and counted.
       expect(commits, 'writes started past the in-flight limit').toBe(USAGE_MAX_IN_FLIGHT_WRITES);
-      expect(droppedUsageWriteCount()).toBe(201 - USAGE_MAX_IN_FLIGHT_WRITES);
+      expect(droppedUsageWriteCount()).toBe(200 - USAGE_MAX_IN_FLIGHT_WRITES);
 
-      // The pause is over, but the 20 writes are still open: an event is
-      // still dropped, with no wait.
-      await vi.advanceTimersByTimeAsync(USAGE_SLOW_WRITE_PAUSE_MS);
-      await recordUsageEvent(sms);
-      expect(commits).toBe(USAGE_MAX_IN_FLIGHT_WRITES);
-
-      // The backend recovers: the open writes land. A call waits for its
-      // write again.
+      // The backend recovers and the next window starts: a call waits again.
       for (const resolve of open.splice(0)) resolve();
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(USAGE_WAIT_WINDOW_MS);
       let done = false;
       const later = recordUsageEvent(sms).then(() => { done = true; });
       await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS - 1);
-      expect(done, 'must wait again after the pause').toBe(false);
+      expect(done, 'must wait again in a new window').toBe(false);
       await vi.advanceTimersByTimeAsync(2);
       await later;
       expect(done).toBe(true);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
+  it('writes that are slow but UNDER the per-call budget are bounded too', async () => {
+    // Codex r5: 300 writes at 1.9 s each never pass the 2 s budget, and
+    // would cost 570 s of a 540 s job. The sum is what is limited.
+    vi.useFakeTimers();
+    try {
+      h.commitImpl = () => new Promise<void>((resolve) => { setTimeout(resolve, 1900); });
+      let finished = false;
+      const start = Date.now();
+      const run = (async () => {
+        for (let i = 0; i < 300; i++) await recordUsageEvent(sms);
+        finished = true;
+      })();
+      await vi.advanceTimersByTimeAsync(USAGE_WAIT_PER_WINDOW_MS + 1);
+      expect(finished, '300 slow writes held the loop past the window allowance').toBe(true);
+      await run;
+      expect(Date.now() - start).toBeLessThanOrEqual(USAGE_WAIT_PER_WINDOW_MS + 1);
     } finally {
       h.commitImpl = undefined;
       vi.useRealTimers();
@@ -418,7 +439,7 @@ describe('usageEvents — the write has a wait budget', () => {
     expect(h.setCalls).toHaveLength(1);
   });
 
-  it('a write that FAILS inside the budget starts no pause: only a slow one does', async () => {
+  it('a write that FAILS at once spends none of the window allowance', async () => {
     h.addShouldThrow = true;
     await recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 });
     h.addShouldThrow = false;
@@ -428,7 +449,7 @@ describe('usageEvents — the write has a wait budget', () => {
       let done = false;
       const call = recordUsageEvent({ provider: 'courier', feature: 'sms.member', outcome: 'success', messageCount: 1 }).then(() => { done = true; });
       await vi.advanceTimersByTimeAsync(USAGE_WRITE_BUDGET_MS - 1);
-      expect(done, 'a fast failure must not switch the wait off').toBe(false);
+      expect(done, 'a fast failure must not use up the wait').toBe(false);
       await vi.advanceTimersByTimeAsync(2);
       await call;
     } finally {

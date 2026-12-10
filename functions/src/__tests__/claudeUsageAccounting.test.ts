@@ -50,8 +50,11 @@ vi.mock('@anthropic-ai/sdk', () => {
 
 import { generateAIResponse, CLAUDE_MODEL } from '../claude';
 
+// The live id, as a literal: the mock factory runs before `../claude` loads.
+const CLAUDE_MODEL_ID = 'claude-haiku-5-5';
 const USAGE = { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const answer = (text: string, stop_reason = 'end_turn', usage: unknown = USAGE) => ({
+  model: CLAUDE_MODEL_ID,
   content: [{ type: 'text', text }],
   stop_reason,
   usage,
@@ -101,10 +104,17 @@ describe('generateAIResponse — usage accounting', () => {
     expect(h.events[0].model).toBe('claude-other-9');
   });
 
-  it('falls back to the requested model when the answer names none', async () => {
-    h.create.mockResolvedValue({ ...answer(GOOD), model: '  ' });
+  it.each([['an empty id', '  '], ['no id', undefined]])('records a NULL model for %s: the requested id is not proof of what ran', async (_name, model) => {
+    // null is unpriced in the recorder. The requested id would be priced as
+    // if the provider had confirmed it (codex r5).
+    h.create.mockResolvedValue({ ...answer(GOOD), model });
     await generateAIResponse('sys', {}, CTX);
-    expect(h.events[0].model).toBe(CLAUDE_MODEL);
+    expect(h.events[0].model).toBeNull();
+    expect(h.events[0].inputTokens).toBe(1000);
+  });
+
+  it('the test answer names the live model id', () => {
+    expect(CLAUDE_MODEL_ID).toBe(CLAUDE_MODEL);
   });
 
   it('a token count the provider did not send is null, never 0', async () => {

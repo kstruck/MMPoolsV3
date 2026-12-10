@@ -596,3 +596,40 @@ feature is `sms.<audience>.<kind>`: `sms.member.paymentReminder` and
 security alert and the test send are each the one send of their audience, so
 they stay `sms.security` and `sms.test`. A source-level test pins that the two
 sends in `reminders.ts` name different kinds, their pool and their member.
+
+## Round 5 — head `ea2a3cac`
+
+Codex's summary, verbatim: "The telemetry timeout bounds individual writes but
+still allows cumulative write latency to exhaust a reminder run's deadline."
+
+1. **[P2] Bound cumulative telemetry wait in sequential SMS jobs** —
+   `lib/usageEvents.ts:316-318`. "The pause only starts when a commit exceeds
+   two seconds. If Firestore consistently takes just under that limit, each
+   sequential reminder still waits for its own telemetry write: 300 commits at
+   1.9 seconds each would consume 570 seconds."
+2. **[P3] Leave usage unpriced when Claude omits the served model** —
+   `claude.ts:194-196`. "When Claude returns token counts but no usable model
+   ID, this fallback records and prices the requested model as if Claude
+   confirmed it."
+
+### Claude's response
+
+Both ACCEPTED.
+
+1. **Accepted, and the round 1 design is replaced, not patched.** A limit that
+   trips on one slow write has an edge just under it, and any other single
+   threshold has the same edge. The limit is now on the SUM:
+   `USAGE_WAIT_PER_WINDOW_MS` (6 s) of waiting in each `USAGE_WAIT_WINDOW_MS`
+   (60 s), shared by every caller on the instance, with the 2 s per-call budget
+   kept as the cap on one call. The round 1 pause (`USAGE_SLOW_WRITE_PAUSE_MS`)
+   is removed. Worst case for a 540 s run: 54 s. Tests: a stalled backend holds
+   a 200-send loop for 6 s in total; 300 writes at 1.9 s each hold it for 6 s,
+   not 570 s; a new window waits again. The round 2 in-flight limit is
+   unchanged and still tested.
+   The cost, stated in the code: with a healthy Firestore a sequential loop
+   gets about 60 waited writes a minute, and the ones after that are started
+   and not waited for.
+2. **Accepted.** No model id in the answer records `model: null`, which the
+   recorder prices as unknown. The SDK types the field as always present, so
+   this is a guard for a case not seen, and the honest value for it is "not
+   known".

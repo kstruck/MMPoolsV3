@@ -191,9 +191,11 @@ export const generateAIResponse = async (
         // (plan 1.3: "model actually used"). The two are the same id today. If
         // the provider ever answers with another id, the event must show it and
         // must be priced by it; an id with no price row records as unpriced.
+        // An answer that names NO model records null, which is unpriced too:
+        // the requested id is what was asked for, not what is known to have run.
         const modelUsed = typeof response.model === "string" && response.model.trim()
             ? response.model
-            : CLAUDE_MODEL;
+            : null;
         await recordUsageEvent({
             ...attribution,
             outcome: "success",
