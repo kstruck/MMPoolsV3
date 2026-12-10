@@ -862,3 +862,17 @@ Kevin decides: merge as it is, or one more round on the round 10 fix first.
 
 **The finding 1 fix has no codex round** (the cap was reached before Aikido
 reported). It is one line of logic and one test.
+
+4. **[Low] Client-controlled categories can spoof the insight cost bucket** —
+   `aiCommissioner.ts:384`, posted on the finding 1 fix. **Rejected for this PR,
+   and the claim is accurate.** `category` is client-written, the `ai_requests`
+   create rule does not check it, and so a participant can make their own
+   dispute count as `ai.insight`. What that moves is a count between two labels
+   of the SAME pool's AI spend. The pool's total, the caller's `userId` and the
+   cost are not affected, and nothing reads the two labels apart today: the
+   Phase 2 quotas are per user and per pool, not per feature. The fix asked for
+   is a new check in `firestore.rules` on what a participant may create, which
+   is an authorization change with its own plan gate. It belongs to Phase 2.1,
+   which moves AI request creation to a callable and denies direct creates.
+   Until then, read `ai.insight` and `ai.dispute` as one bucket for any control,
+   and as two only for reports.
