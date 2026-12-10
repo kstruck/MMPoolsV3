@@ -82,22 +82,46 @@ and #821, 2026-12-02/03:
   trigger is stale, and GitHub re-points a review's `commit_id` to the current
   head, so **judge freshness by `submitted_at`, never by the SHA printed beside
   it**.
+
+  ⚠️ **THE CHECK RUNS NEED THE SAME FRESHNESS TEST AS THE REVIEW.** A
+  draft→ready toggle does not change the commit, so a PREVIOUS attempt's
+  successful Greptile checks stay visible on that head. Test only the review's
+  `submitted_at` and you can pair a new badge from a credit-paused attempt with
+  old green checks and call the gate passed — the original trap, one layer
+  deeper. Require BOTH check runs to have completed after `SINCE` as well:
+
+  ```bash
+  PR=820
+  HEAD=$(gh api "repos/kstruck/MMPoolsV3/pulls/$PR" --jq .head.sha)
+  # Pipe to real jq: `gh api --jq` takes a single filter and does not accept
+  # --arg, so passing $SINCE through it fails with "accepts 1 arg(s), received 4".
+  gh api "repos/kstruck/MMPoolsV3/commits/$HEAD/check-runs" \
+    | jq -r --arg since "$SINCE" '.check_runs[]
+        | select(.name|startswith("Greptile"))
+        | "\(.name)\t\(.conclusion)\tcompleted=\(.completed_at)\tfresh=\(.completed_at > $since)"'
+  ```
+
+  A `fresh=false` row is last attempt's result, not this one's. Also note the
+  one-second tell: a paused run starts and completes in the same second, so a
+  `completed_at` equal to its `started_at` is a billing notice, not a review.
 - **To force a re-review** at the current head, toggle draft (this is also the
   old qodo trick, and it still works):
 
 ```bash
 SINCE=$(date -u -d '1 second ago' +%Y-%m-%dT%H:%M:%SZ)
+PR=820                             # a bare <N> is a shell redirection operator:
+                                   # these lines would not parse with one there.
 
 # Windows box / anywhere with full gh:
-gh pr ready <N> --undo
-gh pr ready <N>
+gh pr ready "$PR" --undo
+gh pr ready "$PR"
 
 # Claude Code on the web: gh porcelain and GraphQL are refused there, and the
 # draft routes are served under a ccr/ shim instead. These are NOT GitHub REST
-# endpoints — `pulls/<N>/convert_to_draft` without the prefix 404s, and so does
+# endpoints — `pulls/$PR/convert_to_draft` without the prefix 404s, and so does
 # the hyphenated public spelling. Verified working on #820 and #821, 2026-12-02/03.
-gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/convert_to_draft -X POST
-gh api repos/kstruck/MMPoolsV3/pulls/<N>/ccr/ready_for_review  -X POST
+gh api "repos/kstruck/MMPoolsV3/pulls/$PR/ccr/convert_to_draft" -X POST
+gh api "repos/kstruck/MMPoolsV3/pulls/$PR/ccr/ready_for_review" -X POST
 ```
 
   Move `SINCE` forward FIRST, or the pre-existing artifacts satisfy you
