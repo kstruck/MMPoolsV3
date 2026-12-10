@@ -36,7 +36,8 @@ prose if they disagree; skills are point-in-time snapshots.
 Kevin, 2026-12-02: *"Qodo subscription cancelled. No longer active. I am testing
 greptile (https://www.greptile.com/) as a replacement."*
 
-**Do not wait for qodo. Do not arm its watcher. Do not open `mmp-qodo-cycle`.**
+**Do not wait for qodo, and do not go looking for its watcher.** The
+`mmp-qodo-cycle` skill that carried it has been deleted, not just disabled.
 This is not a pause like 2026-07-25 or 2026-08-19; there is no restore coming.
 
 ⚠️ **THIS SECTION SAID "LIVE" FOR A DAY AFTER THE CANCELLATION, AND IT COST A
@@ -112,11 +113,20 @@ standing, so check rather than predict.
 It existed only to serve a qodo finding. With qodo gone nothing can force a
 round past the cap, so **the cap is 10, flat.** Past 10, ask Kevin.
 
-### `mmp-qodo-cycle` is DEAD, not dormant
+### `mmp-qodo-cycle` is DELETED, not dormant
 
-The skill is kept only as the historical record of how the qodo loop worked.
-Do not load it on a PR. Its calibration data is still worth reading once if you
-ever evaluate another reviewer: qodo's defect findings were 17/17 valid on this
+The skill file is **gone** — `.claude/skills/mmp-qodo-cycle/` no longer exists.
+It was first marked CANCELLED with a banner over its body, and Aikido's
+skill-audit rule flagged exactly what was wrong with that: a banner saying "do
+not run any of this" sitting on top of step-by-step operational commands is
+contradictory guidance, and anything in `.claude/skills/` is an advertised skill
+whatever its banner says. §2 of this file says `ls .claude/skills/` is the only
+roster, so the only way to take a skill off the roster is to remove it.
+
+`git log -p -- .claude/skills/mmp-qodo-cycle/SKILL.md` has the whole thing if
+another subscription reviewer is ever adopted. The two parts that generalize are
+already carried in this section and the one below it. Its calibration data is
+worth reading once in that case: qodo's defect findings were 17/17 valid on this
 repo, and its style findings 7/7 rejected as miscalibrated to a camelCase
 TypeScript codebase.
 
@@ -134,7 +144,8 @@ and leaving them under a cancelled-reviewer heading is how a session ends up
 arming a watcher for a gate it can never pass — which is precisely what happened
 to #820 on 2026-12-02 (found by a codex round on this very rewrite: the heading
 said "do not open `mmp-qodo-cycle`" while the section below still said to arm
-it).
+it). The skill file itself repeated that mistake one level down — a cancellation
+banner above an intact procedure — and was deleted for it, on Aikido's finding.
 
 `git log -p -- CLAUDE.md` has the full text if another subscription reviewer is
 ever adopted. Two parts of it generalize and are worth re-reading first:

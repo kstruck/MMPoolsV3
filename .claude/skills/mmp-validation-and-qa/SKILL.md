@@ -50,7 +50,8 @@ Concretely, in this repo:
 ## 2. Authoritative test counts (as of 2026-07-06)
 
 **STATUS UPDATE 2026-07-12 — these counts are stale and the repo's own docs now
-disagree with each other:** `mmp-qodo-cycle` (verified 2026-07-11) states baselines
+disagree with each other:** the `mmp-qodo-cycle` skill (verified 2026-07-11, and
+DELETED 2026-12-10 — see `git log -p`) stated baselines
 of 244 root / 410 functions / 83 emulator + six named rules suites — much higher
 than the 216/96 below, consistent with the harness + security-retrofit work adding
 tests since 2026-07-06. `HANDOFF.md` itself is internally inconsistent (one section
