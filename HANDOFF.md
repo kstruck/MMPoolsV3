@@ -1,5 +1,39 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-10 — **AGENT DOCS RESTRUCTURED: `AGENTS.md` IS THE ENTRY FILE, `CLAUDE.md` POINTS AT IT. NO CODE, NO DEPLOY, NO PROD DATA TOUCHED.**
+>
+> - **`AGENTS.md`** now holds the routing and the hard rules, with the same
+>   section numbers `CLAUDE.md` had, so "CLAUDE.md §2c" still resolves.
+>   `CLAUDE.md` is one line, `@AGENTS.md`. Codex reads `AGENTS.md` by name, so
+>   the required reviewer now gets the repo's rules.
+> - **`docs/agent/`** holds the reasoning that used to sit in `CLAUDE.md`
+>   §2b, §2c, §2e and §3, moved verbatim: `second-reviewer.md`,
+>   `codex-review.md`, `gates.md`, `deploy.md`.
+> - **This file was cut.** The boxes from 2026-08-27 through 2026-10-10 are in
+>   [docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md](docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md),
+>   text unchanged. Every pull request those boxes name is merged (read from
+>   GitHub, 2026-12-10).
+> - **The 2026-08-26 box stays at the bottom of the boxes, out of date order.**
+>   It carries the one tagged deploy claim that
+>   `tests/docs-state-invariants.test.ts` requires this file to hold and to
+>   agree with `docs/runbooks/PICKUP-PRESEASON-PILOT.md`. That tagged SHA has
+>   not been updated since 2026-08-26; later boxes record later deploys. This
+>   PR does not change it.
+> - **Two follow-ups in the archived boxes have no later record, and were not
+>   checked against production.** Neither is known to be owed; neither is
+>   known to be done.
+>   1. The 2026-09-10 "New User" box called for
+>      `npx firebase deploy --only functions,firestore:indexes`. The
+>      2026-11-17 deploy below names functions, `www` and rules; it does not
+>      name indexes.
+>   2. The 2026-09-10 #687 box called for the **Backfill Confidence Lock
+>      Mode** operation and for "Donkeys 2026" to be set to Per-Game. No box
+>      records either.
+> - **Not confirmed:** whether anything outside this repo (the global
+>   `~/.claude/CLAUDE.md` on the Windows box, auto-memory, scheduled prompts)
+>   quotes `CLAUDE.md` text or `HANDOFF.md` line numbers. Kevin is to check on
+>   that box.
+
 > ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
 >
 > Kevin merged #842 and #847 and deployed both on 2026-12-08. ACP board task
@@ -149,7 +183,7 @@
 > spends the promotional credit is **not yet measured**.
 >
 > Rows of GitHub Actions runs, scheduled and manual, are comments on
-> kstruck/MMPoolsV3#806, not lines in `LOOP-LOG.tsv`. The older box below that says "loops 2–5 stay parked" is
+> kstruck/MMPoolsV3#806, not lines in `LOOP-LOG.tsv`. The older box that says "loops 2–5 stay parked" (2026-09-19, now in the archive) is
 > superseded for loop 2 only; loops 3–5 are still parked. Loop 1 is ACTIVE and
 > has logged no run.
 >
@@ -222,631 +256,6 @@
 > 2. Stop new squares pools: Super-Admin → Pool Type Availability → SQUARES off.
 > 3. Code: the anchor from before all of this is the branch
 >    `backup/pre-squares-reopen-2026-11-10`; data, the export above.
-
-> ## 🟢 2026-10-10 — **PLAN-SPLIT-POT-SETTLEMENT IS SHIPPED — ALL THREE PARTS, PLUS THE FOLLOW-UP PRs THROUGH #727. EVERYTHING BELOW IS MERGED.**
->
-> When this box was written `origin/main` was at #727. Plan, review log and sweeps:
-> `docs/plans/PLAN-SPLIT-POT-SETTLEMENT*.md`.
->
-> | PR | What |
-> |---|---|
-> | #715 | Part A — Survivor split-pot settlement (`settlePool`) + the NFL lifecycle rules authorization fix |
-> | #716 | Part C — commissioner setting for Pick Distribution visibility |
-> | #717 | Cleared the critical `proxy-addr` + `busboy` / `grpc-js` / `basic-ftp` advisories; dated audit allow-list (`scripts/auditGate.mjs`, `.github/audit-allowlist.json`) |
-> | #720 | Settlement email is once-only (`sendEmail` `idempotencyKey`) |
-> | #721 | Part B — W-L and Max columns on the Pick'em Current Picks grid |
-> | #722 | qodo's post-merge findings on #717 / #720 / #721 |
-> | #723 | A finished pool offers no pick reminders (server `POOL_OVER` guard on `sendManualReminder`); "Pool Over" card on the commissioner Overview; banner spacing |
-> | #724 | "Pool Over" card wording — promises results only when `finalizedAt` is set; cancelled-pool message |
-> | #725 | Docs — the qodo watcher rule in `CLAUDE.md` §2b, lint baseline 1855, this box |
-> | #726 | `runReminders`: a finished playoff or bracket pool gets no "it locks soon" notice. Dispatch is one pure function, `reminderChecksFor` |
-> | #727 | Pool Home on a finished pool hides the week matchup card and both picks CTAs (`NFLUserBentoDashboard.tsx`) |
->
-> **Deploy state.** Kevin reported functions and the frontend deployed after
-> #724, then `runReminders` deployed for #726 and the frontend rebuilt in
-> Coolify for #727 (chat, 2026-10-10). Measured the same day:
-> `npx firebase functions:list` lists `settlePool`, `sendManualReminder` and
-> `runReminders`; that listing cannot show WHICH build of a function is
-> running, so the #723 and #726 server changes rest on Kevin's report. The
-> frontend is measured: the prod bundle name changed across the #727 rebuild
-> (`index-DHcywpQo.js` before, `index-Dcqd9W64.js` after) and the page shows
-> the change.
->
-> **Seen on prod by Kevin, 2026-10-10.** Pool `EJSGHCqc8Q8uv8godJKF` is settled
-> ("Brittany Wall won the pool after week 4, $275"). Commissioner → Overview
-> shows the "Pool Over" card and no Nudge Email buttons; Members & Payments
-> "Remind all unpicked" is disabled; the settled banner spacing is right. After
-> #727, Pool Home on that pool shows the banner, no matchup card and no picks
-> button, with the survivor card, standings and feed still there (screenshot).
-> Kevin also reported the settlement-email check complete. No session has read
-> the prod `mail` collection — the auto-mode classifier refused the read. Not
-> reported either way: that a LIVE pool still shows the matchup card after
-> #727, and that a finished bracket or playoff pool actually stays quiet.
->
-> ⚠️ **Three PRs handed over together do not merge together.** #727's first
-> merge was refused because its branch fell behind `main` the moment #725 and
-> #726 merged, and the Coolify rebuild that followed shipped a bundle without
-> it. It was then brought up to date and merged (`980efc94`, 2026-10-11
-> 00:33Z, 27 minutes after #726), and the rebuild after THAT is the one the
-> deploy-state paragraph above measures. When several PRs are ready at once, re-check `gh pr view <N> --json state`
-> for each one after the merges, before any deploy step; fix a refused one
-> with `gh pr update-branch <N>` and wait for CI again.
->
-> **Open.**
-> 1. **The audit allow-list expires 2026-11-09**, and after that date
->    `security-audit` fails on every PR. Entries: `braces` (GHSA-vfj7-8cjw-p6xm,
->    root) and `node-forge` (GHSA-86w9-cpqp-85rv, `functions/`). Re-measured
->    2026-10-10: `npm view braces version` is 3.0.3 and `npm view node-forge
->    version` is 1.4.0, so there is still nothing to upgrade to. Near the date:
->    if a patched release exists, upgrade and delete the entry; if not, renew —
->    the gate rejects a date more than 45 days out, so renewing early buys
->    little.
-> 2. **RULED 2026-11-19 (Kevin): squares reminders on a finished pool — leave
->    both checks unchanged.** #726 gated the playoff and bracket checks and
->    deliberately left the two squares checks alone, because each also writes
->    to the pool: `checkLockReminders` AUTO-LOCKS the grid and draws its
->    digits, and `checkPaymentReminders` AUTO-RELEASES unpaid squares.
->    Withholding either on a finished pool would change what is written to a
->    production pool, which takes a `PLAN-*.md` (qodo #1 on #726). Kevin, asked
->    again on 2026-11-19: *"Go with your recommendation on #728 — leave both
->    squares reminder checks unchanged."* The 2026-10-10 reason for the
->    recommendation ("`SQUARES_CREATION_OPEN` is false") no longer holds —
->    squares reopened 2026-11-17 — so the reason on record is now:
->    - `checkLockReminders` acts only `if (!pool.isLocked)`
->      (`functions/src/reminders.ts`). A grid that played out is locked, so on
->      a settled or finalized pool it writes nothing. Its draw is the single
->      `executeAutoLock` path since plan K7.
->    - ⚠️ **One exception, OPEN (codex round 2 on #728, verified in code):
->      a squares pool CANCELED before its lock time.** `cancelPool`
->      (`functions/src/poolExceptions.ts`) writes only `status: "CANCELED"`,
->      `cancelledAt`, `cancelReason` — `isLocked` stays false. `poolIsOver`
->      counts it as over, but `reminderChecksFor` still queues `SQUARES_LOCK`
->      for squares, and `executeAutoLock` (`functions/src/autoLock.ts`) checks
->      `isLocked`, not `status`. So once `lockAt` passes, a cancelled grid is
->      locked and its digits are drawn (with a `DIGITS_GENERATED` audit
->      event). The every-minute `autoLockPools` job in the same file has the
->      same gap, and acts EARLIER: its squares query is
->      `reminders.lock.enabled == true` and `isLocked == false`, with no
->      `status` filter, and it locks a grid once `lockAt - now <=
->      SQUARES_LOCK_LEAD_MS` (30 s, `functions/src/shared/squaresDefaults.ts`)
->      — so the window opens 30 seconds BEFORE `lockAt`, not at it. Not
->      observed on prod; found by reading. Kevin's ruling above
->      was made before this was known. Fixing it changes a production write,
->      so it takes a `PLAN-*.md` — natural home: the plan K6 / K9(a)
->      `reminders.ts` PR after Thanksgiving. Until then, to cancel an unlocked
->      squares pool cleanly, first turn its auto-lock off
->      (`reminders.lock.enabled`) — both lock paths query on it — and do it
->      more than a minute before `lockAt` (the job runs once a minute, with
->      the 30-second lead above).
->    - `checkPaymentReminders`' auto-release is already scheduled for change:
->      plan K6 (`docs/plans/PLAN-SQUARES-REOPEN.md`, approved 2026-11-17) puts
->      it in one `reminders.ts` PR with K9(a) after Thanksgiving, under its own
->      plan. Any finished-pool rule for it belongs in that PR, not a separate
->      one.
->
->    Nothing to do now for settled or finalized pools. The cancelled-pool case
->    above stays open until the K6 / K9(a) plan takes it or Kevin rules it out.
->
-> **Known limits.** The Members & Payments roster reminder buttons
-> (`NFLManagerView.tsx`) have no render test — the server guard and the
-> typecheck cover them. The mail extension's behaviour on a deleted-and-recreated
-> `mail` doc (the `delivery.state: 'ERROR'` retry path in `sendEmail`) is
-> reasoned, not measured. Rebuy dues are excluded from the recorded pot
-> (pre-existing); the settlement records `rebuyDuesExcluded`.
->
-> **Deploy from `D:\march-melee-pools` ONLY.** On 2026-10-09 a deploy ran from a
-> worktree prompt (`...\worktrees\pick-distribution-visibility`), reported
-> `Deploy complete!`, and shipped a branch without #720. Check the prompt and
-> `git -C D:\march-melee-pools log --oneline -1` first. `npm --prefix functions
-> ci` is an install, not a deploy.
-
-> ## 🟢 2026-09-19 — **LOOP ENGINEERING: CHARTER TRACKED, LINT RATCHET MACHINE-ENFORCED, LOOP 1 ACTIVATED, VERIFIER AGENT ADDED. PR OPEN, NOT MERGED. NO DEPLOY — nothing here ships to Firebase.**
->
-> Branch `claude/loop-engineering-review-78dz0d`. From a review of the five
-> `mmp-loop-*` skills against a loop-engineering writeup Kevin brought in.
-> Kevin: "Go with all recommendations."
->
-> **The measured findings, since several contradict what was written down.**
-> 1. **The lint baseline in CLAUDE.md §2e was wrong.** It said 1881 warnings;
->    `npm run lint` on `37ac1aa` reports **1855, 0 errors**. §2e's remedy was a
->    manual procedure (detach to `origin/main`, re-run, compare) that nobody ran,
->    which is why it drifted 26 unobserved.
-> 2. **`PLAN-LOOPS.md` was never in git.** All five loop skills cite it for build
->    order and activation state; `git log --all` had never seen it. Five loops'
->    approval state lived on one Windows checkout, unreadable to every worktree,
->    subagent and cloud session.
-> 3. **No loop had ever run.** `AUDIT-SWEEP-LOG.md`, `E2E-SWEEP-LOG.md` and
->    `PRUNE-LOG.md` are each promised by a skill; none of the three existed.
-> 4. **`gh` does not exist in the cloud container**, and the two loops that
->    touch GitHub were written against it. The other three need a host the
->    container also lacks (prod credentials, a JDK). Scheduling was never the
->    blocker — portability was.
-> 5. **qodo skips draft PRs**, and cloud sessions are instructed to open drafts.
->    Those two rules cancel: §2b's "qodo is clean" was unsatisfiable for any
->    cloud-opened PR.
-> 6. **CI never ran `npm --prefix functions run build`** although §2e lists it,
->    so the emit `firebase deploy` performs was gated by nothing but a deploy.
->
-> **What changed.** `docs/plans/PLAN-LOOPS.md` is the tracked charter (ledger of
-> all five loops: verifier, runtime host, activation state). `LOOP-LOG.tsv`
-> replaces the three never-created logs with one append-only TSV whose verdict
-> vocabulary includes `INCONCLUSIVE`, so a loop that could not check has
-> somewhere honest to land. `npm run lint:ratchet` pins `--max-warnings 1855`
-> and CI's required `lint` job runs it. CI gained the functions deploy build.
-> `.claude/agents/verifier.md` is a checker with **no Edit/Write tools** — it
-> does hold `Bash`, and a shell writes through `sed -i`/`tee`/`>`, so that half
-> of the boundary is an instruction its prompt spells out by name, not a
-> sandbox. (It said "no write tools at all" until 2026-11-18; codex and qodo
-> each flagged the overclaim.) `tests/loop-engineering-invariants.test.ts`
-> (**61 test cases**, measured 2026-11-18) holds all of it together.
->
-> **Every invariant was mutation-tested** — broken on purpose, confirmed to
-> fail, restored. That pass found three guards that did NOT bite: the lint-job
-> check accepted `npm run lint:ratchet || true`; the activation check never
-> compared a skill against the charter ledger; and the maker/checker check
-> passed when `tools:` was DELETED from the agent, which is the permissive case
-> (no list means it inherits Edit and Write), while catching the weaker attack
-> of adding `Edit` to the list. All three are fixed and re-tested. Two more had
-> been caught during authoring. Five holes in one file whose entire subject is
-> guards that do not guard — the rate is the point, not the fixes.
->
-> The five skills landed in `a1152db9` on **2026-07-16** and had not run once
-> in the two months since (an earlier draft of this entry said `e5bca52`/#621,
-> read off a shallow clone's truncated log; `--diff-filter=A` on a full clone
-> is the reliable form).
->
-> **Loop 1 (`mmp-loop-audit-sweep`) is ACTIVE**; loops 2–5 stay parked, and
-> auto-merge on loop 4 remains a separate approval. Loop 1 runs on the Windows
-> box only — it needs prod Firestore credentials. Watch it two weeks before
-> considering loop 2.
->
-> **Nothing in this PR touches money, authorization, production data or scoring**
-> (`mmp-change-control` §1 → no plan gate), and nothing here is deployable code.
-
-> ## 🟡 2026-09-11 — **NAME SYNC FOLLOW-UP (#690's three deferred qodo findings): PLAYOFF ENTRY MAPS + PROP CARDS NOW FOLLOW THE PROFILE NAME; ONE AUTH-CREATE TRIGGER. PR OPEN, NOT MERGED, NOT DEPLOYED. DEPLOY WILL PROMPT TO DELETE `createParticipantProfile`.**
->
-> Branch `claude/name-sync-followup-690`. #690 merged 2026-09-11 with three
-> findings accepted and deferred; this is them.
->
-> **What changed.**
-> 1. `propagateUserName` (functions/src/lib/displayName.ts) reaches two more
->    copies of the name: **prop-bet cards** (`pools/{*}/propCards/*.userName`,
->    collection-group on `userId`, new `propCards.userId` fieldOverride in
->    `firestore.indexes.json`) and the **NFL-playoff `entries` MAP on the pool
->    document** (`pools` query on `participantIds array-contains uid`, then one
->    transaction per pool that re-reads the pool and updates
->    `entries.<id>.userName` by `FieldPath` — so a deleted entry is never
->    recreated and a dotted entry id is never mis-parsed). `entryName` is never
->    touched. `PropagateResult` gains `propCards` / `playoffEntries`; the
->    trigger log line shows both.
-> 2. **`createParticipantProfile` is GONE.** Two gen-1 Auth-create triggers
->    used to write `users/{uid}` with two schemas. `userSync.ts onUserCreated`
->    is the one creator now: `createUserProfileIfMissing`, a transaction that
->    creates on the userSync schema (plus `provider`, which the client reads
->    for the change-password panel / verify-email banner) and, when the doc
->    exists, refreshes `email` / `searchEmail` / `searchName` / `lastLogin`
->    and never `name`.
-> 3. Tests in the same PR: emulator `userNameSync.emulator.test.ts` P2 (now on
->    the userSync creator, schema asserted), P7 (playoff map: only this uid's
->    entries, `entryName` kept, deleted entry not resurrected, Pick'em pool
->    skipped, supersession), P8 (prop cards: several per uid, guest card and
->    other people's cards untouched, idempotent); unit `displayName.test.ts`
->    (`stalePlayoffEntryIds`), `userSyncName.test.ts` (`newUserProfileFields`);
->    `maxInstancesInvariants.test.ts` now asserts participant.ts has NO v1
->    import instead of expecting a cap there.
->
-> 4. From the qodo cycle on the PR (rounds 2–3): `purchasePropCard` now
->    stamps the PROFILE name on a signed-in buyer's card
->    (`resolvePropCardIdentity`, profile-first via `resolveSubjectName`;
->    guests unchanged); `onUserCreated` runs with `failurePolicy: true` and
->    RETHROWS, so a transient failure in the now-sole profile creator is
->    retried by the platform (the create-if-absent transaction makes a retry
->    safe, and its exists-path FILLS missing index fields only — a replayed
->    event never puts the sign-up email back over an admin edit); the server
->    creator writes `createdAt: Date.now()` (numeric, per the client contract
->    — a Firestore Timestamp there rendered as an invalid date on the Members
->    tab).
->
-> **Deploy notes — READ BEFORE `firebase deploy`.** Step zero, always
-> (CLAUDE.md §3): `git -C D:\march-melee-pools pull --ff-only origin main`,
-> then `npm --prefix functions ci`. Then, functions BEFORE rules:
-> `npx firebase deploy --only functions,firestore:indexes`.
-> ⚠️ **This deploy REMOVES a function.** The CLI will stop and ask
-> `The following functions are found in your project but do not exist in your
-> local source code: createParticipantProfile(us-central1) ... Would you like
-> to proceed with deletion?` — answer **`y`** (or pass `--force` to skip the
-> prompt). Deleting it is the point: with it gone, `onUserCreated` (userSync)
-> is the only server-side profile creator. If you answer `n`, the deploy
-> continues but the OLD trigger keeps running alongside the new code and keeps
-> writing its old schema — the split-brain this PR removes. Verify after:
-> `npx firebase functions:list | Select-String "createParticipantProfile"`
-> must print NOTHING, and `Select-String "onUserCreated"` must still print the
-> userSync one. The `propCards.userId` collection-group index ships in the same
-> command (`firestore:indexes` target); until it is built the trigger FAILS on
-> the prop-card query and is RETRIED by the platform (`retry: true`), same as
-> #690's two indexes — a name change in that window is not lost. The emulator
-> needs no index, so a green suite does not prove it shipped.
->
-> **Known, not fixed here (scoring code, named for a follow-up):**
-> `scorePlayoffPools` (functions/src/playoffPools.ts ~L135) writes each
-> rescored entry back WHOLE (`entries.<id> = { ...entry, totalScore }`) from
-> its own pre-write read, so a name propagated between that read and its batch
-> commit is put back to the old value until the next name edit. Narrow window,
-> self-healing on the next edit; the fix is a `entries.<id>.totalScore` dotted
-> write, which touches scoring and takes its own PR.
->
-> Names already fixed BEFORE this deploys do not back-propagate to playoff
-> maps / prop cards: the trigger fires on a CHANGE — after the deploy, edit the
-> name to something else, save, set it back, save again.
-
-> ## 🟡 2026-09-11 — **NFL PICK REMINDERS: ROSTER-BASED TARGETS + T-24h TIER — PR [#689](https://github.com/kstruck/MMPoolsV3/pull/689) OPEN. NOT MERGED, NOT DEPLOYED — the live job is still the entries-only one.**
->
-> - Review: 5 codex rounds (r2–r4 each found a cancelled-game / lock-mode
->   divergence from the server's `weekLockDecision`, fixed in turn; r5 clean),
->   qodo reported + re-reviewed twice — 11 items, 4 fixed, 2 deferred, 5
->   rejected with reasoning on the PR. Merge needs `--admin` (sole author).
->
-> - **Why (measured, not inferred).** 2026 regular-season Week 1 (first kickoff
->   Wed 2026-09-09 8:20 PM ET, lock 8:15 PM) produced **zero** `NFL_NONPICK_*`
->   notification docs and zero reminder mail for all four live NFL pools
->   (`ubHD4bgszL05oURYubrn` Donkeys 2026, 22 entries; `EJSGHCqc8Q8uv8godJKF`;
->   `QwnpqM95ovc3nZuNhVjC`; `RXCaFRqa1buTau8uYoda` CANCELED). `runReminders`
->   ran clean every 15 min through both windows — 28 passes Sep 8 12:04–18:49Z
->   (T-36h band), 16 passes Sep 9 20:04Z–00:49Z (T-4h band), each logging
->   `Found 8 pools`, no errors (Cloud Functions logs via `functions:log`). The
->   50 `NFL_NONPICK_*` docs that exist are all preseason. Cause: an NFL entry
->   document is created by the member's FIRST `submitNFLPicks`; `joinNFLPool`
->   writes participantIds + Member Record, no entry. `checkNFLNonPickerReminders`
->   iterated `entries` only, so "joined, never picked" — the person the reminder
->   is for — did not exist to it. Donkeys had 5 members (`rev=1`, joined Sep
->   2–4, first submit Sep 8–9) who were due a T-36h email and 2 (`TEMdI1xd`,
->   `ZR5yc8a6`) due a T-4h email under the OLD tiers; survivor pool
->   participantIds 10 vs entries 8 shows the same gap. `sendManualReminder` was
->   fixed for this in #338 (`lib/reminderTargets.ts`); the automated job never was.
-> - **What ships:** `functions/src/lib/nflNonPickers.ts` (pure `nflReminderTier`
->   24H/4H windows + `nflNonPickerUids` roster rule reusing
->   `resolveReminderTargets`; MANAGER-with-no-entry skipped as hosting-only);
->   `checkNFLNonPickerReminders` reads `members` + `entries`; T-36h tier
->   REPLACED by T-24h (18–24h before the week's first game locks) per Kevin's
->   "1 day before"; email says "Week N's first game locks" on per-game pools.
->   Tests: `nflNonPickers.test.ts`, `reminderNonPickerRoster.test.ts`
->   (in-memory Firestore double, asserts notification + mail docs).
-> - **Deploy once merged (CLAUDE.md §3):** `git pull` → `npm --prefix functions ci`
->   → `npx firebase deploy --only functions:runReminders`. Nothing to arm — the
->   job is live and has no kill switch. First real proof: Week 2 first kickoff
->   Thu 2026-09-17 8:15 PM ET → T-24h window opens **Wed 2026-09-16 8:15 PM ET**;
->   expect `notifications/NFL_NONPICK_24H:{poolId}:{uid}:2` docs for every
->   roster member without complete Week 2 picks.
-> - **Correction to the 2026-09-08 box below:** "zero uploads after 2026-09-01"
->   is stale. The Cloud Functions audit log shows `UpdateFunction` on
->   `runReminders` by kstruck@gmail.com via FirebaseCLI/15.29.0 at
->   **2026-09-09T14:24:37Z** (revision `runreminders-00186-miw`, hash
->   `cd5231b1…`), i.e. a functions deploy happened Wed Sep 9 10:24 AM ET. What
->   that deploy contained is NOT measured here (origin/main at that moment was
->   `3fda50d7`, #677); re-check #654's deploy state with the timestamp method
->   before relying on either claim.
-> - Tooling notes from this session: the census service account
->   (`C:\keys\mmp-census.json`) can read Firestore but NOT Cloud Logging
->   (`Permission denied for all log views`); `npx firebase functions:log
->   --lines N` returns a different, arbitrary time window per N (400 → last
->   4h, 600 → Sep 9–10, 1000 → Sep 8–9, 1500 → Sep 7–9), so loop over several
->   N and union the files to cover a range; there is no `--since` flag.
-
-> ## 🟡 2026-09-10 — **"NEW USER" IN STANDINGS: ROOT CAUSE CLOSED, PROFILE NAME NOW PROPAGATES TO EVERY POOL. PR OPEN, NOT MERGED, NOT DEPLOYED. DEPLOY OWED (FUNCTIONS + FIRESTORE INDEXES).**
->
-> Kevin found members named **"New User"** on an NFL Pick'em standings page and
-> in its Payment Ledger, and after fixing their names on the super-admin
-> Members tab the pool pages did not change. Both were real, finished email
-> signups. Branch `claude/new-user-pool-deletion-d030bf`.
->
-> **Root cause (three defects, all pre-existing):**
-> 1. `createParticipantProfile` (functions/src/participant.ts) did an
->    unconditional `set()` with `name: displayName || "New User"`. It fires on
->    the Auth create event, BEFORE the client calls `updateProfile`, so
->    `displayName` is empty for every email signup; whenever it landed last it
->    overwrote the typed name (and the client's referral fields). The pool
->    join then copied "New User" into the Member Record and every entry.
-> 2. Nothing refreshed those copies. `/profile` and the Members tab write
->    `users/{uid}.name` only; pick submissions stamped the LOGIN TOKEN's name
->    first (`nflPools.ts`), so a fixed profile lost to the stale token on the
->    next pick.
-> 3. Every sign-in wrote Auth's `displayName` back over the profile
->    (`authService.ts` `syncUserToFirestore`), so a fixed name reverted at the
->    next login.
->
-> **What shipped on the branch:** `users/{uid}.name` is the ONE source of
-> truth. `shared/displayName.ts` (placeholder list + `pickPreferredName`, both
-> sides); `functions/src/lib/displayName.ts` (`resolveSubjectName` profile-first,
-> `propagateUserName` across `pools/*/members` + `pools/*/entries`,
-> `stampSearchName`); new trigger **`onUserNameChanged`** on `users/{uid}`
-> (`functions/src/userNameSync.ts`, exported); `createParticipantProfileIfMissing`
-> (transaction, never overwrites); `syncAllUsers` keeps a real stored name;
-> client sign-in keeps the stored name and merges the new-user write;
-> `firestore.indexes.json` gains collection-group field overrides on
-> `members.uid` and `entries.ownerUid` for the two propagation queries.
-> Tests: functions unit ×2 files, emulator `userNameSync.emulator.test.ts`,
-> root `displayNameShared.test.ts`. Codex: round 1 found 3 (all absorbed),
-> see the PR body for the final round count.
->
-> **Deploy notes.** Step zero, always (CLAUDE.md §3):
-> `git -C D:\march-melee-pools pull --ff-only origin main` — if it does not
-> fast-forward, STOP and resolve before deploying; a deploy from a stale
-> checkout reports `Deploy complete!` and ships the old code. Then
-> `npm --prefix functions ci`, then — functions BEFORE rules, per §3 —
-> `npx firebase deploy --only functions,firestore:indexes`, and only after
-> that finishes `npx firebase deploy --only firestore:rules` (this PR changes
-> no rules; the order still holds for anything pending from another PR). The
-> trigger is a NEW export — verify with
-> `npx firebase functions:list | Select-String "onUserNameChanged"`. The
-> index overrides ship in the same deploy (`firestore:indexes` target); until
-> the collection-group indexes are built the trigger FAILS and is RETRIED by
-> the platform (`retry: true`; a name change in that window is not lost). The
-> emulator needs no index, so a green suite does not prove it shipped.
->
-> **Not in scope, still true:** there is NO "remove member" callable for NFL
-> pools — the helpers in `lib/memberRecord.ts` have zero production callers
-> (measured at `97227933`:
-> `grep -rn "voidMemberRecord\|reconcileMembership" functions/src --include=*.ts | grep -v test`
-> returns only their definitions in `lib/memberRecord.ts` and two comment
-> mentions in `manualReminders.ts` / `setPaidStatus.ts`; #580 says the same); the
-> Payment Ledger's Delete is `deleteNFLEntry` and refuses once a week has
-> scored, for super admins too — by design (Kevin 2026-08-25). Names already
-> fixed BEFORE this deploys do not back-propagate: the trigger fires on a
-> CHANGE, so after the deploy edit the name to something else, save, then
-> set it back and save again — each save pushes into every pool copy.
-
-> ## 🟡 2026-09-10 — **PR #687 OPEN: confidence pools may lock per game (PLAN-CONFIDENCE-PER-GAME-LOCK). NOT MERGED, NOT DEPLOYED, BACKFILL NOT RUN, DONKEYS NOT FLIPPED.**
->
-> - Kevin's ruling 2026-09-10 (six decisions in the plan header): a confidence
->   Pick'em pool may lock PER GAME; a started game's pick AND weight are
->   immutable by every path; a missed game forfeits the highest weight still
->   open; Week 1 of "Donkeys 2026" (`ubHD4bgszL05oURYubrn`, 22 entries, $550
->   weekly pot, host Jim Lenz — aware) is to be REOPENED once live.
-> - What ships: `shared/nflLockMode.ts` is the one rule, imported by submit,
->   reveal and proxyPick; `settings.lockRuleVersion: 2` stamp (server-written,
->   creators stamp new pools, backfill stamps legacy); `backfillConfidenceLockMode`
->   op + Operations-panel cards; kickoff ceiling + status-aware lock in
->   confidence pools; `CONFIDENCE_LOCKED`, `TIEBREAK_LOCKED`,
->   `PROXY_CONFIDENCE_UNSUPPORTED`, `CONFIDENCE_MODE_LOCKED_AFTER_SUBMISSIONS`,
->   `SETTINGS_CHANGED`. Review: 10 codex rounds (the cap), qodo pending at open.
-> - **Deploy order once merged (CLAUDE.md §3):** `git pull` → `npm --prefix
->   functions ci` → `npx firebase deploy --only functions` (verify
->   `functions:list | Select-String backfillConfidenceLockMode`) → SuperAdmin →
->   Operations → **Backfill Confidence Lock Mode** dry run, read
->   `plannedWrites` (Donkeys WILL appear, with its stored lock mode), then live,
->   then live again → 0 → Coolify www redeploy (needle `CONFIDENCE_LOCKED` in
->   the crawled chunks) → Donkeys: Manager → Settings → Lock Mode → Per-Game →
->   confirm the mid-week dialog → Save.
-> - **Standing rule from this change:** never `git checkout --detach` in a
->   worktree while a `codex exec review` is running there — it reviewed an
->   empty diff (round 4 had to be re-run).
-> - Pre-existing, filed as a task chip: `goldenArc.emulator.test.ts` fails its
->   first `beforeAll` when `autoScore`/`fixtureMatrix` precede it (reproduced on
->   origin/main `59deb790`).
-
-> ## 🟢 2026-09-08 — **HANDOFF.md CUT FROM 4,206 LINES TO A HANDOFF. HISTORY MOVED TO `docs/archive/`, VERBATIM. NO CODE, NO DEPLOY, NO PROD DATA TOUCHED.**
->
-> - Everything older than the 2026-08-26 box — the 2026-08-25 launch-day box
->   back through the 2026-07-17 Phase-2 notes and the July "Next-effort menu" —
->   now lives in
->   [docs/archive/HANDOFF-HISTORY-2026-07-17-to-2026-08-25.md](docs/archive/HANDOFF-HISTORY-2026-07-17-to-2026-08-25.md)
->   with its TEXT unchanged and exactly 11 markdown link destinations
->   rewritten (`../../` prefix, so they resolve from `docs/archive/`); nothing
->   was reworded. Reproducible: the moved range and the archived body hash the
->   same at the move commit —
->   `git show fdea3c8e:HANDOFF.md | sed -n '271,4184p' | md5sum` and
->   `git show 406ee3ee:docs/archive/HANDOFF-HISTORY-2026-07-17-to-2026-08-25.md | tail -n +18 | md5sum`
->   both print `3a541bd212e9d202844dad6eab34e7c5`; the link rewrite is the
->   whole of `git diff 406ee3ee ffa28a1c -- docs/archive/HANDOFF-HISTORY-2026-07-17-to-2026-08-25.md`
->   (11 links + the header sentence that says so); a Box index was added to
->   the archive header afterwards. `tests/docs-state-invariants.test.ts` scans
->   `docs/` two levels deep, so every guard that held on those boxes here still
->   holds on them there.
-> - Why: this file is read at the start of every session, and ~3,900 lines of
->   stacked stop-point boxes spent context before any work began. The
->   permanent App Check warning that used to live in the 2026-07-30 box is
->   restated in **Standing warnings** below so it is never archived.
-> - **The 2026-09-01 box below is stale on one point.** The trust-boundary
->   remediation it calls "UNCOMMITTED" merged the same day as
->   [#654](https://github.com/kstruck/MMPoolsV3/pull/654). #654 has TWO deploy
->   halves and this PR verifies NEITHER; the tagged live SHA in the 2026-08-26
->   box is unchanged and has not been re-checked since it was written.
->   1. **Functions — MEASURED 2026-09-09, NOT DEPLOYED, DEPLOY OWED.** #654
->      changed 20+ existing callables and added NO new export, so
->      `functions:list` by name proves nothing (the 2026-08-26 box says why).
->      The timestamp method does answer the cheaper question: `npx firebase
->      functions:list --json --project gridiron-gamble-uzuqo`, read every
->      `source.storageSource.generation` (microseconds; ÷1000 for epoch ms) —
->      195 functions, 192 with a timestamp, latest upload
->      **2026-08-31T01:34:30Z**, **zero** uploads after 2026-09-01. #654 merged
->      2026-09-01, so nothing from it is in production. The deploy that ships
->      it is CLAUDE.md §3's ritual from `D:\march-melee-pools` at `origin/main`
->      (`npm --prefix functions ci`, then `npx firebase deploy --only functions
->      --project gridiron-gamble-uzuqo`); the same run is the certification —
->      re-run it afterwards and every function must print
->      `Skipped (No changes detected)`. Kevin action (a session's deploy was
->      refused by the permission classifier on 2026-09-09).
->   2. **Frontend — MEASURED 2026-09-09, PRESENT, nothing owed.** #654 also
->      changed `src/components/admin/OperationsPanel.tsx` (the paged runner for
->      `backfillPools` / `fixParticipantIds`). Coolify's deployment history shows
->      a Success build at `fdea3c8e` (#674, ten hours before this check), which
->      is after #654, and the live bundle agrees: needle `oversizedPools` (absent
->      from `src/` before #654, present after; a property name, so it survives
->      minification) is in `assets/SuperAdmin-DRh4aHr0.js`, found by crawling
->      all 113 JS chunks reachable from `index-D7S5x1zU.js`. ⚠️ A one-level
->      check of `index-*.js` alone reported ABSENT — the panel is code-split
->      into the SuperAdmin chunk — which is the same false-ABSENT the 2026-08-26
->      box warned about. Crawl recursively; never conclude from the index chunk.
-> - Merged to `main` 2026-09-01 → 2026-09-08, besides #654: #655 and #661
->   (lockfile-only advisories), #656 (this file: ruleset restore command),
->   #653 (docs cleanup), #666 (draft plan), #664 (lint required check),
->   #665 (archive guard in CI), #667 (tailwindcss-animate, `src/` only),
->   #674 (sitemap dates). Only #654 touches `functions/src/` — measured, not
->   asserted: `git log fdea3c8e --since=2026-08-31 --format=%h -- functions/src`
->   prints exactly one commit, `4404a45e` (#654); the same command on
->   `functions/` adds only `96acd181` (#655, lockfile). Re-run it from a
->   fetched checkout if `main` has moved since `fdea3c8e`.
-
-> ## 🟡 2026-09-01 — **API TRUST-BOUNDARY REMEDIATION IS CODE-COMPLETE AND UNCOMMITTED IN THE MAIN CHECKOUT. NOT COMMITTED, NOT DEPLOYED, NO PROD DATA TOUCHED.**
->
-> The codex API audit's four remaining failures are fixed on the working tree
-> (47 files, +768/−202) under the full Rule-3 gate:
-> [PLAN-API-TRUST-BOUNDARY-REMEDIATION.md](docs/plans/PLAN-API-TRUST-BOUNDARY-REMEDIATION.md)
-> (+ -REVIEW-LOG: plan APPROVED codex round 8 of 10, 23 findings, 1 reasoned
-> rejection; implementation diff clean at codex round 2; + -SWEEPS: complete
-> grep-derived instance lists).
->
-> **What changed, one line each:**
-> 1. **Safe errors** — new `lib/safeError.ts`; 13 sites no longer send a caught
->    `error.message` to clients (incl. Stripe checkout, getPoolQuote,
->    simulateGameUpdate — which also now passes expected HttpsErrors through
->    instead of re-wrapping them as `internal`). Source invariant in
->    `__tests__/apiTrustBoundary.test.ts`.
-> 2. **Input validation** — named schemas kill the null-payload crash class
->    (simulateGameUpdate, createBracketPool, aiTesting ×3,
->    refreshExpertProfiles); `rawCallableExceptions.test.ts` enforces the
->    26-entry reviewed raw-`onCall` allowlist.
-> 3. **Authorization** — every remaining claim-only/doc-only SUPER_ADMIN
->    decision now resolves claim+`users/{uid}.role`: simHarness (11),
->    simLegacy (3), setPaidStatus, bracketEntries, payoutRecords ×2,
->    squares ×3, coCommissioners, nflEntryDelete/Rename, submitNFLPicks +
->    rebuy contexts, both sim-mint gates, 8 helper call sites
->    (invites/manualReminders/poolParams/updatePoolSettings/poolExceptions ×4
->    incl. closePool), and the two privileged HTTP endpoints
->    (`inspectPoolState`, `testSmsHttp` via new `confirmedSuperAdminHttp`).
-> 4. **Bounded reads** — backfillPools + fixParticipantIds are paged
->    (25/run, 10k inner cap, 5k write budget, mode-bound cursors,
->    OperationsPanel auto-continues); **backfillPools live runs now require
->    `system/config.backfillPools.enabled === true`** (dry runs unaffected);
->    siteAverages pages with abort-on-cap; getPoolPicks gets a 2k-entry +
->    8MB-UTF-8 loud-overflow ceiling (reveal privacy boundary untouched).
->
-> **Gate evidence (all run 2026-09-01):** root 3076/3076 · functions
-> 2195/2195 (134 files) · emulator 607 passed / 2 expected fail / 10 skipped /
-> 0 failed (9 fixture files updated to seed `users/{uid}` docs — claim+doc now
-> applies to sim tooling) · rules 13/13 files · both typechecks + both builds
-> exit 0 · lint 1871 (baseline 1872 — delta ≤ 0).
->
-> ✅ **KEVIN RULED Q1–Q3 (2026-09-01), all as recommended:** Q1 kill-switch
-> KEPT (live backfillPools runs need `system/config.backfillPools.enabled =
-> true` — flip in the Firebase console when a live run is wanted), Q2
-> fixPoolScores global-default deferred to its own future plan (tracked in
-> TOMORROW-TASKS.md), Q3 reveal/repair ceilings APPROVED. No code change
-> needed — the implementation already matches all three.
->
-> 🛑 **DELIBERATELY NOT DONE:** no commit, no PR, no deploy, no rules change,
-> no backfill run. Deploy, when authorized, is functions-only + a Coolify
-> rebuild (OperationsPanel changed).
-
-> ## 🟡 2026-08-27 (later) — **TWO PRs OPEN AND GREEN: #611 (tiebreaker) AND #612 (a duplicate money event). NEITHER MERGED. ONE PLAN NEEDS KEVIN'S SIGN-OFF (#613).**
->
-> **#609 MERGED** as `a85c6fbf`, and the **functions deploy landed** —
-> `getPoolDues` is live, verified by name:
-> `npx firebase functions:list --project gridiron-gamble-uzuqo | Select-String "getPoolDues"`
-> returns one row. The Phase 2 deploy is no longer owed.
->
-> ### [#611](https://github.com/kstruck/MMPoolsV3/pull/611) — the Monday-less tiebreaker (Kevin ruled A & D)
->
-> A legacy `MNF_COMBINED` pool (absent `settings.weeklyTiebreaker`) on a week
-> with no Monday game rendered **no tiebreaker input** while the rules page
-> promised the closest prediction wins. Seen in prod on a preseason slate:
-> 16/16 picks saved, no input. 4 codex rounds, 4 findings, all fixed; round 4
-> clean. CI 9/9.
->
-> 🛑 **IT DOES NOT RESTORE THE WEEK IN THE SCREENSHOT.** That week froze `[]` on
-> its first submission and the freeze is kept ON PURPOSE — adding a target under
-> members who already submitted is the harm it exists to prevent. The fix applies
-> from the next unfrozen week. Option C (clearing a frozen empty target) is **not
-> signed** and not built.
->
-> **Deploy: functions + a Coolify rebuild** (`src/` changed). No rules deploy.
->
-> ### [#612](https://github.com/kstruck/MMPoolsV3/pull/612) — codex round 11 on `6f15ec54` was NOT clean
->
-> Kevin authorised the over-cap round; it found a **P1**. #609's `staleFullyPaid`
-> repair fell through into the promotion transaction, which always appends a
-> `MARKED_PAID` — so repairing a stale FLAG appended a **second money event for
-> one payment** into the participant-readable ledger, and overwrote the dues
-> row's original method/note. Now writes the summary only, reported as
-> `staleSummariesRepaired`. 3 rounds, round 3 clean. CI 9/9.
->
-> **#609's PR body flags `6f15ec54` as un-reviewed — that flag can now be
-> replaced with #612.**
->
-> ⚠️ **GATE-LIST GAP, MEASURED.** #612 round 2 found a **red `npm --prefix
-> functions run typecheck`** that every gate in the standing five-gate list was
-> green on. `npx tsc -b` at the root does **not** typecheck `functions/`. Add
-> `npm --prefix functions run typecheck` and `npm --prefix functions run build`
-> to the list. #611 was re-checked against both and is clean.
->
-> ### [#613](https://github.com/kstruck/MMPoolsV3/pull/613) — PLAN only, BLOCKED ON KEVIN
->
-> The partial-payment under-count (finding #1 carried out of #609). Kevin ruled
-> **Option A** (mirror a `paidEntryCount`). **D2–D5 are open and no code is
-> written until they are signed** — Rule 3 step 5.
->
-> ### ✅ `nflDeepSweep` IS NOW VERIFIED — `{enabled: TRUE, dryRun: TRUE}`
->
-> Read from the Firebase console by Kevin, 2026-08-27. **Half-armed, and that is
-> the designed stage 1.** `nflSchedule.ts:1387-1389` is explicit: dry-run still
-> DETECTS and REPORTS corrections and only suppresses the `nfl_games` write, "so
-> the alarm can be observed for a week before the writes are armed."
->
-> So `nflDeepScoreSweepJob` **is running** daily (`30 11 * * *`) and **is
-> finding** anything it finds — but a FINAL or a scoring correction arriving >24h
-> after kickoff is still **never applied**. Stage 2 is `dryRun: false`, and the
-> gate for it is reading the job's own log line first:
->
-> ```
-> npx firebase functions:log --only nflDeepScoreSweepJob --project gridiron-gamble-uzuqo
-> ```
->
-> The line to look for is `Nd sweep: N slate(s), N correction(s), N game(s)
-> written.` **`correction(s)` is the number that decides.** Zero for several days
-> ⇒ arming writes is low-risk. Non-zero ⇒ read WHICH games before arming, because
-> those writes will rescore finished weeks.
->
-> ⚠️ This session could NOT read it directly: the machine has a `firebase` CLI
-> login but no Application Default Credentials, so a Firestore read fails with
-> `Could not load the default credentials`. Console or `functions:log` only.
-
-> ## 🟡 2026-08-27 (latest) — **PHASE 2 IS CODE-COMPLETE. T3–T7 SHIPPED AS #603–#609. #609 IS OPEN AND GREEN, NOT MERGED.**
->
-> **Merged overnight:** #603, #604 (T3), #605 (T5a), #606 (T5b), #607 (T6), #608.
-> **Open:** [#609](https://github.com/kstruck/MMPoolsV3/pull/609) — **P2-T7**, the
-> last ticket. All 9 CI checks green. Needs Kevin: merge, then a functions deploy.
->
-> 🛑 **A FUNCTIONS DEPLOY IS OWED once #609 merges** — `reconcilePaymentTruth`,
-> `getPoolDues`, `lib/poolDues`. `getPoolDues` is a NEW callable, so for once the
-> verify-by-name check DOES work:
->
-> ```
-> npx firebase functions:list | Select-String "getPoolDues"
-> ```
->
-> **No Coolify rebuild for #609** (no `src/` change). One IS still owed for #607
-> and #608, which changed the ledger UI.
->
-> 🔴 **#609 CARRIES ONE OPEN FINDING AND ONE OPEN DECISION. Both are in the PR
-> body; neither blocks the merge.**
->
-> 1. **The partial-payment under-count.** Three aggregate money surfaces
->    (`shared/memberRecord.ts:487`, `src/utils/poolRoster.ts:387,432`) treat a
->    partially paid member as having paid nothing, because they read the
->    all-or-nothing summary and Phase 2 made partial payment representable for the
->    first time. It reaches the **world-readable** `stats/global.prizePot`.
->    Direction is an UNDER-count. Every fix changes a money figure or adds a field
->    to a participant-readable document, so it is a Rule 3 plan decision — three
->    options in `PLAN-MULTI-ENTRY-DUES-SWEEPS.md` §7, pinned by a test so it
->    cannot be lost.
-> 2. **Commit `6f15ec54` is past the 10-round codex cap and un-reviewed.** Round
->    10 came back clean; self-review then found the round-8 fix was inert in
->    production. The repair is tested and mutation-caught but has had no codex
->    round. CLAUDE.md §2c needs Kevin's sign-off for round 11.
->
-> **`firestore.rules` is untouched across all of Phase 2** (D11), verified by
-> `git log e6882d21..origin/main -- firestore.rules` being empty. **No rules
-> deploy at any point in Phase 2.**
 
 
 > ## 🟢 2026-08-26 (latest) — **PER-ENTRY DUES PHASE 2 T1+T2 ARE MERGED AND DEPLOYED. #599–#602 IN. FUNCTIONS DEPLOY VERIFIED BY SOURCE TIMESTAMP, NOT BY `Deploy complete!`.**
@@ -1092,17 +501,17 @@ so a citation such as "HANDOFF's STOP POINT box" in `PICKUP-PRESEASON-PILOT.md`
 (dated sections) or "the 2026-08-12 DEPLOY STATE box" resolves by searching the
 date there, not by reading 3,900 lines.
 
+Boxes from 2026-08-27 through 2026-10-10 are in
+[docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md](docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md),
+moved verbatim on 2026-12-10, with the same kind of Box index. **Nothing there
+is current state either.**
+
 ## Key documents
 
-| Doc | What |
-|---|---|
-| `HANDOFF.md` | THIS FILE — session entry point |
-| `PLAN-NFL-SIM-HARNESS.md` + `-REVIEW-LOG.md` | Locked harness plan + Codex trail |
-| `docs/archive/TAKEOVER-NFL-SIM-HARNESS.md` | Overnight-build narrative + deploy runbook (historical) |
-| `PLAN-SECURITY-OBSERVABILITY.md` + `-SWEEPS.md` + `-REVIEW-LOG.md` | Security/observability plan — Phase 1 + Phase 2 both shipped+deployed (PR #171, #173); Phase 3 not started |
-| `docs/archive/PROMPT-GRILL-PLAYER-PROFILES.md` | Consumed — profiles shipped via PR #153 |
-| `CONTEXT.md` | Glossary (Sim Run, Test Pool, Scenario, Golden Scenario, Scenario Oracle, …) |
-| `docs/adr/0006-*.md` | Real-path fidelity via extracted internals |
+`AGENTS.md` is the entry file and routes to everything else. `docs/README.md`
+says where each kind of document lives. This section used to carry its own
+table; it named plans at paths they left on 2026-09-09, so it was removed
+rather than kept as a second catalog.
 
 ## Environment / deploy facts (unchanged)
 
@@ -1111,7 +520,7 @@ date there, not by reading 3,900 lines.
   — this is the URL other runbooks mean by "the dashboard URL in HANDOFF's box".
 - Deploy: `npm --prefix functions ci` first (NOT `install` — it rewrites the lockfile and dirties the tree the deploy packages), then `npx firebase deploy --only functions:… --project gridiron-gamble-uzuqo`. Functions before rules. Frontend = Coolify — **manual trigger only**, pushing to `main` does NOT auto-deploy it (corrects a stale claim that lived here; matches CLAUDE.md + the mmp-deploy-and-operate skill).
 - Emulator tests need Java on PATH: `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-21.0.11.10-hotspot`; run `npm --prefix functions run test:emulator`. Unit: `npm --prefix functions test` (410 tests; emulator suite 39).
-- **PR review = TWO reviewers.** `codex exec review --base origin/main` before opening the PR, judgement up to 10 rounds, past 10 ask Kevin with a reason (CLAUDE.md §2c — it was 5, raised 2026-07-27). **AND qodo on the PR itself — Kevin, 2026-07-31: *"Qodo is now active and must be used."*** (§2b; it was off from 2026-07-25 only while the trial had lapsed, and an overnight prompt on 2026-07-30 repeated that stale line). Stop when both are clean and your own read of the diff agrees. qodo costs nothing per run and codex is billed per call, so the round budget is spent on codex. Validate every finding before fixing; a rejection needs written reasoning **on the PR**.
+- **PR review = two reviewers: codex before the PR opens, and the second reviewer `AGENTS.md` §2b names (Greptile today; qodo was cancelled 2026-12-02).** The commands, the round cap and the stopping rule are in `AGENTS.md` §2b and §2c and are not restated here.
 - Untracked strays at root: `PLAN-SECURITY-OBSERVABILITY*.md` (copies of branch-committed files). Harmless; don't commit blindly. **`PLAN-LOOPS.md` is no longer on this list** — it is tracked at `docs/plans/PLAN-LOOPS.md` as of 2026-09-19. If a copy still sits at the root of `D:\march-melee-pools`, diff it against the tracked one and DELETE it: two copies of a loop activation ledger is the bug that file was written to fix.
 
 ## Do NOT re-do
