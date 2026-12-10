@@ -633,3 +633,42 @@ Both ACCEPTED.
    recorder prices as unknown. The SDK types the field as always present, so
    this is a guard for a case not seen, and the honest value for it is "not
    known".
+
+## Round 6 — head `22236e28`
+
+Codex's summary, verbatim: "Concurrent writes can exceed the shared telemetry
+wait budget, and unrecognized model variants can be reported as priced."
+
+1. **[P2] Reserve the shared wait budget before awaiting telemetry** —
+   `lib/usageEvents.ts:327-329`. "The remaining allowance is calculated before
+   the write is awaited, but charged only after the wait ends. On an instance
+   handling 20 concurrent calls with slow Firestore commits, all 20 can see the
+   full two-second allowance and wait for about 40 caller-seconds in a window
+   capped at six. Reserve each call's allowance synchronously, then refund
+   unused time only to the window that granted it."
+2. **[P2] Restrict model price matching to recognized variants** —
+   `lib/priceCatalog.ts:105-106`. "The prefix check prices any suffix after a
+   dash, not just dated variants. If the provider returns an unlisted model such
+   as `claude-haiku-5-5-preview`, the rollup applies the existing rate and does
+   not increment `unpricedCalls`."
+
+### Claude's response
+
+1. **REJECTED, with the comment that invited it corrected.** The description is
+   accurate: overlapping calls can each wait 2 s. It is not a defect. The window
+   limit exists for one harm, a SEQUENTIAL run losing wall-clock time (rounds 1
+   and 5). Calls that overlap do not add to each other's wall time, and each is
+   still held to the 2 s per-call budget, which is the promise made to a caller.
+   The proposed fix has a cost the finding does not weigh: with 2 s reserved per
+   call, the 4th overlapping call on an instance gets an allowance of zero while
+   Firestore is healthy and its write needs about 0.1 s. A write nobody waits
+   for is the one an instance freeze can lose, and gen-2 functions run many
+   requests on one instance. That would trade real events on a healthy backend
+   for a tidy sum on a slow one. What was wrong is my comment, which said "ALL
+   callers". It now says what is limited (a sequential run, charged when a wait
+   ends) and records this decision. One test pins that 10 overlapping calls each
+   wait for their write.
+2. **Accepted.** An id prices as a row only when it IS the row's key, or the key
+   plus a dated snapshot suffix (`-` and eight digits). Every other longer id
+   is unpriced and counts as unpriced. Eight ids that the prefix rule priced
+   are pinned as null, and `claude-haiku-5-5-preview` on the live table.

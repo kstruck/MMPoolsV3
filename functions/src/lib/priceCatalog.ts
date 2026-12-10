@@ -78,14 +78,23 @@ export interface CostEstimate {
 }
 
 /**
- * Longest-prefix match, so an id that extends a longer key prices as that key
- * and not as a shorter one that is also a prefix. Sorting by descending key
- * length is what makes that hold: a plain `startsWith` scan over object order
- * would let the shorter key win and return a WRONG price.
+ * A model id prices as a row in two cases only: it IS the row's key, or it is
+ * the key plus a dated snapshot suffix (`-YYYYMMDD`, eight digits).
  *
- * The table is a parameter so the test can prove the ordering rule with a
- * table that has two keys of that shape. The live table has one row today.
+ * It was a prefix match at a dash until codex round 6 on the Claude re-cut.
+ * That priced ANY longer id as its family: an id such as
+ * `claude-haiku-5-5-preview` got the family's price and did not count as
+ * unpriced, and no price is known for it. A wrong price is worse than no
+ * price: it feeds the Phase 2.3 breaker as if it were measured. A dated
+ * snapshot is the one variant that is the same model at the same price.
+ *
+ * `claude-haiku-5-50` is not `claude-haiku-5-5`: neither case matches it.
+ *
+ * The table is a parameter so the test can prove the rule on a table with a
+ * family and a longer variant. The live table has one row today.
  */
+const DATED_SNAPSHOT_SUFFIX = /-\d{8}$/;
+
 export function lookupTokenPrice(
     model: string | null | undefined,
     table: Readonly<Record<string, TokenPrice>> = CLAUDE_PRICES,
@@ -94,15 +103,10 @@ export function lookupTokenPrice(
     const normalized = model.trim().toLowerCase();
     if (!normalized) return null;
 
-    const keys = Object.keys(table).sort((a, b) => b.length - a.length);
-    for (const key of keys) {
-        // Boundary-safe: `key + "-"`, not a bare startsWith. A bare prefix
-        // match would price an id like "claude-haiku-5-50" as
-        // "claude-haiku-5-5" — a WRONG number rather than the honest null this
-        // module is built to return (codex round 2, finding 4, on the first
-        // cut). Mispricing is worse than not pricing: it feeds the Phase 2.3
-        // breaker as if it were measured.
-        if (normalized === key || normalized.startsWith(key + "-")) {
+    // The id as it is first: a row whose own key ends in eight digits must
+    // win over the same id read as "family plus date".
+    for (const key of [normalized, normalized.replace(DATED_SNAPSHOT_SUFFIX, "")]) {
+        if (Object.prototype.hasOwnProperty.call(table, key)) {
             return { key, price: table[key] };
         }
     }

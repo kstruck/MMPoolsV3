@@ -22,8 +22,9 @@ import { CLAUDE_MODEL } from '../claude';
  *    a surprise on the first invoice.
  * 3. THE LONG-PROMPT RATE CARD moves the WHOLE request, output included, and
  *    the prompt length counts cache tokens.
- * 4. LONGEST-PREFIX WINS, at a `-` boundary. Proved with a table of its own,
- *    because the live table has one row.
+ * 4. AN ID PRICES AS A ROW ONLY WHEN IT IS THE ROW, or the row plus a dated
+ *    snapshot suffix. Any other longer id is unpriced. Proved with a table of
+ *    its own, because the live table has one row.
  */
 
 describe('priceCatalog — the live model', () => {
@@ -135,32 +136,51 @@ describe('priceCatalog — the catalog is well-formed', () => {
 
 describe('priceCatalog — model id matching', () => {
   const card = (usd: number) => ({ inputPerMillionUSD: usd, outputPerMillionUSD: usd, cacheReadPerMillionUSD: usd });
-  // ⚠️ DECLARATION ORDER IS DELIBERATELY ADVERSE: the family comes BEFORE its
-  // longer variant. A scan in object order, first match wins, returns the
-  // WRONG row for the variant. Do not "tidy" this into longest-first order:
-  // that would let this test pass with the sort deleted.
   const TABLE: Record<string, TokenPrice> = {
     'model-a': { standard: card(1), asOf: '2026-01-01' },
     'model-a-lite': { standard: card(2), asOf: '2026-01-01' },
+    // A row whose own key ends in eight digits.
+    'model-b-20260101': { standard: card(3), asOf: '2026-01-01' },
+    'model-b': { standard: card(4), asOf: '2026-01-01' },
   };
 
-  it('the test table really is in the adverse order', () => {
-    const keys = Object.keys(TABLE);
-    expect(keys.indexOf('model-a')).toBeLessThan(keys.indexOf('model-a-lite'));
-  });
-
-  it('the longest matching key wins', () => {
+  it('an id that IS a row prices as that row, the longer variant included', () => {
+    expect(lookupTokenPrice('model-a', TABLE)?.key).toBe('model-a');
     expect(lookupTokenPrice('model-a-lite', TABLE)?.key).toBe('model-a-lite');
-    expect(lookupTokenPrice('model-a-lite-preview-02', TABLE)?.key).toBe('model-a-lite');
-    expect(lookupTokenPrice('model-a-001', TABLE)?.key).toBe('model-a');
   });
 
-  it('matches at a dash boundary only: a longer word is another model', () => {
-    // "model-alite" is not "model-a" plus a variant. A bare prefix match
-    // would price it as "model-a": a wrong number, where null is the honest one.
-    expect(lookupTokenPrice('model-alite', TABLE)).toBeNull();
-    expect(lookupTokenPrice('claude-haiku-5-50')).toBeNull();
-    expect(estimateClaudeCostUSD('claude-haiku-5-50', { inputTokens: 1000, outputTokens: 1000 }).priced).toBe(false);
+  it('a dated snapshot prices as its row', () => {
+    expect(lookupTokenPrice('model-a-20261001', TABLE)?.key).toBe('model-a');
+    expect(lookupTokenPrice('model-a-lite-20261001', TABLE)?.key).toBe('model-a-lite');
+  });
+
+  it('a row whose own key is dated wins over the family row', () => {
+    expect(lookupTokenPrice('model-b-20260101', TABLE)?.price.standard.inputPerMillionUSD).toBe(3);
+    expect(lookupTokenPrice('model-b-20260202', TABLE)?.price.standard.inputPerMillionUSD).toBe(4);
+  });
+
+  it.each([
+    'model-a-preview',          // a variant nobody priced
+    'model-a-001',              // digits, but not a date suffix
+    'model-a-lite-preview-02',
+    'model-a-2026100',          // seven digits
+    'model-a-202610011',        // nine digits
+    'model-a-20261001-beta',    // a date, then more
+    'model-alite',              // a longer word, not a variant
+    'model',                    // shorter than every key
+  ])('an id that is not a row and not a dated snapshot is UNPRICED: %s', (id) => {
+    // A prefix match priced each of these as "model-a": a wrong number,
+    // where null is the honest one (codex r6).
+    expect(lookupTokenPrice(id, TABLE)).toBeNull();
+  });
+
+  it('the live table: a longer id is unpriced, and is counted as unpriced', () => {
+    for (const id of ['claude-haiku-5-50', 'claude-haiku-5-5-preview', 'claude-haiku-5']) {
+      expect(lookupTokenPrice(id), id).toBeNull();
+      const r = estimateClaudeCostUSD(id, { inputTokens: 1000, outputTokens: 1000 });
+      expect(r.priced, id).toBe(false);
+      expect(r.estimatedCostUSD, id).toBeNull();
+    }
   });
 
   it('is case-insensitive and ignores outer spaces', () => {

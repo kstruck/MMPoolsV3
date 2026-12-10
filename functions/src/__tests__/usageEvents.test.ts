@@ -419,6 +419,25 @@ describe('usageEvents — the write has a wait budget', () => {
     }
   });
 
+  it('calls that OVERLAP each get the per-call budget: the window limit is for a sequential run', async () => {
+    // Codex r6 asked for the allowance to be reserved up front. Rejected: on a
+    // healthy backend that would give the 4th overlapping call no wait at all.
+    vi.useFakeTimers();
+    try {
+      h.commitImpl = () => new Promise<void>((resolve) => { setTimeout(resolve, 100); });
+      let done = 0;
+      const calls = Array.from({ length: 10 }, () => recordUsageEvent(sms).then(() => { done++; }));
+      await vi.advanceTimersByTimeAsync(99);
+      expect(done, 'an overlapping call did not wait for its write').toBe(0);
+      await vi.advanceTimersByTimeAsync(2);
+      await Promise.all(calls);
+      expect(done).toBe(10);
+    } finally {
+      h.commitImpl = undefined;
+      vi.useRealTimers();
+    }
+  });
+
   it('a write that settles frees its place: the limit is on OPEN writes, not on writes', async () => {
     // 3 x the limit, one after the other, each one prompt: none is dropped.
     for (let i = 0; i < USAGE_MAX_IN_FLIGHT_WRITES * 3; i++) {

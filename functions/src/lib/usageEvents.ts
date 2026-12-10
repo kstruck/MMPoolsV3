@@ -45,8 +45,8 @@ export const RAW_EVENT_TTL_DAYS = 90;
 export const USAGE_WRITE_BUDGET_MS = 2000;
 
 /**
- * The most time ALL callers on one instance may spend waiting for usage writes
- * inside one window.
+ * The most time a run of calls, one after the other, may spend waiting for
+ * usage writes inside one window.
  *
  * The budget above bounds one call. It does not bound a RUN: the reminder job
  * sends to its recipients one at a time and awaits each send, so with a slow
@@ -69,6 +69,16 @@ export const USAGE_WRITE_BUDGET_MS = 2000;
  * loop gets about 60 waited writes a minute before this applies.
  *
  * Per function instance, in memory: there is nothing to share across instances.
+ *
+ * ⚠️ This is a limit on WALL-CLOCK time lost by a sequential run, and it is
+ * charged when a wait ENDS. It is not a cap on caller-seconds: 20 calls that
+ * overlap can each wait their own 2 seconds. That is on purpose (codex round 6
+ * asked for the allowance to be reserved before the wait; rejected). Calls
+ * that overlap do not add to each other's wall time, and each is still held to
+ * the per-call budget. Reserving 2 seconds per call up front would hand the
+ * 4th overlapping call an allowance of zero on a HEALTHY backend, where its
+ * write needs a tenth of a second, and a write nobody waits for is the one an
+ * instance freeze can lose. That trades real events for a tidy sum.
  */
 export const USAGE_WAIT_WINDOW_MS = 60_000;
 export const USAGE_WAIT_PER_WINDOW_MS = 6_000;
