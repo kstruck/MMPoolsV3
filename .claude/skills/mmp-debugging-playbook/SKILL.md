@@ -143,9 +143,9 @@ production error.
   new deploy. The deploy checkout's `git rev-parse HEAD` equal to the merge
   commit does not prove it either, and nor does a fresh log line: if the deploy
   failed, the OLD revision is still serving and still writes fresh logs. Prove
-  it with something that saw the new code ship or run:
-  - the deploy output itself, from that checkout at that SHA, ending in
-    `Deploy complete!` with the function named as updated; or
+  it with evidence that the new code is SERVING, not that a deploy ran (a
+  deploy log, even one ending in `Deploy complete!`, shows an attempt; a failed
+  revision leaves the old one serving):
   - for a v2 function, the serving Cloud Run revision's creation time being
     after the deploy (GCP console, Cloud Run, the service, Revisions); or
   - behaviour that only the fixed code has: a log line it alone writes, or a
