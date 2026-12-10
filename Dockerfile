@@ -101,5 +101,54 @@ RUN printf '%s\n' "$VITE_FIREBASE_PROJECT_ID" > /etc/nginx/mmp-build-project
 # Fix permissions
 RUN chmod -R 755 /usr/share/nginx/html && chmod 755 /docker-entrypoint.d/40-mmp-environment.sh
 
+# Run as the image's own unprivileged `nginx` user (uid 101), not root
+# (Aikido scan 2026-12-08, ACP #79). Before this, the entrypoint and the nginx
+# master process ran as root; only the workers dropped to `nginx`.
+#
+# What a non-root nginx needs to start, and nothing more:
+#   - the pid file somewhere it can write (the stock config says /run);
+#   - no `user` directive (it only works for root, and warns otherwise);
+#   - its cache directory.
+# The two `grep`s fail the build if a future base image words those lines
+# another way, instead of shipping an image that cannot start.
+#
+# A PRODUCTION IMAGE GETS NO OTHER WRITE ACCESS (codex r1). The site files, the
+# nginx config and /etc/nginx/mmp-env stay root's, as they were when only the
+# workers ran as `nginx`: the user that answers requests can read them and
+# cannot change them. The master is that same user now, so a writable config
+# would be one a worker could rewrite and then make the master reload.
+#
+# A STAGING IMAGE is the exception, decided HERE, at build time, by the project
+# the bundle is built for. On a staging container
+# scripts/docker/40-mmp-environment.sh rewrites conf.d/default.conf, writes
+# mmp-env/noindex.conf and replaces robots.txt / sitemap.xml, and it refuses to
+# run as staging unless the image was built for that same non-production
+# project. So an image built for any project but production's hands those
+# three places to `nginx` (`sed -i` writes a temp file beside its target, so
+# the directories too). An unset project is treated as production, as the
+# start script treats it. /etc/nginx/mmp-env is made here in both cases: the
+# script's `mkdir -p` could not make it inside root's /etc/nginx.
+#
+# The project is read from the SAME record, with the SAME clean-up
+# (`tr -d ' \t\r\n'`), as the start script reads it (codex r2). Reading the raw
+# build argument here would let "gridiron-gamble-uzuqo " (a trailing space in
+# the Coolify field) count as staging at build and as production at start.
+#
+# PORT 80 IS KEPT. A non-root process may bind it inside a container because
+# Docker (20.10 and later) sets net.ipv4.ip_unprivileged_port_start=0 there.
+# Coolify's port setting does not change. On a runtime without that default
+# nginx stops at start with "bind() to 0.0.0.0:80 failed (13: Permission
+# denied)"; `tests/docker/www-image.sh` proves the bind on the image itself.
+RUN sed -i -e '/^user[[:space:]]/d' -e 's#^pid[[:space:]].*#pid /tmp/nginx.pid;#' /etc/nginx/nginx.conf \
+    && grep -q '^pid /tmp/nginx.pid;$' /etc/nginx/nginx.conf \
+    && ! grep -q '^user[[:space:]]' /etc/nginx/nginx.conf \
+    && mkdir -p /etc/nginx/mmp-env \
+    && chown -R nginx:nginx /var/cache/nginx \
+    && built="$(tr -d ' \t\r\n' < /etc/nginx/mmp-build-project)" \
+    && if [ -n "$built" ] && [ "$built" != "gridiron-gamble-uzuqo" ]; then \
+        chown -R nginx:nginx /etc/nginx/conf.d /etc/nginx/mmp-env /usr/share/nginx/html; \
+    fi
+USER nginx
+
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
