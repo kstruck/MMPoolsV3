@@ -39,7 +39,7 @@ const admin = require('firebase-admin');
 | Pool members list | `pools/{id}/members/{uid}` | Member Record; has `userName` copied at join |
 | Entries and picks | `pools/{id}/entries/*` | `userName` copied at join |
 | Standings | `pools/{id}/standings/current` | Written by `nflAutoScoreJob` about every 5 minutes; blank right after a change is normal, wait one cycle before calling it a bug |
-| Names everywhere | `users/{uid}.displayName`, propagated to member and entry docs by `onUserNameChanged` (`functions/src/userNameSync.ts`, PR #690) | Before #690 names were copied once at join and never followed edits |
+| Names everywhere | `users/{uid}.name` (the stored profile name; not `displayName`), propagated to member and entry docs by `onUserNameChanged` (`functions/src/userNameSync.ts`, PR #690) | Before #690 names were copied once at join and never followed edits |
 | Audit | `pools/{id}/audit` (written by `functions/src/audit.ts`), `admin_audit` | `POOL_CANCELED`, `PROXY_PICK_SUBMITTED` and other constants in `functions/src` |
 | Membership drift | `node functions/scripts/censusMembership.mjs` (add `--all-types` for every pool type) | Read-only; lists members missing from `participantIds`. Expected output: no rows |
 
@@ -67,7 +67,7 @@ const admin = require('firebase-admin');
 
 ### Member shows as "New User" or an old name
 
-1. Check `users/{uid}.displayName` versus `members/{uid}.userName` and the entry docs.
+1. Check `users/{uid}.name` (the field the join and `onUserNameChanged` read; not `displayName`) versus `members/{uid}.userName` and the entry docs.
 2. Since #690, saving the profile name propagates. Members named before #690 need one more save to fire the trigger; if the name has not changed, the trigger does not fire, so change it and change it back. A backfill script would be the better fix if many members are affected.
 
 ### Delete entry is greyed out
