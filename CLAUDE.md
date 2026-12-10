@@ -158,10 +158,19 @@ ever adopted. Two parts of it generalize and are worth re-reading first:
   own way of missing a finding on a busy PR:
 
   ```bash
+  # A FAILED request must abort, not advance. Without the `|| { ... exit 1; }`,
+  # an empty body makes `[ "" -eq 0 ]` error, the break is skipped, and the loop
+  # walks to the next page — silently skipping a page of findings on a transient
+  # failure, and never terminating on a persistent one.
   for s in issues/<N>/comments pulls/<N>/comments pulls/<N>/reviews; do
-    p=1; while :; do
-      out=$(gh api "repos/kstruck/MMPoolsV3/$s?per_page=100&page=$p")
-      [ "$(jq length <<<"$out")" -eq 0 ] && break
+    p=1
+    while :; do
+      out=$(gh api "repos/kstruck/MMPoolsV3/$s?per_page=100&page=$p") || {
+        echo "ABORT: gh api failed on $s page $p — verdict UNKNOWN, NOT absent" >&2
+        exit 1
+      }
+      n=$(jq length <<<"$out") || { echo "ABORT: unparseable response" >&2; exit 1; }
+      [ "$n" -eq 0 ] && break          # a real empty array is the only clean stop
       jq -r '.[] | "\(.user.login)\t\(.updated_at // .submitted_at)"' <<<"$out"
       p=$((p+1))
     done
@@ -480,12 +489,27 @@ retries ONLY on that string and fails outright on anything else — so a one-off
 local failure is not the transient CI would have ridden out. To match CI, wrap
 it:
 
+⚠️ **The status must propagate, or the wrapper reports a pass where CI fails.**
+A bare `break` on a real finding leaves the loop's exit status at 0, and so does
+the last `sleep` when all three attempts hit registry errors — so a caller
+scripting on `$?` records a pass in exactly the two cases CI treats as failures.
+Use a function that returns, not a loop that breaks:
+
 ```bash
-for i in 1 2 3; do
-  out=$(node scripts/auditGate.mjs 2>&1) && { echo "$out"; break; }
-  echo "$out"; grep -q "audit endpoint returned an error" <<<"$out" || break
-  echo "registry error (attempt $i/3) — retrying in 20s"; sleep 20
-done
+audit_tree() {                   # $1 = path to auditGate.mjs from $PWD
+  for i in 1 2 3; do
+    out=$(node "$1" 2>&1) && { echo "$out"; return 0; }
+    echo "$out"
+    # Anything that is not a registry error is a real finding: fail, do not retry.
+    grep -q "audit endpoint returned an error" <<<"$out" || return 1
+    [ "$i" = 3 ] && { echo "registry error after 3 attempts — NOT masked"; return 1; }
+    echo "registry error (attempt $i/3) — retrying in 20s"; sleep 20
+  done
+}
+
+audit_tree scripts/auditGate.mjs                          || echo "ROOT FAILED"
+(cd functions     && audit_tree ../scripts/auditGate.mjs) || echo "FUNCTIONS FAILED"
+(cd scripts/agent && audit_tree ../auditGate.mjs)         || echo "AGENT FAILED"
 ```
 
 ```bash
