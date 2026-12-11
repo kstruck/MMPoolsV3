@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
@@ -38,7 +38,22 @@ describe('the squares manager no longer loads or saves themes', () => {
 });
 
 describe('why the picker is hidden: nothing applies a theme yet', () => {
-  it('themeUtils still exports the apply function that nothing calls', () => {
-    expect(source('src/utils/themeUtils.ts')).toMatch(/export\s+(const|function)\s+themeToStyleVars\b/);
+  const files = (readdirSync(resolve(process.cwd(), 'src'), { recursive: true }) as string[])
+    .map((f) => `src/${f.replace(/\\/g, '/')}`)
+    .filter((f) => /\.(ts|tsx|css)$/.test(f) && !/\.test\.tsx?$/.test(f));
+
+  it('finds the source tree (a scan of nothing would pass vacuously)', () => {
+    expect(files).toContain('src/utils/themeUtils.ts');
+    expect(files.length).toBeGreaterThan(100);
+  });
+
+  it('nothing outside themeUtils calls the apply functions or reads a --theme-* variable', () => {
+    const users = files
+      .filter((f) => f !== 'src/utils/themeUtils.ts')
+      .filter((f) => /\b(themeToStyleVars|getPoolBackground)\s*\(|var\(--theme-/.test(source(f)));
+    // This fails when someone wires a theme into a page. That is the moment
+    // the picker may come back: restore it in the same change and delete this
+    // file's first describe block.
+    expect(users).toEqual([]);
   });
 });
