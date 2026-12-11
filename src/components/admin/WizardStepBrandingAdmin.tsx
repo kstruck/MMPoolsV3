@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sparkles, Trash2, Settings } from 'lucide-react';
-import type { GameState, PoolTheme } from '../../types';
+import type { GameState } from '../../types';
 // PLAN-HELP-SYSTEM T5. Direct, not through the `ui` barrel — the barrel does
 // not export it (see `ui/Field.tsx`, which imports it the same way).
 import { HelpTip } from '../ui/HelpTip';
@@ -8,84 +8,28 @@ import { HelpTip } from '../ui/HelpTip';
 interface WizardStepBrandingAdminProps {
     gameState: GameState;
     updateConfig: (updates: Partial<GameState>) => void;
-    availableThemes: PoolTheme[];
-    handleThemeSelect: (theme: PoolTheme) => void;
     handleLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
+/*
+ * The "Pool Theme" picker that used to sit at the top of this step is REMOVED
+ * (Kevin, 2026-12-11). It saved `themeId` on the pool, and nothing ever read
+ * that field to draw a page: `themeToStyleVars` in `utils/themeUtils.ts` has
+ * no caller and no stylesheet uses a `--theme-*` variable. A commissioner
+ * could pick any theme and the pool looked the same.
+ *
+ * Do not put the picker back on its own. It belongs with the code that applies
+ * a theme to the pool page. The removed markup is in git history
+ * (`git log -S"Pool Theme" -- src/components/admin/WizardStepBrandingAdmin.tsx`).
+ * `WizardStepBrandingAdmin.dom.test.tsx` holds the removal.
+ */
 export const WizardStepBrandingAdmin: React.FC<WizardStepBrandingAdminProps> = ({
     gameState,
     updateConfig,
-    availableThemes,
-    handleThemeSelect,
     handleLogoUpload
 }) => {
     return (
         <div className="space-y-6 animate-in slide-in-from-right duration-200">
-            {/* Theme Selector */}
-            {availableThemes.length > 0 && (
-                <div className="bg-surface border border-line rounded-xl p-6">
-                    <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-2 flex items-center gap-2">
-                        <Sparkles size={20} className="text-gold-700 dark:text-gold-400" /> Pool Theme
-                    </h3>
-                    <p className="text-muted text-sm mb-6">Select a color theme for your pool. This changes the overall look and feel.</p>
-
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {/* No Theme Option */}
-                        <button
-                            onClick={() => updateConfig({ themeId: undefined })}
-                            className={`p-4 rounded-xl border transition-ui text-left relative z-10 cursor-pointer ${!gameState.themeId ? 'border-navy-600 ring-2 ring-navy-600 bg-navy-600/10' : 'border-line hover:border-navy-600 bg-card'}`}
-                        >
-                            <div className="h-12 rounded-lg bg-card mb-3 flex items-center justify-center">
-                                <span className="text-faint text-xs">Default</span>
-                            </div>
-                            <span className="font-display font-bold uppercase text-[color:var(--text)] text-sm">Classic Dark</span>
-                            <span className="text-xs text-muted block">Original theme</span>
-                        </button>
-
-                        {availableThemes.map((theme) => (
-                            <button
-                                key={theme.id || theme.name}
-                                onClick={() => handleThemeSelect(theme)}
-                                className={`p-4 rounded-xl border transition-ui text-left relative z-10 cursor-pointer ${gameState.themeId === theme.id ? 'border-navy-600 ring-2 ring-navy-600' : 'border-line hover:border-navy-600'}`}
-                            >
-                                {/* Theme Preview */}
-                                <div
-                                    className="h-12 rounded-lg mb-3 flex items-center justify-center"
-                                    style={{ background: theme.colors?.background }}
-                                >
-                                    {/* Mini grid preview */}
-                                    <div className="flex gap-0.5">
-                                        {[0, 1, 2, 3].map(i => (
-                                            <div
-                                                key={i}
-                                                className="w-2 h-2 rounded-sm"
-                                                style={{
-                                                    background: i % 2 === 0 ? theme.grid?.cellBackground : theme.grid?.cellBackgroundAlt,
-                                                    border: `1px solid ${theme.grid?.cellBorder}`
-                                                }}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                                <span className="font-display font-bold uppercase text-[color:var(--text)] text-sm">{theme.name}</span>
-                                <span className="text-xs text-muted block truncate">{theme.description}</span>
-                                {/* Color dots */}
-                                <div className="flex gap-1 mt-2">
-                                    {['primary', 'secondary', 'success'].map(key => (
-                                        <div
-                                            key={key}
-                                            className="w-3 h-3 rounded-full border border-line"
-                                            style={{ background: (theme.colors as any)?.[key] }}
-                                        />
-                                    ))}
-                                </div>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            )}
-
             <div className="bg-surface border border-line rounded-xl p-6">
                 <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-2">Customization</h3>
                 <p className="text-muted text-sm mb-6">Make the pool your own with a custom logo and background.</p>
