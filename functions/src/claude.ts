@@ -2,6 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { defineSecret } from "firebase-functions/params";
 import { AIProviderError, providerFailureReason } from "./lib/aiProviderError";
+import { recordUsageEvent } from "./lib/usageEvents";
 
 // Re-exported so existing importers of `./claude` keep working; the logic is
 // pure and lives in `lib/` so it can be unit-tested without the provider SDK.
@@ -81,17 +82,63 @@ export interface GenerateAIOptions {
     deadlineMs?: number;
 }
 
+/**
+ * Attribution context for a Claude call (PLAN-COST-CONTROLS Phase 1.3).
+ *
+ * REQUIRED, and deliberately not optional: the plan's Phase 1 exit gate is that
+ * EVERY external paid call produces an attributable usage event. An optional
+ * parameter would let a new call site silently opt out of attribution, which is
+ * exactly the enumeration gap the sweeps exist to close. Same reasoning as the
+ * `audience` parameter added to `sendCourierSMS` in Phase 0.5.3.
+ */
+export interface AIUsageContext {
+    /** Stable feature label, e.g. "ai.dispute" / "ai.winner" / "ai.recap". */
+    feature: string;
+    poolId?: string | null;
+    userId?: string | null;
+}
+
+/** A token count from the provider's `usage`, or null. Never a guess. */
+const tokenCount = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
 export const generateAIResponse = async (
     systemInstruction: string,
     facts: any,
+    usageContext: AIUsageContext,
     jsonSchema: JsonSchema | null = OUTPUT_SCHEMA,
     options: GenerateAIOptions = {},
 ): Promise<any> => {
+    const startedAt = Date.now();
+    // Guards against double-counting ONE provider call. The checks after the
+    // call (a refusal, a cut-off answer, JSON that does not parse) throw inside
+    // the same try block as the call, and land in the catch below. Without
+    // this flag each of them would record BOTH a success and an error event,
+    // inflating `calls` in the daily rollup while the cost lands only once.
+    // The cost ledger's question is "did the provider run and bill us", and
+    // what we thought of the answer does not change that.
+    let providerCallRecorded = false;
+    const attribution = {
+        provider: "claude" as const,
+        feature: usageContext.feature,
+        poolId: usageContext.poolId ?? null,
+        userId: usageContext.userId ?? null,
+    };
     const apiKey = claudeApiKey.value();
     // Checked BEFORE any network call, so a missing secret says so. An
     // `AIProviderError`, so the reason reaches the request document: a plain
     // Error was written as UNKNOWN, which the screen does not show (codex r2).
     if (!apiKey) {
+        // Recorded as `skipped`, matching how `sendCourierSMS` treats a missing
+        // Courier token. No provider call happens, so it costs nothing — but a
+        // misconfigured deployment must be VISIBLE in the rollup rather than
+        // silently producing no telemetry at all, which is indistinguishable
+        // from "the feature was never used".
+        await recordUsageEvent({
+            ...attribution,
+            outcome: "skipped",
+            latencyMs: Date.now() - startedAt,
+            errorCode: "not_configured",
+        });
         console.error("[claude] request failed (NO_API_KEY): CLAUDE_API_KEY is not set.");
         throw new AIProviderError("NO_API_KEY", "CLAUDE_API_KEY is not set.");
     }
@@ -128,6 +175,38 @@ export const generateAIResponse = async (
                 ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
             },
         }, { signal: deadline });
+
+        // Phase 1.3: `usage` is the only MEASURED token count there is, and
+        // Phase 2.3's spend breaker is built on it. Thinking tokens are inside
+        // `output_tokens`. A count the provider did not send records as null,
+        // so the call is unpriced rather than priced at zero.
+        //
+        // Recorded HERE, before the stop-reason and parse checks: a refusal
+        // and a cut-off answer are both HTTP 200 and both billed.
+        // The SDK types `usage` as always present. It is read as optional all
+        // the same: a missing count must end as unpriced, not as a crash in
+        // the code that watches the call.
+        const usage: Partial<Anthropic.Usage> = response.usage ?? {};
+        // The model the PROVIDER says it ran, not the one that was asked for
+        // (plan 1.3: "model actually used"). The two are the same id today. If
+        // the provider ever answers with another id, the event must show it and
+        // must be priced by it; an id with no price row records as unpriced.
+        // An answer that names NO model records null, which is unpriced too:
+        // the requested id is what was asked for, not what is known to have run.
+        const modelUsed = typeof response.model === "string" && response.model.trim()
+            ? response.model
+            : null;
+        await recordUsageEvent({
+            ...attribution,
+            outcome: "success",
+            latencyMs: Date.now() - startedAt,
+            model: modelUsed,
+            inputTokens: tokenCount(usage.input_tokens),
+            outputTokens: tokenCount(usage.output_tokens),
+            cacheReadTokens: tokenCount(usage.cache_read_input_tokens),
+            cacheWriteTokens: tokenCount(usage.cache_creation_input_tokens),
+        });
+        providerCallRecorded = true;
 
         // The answer is NOT `content[0]`: a response can begin with thinking
         // blocks. Read the text blocks by type.
@@ -193,6 +272,24 @@ export const generateAIResponse = async (
             : error instanceof Anthropic.APIConnectionTimeoutError ? "TIMEOUT"
             : error instanceof Anthropic.APIConnectionError ? "CONNECTION_ERROR"
             : providerFailureReason(error);
+        // An ATTEMPTED call that failed may still be billed, and a spike in
+        // errors is itself a cost signal — so failures are recorded too.
+        // `errorCode` is the SHORT STABLE reason code (TIMEOUT / HTTP_403 /
+        // RATE_LIMIT_ERROR / UNKNOWN), never the provider's message text:
+        // prompts must never enter telemetry (plan 1.4).
+        //
+        // Skipped when the provider call was recorded already. That cannot
+        // happen on this path today (the checks after the call throw an
+        // `AIProviderError`, which returns above), and the flag keeps it so if
+        // a later edit adds a throw of another kind.
+        if (!providerCallRecorded) await recordUsageEvent({
+            ...attribution,
+            outcome: "error",
+            latencyMs: Date.now() - startedAt,
+            model: CLAUDE_MODEL,
+            errorCode: reason,
+        });
+
         // One try only (see the limits above). No second request here.
         console.error(`[claude] request failed (${reason}):`, error?.message || String(error));
 

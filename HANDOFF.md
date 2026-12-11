@@ -1,5 +1,51 @@
 # HANDOFF — Session entry point
 
+> ## 🟡 2026-12-09 — **COST CONTROLS PHASE 1 IS REBUILT FOR CLAUDE. IT OWES A FUNCTIONS DEPLOY, A RULES DEPLOY AND TWO TTL POLICIES.**
+>
+> Phase 1 of `docs/plans/PLAN-COST-CONTROLS.md` writes one usage event for
+> every paid-provider call: each Claude call (tokens, model, cost, pool,
+> caller) and each Courier SMS. ACP board task #86. It was built in #518 and
+> re-cut in #820; neither merged. #820 tracked `functions/src/gemini.ts`, and
+> #842 deleted that file on 2026-12-06. Kevin, 2026-12-09: "1, rebuild now".
+>
+> **What is new against #820:** the instrumentation is in `claude.ts`; the
+> price catalog holds Claude Haiku 5.5 (both rate cards, read from the public
+> price page on 2026-12-09); `suggestPropGrades` is covered (feature
+> `ai.propGrade`), which #820 did not know about; a refusal and a cut-off
+> answer are each one billed event.
+>
+> 🛑 **OWED ONCE IT MERGES, in this order.** Nothing is measured until the
+> first two are done.
+>
+> 1. Functions deploy. Every AI function and every SMS sender changes.
+> 2. Rules deploy. `provider_usage_events` and `provider_usage_daily` become
+>    readable by SUPER_ADMIN. With no rule they are closed to every client,
+>    so the order is safe either way.
+> 3. **Two TTL policies, and `firebase deploy` creates neither.**
+>    `lib/usageEvents.ts` stamps `expiresAt` on both collections (decision
+>    D3: 90 days on raw events, 24 months on daily aggregates). TTL is
+>    GCP-level configuration: until each policy exists its field does nothing
+>    and that collection grows without limit. `npm run deploy:ttl` is the two
+>    `gcloud` calls. Kevin's PC has no `gcloud`, so the path for him is the
+>    Google Cloud console (not the Firebase console): Firestore, then
+>    "Time-to-live (TTL)", then "Create policy", once for collection group
+>    `provider_usage_events` and once for `provider_usage_daily`, timestamp
+>    field `expiresAt` both times. The menu names are from memory of that
+>    console, NOT checked on 2026-12-09.
+>
+> ⚠️ **Nothing in the repo can verify step 3.** A check needs the Firestore
+> Admin API, which is another API surface from the firebase-admin client.
+> Deferred to Phase 2 / the Phase 6 dashboard, on scope.
+>
+> ⚠️ **The AI bill is Anthropic's now, not GCP's.** The $100 GCP budget in the
+> plan no longer covers AI spend. A spend limit on the Console account that
+> owns `CLAUDE_API_KEY` is the provider-side cap, and it is Kevin's to set.
+>
+> ⚠️ **CARRIED OVER UNVERIFIED since August:** whether Phase 0.5's
+> `ai_requests.createdAt` index override was ever deployed. The tell is a
+> `9 FAILED_PRECONDITION` on `adminHealth`'s AI-volume count. Unknown, not
+> owed and not done.
+
 > ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
 >
 > Kevin merged #842 and #847 and deployed both on 2026-12-08. ACP board task
