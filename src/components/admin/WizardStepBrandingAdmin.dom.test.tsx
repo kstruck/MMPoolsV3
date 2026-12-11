@@ -19,12 +19,31 @@ afterEach(cleanup);
 const pool = (over: Partial<GameState> = {}): GameState =>
     ({ id: 'pool-1', name: 'Test Pool', ...over }) as GameState;
 
-const renderStep = (gameState: GameState, updateConfig = vi.fn()) => {
+/*
+ * The removed picker drew itself only when it was handed a non-empty theme
+ * list. So every render here still hands the step that list and a select
+ * handler, the way AdminPanel used to. The props are not on the component's
+ * type any more, hence the cast. If the picker markup ever comes back, these
+ * props make it render and the tests below fail (codex r2).
+ */
+const legacyThemeProps = {
+    availableThemes: [{
+        id: 'theme-abc',
+        name: 'Midnight Gold',
+        description: 'A dark theme',
+        colors: { background: '#000', primary: '#111', secondary: '#222', success: '#333' },
+        grid: { cellBackground: '#444', cellBackgroundAlt: '#555', cellBorder: '#666' },
+    }],
+    handleThemeSelect: vi.fn(),
+} as object;
+
+const renderStep = (gameState: GameState, updateConfig = vi.fn(), handleLogoUpload = vi.fn()) => {
     render(
         <WizardStepBrandingAdmin
+            {...legacyThemeProps}
             gameState={gameState}
             updateConfig={updateConfig}
-            handleLogoUpload={vi.fn()}
+            handleLogoUpload={handleLogoUpload}
         />,
     );
     return updateConfig;
@@ -37,6 +56,7 @@ describe('WizardStepBrandingAdmin — no theme picker', () => {
             expect(screen.queryByText(/Pool Theme/i)).toBeNull();
             expect(screen.queryByText(/Classic Dark/i)).toBeNull();
             expect(screen.queryByText(/color theme/i)).toBeNull();
+            expect(screen.queryByText(/Midnight Gold/)).toBeNull();
             cleanup();
         }
     });
@@ -52,8 +72,12 @@ describe('WizardStepBrandingAdmin — no theme picker', () => {
     });
 
     it('keeps the logo upload and the background colour', () => {
-        const updateConfig = renderStep(pool());
-        expect(screen.getByText(/Upload Logo/)).toBeTruthy();
+        const handleLogoUpload = vi.fn();
+        const updateConfig = renderStep(pool(), vi.fn(), handleLogoUpload);
+        const fileInput = screen.getByText(/Upload Logo/).querySelector('input[type="file"]');
+        expect(fileInput).not.toBeNull();
+        fireEvent.change(fileInput!, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
+        expect(handleLogoUpload).toHaveBeenCalledTimes(1);
         expect(screen.getByText(/Background color/)).toBeTruthy();
         fireEvent.click(screen.getByText('Reset to Default'));
         expect(updateConfig).toHaveBeenCalledWith({ branding: { backgroundColor: '#0f172a' } });

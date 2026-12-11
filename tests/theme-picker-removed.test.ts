@@ -47,13 +47,17 @@ describe('why the picker is hidden: nothing applies a theme yet', () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
-  it('nothing outside themeUtils calls the apply functions or reads a --theme-* variable', () => {
+  it('no file outside themeUtils names the apply helpers or a --theme-* variable', () => {
+    // A tripwire, not a proof. It looks for an import of `themeUtils`, a call
+    // to either helper the theme system ships, and the CSS variables they
+    // produce. A bare mention in a comment does not trip it (the note in
+    // `WizardStepBrandingAdmin.tsx` names one). Someone could apply a theme some
+    // other way and this would not see it. What it does catch is the obvious
+    // wiring, and when it trips, that is the moment the picker may come back:
+    // restore it in the same change and delete this file's first describe.
     const users = files
       .filter((f) => f !== 'src/utils/themeUtils.ts')
-      .filter((f) => /\b(themeToStyleVars|getPoolBackground)\s*\(|var\(--theme-/.test(source(f)));
-    // This fails when someone wires a theme into a page. That is the moment
-    // the picker may come back: restore it in the same change and delete this
-    // file's first describe block.
+      .filter((f) => /\b(themeToStyleVars|getPoolBackground)\s*\(|from\s+['"][^'"]*themeUtils['"]|var\(\s*--theme-/.test(source(f)));
     expect(users).toEqual([]);
   });
 });
