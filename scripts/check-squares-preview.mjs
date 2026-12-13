@@ -27,8 +27,48 @@ try {
       }
       return route.fulfill({path:file});
     });
+    p.setDefaultTimeout(6000);
     await p.goto(destination);
+    if (javaScriptEnabled) {
+      await p.locator('header button[aria-label="Open menu"]').waitFor({state:'attached'});
+    }
     return p;
+  }
+
+  async function checkChrome(view) {
+    assert.equal(await view.locator('header').count(),1);
+    assert.equal(await view.locator('footer').count(),1);
+    assert.equal(await view.locator('footer h4').count(),4);
+    assert(await view.locator('footer a[href="/pricing"]').isVisible());
+    for (const path of await view.locator('header a, footer a').evaluateAll(links=>links.map(a=>a.href))) {
+      const dest = new URL(path);
+      if (['https://twitter.com/marchmeleepools','https://facebook.com/marchmeleepools'].includes(path)) continue;
+      assert.equal(dest.origin,origin);
+      assert(existsSync(resolve(root,'.'+dest.pathname,'index.html')),path);
+    }
+    if (await view.locator('.squares-fallback').count()) return;
+    await view.getByRole('button',{name:'How it Works'}).click();
+    assert(await view.locator('header a[href="/features"]').first().isVisible());
+    await view.keyboard.press('Escape');
+    await view.locator('header button[data-help-trigger]:visible').click();
+    await view.getByLabel('Close help').click();
+    await view.getByRole('button',{name:'Log In',exact:true}).click();
+    await view.getByRole('dialog').waitFor();
+    await view.keyboard.press('Escape');
+    await view.setViewportSize({width:390,height:844});
+    await view.getByLabel('Open menu').click();
+    assert(await view.locator('#mobile-nav-drawer a[href="/browse"]').isVisible());
+    await view.locator('#mobile-nav-drawer').getByRole('button',{name:'Get Started'}).click();
+    await view.getByRole('dialog').waitFor();
+    await view.keyboard.press('Escape');
+    await view.setViewportSize({width:1280,height:900});
+  }
+  async function setTheme(view, theme) {
+    await view.emulateMedia({colorScheme:theme});
+    if (await view.locator('html.dark').count() !== Number(theme === 'dark')) {
+      await view.getByRole('button',{name:'Switch to '+theme+' theme'}).click();
+    }
+    await view.waitForFunction(t=>document.documentElement.classList.contains('dark')===(t==='dark'),theme);
   }
 
   const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
@@ -44,7 +84,9 @@ try {
   const p = await page(true);
   assert.match(await p.locator('meta[name=robots]').getAttribute('content'), /^index,follow$/);
   assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://www.marchmeleepools.com/gameday-squares/how-to-play/');
-  for (const href of await p.locator('a').evaluateAll(list => list.map(a => a.getAttribute('href')))) {
+  await checkChrome(plain);
+  await checkChrome(p);
+  for (const href of await p.locator('main a').evaluateAll(list => list.map(a => a.getAttribute('href')))) {
     const dest = new URL(href, url);
     assert.equal(dest.origin, origin);
     if (dest.hash) assert.equal(await p.locator(dest.hash).count(), 1);
@@ -53,7 +95,7 @@ try {
   await p.evaluate(() => document.fonts.ready);
   await p.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
   for (const colorScheme of ['light','dark']) {
-    await p.emulateMedia({colorScheme});
+    await setTheme(p,colorScheme);
     for (const width of [320,390,768,1440]) {
       await p.setViewportSize({width,height:900});
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
@@ -78,6 +120,7 @@ try {
   await p.click('#print');
   assert(await p.evaluate(() => window.printRequested));
   await p.emulateMedia({media:'print'});
+  assert.equal(await p.locator('header:visible,footer:visible').count(),0);
   assert.equal(await p.locator('.grid-cols-11 > div:visible').count(),121);
   assert.equal(await p.locator('.hit').evaluate(el => getComputedStyle(el).fontSize),'0px');
   for (const format of ['Letter','A4']) {
@@ -95,8 +138,9 @@ try {
     assert.equal(await view.locator('.grid-cols-11 > div:not([class])').count(), 100);
     assert.equal(await view.locator('.axis').count(), 20);
     assert.equal(await view.locator('.teams span').count(), 2);
-    assert.equal(await view.locator('button:visible').count(), view === sheet ? 1 : 0);
-    for (const link of await view.locator('a').evaluateAll(links => links.map(a => a.href))) {
+    await checkChrome(view);
+    assert.equal(await view.locator('main button:visible').count(), view === sheet ? 1 : 0);
+    for (const link of await view.locator('main a').evaluateAll(links => links.map(a => a.href))) {
       const dest = new URL(link);
       assert.equal(dest.origin, origin);
       assert(existsSync(resolve(root, '.' + dest.pathname, 'index.html')), link);
@@ -105,7 +149,7 @@ try {
   await sheet.evaluate(() => document.fonts.ready);
   await sheet.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
   for (const colorScheme of ['light','dark']) {
-    await sheet.emulateMedia({colorScheme});
+    await setTheme(sheet,colorScheme);
     for (const width of [320,390,768,1440]) {
       await sheet.setViewportSize({width,height:700});
       assert.equal(await sheet.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
@@ -129,7 +173,7 @@ try {
     const bounds = await sheet.locator('#printable-grid').boundingBox();
     assert(bounds.height < 7.76 * 96 && bounds.height > 7 * 96, JSON.stringify(bounds));
     assert.equal(await sheet.locator('.grid-cols-11 > div:visible').count(), 121);
-    assert.equal(await sheet.locator('header:visible,button:visible,h1:visible,p:visible,li:visible').count(),0);
+    assert.equal(await sheet.locator('header:visible,footer:visible,button:visible,h1:visible,p:visible,li:visible').count(),0);
     for (const team of ['Across','Down']) assert(await sheet.getByText(team, {exact:true}).isVisible());
     for (const format of ['Letter','A4']) {
       const path = process.env.P01_SCREENSHOTS && resolve(process.env.P01_SCREENSHOTS, 'sheet-'+width+format+'.pdf');
@@ -140,6 +184,26 @@ try {
     assert(await sheet.locator('#print').isVisible());
   }
   assert.equal(await sheet.evaluate(() => window.calls),2);
+  // A click must load a new document. BrowserRouter history alone would
+  // leave the Squares document on screen at the destination's URL.
+  for (const view of [p, sheet]) {
+    await view.setViewportSize({width:1440,height:900});
+    if (process.env.P01_SCREENSHOTS) {
+      const name = view === p ? 'guide' : 'sheet';
+      await view.locator('footer').screenshot({path:resolve(process.env.P01_SCREENSHOTS, name+'-footer.png')});
+      await view.setViewportSize({width:390,height:844});
+      await view.getByLabel('Open menu').click();
+      await view.screenshot({path:resolve(process.env.P01_SCREENSHOTS, name+'-menu.png')});
+      await view.getByLabel('Close menu').first().click();
+      await view.setViewportSize({width:1440,height:900});
+    }
+    // Stub just the destination so no SPA subscriptions or analytics can start.
+    await view.route(origin + '/pricing', route => route.fulfill({
+      contentType:'text/html', body:'<h1>Pricing destination</h1>'
+    }));
+    await view.locator((view === p ? 'header' : 'footer')+' a[href="/pricing"]:visible').click();
+    await view.getByText('Pricing destination').waitFor();
+  }
   assert.deepEqual(errors, []);
   console.log('P02 passed blank grid, both headers, no-JS, repeated print, accessibility, 8 layouts and 4 PDF checks.');
   console.log('P01 passed offline checks for links, scripts off, keyboard, 8 layouts, accessibility and 2 one-page PDFs.');

@@ -13,14 +13,23 @@
   <meta property="og:description" content="Try a 100-square board, print a blank football grid and see how scores and prizes work.">
   <meta property="og:image" content="https://www.marchmeleepools.com/og-image.png">
   <link rel="icon" href="/brand/captain.svg">
-  <link rel="stylesheet" href="../preview/guide-v1.css">
+  <link rel="stylesheet" href="/src/index.css">
+  <link rel="stylesheet" href="/gameday-squares/guide-v2.css">
+  <script type="module" src="/scripts/squares-dev.ts"></script>
   <script defer src="../preview/board-v1.js"></script>
 </head>
 <body>
-<header class="p01">
-  <a href="/"><img src="/brand/captain.svg" width="42" height="42" alt="">March Melee Pools</a>
-  <a href="/gameday-squares/">Back to Squares</a>
-</header>
+<div id="site-header" class="contents">
+  <header class="squares-fallback">
+    <a href="/"><img src="/brand/captain.svg" width="42" height="42" alt="">March Melee Pools</a>
+    <nav aria-label="Main">
+      <a href="/how-it-works/">How it Works</a>
+      <a href="/browse/">Public Pools</a>
+      <a href="/pricing/">Pricing</a>
+      <a href="/scoreboard/">Live Scores</a>
+    </nav>
+  </header>
+</div>
 <main class="p01">
   <section class="p01-intro">
     <div>
@@ -76,5 +85,6 @@
     <p><a class="primary" href="/gameday-squares/">Explore hosting options</a></p>
   </section>
 </main>
+<div id="site-footer"></div>
 </body>
 </html>
