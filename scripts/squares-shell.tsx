@@ -35,7 +35,7 @@ export async function renderSquaresShell(dist: string, template: string) {
         );
         const html: string = readFileSync(resolve(dist, '../public', '.' + route, 'index.html'), 'utf8')
             .replace('/src/index.css', css)
-            .replace('/scripts/squares-header.tsx', '/' + entry.fileName)
+            .replace('/scripts/squares-dev.ts', '/' + entry.fileName)
             .replace('<div id="site-footer"></div>', () => '<div id="site-footer">' + footer + '</div>');
         if (!html.includes(entry.fileName) || !html.includes(css) || !html.includes('<footer')) {
             throw new Error('Missing Squares page shell for ' + route);
