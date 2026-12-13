@@ -450,7 +450,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
             <HelpRoutePublisher subTab={subTab} />
             <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center border-b border-line pb-4 gap-4">
                 <div className="space-y-1">
-                    <h2 className="text-2xl font-display font-extrabold uppercase tracking-[0.03em] text-[color:var(--text)] flex items-center gap-2">
+                    <h2 className="text-2xl font-poster font-extrabold uppercase tracking-[0.03em] text-[color:var(--text)] flex items-center gap-2">
                         <Shield className="text-gold-500" size={24} /> Monetization Dashboard
                     </h2>
                     <p className="text-xs text-muted">Configure core product tiers, feature matrix toggles, coupon configurations, and customer billing overrides.</p>

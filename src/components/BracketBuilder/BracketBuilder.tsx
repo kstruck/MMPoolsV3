@@ -492,7 +492,7 @@ const FinalFourBracket: React.FC<BracketBuilderProps & { eliminatedTeamIds: Set<
 
     return (
         <div className="flex flex-col items-center justify-center h-full gap-8 min-h-[400px]">
-            <h3 className="text-2xl font-display font-bold text-gold-500 tracking-widest uppercase mb-4">Final Four</h3>
+            <h3 className="text-2xl font-poster font-bold text-gold-500 tracking-widest uppercase mb-4">Final Four</h3>
 
             <div className="flex gap-8 items-center">
                 <div className="flex flex-col items-center gap-2">

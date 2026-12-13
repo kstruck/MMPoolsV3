@@ -265,7 +265,7 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                     {(homeLogo || awayLogo) && (
                         <div className="flex justify-center items-center gap-8 py-4 opacity-50 grayscale hover:grayscale-0 transition-ui duration-500">
                             {awayLogo && <img src={awayLogo} className="w-16 h-16 object-contain" alt="Away" />}
-                            <span className="text-2xl font-display font-extrabold uppercase text-faint">VS</span>
+                            <span className="text-2xl font-poster font-extrabold uppercase text-faint">VS</span>
                             {homeLogo && <img src={homeLogo} className="w-16 h-16 object-contain" alt="Home" />}
                         </div>
                     )}

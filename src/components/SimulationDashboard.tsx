@@ -139,7 +139,7 @@ export const SimulationDashboard: React.FC<SimulationDashboardProps> = ({ pools,
             <OverlayRoot id="sim-dashboard-picker" dialog={false} className="fixed inset-0 bg-page z-50 overflow-auto p-8">
                 <div className="max-w-4xl mx-auto">
                     <div className="flex justify-between items-center mb-8">
-                        <h1 className="text-3xl font-display font-extrabold uppercase leading-none text-[color:var(--text)] flex items-center gap-3">
+                        <h1 className="text-3xl font-poster font-extrabold uppercase leading-none text-[color:var(--text)] flex items-center gap-3">
                             <Activity className="text-gold-600 dark:text-gold-400" /> Simulation Dashboard <span className="text-xs font-display font-bold bg-card border border-line text-gold-700 dark:text-gold-400 px-2 py-0.5 rounded-full num">v2.1</span>
                         </h1>
                         <button onClick={onClose} className="text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150">Close</button>

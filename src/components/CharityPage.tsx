@@ -29,7 +29,7 @@ export const CharityPage: React.FC<CharityPageProps> = ({ user, isManager = fals
             {/* Hero band — navy chrome (always dark) */}
             <section className="relative overflow-hidden pt-12 md:pt-20 pb-16 md:pb-20 bg-navy-950 text-white border-b border-[rgba(230,206,150,0.16)]">
                 <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9]">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9]">
                         Charity & Fundraising
                     </h1>
                     <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">

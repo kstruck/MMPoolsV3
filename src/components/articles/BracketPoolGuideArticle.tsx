@@ -30,7 +30,7 @@ export const BracketPoolGuideArticle: React.FC = () => {
                     <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
                         Pool Hosting Guide
                     </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-extrabold uppercase text-[#EDF1F8] mb-6 leading-[0.95]">
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-poster font-extrabold uppercase text-[#EDF1F8] mb-6 leading-[0.95]">
                         March Madness Bracket Pool 2026: <span className="text-gold-400">How To Set Up, Run, And Win</span> Your Office Brackets
                     </h1>
                     <p className="text-xl text-[#9FB0CC] max-w-2xl leading-relaxed">
@@ -59,7 +59,7 @@ export const BracketPoolGuideArticle: React.FC = () => {
 
                     {/* Key Takeaways Table */}
                     <div className="my-12 p-8 bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl">
-                        <h2 className="text-2xl font-display font-bold uppercase text-[#EDF1F8] mb-6 mt-0">Key Takeaways</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[#EDF1F8] mb-6 mt-0">Key Takeaways</h2>
                         <div className="not-prose space-y-4">
                             {[
                                 {
@@ -310,7 +310,7 @@ export const BracketPoolGuideArticle: React.FC = () => {
                 {/* Call to Action Box */}
                 <div className="mt-16 bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl p-8 text-center relative overflow-hidden group">
                     <div className="absolute inset-0 bg-gold-500/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <h3 className="text-2xl font-display font-extrabold uppercase text-[#EDF1F8] mb-4 relative z-10">Start Your 2026 Bracket Pool</h3>
+                    <h3 className="text-2xl font-poster font-extrabold uppercase text-[#EDF1F8] mb-4 relative z-10">Start Your 2026 Bracket Pool</h3>
                     <p className="text-[#9FB0CC] mb-8 max-w-lg mx-auto relative z-10">
                         Create a free bracket pool for your office, friends, or charity in minutes. Real-time scoring, automatic standings, zero spreadsheets.
                     </p>

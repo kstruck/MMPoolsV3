@@ -289,7 +289,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
         <div className="min-h-screen bg-page flex items-center justify-center p-4">
             <div className="bg-card border border-line rounded-xl p-8 max-w-md w-full text-center shadow-card">
                 <div className="w-16 h-16 bg-page rounded-full flex items-center justify-center mx-auto mb-6 border border-line"><Lock size={32} className="text-gold-500" /></div>
-                <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-2">Password Protected</h2>
+                <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-2">Password Protected</h2>
                 <p className="text-muted mb-6 font-body">This pool is private. Please enter the password to view it.</p>
                 {passwordError && <div role="alert" className="bg-brandred-600/10 border border-brandred-600/30 text-brandred-500 p-3 rounded-lg text-sm mb-4 font-body">{passwordError}</div>}
                 <div className="flex gap-2">
@@ -554,7 +554,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                             <img src={squaresPool.branding.logoUrl} className="h-10 sm:h-16 w-auto object-contain drop-shadow-lg" alt="Pool Logo" />
                         )}
                         <div className="min-w-0">
-                            <h1 className="text-xl sm:text-3xl font-display font-extrabold uppercase tracking-[0.02em] leading-tight text-[color:var(--text)] text-balance">{squaresPool.name}</h1>
+                            <h1 className="text-xl sm:text-3xl font-poster font-extrabold uppercase tracking-[0.02em] leading-tight text-[color:var(--text)] text-balance">{squaresPool.name}</h1>
                             <button onClick={() => setShowAudit(true)} className="mt-1 bg-gold-500/10 hover:bg-gold-500/20 text-gold-600 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors duration-150">
                                 <Shield size={10} className="fill-gold-400/20" /> Fully Auditable
                             </button>
@@ -721,7 +721,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                         <div className="absolute top-0 right-0 p-4 opacity-10"><Heart size={80} className="text-gold-500" /></div>
                         <div className="relative z-10">
                             <div className="flex items-center gap-2 mb-2"><div className="bg-gold-500/20 p-1.5 rounded-lg"><Heart size={18} className="text-gold-600" /></div><h3 className="text-sm font-display font-bold text-[color:var(--text)] uppercase tracking-[0.08em]">Proudly Supporting</h3></div>
-                            <h2 className="text-2xl font-display font-bold uppercase text-gold-600 mb-1 leading-tight">{squaresPool.charity.name}</h2>
+                            <h2 className="text-2xl font-poster font-bold uppercase text-gold-600 mb-1 leading-tight">{squaresPool.charity.name}</h2>
                             <span className="text-2xl font-display font-bold text-[color:var(--text)] num" data-testid="charity-amount">{formatPrize(pot.charity)}</span>
                         </div>
                     </div>

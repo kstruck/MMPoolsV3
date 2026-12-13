@@ -89,7 +89,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                             <MessageSquare size={14} className="text-gold-400" />
                             <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">Get In Touch</span>
                         </div>
-                        <h1 className="font-display font-extrabold uppercase text-5xl md:text-6xl text-white mb-4 leading-[0.9]">
+                        <h1 className="font-poster font-extrabold uppercase text-5xl md:text-6xl text-white mb-4 leading-[0.9]">
                             We'd love to<br />
                             <span className="text-gold-400">hear from you.</span>
                         </h1>

@@ -81,19 +81,19 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className={CARD}>
                     <div className={LABEL}>Net revenue</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">{fmtUSD(totals.net)}</div>
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">{fmtUSD(totals.net)}</div>
                     <div className="text-[10px] text-faint mt-1">{totals.chargeCount} charge rows</div>
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Gross (pool + bundle)</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">{fmtUSD(totals.gross)}</div>
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">{fmtUSD(totals.gross)}</div>
                     <div className="text-[10px] text-faint mt-1">
                         pool {fmtUSD(totals.byKind.pool)} · bundle {fmtUSD(totals.byKind.bundle)}
                     </div>
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Refunds + disputes</div>
-                    <div className="text-2xl font-display font-bold text-red-500">
+                    <div className="text-2xl font-poster font-bold text-red-500">
                         {fmtUSD(totals.refunds + totals.disputes)}
                     </div>
                     <div className="text-[10px] text-faint mt-1">
@@ -102,7 +102,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Coupon redemptions</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">{totals.couponRedemptions}</div>
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">{totals.couponRedemptions}</div>
                     <div className="text-[10px] text-faint mt-1">charge rows carrying a code</div>
                 </div>
             </div>

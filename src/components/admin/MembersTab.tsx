@@ -1124,7 +1124,7 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
             <div className="bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-panel flex flex-col">
                 <div className="p-6 border-b border-line flex justify-between items-start bg-surface rounded-t-2xl">
                     <div>
-                        <h2 className="text-3xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1">{viewingUser.name}</h2>
+                        <h2 className="text-3xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1">{viewingUser.name}</h2>
                         <p className="text-muted font-body flex items-center gap-2 text-sm">
                             <span className="bg-card px-2 py-0.5 rounded text-[color:var(--text)] border border-line">ID: {viewingUser.id}</span>
                             <span className="text-faint">•</span>

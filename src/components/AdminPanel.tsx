@@ -1457,7 +1457,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {
         isRandomizing && (
           <OverlayRoot id="squares-randomizer" dialog={false} className="fixed inset-0 bg-black/90 z-[100] flex flex-col items-center justify-center backdrop-blur-md cursor-wait">
-            <h2 className="text-4xl md:text-6xl font-display font-extrabold uppercase leading-[0.9] text-white mb-8 animate-pulse text-center">PICKING A WINNER</h2>
+            <h2 className="text-4xl md:text-6xl font-poster font-extrabold uppercase leading-[0.9] text-white mb-8 animate-pulse text-center">PICKING A WINNER</h2>
             <div className="w-64 h-64 bg-navy-900 rounded-3xl border-4 border-gold-500 flex items-center justify-center shadow-[0_0_100px_rgba(201,168,103,0.5)]">
               <span className="text-8xl font-display font-bold text-white tabular-nums">
                 {randomizingNumber}

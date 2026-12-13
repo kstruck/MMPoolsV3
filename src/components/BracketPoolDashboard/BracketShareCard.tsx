@@ -96,10 +96,10 @@ export const BracketShareModal: React.FC<BracketShareModalProps> = ({ entry, tou
                     {/* Branded Header */}
                     <div className="flex justify-between items-end mb-12 border-b-2 border-[rgba(230,206,150,0.16)] pb-8">
                         <div>
-                            <div className="text-gold-400 font-display font-bold tracking-widest uppercase mb-2 text-2xl">
+                            <div className="text-gold-400 font-poster font-bold tracking-widest uppercase mb-2 text-2xl">
                                 {poolName}
                             </div>
-                            <h1 className="text-6xl font-display font-extrabold uppercase text-white tracking-tight">
+                            <h1 className="text-6xl font-poster font-extrabold uppercase text-white tracking-tight">
                                 {entry.name}
                             </h1>
                             <div className="text-[#9FB0CC] mt-4 text-xl">
@@ -111,7 +111,7 @@ export const BracketShareModal: React.FC<BracketShareModalProps> = ({ entry, tou
                             <div className="flex items-center gap-6 bg-navy-900 rounded-2xl p-6 border border-gold-500/40 shadow-2xl shadow-gold-700/20">
                                 <div className="text-right">
                                     <div className="text-gold-400 font-display font-bold uppercase tracking-widest text-lg mb-1">Champion Pick</div>
-                                    <div className="text-4xl font-display font-extrabold uppercase text-white">
+                                    <div className="text-4xl font-poster font-extrabold uppercase text-white">
                                         {champPickTeamId.split('-')[1] ? champPickTeamId.split('-')[1].replace(/([A-Z])/g, ' $1').trim() : 'TBD'}
                                     </div>
                                 </div>

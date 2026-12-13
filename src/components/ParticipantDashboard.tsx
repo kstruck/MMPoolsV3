@@ -596,7 +596,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4 border-b border-line pb-6">
                     <div>
-                        <h2 className="text-3xl font-display font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
+                        <h2 className="text-3xl font-poster font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
                             <LayoutGrid className="text-gold-600 dark:text-gold-400" /> My Roster Hub
                         </h2>
                         <p className="text-muted text-sm mt-1 font-body">Manage and track all your active pool entries, scores, and winnings across the site.</p>

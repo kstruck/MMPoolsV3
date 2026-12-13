@@ -30,7 +30,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
                     <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
                         Data & Analytics
                     </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-extrabold uppercase text-[#EDF1F8] mb-6 leading-[0.95]">
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-poster font-extrabold uppercase text-[#EDF1F8] mb-6 leading-[0.95]">
                         Super Bowl Squares Odds: <span className="text-gold-400">The Data-Driven Guide</span> to Winning Your Pool
                     </h1>
                     <p className="text-xl text-[#9FB0CC] max-w-2xl leading-relaxed">
@@ -60,7 +60,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
                     </p>
 
                     <div className="my-12 p-8 bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl">
-                        <h2 className="text-2xl font-display font-bold uppercase text-[#EDF1F8] mb-4 mt-0">The Science of Football Scoring</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[#EDF1F8] mb-4 mt-0">The Science of Football Scoring</h2>
                         <p>
                             If NFL scores were random, every number from 0 to 9 would have a 10% chance of being the final digit of a team's score. But football isn't random.
                         </p>
@@ -197,7 +197,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
                 {/* Call to Action Box */}
                 <div className="mt-16 bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl p-8 text-center relative overflow-hidden group">
                     <div className="absolute inset-0 bg-gold-500/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <h3 className="text-2xl font-display font-extrabold uppercase text-[#EDF1F8] mb-4 relative z-10">Host Your Own Super Bowl Pool</h3>
+                    <h3 className="text-2xl font-poster font-extrabold uppercase text-[#EDF1F8] mb-4 relative z-10">Host Your Own Super Bowl Pool</h3>
                     <p className="text-[#9FB0CC] mb-8 max-w-lg mx-auto relative z-10">
                         Create a free Squares or Props pool for your friends, office, or party.
                         No paper sheets, no math—just fun.

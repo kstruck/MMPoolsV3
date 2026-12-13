@@ -807,7 +807,7 @@ const SetupPhase: React.FC<{
                 <div className="w-20 h-20 rounded-2xl bg-gold-foil flex items-center justify-center mx-auto shadow-panel">
                     <Trophy className="w-10 h-10 text-navy-950" />
                 </div>
-                <h2 className="text-3xl font-display font-extrabold uppercase tracking-[0.02em]">Tournament Simulator</h2>
+                <h2 className="text-3xl font-poster font-extrabold uppercase tracking-[0.02em]">Tournament Simulator</h2>
                 <p className="text-[#9FB0CC] text-sm leading-relaxed font-body">
                     Experience a full NCAA bracket pool tournament lifecycle using real 2025 data.
                     Generate 50+ opponents, fill your bracket, and watch the leaderboard unfold round by round.
@@ -1116,7 +1116,7 @@ const ResultsBanner: React.FC<{
     <div className="bg-gold-500/10 border border-gold-500/30 rounded-xl p-8 text-center space-y-4">
         <Crown className="w-12 h-12 text-gold-400 mx-auto" />
         <div>
-            <h2 className="text-2xl font-display font-bold uppercase tracking-[0.03em] text-gold-300">{winner.name}</h2>
+            <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.03em] text-gold-300">{winner.name}</h2>
             <p className="text-[#9FB0CC] text-sm mt-1 font-body">Tournament Champion</p>
         </div>
         <div className="flex justify-center gap-8">

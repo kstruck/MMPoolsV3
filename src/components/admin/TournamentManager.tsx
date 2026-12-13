@@ -271,7 +271,7 @@ export const TournamentManager: React.FC = () => {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-display font-bold uppercase tracking-[0.03em] text-[color:var(--text)] flex items-center gap-2">
+                    <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.03em] text-[color:var(--text)] flex items-center gap-2">
                         <Trophy className="text-gold-500" /> Tournament Manager
                     </h2>
                     <p className="text-muted text-sm font-body">Manage NCAA Tournament data</p>

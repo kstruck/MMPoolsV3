@@ -235,7 +235,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         <UserIcon size={40} className="text-faint" />
                     </div>
                     <div>
-                        <h1 className="text-3xl font-display font-extrabold uppercase leading-none text-[color:var(--text)] mb-1">Your Profile</h1>
+                        <h1 className="text-3xl font-poster font-extrabold uppercase leading-none text-[color:var(--text)] mb-1">Your Profile</h1>
                         <p className="text-muted">Manage your account details and public links.</p>
                     </div>
                 </div>

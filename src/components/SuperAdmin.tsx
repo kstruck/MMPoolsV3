@@ -1158,7 +1158,7 @@ export const SuperAdmin: React.FC = () => {
                 summaries themselves are T14. */}
             <HelpRoutePublisher tab={activeTab} audience="admin" />
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-3xl font-display font-extrabold uppercase leading-none flex items-center gap-3">
+                <h1 className="text-3xl font-poster font-extrabold uppercase leading-none flex items-center gap-3">
                     <Shield className="text-gold-500" /> Super Admin Dashboard
                 </h1>
                 {/* Tournament Simulator lives in the Test Suite tab now (CONTEXT.md:
@@ -2444,7 +2444,7 @@ export const SuperAdmin: React.FC = () => {
                             {/* Modal Header */}
                             <div className="p-6 border-b border-line flex justify-between items-start bg-surface">
                                 <div>
-                                    <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1 flex items-center gap-2">
+                                    <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1 flex items-center gap-2">
                                         {viewingPool.name}
                                         {viewingPool.type !== 'BRACKET' && (viewingPool as GameState).charity?.enabled && <Heart size={20} className="text-brandred-500 fill-brandred-500 animate-pulse" />}
                                     </h2>
@@ -3056,7 +3056,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="bg-card p-6 rounded-xl border border-line shadow-card">
                         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                             <div>
-                                <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2">
+                                <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2">
                                     <Trophy className="text-gold-500" /> Playoff Challenge Configuration
                                 </h2>
                                 <p className="text-muted font-body">Global configuration for teams, seeds, and elimination status.</p>

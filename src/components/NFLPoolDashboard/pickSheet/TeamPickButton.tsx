@@ -107,7 +107,7 @@ export const TeamPickButton: React.FC<TeamPickButtonProps> = ({
       {selected && subtitle && (
         <span
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center font-display font-bold uppercase tracking-[0.08em] text-[26px] opacity-[0.14] whitespace-nowrap"
+          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center font-poster font-bold uppercase tracking-[0.08em] text-[26px] opacity-[0.14] whitespace-nowrap"
         >
           {subtitle}
         </span>

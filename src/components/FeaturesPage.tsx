@@ -29,7 +29,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                         <span className="inline-block py-1 px-3 rounded-full bg-gold-500/10 border border-gold-500/25 text-gold-400 font-display font-bold uppercase text-sm tracking-[0.16em] mb-6 animate-in fade-in">
                             The Ultimate Super Bowl Squares Platform
                         </span>
-                        <h1 className="font-display font-extrabold uppercase text-5xl md:text-7xl text-white tracking-tight mb-8 leading-[0.9]">
+                        <h1 className="font-poster font-extrabold uppercase text-5xl md:text-7xl text-white tracking-tight mb-8 leading-[0.9]">
                             Run Your Pool with <br />
                             <span className="text-gold-400">Confidence & Style</span>
                         </h1>
@@ -60,7 +60,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <div className="inline-flex items-center gap-2 text-gold-600 dark:text-gold-400 font-display font-bold uppercase tracking-[0.16em] text-sm">
                                 <Shield size={20} /> Integrity First
                             </div>
-                            <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Fully Auditable & <br />Tamper-Proof.</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Fully Auditable & <br />Tamper-Proof.</h2>
                             <p className="font-body text-muted text-lg leading-relaxed">
                                 Gone are the days of "lost spreadhseets" or questionable number draws.
                                 Our platform uses an immutable, append-only Audit Log for every critical action.
@@ -105,7 +105,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                         <div className="inline-flex items-center gap-2 text-gold-600 dark:text-gold-400 font-display font-bold uppercase tracking-[0.16em] text-sm mb-4">
                             <Brain size={20} /> Powered by Claude AI
                         </div>
-                        <h2 className="font-display font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-[color:var(--text)] mb-6">Meet Your New <br />AI Commissioner.</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-[color:var(--text)] mb-6">Meet Your New <br />AI Commissioner.</h2>
                         <p className="text-xl font-body text-muted max-w-2xl mx-auto">
                             A neutral, unbiased AI that settles disputes, explains winning squares, and answers player questions instantly.
                         </p>
@@ -137,7 +137,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <div className="inline-flex items-center gap-2 text-brandred-500 font-display font-bold uppercase tracking-[0.16em] text-sm">
                                 <Layout size={20} /> The Main Event
                             </div>
-                            <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Live 10x10 Grid. <br />No Refreshing Needed.</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Live 10x10 Grid. <br />No Refreshing Needed.</h2>
                             <p className="font-body text-muted text-lg leading-relaxed">
                                 Experience the action in real-time. As the game clock ticks and points are scored, your grid updates instantly.
                                 Watch as winning squares light up and payouts are calculated automatically.
@@ -177,7 +177,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <div className="inline-flex items-center gap-2 text-gold-600 dark:text-gold-400 font-display font-bold uppercase tracking-[0.16em] text-sm">
                                 <Zap size={20} /> Mission Control
                             </div>
-                            <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Live Scoreboard & <br />Pool Stats.</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Live Scoreboard & <br />Pool Stats.</h2>
                             <p className="font-body text-muted text-lg leading-relaxed">
                                 Don't make your players switch apps. We integrate live game data directly into your pool dashboard.
                                 Track possession, quarter scores, and game status without missing a beat.
@@ -217,7 +217,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <div className="inline-flex items-center gap-2 text-gold-600 dark:text-gold-400 font-display font-bold uppercase tracking-[0.16em] text-sm">
                                 <Brain size={20} /> Smart Math
                             </div>
-                            <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Winning Scenarios <br />Calculator.</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Winning Scenarios <br />Calculator.</h2>
                             <p className="font-body text-muted text-lg leading-relaxed">
                                 "Who wins if the Chiefs score a TD?" Stop guessing. Our "If Score Next" tool calculates every possible outcome instantly.
                                 It's the ultimate second-screen experience for your pool members.
@@ -257,7 +257,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <div className="inline-flex items-center gap-2 text-gold-600 dark:text-gold-400 font-display font-bold uppercase tracking-[0.16em] text-sm">
                                 <Shield size={20} /> Commissioner Tools
                             </div>
-                            <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Setup in Seconds. <br />Manage with Ease.</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)]">Setup in Seconds. <br />Manage with Ease.</h2>
                             <p className="font-body text-muted text-lg leading-relaxed">
                                 You don't need a PhD to run a pool. Our guided Setup Wizard handles all the technical details—from
                                 assigning random numbers to defining custom payout rules.
@@ -294,7 +294,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                 <section className="py-20 px-4 bg-surface">
                     <div className="max-w-6xl mx-auto">
                         <div className="text-center mb-12">
-                            <h2 className="font-display font-extrabold uppercase text-3xl leading-[0.95] text-[color:var(--text)] mb-4">And Much More...</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-3xl leading-[0.95] text-[color:var(--text)] mb-4">And Much More...</h2>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                             <div className="bg-card p-6 rounded-xl border border-line flex flex-col items-center text-center">
@@ -325,7 +325,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                     <div className="max-w-3xl mx-auto bg-card border border-gold-500/35 rounded-3xl p-12 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-gold-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
 
-                        <h2 className="font-display font-extrabold uppercase text-3xl md:text-5xl leading-[0.95] text-[color:var(--text)] mb-6 relative z-10">Ready to Start?</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-3xl md:text-5xl leading-[0.95] text-[color:var(--text)] mb-6 relative z-10">Ready to Start?</h2>
                         <p className="font-body text-muted text-lg mb-8 relative z-10">Create your pool in seconds. No spreadsheets, no stress.</p>
 
                         <button

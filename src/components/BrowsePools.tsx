@@ -100,7 +100,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-end mb-10 gap-6 border-b border-line pb-8">
                     <div>
-                        <h2 className="font-display font-extrabold uppercase text-4xl md:text-5xl leading-[0.9] text-[color:var(--text)] mb-2">Public Pools</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-4xl md:text-5xl leading-[0.9] text-[color:var(--text)] mb-2">Public Pools</h2>
                         <p className="text-muted max-w-xl font-body">
                             Join public pools — NFL survivor, pick'em, squares, March Madness brackets, and more.
                         </p>

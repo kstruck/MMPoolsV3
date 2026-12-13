@@ -71,7 +71,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                         </button>
                     </div>
 
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-7xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-7xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
                         The Modern Platform for <br />
                         <span className="text-gold-400">Gameday Squares</span>
                     </h1>
@@ -126,7 +126,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/15 text-gold-600 dark:text-gold-400">
                                 <LayoutGrid size={14} /> The Main Event
                             </div>
-                            <h3 className="font-display font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
+                            <h3 className="font-poster font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
                                 Live, Interactive Grids for <br /><span className="text-gold-600 dark:text-gold-400">Game Day Action.</span>
                             </h3>
                             <p className="text-lg leading-relaxed font-body text-muted">
@@ -152,7 +152,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC] border border-line">
                                 <Zap size={14} /> Mission Control
                             </div>
-                            <h3 className="font-display font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
+                            <h3 className="font-poster font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
                                 Everything You Need.<br /><span className="text-gold-600 dark:text-gold-400">All in One View.</span>
                             </h3>
                             <p className="text-lg leading-relaxed font-body text-muted">
@@ -178,7 +178,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/15 text-gold-600 dark:text-gold-400">
                                 <Trophy size={14} /> Instant Calculations
                             </div>
-                            <h3 className="font-display font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
+                            <h3 className="font-poster font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
                                 Know Who Wins.<br /><span className="text-gold-600 dark:text-gold-400">Before the Whistle Blows.</span>
                             </h3>
                             <p className="text-lg leading-relaxed font-body text-muted">
@@ -204,7 +204,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-brandred-600/15 text-brandred-500">
                                 <CheckCircle2 size={14} /> Be the Commissioner
                             </div>
-                            <h3 className="font-display font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
+                            <h3 className="font-poster font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
                                 Launch in Minutes.<br /><span className="text-gold-600 dark:text-gold-400">Your Rules, Your Way.</span>
                             </h3>
                             <p className="text-lg leading-relaxed font-body text-muted">
@@ -228,7 +228,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
             <section id="features" className="py-24 border-y border-line bg-surface">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="font-display font-extrabold uppercase text-3xl md:text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Why Choose Our Platform?</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-3xl md:text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Why Choose Our Platform?</h2>
                         <p className="font-body text-muted">Ditch the poster board and spreadsheets. Upgrade to a fully automated system.</p>
                     </div>
 
@@ -259,7 +259,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             Looking for March Madness Brackets? <span className="underline group-hover:no-underline text-gold-400">Click Here</span> <ArrowRight size={16} />
                         </Link>
                         <div className="mb-8">
-                            <h2 className="font-display font-extrabold uppercase text-3xl md:text-5xl leading-[0.95] text-white mb-4">Ready to Start Your Pool?</h2>
+                            <h2 className="font-poster font-extrabold uppercase text-3xl md:text-5xl leading-[0.95] text-white mb-4">Ready to Start Your Pool?</h2>
                             <p className="font-body text-[#9FB0CC]">Join thousands of commissioners running professional pools.</p>
                         </div>
 

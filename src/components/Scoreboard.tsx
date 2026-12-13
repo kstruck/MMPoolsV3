@@ -436,7 +436,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                     <div>
-                        <h1 className="text-3xl font-display font-extrabold uppercase leading-none text-white flex items-center gap-3">
+                        <h1 className="text-3xl font-poster font-extrabold uppercase leading-none text-white flex items-center gap-3">
                             <Trophy className="text-gold-500" /> Live Scoreboard
                         </h1>
                         <p className="text-[#9FB0CC] mt-1">Real-time scores from ESPN</p>

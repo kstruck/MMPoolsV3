@@ -76,7 +76,7 @@ export const PaymentSuccess: React.FC = () => {
                             transition={{ delay: 0.7, duration: 0.5 }}
                             className="space-y-3"
                         >
-                            <h1 className="text-3xl md:text-4xl font-display font-extrabold uppercase leading-none text-white">
+                            <h1 className="text-3xl md:text-4xl font-poster font-extrabold uppercase leading-none text-white">
                                 {isBundle ? 'Bundle Purchased!' : 'Payment Confirmed'}
                             </h1>
                             <p className="text-base font-body text-[#9FB0CC] max-w-sm mx-auto leading-relaxed">

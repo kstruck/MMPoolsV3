@@ -168,11 +168,11 @@ export const PlayerProfile: React.FC<{ previewData?: any }> = ({ previewData }) 
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
         <div className="bg-card border border-line rounded-3xl p-6 shadow-card flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-navy-800 flex items-center justify-center font-display font-bold uppercase text-white text-2xl shadow-card">
+          <div className="w-16 h-16 rounded-2xl bg-navy-800 flex items-center justify-center font-poster font-bold uppercase text-white text-2xl shadow-card">
             {isExpert ? <Shield size={26} className="text-gold-400" /> : (profile?.userName || 'P').substring(0, 2).toUpperCase()}
           </div>
           <div>
-            <h1 className="text-2xl font-display font-bold uppercase tracking-[0.04em] flex items-center gap-3">
+            <h1 className="text-2xl font-poster font-bold uppercase tracking-[0.04em] flex items-center gap-3">
               {profile?.userName || (loaded ? 'Player' : '…')}
               {isExpert && <span className="text-[10px] font-display font-bold uppercase tracking-[0.08em] bg-gold-500/10 border border-gold-500/30 text-gold-700 dark:text-gold-400 rounded-full px-2.5 py-1">Expert</span>}
             </h1>

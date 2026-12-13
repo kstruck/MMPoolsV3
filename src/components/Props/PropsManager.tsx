@@ -218,7 +218,7 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                     <div className="bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-panel">
                         <div className="p-6 border-b border-line flex items-center justify-between sticky top-0 bg-card backdrop-blur rounded-t-2xl z-10">
                             <div>
-                                <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
+                                <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
                                     <Lightbulb size={24} className="text-gold-500" />
                                     Prop Question Library
                                 </h2>

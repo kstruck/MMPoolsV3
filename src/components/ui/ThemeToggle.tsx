@@ -3,7 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { cn } from './cn';
 
-/** Outline pill theme toggle — lives on the always-dark navy chrome.
+/** Outline theme toggle — lives on the themed header.
  *
  * `compact` drops the word and leaves the icon. The signed-out header has no
  * account menu to fold this into, so at 1024–1279px it is the ~40px that
@@ -16,9 +16,9 @@ export const ThemeToggle: React.FC<{ className?: string; compact?: boolean }> = 
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             className={cn(
-                'inline-flex items-center gap-2 rounded-full border border-white/25 px-3 py-1.5',
-                'font-display font-bold uppercase text-[12px] tracking-[0.08em] text-white/80',
-                'transition-colors hover:border-gold-500 hover:text-gold-300',
+                'inline-flex items-center gap-2 rounded-md border border-line px-2.5 min-h-[36px]',
+                'font-body font-bold text-[13px] text-muted',
+                'transition-colors hover:border-[color:var(--text)] hover:text-[color:var(--text)]',
                 className
             )}
         >

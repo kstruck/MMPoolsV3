@@ -316,7 +316,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
             <main className="max-w-7xl mx-auto p-4 md:p-8 mt-6">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-6 border-b border-line pb-8">
                     <div>
-                        <h2 className="text-3xl font-display font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
+                        <h2 className="text-3xl font-poster font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
                             <LayoutDashboard className="text-gold-600 dark:text-gold-400" /> League Empire Manager
                         </h2>
                         <p className="text-muted text-sm mt-1 font-body">Configure, audit, and coordinate your complete pool portfolio.</p>

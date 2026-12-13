@@ -37,7 +37,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
                         <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">Our Story</span>
                     </div>
 
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight leading-[0.9]">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight leading-[0.9]">
                         Revolutionizing <br />
                         <span className="text-gold-400">Social Sports Pools</span>
                     </h1>
@@ -53,7 +53,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
 
                 {/* Section Title */}
                 <div className="text-center space-y-2">
-                    <h2 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)]">The Platform Engine</h2>
+                    <h2 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)]">The Platform Engine</h2>
                     <p className="text-sm font-body text-muted max-w-lg mx-auto">We build automated solutions designed to let commissioners sit back and enjoy the games.</p>
                 </div>
 
@@ -66,7 +66,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
                             <div className="p-3 bg-gold-500/15 text-gold-600 dark:text-gold-400 rounded-2xl w-fit border border-gold-500/25">
                                 <Sparkles size={24} />
                             </div>
-                            <h3 className="font-display font-bold uppercase text-2xl text-[color:var(--text)]">The Core Mission</h3>
+                            <h3 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)]">The Core Mission</h3>
                             <p className="font-body text-muted text-sm leading-relaxed">
                                 We believe sports pools should bring friends, family, and coworkers closer together—not burden commissioners with tech support and constant administrative reminders. By designing real-time integrations and beautiful glassmorphism dashboards, we have crafted a sports platform that feels premium and premium-grade.
                             </p>
@@ -141,7 +141,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
                             <Heart size={14} />
                             <span className="font-display font-bold uppercase text-xs tracking-[0.16em]">Social Impact</span>
                         </div>
-                        <h3 className="font-display font-extrabold uppercase text-3xl text-[color:var(--text)] leading-[0.95]">
+                        <h3 className="font-poster font-extrabold uppercase text-3xl text-[color:var(--text)] leading-[0.95]">
                             The $1,000,000 Donation Goal
                         </h3>
                         <p className="font-body text-muted text-sm leading-relaxed max-w-2xl">

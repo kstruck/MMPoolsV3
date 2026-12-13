@@ -136,7 +136,7 @@ export const AuthActionHandler: React.FC<AuthActionHandlerProps> = ({
             />
             <div className="flex-1 flex items-center justify-center p-4">
                 <div className="max-w-md w-full bg-card rounded-xl shadow-card border border-line p-8">
-                    <h2 className="text-2xl font-display font-bold uppercase text-center text-[color:var(--text)] mb-6">
+                    <h2 className="text-2xl font-poster font-bold uppercase text-center text-[color:var(--text)] mb-6">
                         Authentication
                     </h2>
 

@@ -136,7 +136,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
         ) : !pool ? (
           <div className="max-w-md w-full bg-card border border-line rounded-3xl p-8 text-center shadow-panel">
             <ShieldAlert className="text-brandred-600 w-16 h-16 mx-auto mb-4" />
-            <h2 className="font-display font-extrabold uppercase text-[28px] leading-none text-[color:var(--text)] mb-2">Invitation Expired</h2>
+            <h2 className="font-poster font-extrabold uppercase text-[28px] leading-none text-[color:var(--text)] mb-2">Invitation Expired</h2>
             <p className="text-muted text-sm mb-6 font-body">
               This pool invitation link is invalid, expired, or has been deleted by the host. Please contact the commissioner.
             </p>
@@ -154,7 +154,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
               <span className="bg-gold-500/10 border border-gold-500/30 text-gold-700 dark:text-gold-400 text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-[0.08em] inline-block mb-3">
                 Pool Invitation
               </span>
-              <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.9] text-[color:var(--text)] mb-2">
+              <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.9] text-[color:var(--text)] mb-2">
                 {pool.name}
               </h2>
               <p className="text-muted text-sm flex items-center justify-center gap-1.5 flex-wrap font-body">

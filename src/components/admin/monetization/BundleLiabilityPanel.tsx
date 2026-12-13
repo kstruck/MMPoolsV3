@@ -31,7 +31,7 @@ export const BundleLiabilityPanel: React.FC<Props> = ({ bundles, locked }) => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className={CARD}>
                     <div className={LABEL}>Outstanding credit liability</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">
                         {fmtUSD(summary.totalDollarLiability)}
                     </div>
                     <div className="text-[10px] text-faint mt-1">
@@ -40,14 +40,14 @@ export const BundleLiabilityPanel: React.FC<Props> = ({ bundles, locked }) => {
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Outstanding credits</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">
                         {summary.totalOutstandingCredits}
                     </div>
                     <div className="text-[10px] text-faint mt-1">across active credit bundles</div>
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Revoked bundles</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">
                         {summary.revokedCount}
                     </div>
                     <div className="text-[10px] text-faint mt-1">excluded from liability</div>

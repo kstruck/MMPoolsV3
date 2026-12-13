@@ -10,11 +10,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: { 950: '#0B1526', 900: '#0E1C34', 800: '#142A4C', 700: '#1A3B62', 600: '#24507F' },
-        gold: { 700: '#8C6D33', 600: '#B78F4A', 500: '#C9A867', 400: '#D9BC80', 300: '#E6CE96' },
+        // --- Melee Kit palette (2026-12 redesign) ---------------------------------
+        // `accent` is the brand orange. 500 is the fill (always with an INK label,
+        // never white: white on #ff510e is 3.2:1). 600/700 are the darker oranges
+        // for small text on cream (4.7:1 and 6.1:1 on #faf5e9). 400/300 are for
+        // text and rules on ink / charcoal surfaces.
+        accent: { 700: '#a33a04', 600: '#c24208', 500: '#ff510e', 400: '#ff783e', 300: '#ffa27a', 100: '#ffe1cc' },
+        // `ink` is the warm charcoal scale: dark bands, dark-mode surfaces, labels.
+        ink: { 950: '#0f0f0c', 900: '#191915', 800: '#23231e', 700: '#33332c', 600: '#4a4a41', DEFAULT: '#191915' },
+        // LEGACY ALIASES. The v3 design named its palette `navy` (dark chrome) and
+        // `gold` (accent); ~3,700 class names across src/ still use those names.
+        // They now resolve to the Melee Kit values above so the whole app moves
+        // together. New code uses `ink-*` and `accent-*`.
+        navy: { 950: '#0f0f0c', 900: '#191915', 800: '#23231e', 700: '#33332c', 600: '#4a4a41' },
+        gold: { 700: '#a33a04', 600: '#c24208', 500: '#ff510e', 400: '#ff783e', 300: '#ffa27a' },
+        // Red stays red: errors, destructive actions and the LIVE marker only.
+        // Primary actions are `accent` now, not `brandred`.
         brandred: { 700: '#9E241F', 600: '#C4342E', 500: '#DA463F' },
-        cream: '#F7F4EE',
-        ink: '#131B2B',
+        cream: 'var(--cream)',
         // Themed surfaces driven by CSS vars (see index.css / tokens)
         page: 'var(--page)',
         surface: 'var(--surface)',
@@ -24,18 +37,28 @@ export default {
         faint: 'var(--faint)',
       },
       fontFamily: {
-        display: ["'Saira Condensed'", 'system-ui', 'sans-serif'],
-        body: ["'Barlow'", 'system-ui', 'sans-serif'],
+        // Anton is the poster face: page titles and campaign headlines only.
+        poster: ['Anton', 'Impact', "'Arial Narrow Bold'", "'Arial Narrow'", 'sans-serif'],
+        // `display` is the LABEL face (short uppercase labels, buttons, table
+        // heads). It was Saira Condensed; it is DM Sans now, so dense results,
+        // tables and forms stay in one readable family.
+        display: ["'DM Sans'", 'system-ui', '-apple-system', "'Segoe UI'", 'Arial', 'sans-serif'],
+        body: ["'DM Sans'", 'system-ui', '-apple-system', "'Segoe UI'", 'Arial', 'sans-serif'],
       },
-      borderRadius: { sm: '6px', md: '10px', lg: '12px', xl: '16px', '2xl': '18px', '3xl': '24px' },
+      // Modest corners (the kit uses 4px tags, 7px buttons, 13px cards).
+      borderRadius: { sm: '4px', md: '7px', lg: '9px', xl: '11px', '2xl': '13px', '3xl': '16px' },
+      // Flat, warm and quiet: panels are separated by a fine rule, not a glow.
+      // `red-cta` keeps its name for the call sites; it is no longer a glow.
       boxShadow: {
-        card: '0 2px 4px rgba(19,27,43,0.04)',
-        'card-hover': '0 14px 34px rgba(19,27,43,0.14)',
-        'red-cta': '0 10px 26px rgba(196,52,46,0.40)',
-        panel: '0 18px 46px rgba(19,27,43,0.10)',
+        card: '0 1px 0 rgba(25,25,21,0.03)',
+        'card-hover': '0 10px 24px rgba(25,25,21,0.10)',
+        'red-cta': '0 1px 0 rgba(25,25,21,0.06)',
+        panel: '0 14px 36px rgba(25,25,21,0.12)',
       },
+      // `gold-foil` was a metallic gradient. The kit has no decorative
+      // gradients, so it is a flat accent fill now (ink label on top).
       backgroundImage: {
-        'gold-foil': 'linear-gradient(180deg, #EBD49B 0%, #C9A867 45%, #A98038 100%)',
+        'gold-foil': 'linear-gradient(#ff510e, #ff510e)',
       },
       animation: {
         'ticker-slow': 'ticker 60s linear infinite',

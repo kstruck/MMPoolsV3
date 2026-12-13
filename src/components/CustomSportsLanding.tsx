@@ -41,7 +41,7 @@ export const CustomSportsLanding: React.FC<CustomSportsLandingProps> = ({ user, 
                         <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">Custom Sports Pools</span>
                     </div>
 
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-7xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-7xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
                         Host Your Pool <br />
                         <span className="text-gold-400">For Any Sport</span>
                     </h1>
@@ -56,7 +56,7 @@ export const CustomSportsLanding: React.FC<CustomSportsLandingProps> = ({ user, 
             <section id="features" className="py-24 border-y border-line bg-surface">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="font-display font-extrabold uppercase text-3xl md:text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Why Host With Us?</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-3xl md:text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Why Host With Us?</h2>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">

@@ -76,7 +76,7 @@ export class ErrorBoundary extends React.Component<
                 <div className="min-h-screen bg-navy-950 flex items-center justify-center p-6">
                     <div className="max-w-md w-full bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl p-8 text-center shadow-panel">
                         <div className="mb-4 flex justify-center"><AlertTriangle size={48} className="text-gold-500" /></div>
-                        <h1 className="text-2xl font-display font-bold uppercase text-white mb-2">
+                        <h1 className="text-2xl font-poster font-bold uppercase text-white mb-2">
                             Something went wrong
                         </h1>
                         <p className="text-[#9FB0CC] font-body mb-6">

@@ -946,7 +946,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                   affordance every site header trains: click the title, land on
                   the main view. Inherits the band's ink; the button nests
                   inside the h1, which is valid HTML (the reverse is not). */}
-              <h1 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-none">
+              <h1 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-none">
                 <button
                   onClick={() => setActiveTab('dashboard')}
                   title="Back to Pool Home"
@@ -973,7 +973,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                 {branding.logoUrl && (
                   <img src={branding.logoUrl} className="h-12 w-auto object-contain drop-shadow" alt="Logo" />
                 )}
-                <h1 className="font-display font-extrabold uppercase text-2xl md:text-3xl text-[color:var(--text)] leading-none">
+                <h1 className="font-poster font-extrabold uppercase text-2xl md:text-3xl text-[color:var(--text)] leading-none">
                   <button
                     onClick={() => setActiveTab('dashboard')}
                     title="Back to Pool Home"

@@ -320,7 +320,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                         <span className="font-display font-bold text-[10px] uppercase tracking-[0.16em] text-gold-400">Monetization Dashboard V3</span>
                     </div>
 
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight leading-[0.9]">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight leading-[0.9]">
                         Flexible Pricing for <br />
                         <span className="text-gold-400">Pool Commissioners</span>
                     </h1>
@@ -792,7 +792,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                             <Sparkles size={14} className="text-gold-600 dark:text-gold-400" />
                             <span className="font-display font-bold text-[10px] uppercase tracking-[0.16em] text-gold-600 dark:text-gold-400">Commissioner Packages</span>
                         </div>
-                        <h2 className="font-display font-extrabold uppercase text-3xl leading-[0.95] text-[color:var(--text)]">
+                        <h2 className="font-poster font-extrabold uppercase text-3xl leading-[0.95] text-[color:var(--text)]">
                             Multi-Pool Bundles & Commissioner Packages
                         </h2>
                         <p className="text-sm font-body text-muted leading-relaxed">

@@ -33,7 +33,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/10 border border-gold-500/25 text-gold-400 mb-6">
                         <BookOpen size={14} /> Knowledge Base
                     </div>
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-white mb-6">Guides & Resources</h1>
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-white mb-6">Guides & Resources</h1>
                     <p className="text-lg font-body text-[#9FB0CC] max-w-2xl mx-auto">
                         Everything you need to know about setting up, running, and winning your office sports pools.
                     </p>
@@ -48,7 +48,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                         <div className="p-3 rounded-xl bg-gold-500/15 text-gold-600 dark:text-gold-400">
                             <Trophy size={32} />
                         </div>
-                        <h2 className="font-display font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">How to Set Up an NFL Playoff Pool</h2>
+                        <h2 className="font-poster font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">How to Set Up an NFL Playoff Pool</h2>
                     </div>
                     <p className="text-lg font-body text-[color:var(--text)] leading-relaxed">
                         Running an <strong>NFL Playoff Pool</strong> is one of the best ways to keep your group engaged after the regular season ends. Unlike a standard bracket, a Playoff Ranking pool requires strategy that balances risk and reward.
@@ -79,7 +79,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                         <div className="p-3 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC]">
                             <LayoutGrid size={32} />
                         </div>
-                        <h2 className="font-display font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">The Official Rules for Super Bowl Squares</h2>
+                        <h2 className="font-poster font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">The Official Rules for Super Bowl Squares</h2>
                     </div>
                     <p className="text-lg font-body text-[color:var(--text)] leading-relaxed">
                         <strong>Super Bowl Squares</strong> is the king of office pools because absolutely no football knowledge is required to win. Whether you call it a "Football Box Pool" or "Grid Pool," the rules are simple.
@@ -107,7 +107,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                 </article>
 
                 <div className="pt-12 text-center">
-                    <h3 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-6">Ready to host your own pool?</h3>
+                    <h3 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-6">Ready to host your own pool?</h3>
                     <button
                         onClick={canCreate ? onSignup : undefined}
                         disabled={!canCreate}
