@@ -21,6 +21,15 @@ describe('aiRequestErrorText', () => {
         }
     });
 
+    it('does not say "Try again" for a request the service refuses each time (2026-12-13, spend limit)', () => {
+        for (const errorDetail of ['INVALID_REQUEST_ERROR', 'NOT_FOUND_ERROR', 'REQUEST_TOO_LARGE']) {
+            const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail });
+            expect(text?.message, errorDetail).toContain('on our side');
+            expect(text?.message, errorDetail).not.toMatch(/try again/i);
+            expect(text?.reason).toBe(errorDetail);
+        }
+    });
+
     it('tells the member to ask again when the model declined the question', () => {
         const text = aiRequestErrorText({ status: 'ERROR', error: 'AI_FAILED', errorDetail: 'REFUSAL' });
         expect(text?.message).toContain('Ask it in a different way');
