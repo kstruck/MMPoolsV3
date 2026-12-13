@@ -704,7 +704,7 @@ export const PaymentLedgerNFL: React.FC<Props> = ({ pool, members, entries, onTo
                           <input type="date" value={draft.date} onChange={e => setDraft(d => ({ ...d, date: e.target.value }))} className="bg-page border border-line rounded px-1 py-0.5 text-[10px]" aria-label="Paid date" />
                           <input type="text" value={draft.note} placeholder="Tx id / note" onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} className="bg-page border border-line rounded px-1 py-0.5 text-[10px] w-28" aria-label="Payment note" />
                           <span className="flex gap-1 justify-center">
-                            <button type="button" disabled={savingFeeUid === r.entryId} className="text-[9px] font-display font-bold uppercase px-2 py-0.5 rounded bg-navy-800 text-white disabled:opacity-50"
+                            <button type="button" disabled={savingFeeUid === r.entryId} className="text-[9px] font-display font-bold uppercase px-2 py-0.5 rounded bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] disabled:opacity-50"
                               onClick={async () => { const ok = await onSavePaidDetails(r.uid, { paymentMethod: draft.method, paidAt: draft.date ? fromYmd(draft.date) : Date.now(), paymentNote: draft.note || null }, r.entryId); if (ok) setEditKey(null); /* on failure keep the draft (codex r7) */ }}>
                               {savingFeeUid === r.entryId ? 'Saving…' : 'Save'}
                             </button>
@@ -853,7 +853,7 @@ export const PaymentLedgerNFL: React.FC<Props> = ({ pool, members, entries, onTo
               <input type="number" step="1" value={otherDraft.amount} onChange={e => setOtherDraft(d => d && ({ ...d, amount: e.target.value }))} placeholder="$" className="bg-page border border-line rounded px-1 py-0.5 w-20" aria-label="Amount (whole dollars)" />
               <input type="text" value={otherDraft.note} onChange={e => setOtherDraft(d => d && ({ ...d, note: e.target.value }))} placeholder="Note" className="bg-page border border-line rounded px-1 py-0.5 w-40" aria-label="Note" />
               <label className="inline-flex items-center gap-1"><input type="checkbox" checked={otherDraft.settled} onChange={e => setOtherDraft(d => d && ({ ...d, settled: e.target.checked }))} className="h-4 w-4 accent-navy-600 dark:accent-gold-500" /> paid</label>
-              <button type="button" disabled={busy === 'other'} onClick={submitOther} className="text-[10px] font-display font-bold uppercase px-2 py-1 rounded bg-navy-800 text-white disabled:opacity-50">{busy === 'other' ? 'Recording…' : 'Record'}</button>
+              <button type="button" disabled={busy === 'other'} onClick={submitOther} className="text-[10px] font-display font-bold uppercase px-2 py-1 rounded bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] disabled:opacity-50">{busy === 'other' ? 'Recording…' : 'Record'}</button>
               <button type="button" onClick={() => setOtherDraft(null)} className="text-[10px] font-display font-bold uppercase px-2 py-1 rounded border border-line text-muted">Cancel</button>
             </div>
           )}

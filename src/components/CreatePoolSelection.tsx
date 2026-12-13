@@ -65,7 +65,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                     <h1 className="font-display font-bold uppercase tracking-[0.12em] text-sm text-gold-700 dark:text-gold-400 mb-2">
                         Start a New Pool
                     </h1>
-                    <h2 className="font-display font-extrabold uppercase leading-[0.9] text-4xl md:text-6xl text-[color:var(--text)] mb-6">Choose Your Game</h2>
+                    <h2 className="font-poster font-extrabold uppercase leading-[0.9] text-4xl md:text-6xl text-[color:var(--text)] mb-6">Choose Your Game</h2>
                     <p className="text-muted text-lg max-w-2xl mx-auto font-body">
                         Select the type of pool you want to host. You can manage multiple pools of different types from your dashboard.
                     </p>
@@ -89,7 +89,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                     <Lock size={24} className="text-faint" />
                                 </div>
                                 <div className="flex items-center gap-2 mb-2">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">March Madness Bracket</h3>
+                                    <h3 className="font-poster font-bold uppercase text-[24px] leading-[0.95] text-muted">March Madness Bracket</h3>
                                     <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
                                         Offseason
                                     </span>
@@ -117,9 +117,9 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                 className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-8 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
                             >
                                 <div className="absolute top-4 right-4 bg-navy-600/10 dark:bg-navy-600/30 p-3 rounded-xl group-hover:bg-navy-700 transition-colors">
-                                    <Trophy size={24} className="text-navy-700 dark:text-[#9FB0CC] group-hover:text-white" />
+                                    <Trophy size={24} className="text-navy-700 dark:text-[#c9c4b5] group-hover:text-white" />
                                 </div>
-                                <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-[color:var(--text)] mb-2 pr-12">Playoff Challenge</h3>
+                                <h3 className="font-poster font-bold uppercase text-[24px] leading-[0.95] text-[color:var(--text)] mb-2 pr-12">Playoff Challenge</h3>
                                 <p className="text-muted mb-6 text-sm font-body">Rank all 14 NFL playoff teams, 14 for the team you trust most down to 1. Each win scores that team&apos;s rank times the round multiplier: 1x, 2x, 3x and 4x unless you change them.</p>
                                 <ul className="text-xs text-muted space-y-2 mb-8 mt-auto font-body">
                                     <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> One ranking for the whole playoffs</li>
@@ -141,7 +141,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                 <div className="absolute top-4 right-4 bg-brandred-600/10 p-2.5 rounded-xl group-hover:bg-brandred-600 transition-colors">
                                     <Grid3X3 size={20} className="text-brandred-600 group-hover:text-white" />
                                 </div>
-                                <h3 className="font-display font-bold uppercase text-[22px] leading-[0.95] text-[color:var(--text)] mb-2 pr-10">Gameday Squares</h3>
+                                <h3 className="font-poster font-bold uppercase text-[22px] leading-[0.95] text-[color:var(--text)] mb-2 pr-10">Gameday Squares</h3>
                                 <p className="text-muted text-sm mb-4 flex-grow font-body">Classic 10x10 grid for the Super Bowl, MNF, Thanksgiving weekend, or any game of the season. Interactive square selection and live updates.</p>
                                 <ul className="text-xs text-muted space-y-2 mb-6 mt-auto font-body">
                                     <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Interactive live 10x10 grid</li>
@@ -172,7 +172,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                             <div className="absolute top-4 right-4 bg-gold-500/15 p-3 rounded-xl group-hover:bg-gold-foil transition-colors">
                                 <Grid3X3 size={32} className="text-gold-700 dark:text-gold-400 group-hover:text-navy-950" />
                             </div>
-                            <h3 className="font-display font-bold uppercase text-[26px] leading-[0.95] text-[color:var(--text)] mb-2">Side Hustle (Props Only)</h3>
+                            <h3 className="font-poster font-bold uppercase text-[26px] leading-[0.95] text-[color:var(--text)] mb-2">Side Hustle (Props Only)</h3>
                             <p className="text-muted mb-6 font-body">Host a standalone Props game without the grid. Players answer questions like "Who will score first?" or "Total field goals?". Perfect for casual groups.</p>
                             <ul className="text-sm text-muted space-y-2 mb-8 grid grid-cols-1 md:grid-cols-2 gap-2 font-body">
                                 <li className="flex items-center gap-2"><Check size={16} className="text-gold-600 dark:text-gold-400 shrink-0" /> Fully customizable questions</li>
@@ -203,7 +203,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                     <Lock size={24} className="text-faint" />
                                 </div>
                                 <div className="flex items-center gap-2 mb-2 pr-14">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Weekly Pick'em</h3>
+                                    <h3 className="font-poster font-bold uppercase text-[24px] leading-[0.95] text-muted">Weekly Pick'em</h3>
                                     <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
                                         Offseason
                                     </span>
@@ -227,7 +227,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                     <Lock size={24} className="text-faint" />
                                 </div>
                                 <div className="flex items-center gap-2 mb-2 pr-14">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Survivor Pool</h3>
+                                    <h3 className="font-poster font-bold uppercase text-[24px] leading-[0.95] text-muted">Survivor Pool</h3>
                                     <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
                                         Offseason
                                     </span>
@@ -251,7 +251,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                     <Lock size={24} className="text-faint" />
                                 </div>
                                 <div className="flex items-center gap-2 mb-2 pr-14">
-                                    <h3 className="font-display font-bold uppercase text-[24px] leading-[0.95] text-muted">Margin Pool</h3>
+                                    <h3 className="font-poster font-bold uppercase text-[24px] leading-[0.95] text-muted">Margin Pool</h3>
                                     <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full">
                                         Offseason
                                     </span>

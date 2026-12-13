@@ -17,7 +17,7 @@
  */
 
 /** The gold the pool chrome uses when a pool has chosen no accent. */
-export const DEFAULT_ACCENT = '#C9A867';
+export const DEFAULT_ACCENT = '#ff510e';
 
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 

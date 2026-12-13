@@ -24,8 +24,8 @@ async function createPickemPool(values: Record<string, unknown>): Promise<string
 function StepPickemRules() {
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Pick&apos;em rules</h3>
-      <p className="mb-5 text-sm text-slate-400">Season and how picks lock and score.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Pick&apos;em rules</h3>
+      <p className="mb-5 text-sm text-muted">Season and how picks lock and score.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
       <SelectField
         name="seasonType"
@@ -94,10 +94,10 @@ function AtsWarning() {
   return (
     <div
       role="status"
-      className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200"
+      className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"
     >
       <p className="font-semibold">ATS needs locked spreads before anyone can pick.</p>
-      <p className="mt-1 text-amber-200/80">
+      <p className="mt-1 text-amber-900 dark:text-amber-200/80">
         Members cannot submit picks for a week until <strong>every</strong> game that week has a
         finalized spread. Preseason slates mostly have no betting line, so an ATS preseason pool
         will show <em>&ldquo;Spreads Not Yet Finalized&rdquo;</em> and accept nothing. Choose{' '}
@@ -172,9 +172,9 @@ export function CreateNFLPickemPool(props: { user: User; onComplete: (poolId: st
   ], [user, onComplete]);
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create an NFL Pick&apos;em pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create an NFL Pick&apos;em pool</h1>
       </div>
       <WizardShell
         poolType="NFL_PICKEM"

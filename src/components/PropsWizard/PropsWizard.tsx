@@ -194,7 +194,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                         {step === 2 && (
                             <div className="space-y-6 animate-in slide-in-from-right duration-200">
                                 <div className="text-center mb-6">
-                                    <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-2">Pool Details</h2>
+                                    <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-2">Pool Details</h2>
                                     <p className="text-muted">Configure public visibility and payment options.</p>
                                 </div>
 
@@ -315,7 +315,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                             /* Adapting PropsManager to be used as a setup step */
                             <div className="space-y-6 animate-in slide-in-from-right duration-200">
                                 <div className="text-center mb-6">
-                                    <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-2">Configure Props Game</h2>
+                                    <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-2">Configure Props Game</h2>
                                     <p className="text-muted">Set the entry fee, payouts, and questions.</p>
                                 </div>
 
@@ -422,7 +422,7 @@ export const PropsWizard: React.FC<PropsWizardProps> = ({ user, onCancel, onComp
                         {step === 4 && (
                             <div className="space-y-6 animate-in slide-in-from-right duration-200">
                                 <div className="text-center mb-6">
-                                    <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-2">Final Preferences</h2>
+                                    <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-2">Final Preferences</h2>
                                     <p className="text-muted">Customize data collection, notifications, and access.</p>
                                 </div>
 

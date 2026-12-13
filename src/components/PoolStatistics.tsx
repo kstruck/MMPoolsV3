@@ -162,7 +162,7 @@ export const PoolStatistics: React.FC<PoolStatisticsProps> = ({ pool }) => {
                             {topParticipants.map(([name, count], i) => (
                                 <div key={name} className="flex items-center justify-between p-2 bg-surface border border-line rounded-lg">
                                     <div className="flex items-center gap-3">
-                                        <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-display font-bold num ${i === 0 ? 'bg-gold-foil text-navy-900' : i === 1 ? 'bg-navy-800 text-white' : i === 2 ? 'bg-navy-600 text-white' : 'bg-card border border-line text-muted'}`}>
+                                        <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-display font-bold num ${i === 0 ? 'bg-gold-foil text-navy-900' : i === 1 ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : i === 2 ? 'bg-navy-600 text-white' : 'bg-card border border-line text-muted'}`}>
                                             {i + 1}
                                         </span>
                                         <span className="text-[color:var(--text)] font-body font-medium truncate max-w-[120px]">{name}</span>

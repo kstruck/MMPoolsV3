@@ -475,7 +475,7 @@ const App: React.FC = () => {
 
           <Route path="/super-admin" element={
             isAdmin ? (
-              <div className="min-h-screen bg-page text-[color:var(--text)] font-body selection:bg-brandred-600 selection:text-white flex flex-col">
+              <div className="min-h-screen bg-page text-[color:var(--text)] font-body selection:bg-gold-500 selection:text-navy-900 flex flex-col">
                 <Header user={user} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
                 <SuperAdmin />
                 <Footer />

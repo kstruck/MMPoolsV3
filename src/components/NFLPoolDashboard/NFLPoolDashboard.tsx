@@ -946,7 +946,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                   affordance every site header trains: click the title, land on
                   the main view. Inherits the band's ink; the button nests
                   inside the h1, which is valid HTML (the reverse is not). */}
-              <h1 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-none">
+              <h1 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-none">
                 <button
                   onClick={() => setActiveTab('dashboard')}
                   title="Back to Pool Home"
@@ -973,7 +973,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                 {branding.logoUrl && (
                   <img src={branding.logoUrl} className="h-12 w-auto object-contain drop-shadow" alt="Logo" />
                 )}
-                <h1 className="font-display font-extrabold uppercase text-2xl md:text-3xl text-[color:var(--text)] leading-none">
+                <h1 className="font-poster font-extrabold uppercase text-2xl md:text-3xl text-[color:var(--text)] leading-none">
                   <button
                     onClick={() => setActiveTab('dashboard')}
                     title="Back to Pool Home"
@@ -1054,7 +1054,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
           className="px-6 py-2.5 border-t border-line flex flex-wrap items-center gap-x-6 gap-y-1.5"
         >
           <span className="flex items-center gap-1.5 flex-wrap" data-testid="pool-home-type">
-            <span className="text-[10px] font-display font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full border border-[#E4DFD3] bg-cream text-navy-800">{typeLabel}</span>
+            <span className="text-[10px] font-display font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full border border-line bg-cream text-[color:var(--text)]">{typeLabel}</span>
             {optionLabels.map(o => (
               <span key={o} className="text-[11px] font-body text-muted">{o}</span>
             ))}
@@ -1328,7 +1328,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                                 <>
                                   <div className="flex items-center gap-3">
                                     {open ? (
-                                      <div className="p-2.5 bg-[#E5EDF6] rounded-md text-[#142A4C] border border-[#CBDCEC] animate-pulse">
+                                      <div className="p-2.5 bg-[#ffe1cc] rounded-md text-[#23231e] border border-[#ffc7a5] animate-pulse">
                                         <Calendar size={18} />
                                       </div>
                                     ) : (

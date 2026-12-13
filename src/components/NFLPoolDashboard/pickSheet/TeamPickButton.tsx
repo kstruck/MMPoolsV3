@@ -107,7 +107,7 @@ export const TeamPickButton: React.FC<TeamPickButtonProps> = ({
       {selected && subtitle && (
         <span
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center font-display font-bold uppercase tracking-[0.08em] text-[26px] opacity-[0.14] whitespace-nowrap"
+          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center font-poster font-bold uppercase tracking-[0.08em] text-[26px] opacity-[0.14] whitespace-nowrap"
         >
           {subtitle}
         </span>
@@ -133,7 +133,7 @@ export const TeamPickButton: React.FC<TeamPickButtonProps> = ({
           className={`absolute top-1.5 right-1.5 z-10 p-0.5 rounded-full ${
             outcome === 'CORRECT'
               ? 'bg-[#0F7B4A] text-white dark:bg-[#4CC38A] dark:text-ink'
-              : 'bg-brandred-600 text-white dark:bg-brandred-500 dark:text-ink'
+              : 'bg-gold-500 text-navy-900'
           }`}
           title={pickOutcomeLabel(outcome)}
         >

@@ -145,7 +145,7 @@ export const SimpleTestingDashboard: React.FC = () => {
                         disabled={isRunning || !selectedScenario}
                         className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-ui duration-150 ${isRunning || !selectedScenario
                             ? 'bg-surface border border-line text-faint cursor-not-allowed'
-                            : 'bg-brandred-600 hover:bg-brandred-500 text-white shadow-red-cta fine:hover:-translate-y-px'
+                            : 'bg-gold-500 hover:bg-gold-400 text-navy-900 shadow-red-cta fine:hover:-translate-y-px'
                             }`}
                     >
                         <Play className="w-4 h-4" />

@@ -297,31 +297,31 @@ export const BillingGate: React.FC<BillingGateProps> = ({
     const isLocked = count >= FREE_PLAN_PARTICIPANT_CAP;
     const isApproaching = count >= FREE_PLAN_WARNING_AT && count < FREE_PLAN_PARTICIPANT_CAP;
 
-    let bannerBg = 'linear-gradient(135deg, rgba(30,41,59,0.4) 0%, rgba(15,23,42,0.5) 100%)';
-    let bannerBorder = '1px solid rgba(51,65,85,0.3)';
-    let badgeBg = 'rgba(51,65,85,0.15)';
-    let badgeBorder = '1px solid rgba(51,65,85,0.25)';
-    let textColor = '#cbd5e1';
-    let titleColor = '#94a3b8';
+    let bannerBg = 'var(--card)';
+    let bannerBorder = '1px solid var(--line)';
+    let badgeBg = 'var(--cream)';
+    let badgeBorder = '1px solid var(--line)';
+    let textColor = 'var(--text-muted)';
+    let titleColor = 'var(--text)';
     let titleText = `Participants: ${count}/${FREE_PLAN_PARTICIPANT_CAP} (Free Plan)`;
     let descText = `Upgrade to Premium to allow more than ${FREE_PLAN_PARTICIPANT_CAP} participants.`;
 
     if (isLocked) {
-      bannerBg = 'linear-gradient(135deg, rgba(239,68,68,0.12) 0%, rgba(220,38,38,0.15) 100%)';
+      bannerBg = 'rgba(220,38,38,0.12)';
       bannerBorder = '1px solid rgba(239,68,68,0.4)';
       badgeBg = 'rgba(239,68,68,0.18)';
       badgeBorder = '1px solid rgba(239,68,68,0.35)';
-      textColor = '#fca5a5';
-      titleColor = '#f87171';
+      textColor = 'var(--text)';
+      titleColor = 'var(--text)';
       titleText = `Participant entries locked! (${FREE_PLAN_PARTICIPANT_CAP}/${FREE_PLAN_PARTICIPANT_CAP} reached)`;
       descText = 'Upgrade to Premium now to unlock the pool and allow new entries to join.';
     } else if (isApproaching) {
-      bannerBg = 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, rgba(217,119,6,0.14) 100%)';
+      bannerBg = 'rgba(245,158,11,0.14)';
       bannerBorder = '1px solid rgba(245,158,11,0.4)';
       badgeBg = 'rgba(245,158,11,0.18)';
       badgeBorder = '1px solid rgba(245,158,11,0.35)';
-      textColor = '#fde68a';
-      titleColor = '#fbbf24';
+      textColor = 'var(--text)';
+      titleColor = 'var(--text)';
       titleText = `Participants: ${count}/${FREE_PLAN_PARTICIPANT_CAP} (Free Plan Limit Approaching)`;
       descText = `Upgrade to Premium to avoid locking entries once the ${FREE_PLAN_PARTICIPANT_CAP}-player limit is hit.`;
     }
@@ -353,7 +353,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 background: badgeBg,
                 border: badgeBorder,
                 borderRadius: '12px',
-                color: isLocked ? '#f87171' : isApproaching ? '#fbbf24' : '#94a3b8',
+                color: isLocked ? '#dc2626' : isApproaching ? '#b45309' : 'var(--text-muted)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -397,11 +397,11 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 gap: '6px',
                 padding: '10px 20px',
                 background: isLocked 
-                  ? 'linear-gradient(135deg, #ef4444, #dc2626)' 
+                  ? '#dc2626' 
                   : isApproaching 
-                    ? 'linear-gradient(135deg, #f59e0b, #d97706)' 
-                    : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                color: isApproaching && !isLocked ? '#0f172a' : '#fff',
+                    ? '#f59e0b' 
+                    : '#ff510e',
+                color: isLocked ? '#fff' : '#191915',
                 borderRadius: '12px',
                 fontSize: '10px',
                 fontWeight: 900,
@@ -409,11 +409,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 letterSpacing: '0.1em',
                 textDecoration: 'none',
                 transition: 'transform 0.15s, box-shadow 0.15s',
-                boxShadow: isLocked 
-                  ? '0 4px 14px rgba(239,68,68,0.25)' 
-                  : isApproaching 
-                    ? '0 4px 14px rgba(245,158,11,0.25)' 
-                    : '0 4px 14px rgba(99,102,241,0.25)',
+                boxShadow: 'none',
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLAnchorElement).style.transform = 'scale(1.04)';
@@ -442,8 +438,8 @@ export const BillingGate: React.FC<BillingGateProps> = ({
           animate={{ opacity: 1, transform: tx('translateY(0px)') }}
           transition={UI_TRANSITION}
           style={{
-            background: 'linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(139,92,246,0.12) 100%)',
-            border: '1px solid rgba(99,102,241,0.25)',
+            background: 'var(--card)',
+            border: '1px solid var(--line)',
             borderRadius: '16px',
             padding: '14px 20px',
             marginBottom: '16px',
@@ -458,10 +454,10 @@ export const BillingGate: React.FC<BillingGateProps> = ({
             <div
               style={{
                 padding: '8px',
-                background: 'rgba(99,102,241,0.12)',
-                border: '1px solid rgba(99,102,241,0.2)',
+                background: 'var(--cream)',
+                border: '1px solid var(--line)',
                 borderRadius: '12px',
-                color: '#818cf8',
+                color: '#ff510e',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -476,7 +472,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                   fontWeight: 900,
                   textTransform: 'uppercase',
                   letterSpacing: '0.08em',
-                  color: '#c7d2fe',
+                  color: 'var(--text)',
                   margin: 0,
                   lineHeight: 1.2,
                 }}
@@ -486,7 +482,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
               <p
                 style={{
                   fontSize: '10px',
-                  color: '#94a3b8',
+                  color: 'var(--text-muted)',
                   margin: '2px 0 0',
                   fontWeight: 700,
                 }}
@@ -515,8 +511,8 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 alignItems: 'center',
                 gap: '6px',
                 padding: '10px 20px',
-                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                color: '#fff',
+                background: '#ff510e',
+                color: '#191915',
                 borderRadius: '12px',
                 fontSize: '10px',
                 fontWeight: 900,
@@ -524,7 +520,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 letterSpacing: '0.1em',
                 textDecoration: 'none',
                 transition: 'transform 0.15s, box-shadow 0.15s',
-                boxShadow: '0 4px 14px rgba(99,102,241,0.25)',
+                boxShadow: 'none',
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLAnchorElement).style.transform = 'scale(1.04)';
@@ -553,7 +549,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
           animate={{ opacity: 1, transform: tx('translateY(0px)') }}
           transition={UI_TRANSITION}
           style={{
-            background: 'linear-gradient(135deg, rgba(245,158,11,0.12) 0%, rgba(239,68,68,0.08) 100%)',
+            background: 'rgba(245,158,11,0.14)',
             border: '1px solid rgba(245,158,11,0.35)',
             borderRadius: '16px',
             padding: '16px 20px',
@@ -563,7 +559,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
             justifyContent: 'space-between',
             gap: '12px',
             flexWrap: 'wrap' as const,
-            boxShadow: '0 4px 20px rgba(245,158,11,0.1)',
+            boxShadow: 'none',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -575,7 +571,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 background: 'rgba(245,158,11,0.15)',
                 border: '1px solid rgba(245,158,11,0.3)',
                 borderRadius: '14px',
-                color: '#fbbf24',
+                color: '#b45309',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -590,7 +586,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                   fontWeight: 900,
                   textTransform: 'uppercase',
                   letterSpacing: '0.06em',
-                  color: '#fde68a',
+                  color: 'var(--text)',
                   margin: 0,
                   lineHeight: 1.2,
                 }}
@@ -601,7 +597,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
               <p
                 style={{
                   fontSize: '10px',
-                  color: '#94a3b8',
+                  color: 'var(--text-muted)',
                   margin: '3px 0 0',
                   fontWeight: 700,
                 }}
@@ -621,7 +617,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 alignItems: 'center',
                 gap: '6px',
                 padding: '12px 24px',
-                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                background: '#f59e0b',
                 color: '#0f172a',
                 borderRadius: '14px',
                 fontSize: '10px',
@@ -630,7 +626,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 letterSpacing: '0.12em',
                 textDecoration: 'none',
                 transition: 'transform 0.15s, box-shadow 0.15s',
-                boxShadow: '0 4px 16px rgba(245,158,11,0.3)',
+                boxShadow: 'none',
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLAnchorElement).style.transform = 'scale(1.04)';
@@ -684,16 +680,16 @@ export const BillingGate: React.FC<BillingGateProps> = ({
             transition={{ duration: 0.25, ease: UI_EASE }}
             style={{
               pointerEvents: 'auto',
-              background: 'rgba(15,23,42,0.92)',
+              background: 'var(--card)',
               backdropFilter: 'blur(24px)',
-              border: '1px solid rgba(51,65,85,0.5)',
+              border: '1px solid var(--line)',
               borderRadius: '24px',
               padding: '40px 36px',
               maxWidth: '420px',
               width: '90%',
               textAlign: 'center',
               boxShadow:
-                '0 25px 50px rgba(0,0,0,0.5), inset 0 0 30px rgba(99,102,241,0.03)',
+                '0 25px 50px rgba(0,0,0,0.25)',
             }}
           >
             {/* Lock icon badge */}
@@ -708,7 +704,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: '0 auto 20px',
-                color: '#f87171',
+                color: '#dc2626',
               }}
             >
               <Lock size={28} />
@@ -719,7 +715,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
               style={{
                 fontSize: '20px',
                 fontWeight: 900,
-                color: '#ffffff',
+                color: 'var(--text)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 margin: '0 0 10px',
@@ -732,7 +728,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
             <p
               style={{
                 fontSize: '13px',
-                color: '#94a3b8',
+                color: 'var(--text-muted)',
                 lineHeight: 1.6,
                 margin: '0 0 28px',
                 fontWeight: 600,
@@ -753,7 +749,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                   justifyContent: 'center',
                   gap: '8px',
                   padding: '14px 32px',
-                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  background: '#dc2626',
                   color: '#ffffff',
                   borderRadius: '16px',
                   fontSize: '11px',
@@ -762,7 +758,7 @@ export const BillingGate: React.FC<BillingGateProps> = ({
                   letterSpacing: '0.12em',
                   textDecoration: 'none',
                   transition: 'transform 0.15s, box-shadow 0.15s',
-                  boxShadow: '0 8px 24px rgba(239,68,68,0.3)',
+                  boxShadow: 'none',
                   width: '100%',
                 }}
                 onMouseEnter={(e) => {
@@ -779,12 +775,12 @@ export const BillingGate: React.FC<BillingGateProps> = ({
               <div
                 style={{
                   padding: '14px 20px',
-                  background: 'rgba(30,41,59,0.6)',
-                  border: '1px solid rgba(51,65,85,0.4)',
+                  background: 'var(--cream)',
+                  border: '1px solid var(--line)',
                   borderRadius: '14px',
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#64748b',
+                  color: 'var(--faint)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.08em',
                 }}

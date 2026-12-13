@@ -22,7 +22,7 @@ function errorAt(errors: FieldErrors, path: string): string | undefined {
 }
 
 const inputCls =
-  'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
+  'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
 // No colour: `LabelRow` puts it on the row so the `HelpTip` beside the label
 // inherits the same one (see `HelpTip`'s trigger — it is `text-current`).
 const labelCls = 'text-xs font-semibold uppercase tracking-wide';
@@ -44,7 +44,7 @@ const labelCls = 'text-xs font-semibold uppercase tracking-wide';
 function LabelRow(props: { label: ReactNode; htmlFor?: string; helpId?: string }) {
   const { label, htmlFor, helpId } = props;
   return (
-    <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+    <div className="mb-1 flex items-center gap-1.5 text-muted">
       {htmlFor
         ? <label htmlFor={htmlFor} className={labelCls}>{label}</label>
         : <span className={labelCls}>{label}</span>}
@@ -59,7 +59,7 @@ export function Field(props: { label: string; htmlFor?: string; error?: string; 
     <div className="mb-4">
       <LabelRow label={label} htmlFor={htmlFor} helpId={helpId} />
       {children}
-      {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
   );
 }
@@ -83,7 +83,7 @@ export function ReadOnlyField(props: { label: string; value: string; helpId?: st
   return (
     <div className="mb-4">
       <LabelRow label={label} helpId={helpId} />
-      <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm font-semibold text-white">
+      <p className="rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold text-[color:var(--text)]">
         {value}
       </p>
     </div>
@@ -144,9 +144,9 @@ export function CheckboxField(props: { name: string; label: ReactNode; helpId?: 
   const { name, label, helpId } = props;
   const { register } = useFormContext();
   return (
-    <div className="mb-2 flex items-center gap-1.5 text-slate-200">
+    <div className="mb-2 flex items-center gap-1.5 text-[color:var(--text)]">
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-indigo-500" {...register(name)} />
+        <input type="checkbox" className="h-4 w-4 rounded border-line bg-card accent-indigo-500" {...register(name)} />
         {label}
       </label>
       <HelpTip helpId={helpId ?? name} />
@@ -192,7 +192,7 @@ export function ColorField(props: {
           aria-label={`${label} — colour picker`}
           value={swatch}
           onChange={(e) => setValue(name, e.target.value, { shouldDirty: true, shouldValidate: true })}
-          className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-1"
+          className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
         />
         <input
           id={name}
@@ -202,7 +202,7 @@ export function ColorField(props: {
         />
       </div>
       {current && !valid && (
-        <p className="mt-1 text-xs text-amber-300">
+        <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
           Use a hex colour like <code>#4f46e5</code>. Anything else is ignored and the pool keeps the default.
         </p>
       )}
