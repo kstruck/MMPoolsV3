@@ -203,7 +203,7 @@ export function ColorField(props: {
       </div>
       {current && !valid && (
         <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
-          Use a hex colour like <code>#4f46e5</code>. Anything else is ignored and the pool keeps the default.
+          Use a hex colour like <code>#ff510e</code>. Anything else is ignored and the pool keeps the default.
         </p>
       )}
     </Field>
