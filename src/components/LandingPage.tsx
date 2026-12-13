@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Header } from './Header';
-import { useNavigate } from 'react-router';
 import type { User } from '../types';
 import { ArrowRight } from 'lucide-react';
-import { Logo } from './Logo';
+import { Footer } from './Footer';
 import { SquaresFreePromo } from './landing/SquaresFreePromo';
 import { FormatExamples, type FormatId } from './landing/FormatExamples';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
@@ -32,11 +31,17 @@ interface LandingPageProps {
    on the homepage. We will add what I decide later.").
 
    So this page has exactly: the site header, the text-first hero with the
-   player art, one slim strip, "Pick your pool", "How it works" and the short
-   ink footer. The old sections (trust counters, pool-type list, pricing bento,
+   player art, one slim strip, "Pick your pool", "How it works" and the site
+   footer. The old sections (trust counters, pool-type list, pricing bento,
    FAQ, feature showcase, closing banner) are removed on purpose. Pricing, the
    full guide, live scores and public pools are one click away in the header
    and footer. Do not add a section here without Kevin asking for it.
+
+   THE FOOTER IS THE SHARED Footer COMPONENT (Kevin, 2026-12-13: "The new
+   design is missing the footer we had on the old design. Add a new footer
+   with the links."). The reference's own footer was a logo and one "Full
+   guide" link, so About, Contact, Charity, Privacy and Terms could not be
+   reached from `/`. The shared footer is an ink band in both themes.
 
    THE HEADER IS THE SHARED Header COMPONENT (Kevin, 2026-12-13: "Add the current
    menus to the new design ... Include the login/get started buttons"). The
@@ -64,7 +69,6 @@ const STEPS: ReadonlyArray<readonly [string, string, string]> = [
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLogin, onSignup, onLogout, onCreatePool, onCreateSquaresPool, onBrowse }) => {
-  const navigate = useNavigate();
   const [example, setExample] = useState<FormatId | null>(null);
 
   const canCreate = canAccessPoolCreation(user);
@@ -80,12 +84,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
   const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;
   const propsOpen = POOL_CREATION_ENABLED && poolTypeFlags.PROPS !== false;
   const playoffOpen = POOL_CREATION_ENABLED && PLAYOFF_CREATION_OPEN && poolTypeFlags.NFL_PLAYOFFS !== false;
-
-  const go = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    navigate(to);
-  };
 
   return (
     <>
@@ -203,16 +201,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
         </section>
       </main>
 
-      <footer className="border-t border-transparent bg-[#191915] text-[#faf5e9] dark:border-line dark:bg-[#0f0f0c]">
-        <div className={`${wrap} flex min-h-[104px] flex-wrap items-center justify-between gap-5 py-6`}>
-          <a href="/" aria-label="March Melee Pools home" onClick={go('/')} className="rounded-sm">
-            <Logo height="h-[33px] min-[801px]:h-[41px]" />
-          </a>
-          <a href="/how-it-works" onClick={go('/how-it-works')} className="font-body font-bold hover:text-[#ff854a]">
-            Full guide ↗
-          </a>
-        </div>
-      </footer>
+      <Footer />
     </div>
     </>
   );
