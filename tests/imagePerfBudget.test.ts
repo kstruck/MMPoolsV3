@@ -11,7 +11,9 @@ const PUB = path.join(ROOT, 'public');
 
 // Legacy heavyweights that must never be referenced from src again — each has
 // a .webp replacement. (The PNGs themselves stay in public/ so nothing
-// external 404s; the delete decision is Kevin's.)
+// external 404s; the delete decision is Kevin's. He took it for the old LOGO
+// files on 2026-12-13, so `mmp-crest.png` is gone; it stays in this list so a
+// reference to it cannot come back.)
 const LEGACY = [
     'mmp-crest.png', 'nfl-pools-hero.png', 'hero-ui.png', 'feature-live-grid.png',
     'feature-scoreboard.png', 'feature-scenarios.png', 'feature-setup-wizard.png',
@@ -118,6 +120,22 @@ describe('image perf budget', () => {
         expect(manifest).toContain('/brand/captain-192.png');
         expect(manifest).toContain('/brand/captain-512.png');
         expect(html + manifest).not.toMatch(/icon-192\.png|icon-512\.png|mmp-logo-mark/);
+    });
+
+    it('the former crest and logo files are gone from public/ (Kevin, 2026-12-13)', () => {
+        // "Clean up leftover logo files." Nothing in the repo loaded these after
+        // the Melee Kit redesign, and no email template ever did.
+        for (const f of [
+            'logo.png', 'icon-192.png', 'icon-512.png', 'mmp-logo-mark.webp',
+            'mmp-crest.png', 'mmp-crest-small.webp', 'mmp_logo.png', 'mmp_logo_500x150_trans3.png',
+        ]) {
+            expect(fs.existsSync(path.join(PUB, f)), `${f} is back in public/`).toBe(false);
+        }
+        // KEPT ON PURPOSE: the Thanksgiving reminder email, already sent, loads
+        // this file from the site. Deleting it breaks the picture in inboxes.
+        expect(fs.existsSync(path.join(PUB, 'mmp-logo-full.png'))).toBe(true);
+        const sent = fs.readFileSync(path.join(ROOT, 'thanksgiving-squares-final-reminder.html'), 'utf8');
+        expect(sent).toContain('https://www.marchmeleepools.com/mmp-logo-full.png');
     });
 
     it('the email logo keeps its path and 589x150 size class', () => {
