@@ -1,0 +1,47 @@
+.p01 [hidden]{display:none!important}
+.p01{max-width:1180px;margin:auto;padding:0 5% 44px;color:var(--text);font:17px/1.55 var(--font-body);overflow-wrap:anywhere}
+.p01 section{padding:32px 0;border-bottom:1px solid var(--line)}
+.p01-intro,.p01-demo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:4%;align-items:center}
+.p01 h1,.p01 h2{margin:12px 0;font:400 clamp(35px,5vw,69px)/1.06 var(--font-poster);text-transform:uppercase}
+.p01 h2{font-size:clamp(29px,3vw,42px)}
+.p01 p,.p01 li{margin:12px 0;max-width:70ch}
+.p01-tag{font-size:13px;letter-spacing:.12em;text-transform:uppercase;border-left:6px solid var(--hot);padding-left:10px}
+.p01 img{width:100%;height:auto;mask-image:radial-gradient(ellipse,#000 50%,transparent 73%)}
+.p01-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:18px 0}
+.p01 button,.p01 summary{cursor:pointer;font-weight:750}
+.p01 button:not(.p01-link),.p01 a.primary{background:var(--hot);color:var(--ink);text-decoration:none;display:inline-block;font-weight:750;padding:11px 15px;border-radius:7px}
+.p01 button.p01-outline,.p01 button:disabled{color:var(--text);background:var(--cream);border:1px solid currentColor}
+.p01 button:disabled{cursor:default}
+.p01 a,.p01-link{color:inherit;font-weight:700;text-decoration:underline;text-decoration-color:var(--hot);text-underline-offset:4px}
+.p01 label{font-size:14px;font-weight:700}
+.p01 input{display:block;width:104px;background:var(--surface);padding:8px;border:1px solid currentColor;border-radius:6px;font-size:18px}
+.p01 output{display:block;background:var(--cream);padding:12px;border-left:5px solid var(--hot);margin-bottom:10px;font-weight:bold}
+.p01 details{padding:12px 0}
+.p01-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px}
+.p01-grid>div{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);font-weight:750;font-size:clamp(10px,1.3vw,16px)}
+.p01-grid .axis{background:var(--ink);color:var(--paper)}
+.p01-grid .guide{background:#ffd5ad;color:var(--ink)}
+.p01-grid .hit{background:var(--hot);color:var(--ink);outline:2px solid var(--text)}
+
+.p01 ol{padding-left:24px;list-style:decimal}
+.p01 #example{scroll-margin-top:6rem}
+.squares-fallback,.squares-fallback nav,.squares-fallback a{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.squares-fallback{max-width:1280px;margin:auto;justify-content:space-between;padding:12px 16px;font-weight:700}
+.squares-fallback>a{font:22px var(--font-poster);text-transform:uppercase}
+@media print{#site-header,#site-footer{display:none!important}}
+.p01-link{min-height:40px}
+@media(max-width:800px){
+ .p01-intro,.p01-demo{display:block}
+ .p01-intro img{display:none}
+ .p01-grid{max-width:420px;margin:auto}
+}
+@page{size:landscape;margin:.25in}
+@media print{
+ body:has(#printable-grid:not([hidden])) *:not(#printable-grid):not(#printable-grid *):not(:has(#printable-grid)){display:none!important}
+ body .p01,body .p01 #example{display:block;margin:0;padding:0;border:none}
+ #printable-grid{width:7.5in;margin:auto;break-inside:avoid}
+ /* The app print rules set child widths to 100%. Leave room for P02’s team lines. */
+ #printable-grid > .teams, #printable-grid > .grid-cols-11{max-width:7.08in}
+ #printable-grid .grid-cols-11{width:7.08in;margin:auto;gap:0}
+ #printable-grid .grid-cols-11>div{background:white!important;border:1px solid #94a3b8;outline:none;font-size:0;color:transparent}
+}
