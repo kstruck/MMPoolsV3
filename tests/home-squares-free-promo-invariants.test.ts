@@ -55,7 +55,7 @@ describe('homepage hero — free squares promo', () => {
 
     it('the holiday card says what the offer is now: a holiday special through Dec 31, not Thanksgiving', () => {
         const promo = read('src/components/landing/SquaresFreePromo.tsx');
-        expect(promo).toMatch(/Host a Squares pool free through Dec 31/);
+        expect(promo).toMatch(/Holiday special · free through Dec 31/);
         expect(promo).not.toMatch(/Thanksgiving special/);
     });
 
@@ -64,7 +64,7 @@ describe('homepage hero — free squares promo', () => {
         expect(SQUARES_CREATION_OPEN).toBe(true);
     });
 
-    it('while it runs, the strip CTA hosts a SQUARES pool and says it is free', () => {
+    it('while it runs, the CTA band hosts a SQUARES pool and says it is free', () => {
         const cta = landing.slice(landing.indexOf('{squaresPromo ? ('), landing.indexOf(') : (', landing.indexOf('{squaresPromo ? (')));
         expect(cta).toContain('<SquaresFreePromo onStart={canCreateSquares ? onCreateSquaresPool : undefined} />');
         // The button and the word "free" live in the strip itself.
@@ -72,7 +72,8 @@ describe('homepage hero — free squares promo', () => {
         expect(promo).toContain('data-testid="hero-host-squares"');
         expect(promo).toContain('onClick={onStart}');
         expect(promo).toMatch(/\{onStart && \(/);
-        expect(promo).toMatch(/pool free through/);
+        expect(promo).toMatch(/Squares pools are <span[^>]*>free<\/span>/);
+        expect(promo).toContain('Host a free Squares pool');
         // Gated on the SQUARES switch, never the master one.
         expect(landing).toContain('const canCreateSquares = canAccessSquaresCreation(user);');
     });

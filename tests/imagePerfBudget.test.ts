@@ -19,8 +19,7 @@ const LEGACY = [
 ];
 
 /** Intrinsic pixel size of a PNG (IHDR) or a VP8X-container WebP, header-only
- *  so no image dependency is needed. Both of the logo assets below are written
- *  by scripts/generate-logo-assets.py, which emits exactly these two forms. */
+ *  so no image dependency is needed. */
 function imageSize(file: string): { w: number; h: number } {
     const b = fs.readFileSync(file);
     if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
@@ -68,9 +67,10 @@ describe('image perf budget', () => {
         }
     });
 
-    /* 2026-08-24 Kevin ruling D3: public/mmp-logo-full.png is the master brand
-       artwork, and both shipped logo assets are cut from it by
-       scripts/generate-logo-assets.py. These pin the two things a regeneration
+    /* Melee Kit (2026-12): the site mark is public/brand/captain.svg, and the
+       email logo and link-preview card are drawn from it by
+       scripts/generate-brand-images.mjs. public/mmp-logo-full.png is the
+       FORMER crest artwork; nothing may load it. These pin what a regeneration
        could silently break: the intrinsic sizes Logo.tsx declares (a mismatch
        is a layout shift on every page) and the email URL contract. */
     it('nothing serves the 1.3MB master artwork to a browser', () => {
@@ -130,14 +130,18 @@ describe('image perf budget', () => {
         expect(fs.existsSync(path.join(PUB, 'email-logo.png'))).toBe(true);
     });
 
-    it('the generator that produces the email logo is committed, and writes no site logo', () => {
-        const gen = fs.readFileSync(path.join(ROOT, 'scripts/generate-logo-assets.py'), 'utf8');
-        expect(gen).toContain('mmp-logo-full.png');
-        expect(gen).toContain('email-logo.png');
-        // Melee Kit (2026-12): the generator must not write a SITE logo, or a
-        // rebuild would put the former crest back.
-        expect(gen).not.toMatch(/SITE_OUT|build_site_mark/);
-        expect(gen).not.toMatch(/os\.path\.join\(PUB, "mmp-logo-mark\.webp"\)/);
+    it('the generator for the email logo and share card is committed, and cannot bring the old crest back', () => {
+        const gen = fs.readFileSync(path.join(ROOT, 'scripts/generate-brand-images.mjs'), 'utf8');
+        expect(gen).toContain("'email-logo.png'");
+        expect(gen).toContain("'og-image.png'");
+        // Every input is a file the site itself ships.
+        const inputs = [...gen.matchAll(/b64\('([^']+)'\)/g)].map((m) => m[1]).sort();
+        expect(inputs).toEqual(['brand/captain.svg', 'fonts/anton.woff2', 'fonts/dm-sans.woff2']);
+        for (const f of inputs) expect(fs.existsSync(path.join(PUB, f)), f).toBe(true);
+        // The only file reads go through b64(): no path to the former artwork.
+        expect(gen.match(/readFileSync\(/g)).toHaveLength(1);
+        // The former generator cut both images from the old crest. It is gone.
+        expect(fs.existsSync(path.join(ROOT, 'scripts/generate-logo-assets.py'))).toBe(false);
     });
 
     it('vendor-charts stays out of manualChunks (recharts must not preload on landing)', () => {
