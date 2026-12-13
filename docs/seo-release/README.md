@@ -53,7 +53,7 @@ node docs/seo-release/gallery.mjs
 node docs/seo-release/serve.mjs
 ```
 
-Stop on any nonzero exit. Rehearsal uses an isolated scratch copy of scripts/squares-shell.tsx with only its import paths and route list changed. Compare the existing rendered shell and all anchor destinations after any navigation change. Check the test reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
+Stop on any nonzero exit. For a single planned release, append --page=P04 (or the intended new ID) to both rehearse.mjs and verify.mjs --candidates. Use this approach after any earlier new route ships. Only the selected destination is checked for collisions and regenerated. Ignore any older candidate files. Rebuild after promoting P02 to use the public sheet URL. Rehearsal uses an isolated scratch copy of scripts/squares-shell.tsx with only its import paths and route list changed. Compare the existing rendered shell and all anchor destinations after any navigation change. Check the test reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
 
 ## One page at a time
 

@@ -9,8 +9,13 @@ const routes=JSON.parse(read(dir+'dist/review/manifest.json'))
 const template=existsSync('public/printable-football-squares/index.html')?read('public/printable-football-squares/index.html'):
  read('public/printable-football-squares/preview/index.html').replaceAll('"./','"./preview/')
 const shell=template.slice(template.indexOf('  <link rel="icon"'),template.indexOf('  <link rel="stylesheet" href="./preview'))
-const choices=routes.filter(p=>p.status==='Proposed')
-assert.equal(choices.length,10)
+export function selectCandidates(routes){
+ const page=process.argv.find(arg=>arg.startsWith('--page='))?.split('=')[1]
+ const choices=routes.filter(p=>p.status==='Proposed'&&(page===undefined||p.id===page))
+ assert.equal(choices.length,page===undefined?10:1,'Specify one proposed page ID such as --page=P04')
+ return choices
+}
+const choices=selectCandidates(routes)
 const destinations=new Map(routes.map(p=>[p.review,p.status==='Proposed'?null:new URL(p.url).pathname.replace(/\/?$/,'/')]))
 const asset=(path,prefix,ext)=>{
  const content=read(path)
@@ -42,7 +47,8 @@ for(const p of choices){
  assert(!/\/review\/|127\.0\.0\.1|localhost|demo-local-squares/.test(html))
  assert(html.includes('noindex,nofollow')&&html.includes('/scripts/squares-dev.ts'))
  for(const [,url] of html.matchAll(/href="(\/[^"]+)"/g)){
-   assert(url==='/src/index.css'||url==='/printable-football-squares/'||existsSync('dist'+url+(url.endsWith('/')?'index.html':'')),url)
+   if(url.startsWith('/printable-football-squares/'))assert(existsSync('public'+url+(url.endsWith('/')?'index.html':'')),url)
+   assert(url==='/src/index.css'||existsSync('dist'+url+(url.endsWith('/')?'index.html':'')),url)
  }
  writeFileSync(target+'index.html',html)
  writeFileSync(target+css.file,css.content)

@@ -4,10 +4,10 @@ import {cpSync,readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from 'no
 import {execFileSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import './prepare.mjs'
+import {selectCandidates} from './prepare.mjs'
 const dir='docs/seo-release/'
 const read=file=>readFileSync(file,'utf8')
-const routes=JSON.parse(read(dir+'dist/review/manifest.json')).filter(p=>p.status==='Proposed')
+const routes=selectCandidates(JSON.parse(read(dir+'dist/review/manifest.json')))
 const base=mkdtempSync(resolve(dir+'candidates/test-'))
 try{
  const paths=[]

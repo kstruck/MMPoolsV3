@@ -26,12 +26,11 @@ assert(read('dist'+script).includes('demo-local-squares'),'Build with demo Fireb
 for(const path of ['assets/squares','fonts','brand','gameday-squares','printable-football-squares',assets.match(/href="\/(assets\/index-[^"]+css)"/)[1]]){
  cpSync('dist/'+path,out+path,{recursive:true})
 }
-if(!publicSheet)save('printable-football-squares/index.html',shell)
 cpSync(dir+'review.css',out+'review/review.css')
 buildSync({entryPoints:[dir+'tools.js'],bundle:true,format:'iife',outfile:out+'review/tools.js'})
 save('review/scores.csv','date,espn_id,away,home,q1_away,q1_home,half_away,half_home,q3_away,q3_home,reg_away,reg_home,final_away,final_home\n'+scoreData.map(g=>[g.date,g.id,g.away,g.home,...g.first,...g.half,...g.third,...g.regulation,...g.final].join(',')).join('\n')+'\n')
 const id=n=>'P'+String(n).padStart(2,'0')
-const href=n=>n===1?'/gameday-squares/how-to-play/':n===2?'/printable-football-squares/':'/review/'+id(n).toLowerCase()+'/'
+const href=n=>n===1?'/gameday-squares/how-to-play/':n===2?(publicSheet?'/printable-football-squares/':'/printable-football-squares/preview/'):'/review/'+id(n).toLowerCase()+'/'
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const link=(n,label,style='')=>`<a href="${href(n)}" class="${style}">${label}</a>`
 const tiles=ids=>'<div class="cols">'+ids.map(n=>link(n,esc(routes[n].heading)+'<b aria-hidden="true">↗</b>','tile')).join('')+'</div>'

@@ -21,8 +21,9 @@ await page.route('**/*',r=>r.request().url().startsWith(origin+'/')&&r.request()
 const manifest=await (await fetch(origin+'/review/manifest.json')).json()
 assert.equal(manifest.length,24)
 let baseline
-const reviewList=candidates?manifest.filter(p=>p.status==='Proposed').map(p=>({id:p.id,review:new URL(p.url).pathname+'/preview/'})):[{id:'map',review:'/review/'},...manifest]
-assert.equal(reviewList.length,candidates?10:25)
+const selection=process.argv.find(arg=>arg.startsWith('--page='))?.split('=')[1]
+const reviewList=candidates?manifest.filter(p=>p.status==='Proposed'&&(selection===undefined||p.id===selection)).map(p=>({id:p.id,review:new URL(p.url).pathname+'/preview/'})):[{id:'map',review:'/review/'},...manifest]
+assert.equal(reviewList.length,candidates?(selection===undefined?10:1):25)
 for(const {id,review} of reviewList){
  const res=await page.goto(origin+review)
  assert.equal(res.status(),200)
