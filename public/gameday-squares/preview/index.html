@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Try Football Squares | March Melee Pools</title>
+  <meta name="description" content="Try a 100-square board, print a blank football grid and see how scores and prizes work.">
+  <link rel="canonical" href="https://www.marchmeleepools.com/gameday-squares/">
+  <link rel="icon" href="/brand/captain.svg">
+  <link rel="stylesheet" href="./guide-v1.css">
+  <script defer src="./board-v1.js"></script>
+</head>
+<body>
+<header class="p01">
+  <a href="/"><img src="/brand/captain.svg" width="42" height="42" alt="">March Melee Pools</a>
+  <a href="/gameday-squares/">Back to Squares</a>
+</header>
+<main class="p01">
+  <section class="p01-intro">
+    <div>
+      <strong class="p01-tag">Super Bowl Squares · Preview</strong>
+      <h1>Run a football squares pool with friends</h1>
+      <p>Pick a game, invite your group and follow the score. Each square gets two digits. Match both at the end of a scoring period to win.</p>
+      <div class="p01-actions">
+        <a class="primary" href="#example">Try the board</a>
+        <button type="button" id="print" class="p01-outline" hidden>Print a blank grid</button>
+      </div>
+      <p><a href="/gameday-squares/">Check hosting availability</a> or <a href="/browse/">browse public pools</a>. For a private game, open your invitation.</p>
+    </div>
+    <img src="/images/hero/football-640.webp" width="640" height="427" alt="">
+  </section>
+  <section id="example" class="p01-demo">
+    <div>
+      <strong class="p01-tag">Practice board · Fictional scores</strong>
+      <h2>Who wins this quarter?</h2>
+      <p>Read the Owls across the top and the Bears down the side. At 17–10, follow column 7 and row 0 to Jordan’s square.</p>
+      <div id="controls" hidden>
+        <div class="p01-actions">
+          <label>Owls · away<input id="away" type="number" min="0" max="199" value="17" required></label>
+          <label>Bears · home<input id="home" type="number" min="0" max="199" value="10" required></label>
+        </div>
+        <output for="away home" aria-live="polite">Column 7 · Row 0 — Jordan wins.</output>
+        <button type="button" id="reset" class="p01-link">Reset score</button>
+        <p>JD is Jordan. AK is Alex. Blank squares are unclaimed. These digits are in order for practice.</p>
+      </div>
+      <noscript>Enable JavaScript for the interactive grid and printable sheet. You can also draw ten rows and ten columns on paper.</noscript>
+    </div>
+    <div id="printable-grid" hidden><div class="p01-grid grid-cols-11" aria-hidden="true"></div></div>
+  </section>
+  <section>
+    <h2>From invite to final score</h2>
+    <ol>
+      <li><b>Set the rules.</b> Choose the game, cost per square, player limit, deadline with time zone, prize split and how to handle unclaimed winners.</li>
+      <li><b>Fill the board.</b> Share the invitation. If guests are allowed, they can reserve under a name. A reservation alone does not confirm payment.</li>
+      <li><b>Find your digits.</b> When the grid locks, check the random numbers across the top and down the side. Follow the score for each period your host selected.</li>
+      <li><b>Close out the game.</b> The commissioner checks the results, reconciles unpaid entries and records prizes paid.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>What does it cost?</h2>
+    <p>Check the hosting quote and limits before creating a pool. Your commissioner sets the separate entry cost and handles money and prizes.</p>
+    <p>For example, 34 squares at $5 make a $170 pot before deductions. A 25% halftime prize would be $42.50.</p>
+    <div class="p01-actions"><a href="/pricing/">Hosting prices</a><a href="/how-it-works/?sport=squares">Squares guide</a><a href="/odds/super-bowl-squares/">Square odds</a></div>
+  </section>
+  <section>
+    <h2>Common questions</h2>
+    <details open><summary>Can we play on paper?</summary><p>Yes. Print a blank board without signing in. Write names first, then draw the digits 0–9 separately for each axis.</p></details>
+    <details><summary>What happens if nobody owns the winning square?</summary><p>Follow the commissioner’s published rule. For example, if prizes carry over, the next eligible winner receives both amounts.</p></details>
+    <details><summary>Who can enter?</summary><p>Check the invitation for limits and restrictions. Read the <a href="/terms/">eligibility terms</a> before joining.</p></details>
+    <p><a class="primary" href="/gameday-squares/">Explore hosting options</a></p>
+  </section>
+</main>
+</body>
+</html>
