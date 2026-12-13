@@ -119,7 +119,7 @@ export const GlobalCommissionerDashboard: React.FC<GlobalCommissionerDashboardPr
           <button onClick={() => navigate(isNFLSeasonPoolType(pool.type) ? `/pool/${pool.id}?tab=manager` : `/admin/${pool.id}`)} className="bg-card border border-line hover:border-navy-600 text-muted hover:text-[color:var(--text)] p-2 rounded-lg transition-colors" title="Admin Dashboard">
             <Settings size={16} />
           </button>
-          <button onClick={() => navigate(`/pool/${(pool as any).slug || pool.id}`)} className="bg-navy-800 hover:bg-navy-700 text-white p-2 rounded-lg transition-colors flex items-center justify-center" title="View Pool">
+          <button onClick={() => navigate(`/pool/${(pool as any).slug || pool.id}`)} className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white p-2 rounded-lg transition-colors flex items-center justify-center" title="View Pool">
             <ArrowRight size={16} />
           </button>
         </div>

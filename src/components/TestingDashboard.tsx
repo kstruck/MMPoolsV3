@@ -132,7 +132,7 @@ export const TestingDashboard: React.FC = () => {
                         <div className="flex bg-surface rounded-lg p-1 border border-line">
                             <button
                                 onClick={() => setTestMode('dry-run')}
-                                className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ${testMode === 'dry-run' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'}`}
+                                className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ${testMode === 'dry-run' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'}`}
                             >
                                 Dry Run
                             </button>
@@ -376,7 +376,7 @@ const ReportModal = ({ isOpen, onClose, report }: { isOpen: boolean; onClose: ()
                     </pre>
                 </div>
                 <div className="p-6 border-t border-line bg-surface rounded-b-2xl flex justify-end">
-                    <button onClick={onClose} className="px-6 py-2 bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-colors duration-150">
+                    <button onClick={onClose} className="px-6 py-2 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-colors duration-150">
                         Close
                     </button>
                 </div>

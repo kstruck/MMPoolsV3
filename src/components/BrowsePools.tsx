@@ -134,7 +134,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                                         key={type.id}
                                         onClick={() => setFilterType(type.id)}
                                         className={`w-full text-left px-3 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex justify-between items-center ${filterType === type.id
-                                            ? 'bg-navy-800 text-white'
+                                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'text-muted hover:bg-surface hover:text-[color:var(--text)]'
                                             }`}
                                     >
@@ -160,7 +160,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                                         key={status.id}
                                         onClick={() => setFilterStatus(status.id as any)}
                                         className={`w-full text-left px-3 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex items-center gap-2 ${filterStatus === status.id
-                                            ? 'bg-navy-800 text-white'
+                                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'text-muted hover:bg-surface hover:text-[color:var(--text)]'
                                             }`}
                                     >
@@ -192,7 +192,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                                         className={`w-full text-left px-3 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex justify-between items-center ${!sport.active
                                             ? 'opacity-40 cursor-not-allowed text-faint hover:bg-transparent'
                                             : selectedLeague === sport.id
-                                                ? 'bg-navy-800 text-white'
+                                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                                 : 'text-muted hover:bg-surface hover:text-[color:var(--text)]'
                                             }`}
                                     >

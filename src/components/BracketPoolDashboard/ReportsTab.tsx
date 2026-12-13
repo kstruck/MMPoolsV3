@@ -158,14 +158,14 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({ entries, tournament, poo
                 <div className="flex bg-card p-1 rounded-lg border border-line self-start">
                     <button
                         onClick={() => setView('breakdown')}
-                        className={`px-4 py-2 rounded-md text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-colors ${view === 'breakdown' ? 'bg-navy-800 text-white shadow-lg' : 'text-muted hover:text-[color:var(--text)]'
+                        className={`px-4 py-2 rounded-md text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-colors ${view === 'breakdown' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-lg' : 'text-muted hover:text-[color:var(--text)]'
                             }`}
                     >
                         <Table size={16} /> Scoring Breakdown
                     </button>
                     <button
                         onClick={() => setView('popularity')}
-                        className={`px-4 py-2 rounded-md text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-colors ${view === 'popularity' ? 'bg-navy-800 text-white shadow-lg' : 'text-muted hover:text-[color:var(--text)]'
+                        className={`px-4 py-2 rounded-md text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-colors ${view === 'popularity' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-lg' : 'text-muted hover:text-[color:var(--text)]'
                             }`}
                     >
                         <BarChart3 size={16} /> Pick Popularity
@@ -174,7 +174,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({ entries, tournament, poo
 
                 <button
                     onClick={handleDownloadCSV}
-                    className="px-4 py-2 bg-navy-800 hover:bg-navy-700 text-white rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-colors flex items-center gap-2"
+                    className="px-4 py-2 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-colors flex items-center gap-2"
                 >
                     <Download size={16} /> Export CSV
                 </button>

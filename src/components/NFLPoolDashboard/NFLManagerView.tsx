@@ -1223,7 +1223,7 @@ export const NFLManagerView: React.FC<NFLManagerViewProps> = ({
             onClick={() => setCommishTab(t.id)}
             className={`min-h-[44px] px-4 rounded-lg font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-ui duration-150 cursor-pointer ${
               commishTab === t.id
-                ? 'bg-navy-800 text-white shadow-card'
+                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-card'
                 : 'text-muted hover:text-[color:var(--text)] hover:bg-page'
             }`}
           >
@@ -1257,7 +1257,7 @@ export const NFLManagerView: React.FC<NFLManagerViewProps> = ({
           style={{ backgroundColor: primaryAccent }}
         />
         <div className="flex gap-4 items-center">
-          <div className="p-3 bg-navy-800 text-white rounded-lg">
+          <div className="p-3 bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] rounded-lg">
             <Settings size={22} />
           </div>
           <div>
@@ -2033,7 +2033,7 @@ export const NFLManagerView: React.FC<NFLManagerViewProps> = ({
                             ((row.picked || picksClosed) && !owesMoney(row))
                           }
                           title={!row.picked && !picksClosed ? 'Email a picks reminder' : owesMoney(row) ? 'Email a payment reminder' : picksClosed ? 'This pool is over and nothing is owed — nothing to remind' : 'Picked and settled — nothing to remind'}
-                          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-md font-display font-bold uppercase text-[10px] tracking-[0.08em] bg-navy-800 text-white hover:bg-navy-700 disabled:opacity-40 disabled:cursor-not-allowed transition-ui duration-150 fine:hover:-translate-y-px cursor-pointer"
+                          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-md font-display font-bold uppercase text-[10px] tracking-[0.08em] bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] hover:bg-navy-700 disabled:opacity-40 disabled:cursor-not-allowed transition-ui duration-150 fine:hover:-translate-y-px cursor-pointer"
                         >
                           <BellRing size={10} />
                           {remindingUid === row.uid ? 'Sending...' : 'Remind'}

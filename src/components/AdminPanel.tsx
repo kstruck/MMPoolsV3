@@ -962,7 +962,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setPayingId(null);
                                       }
                                     }}
-                                    className={'px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 disabled:opacity-50 disabled:cursor-wait ' + (win.isPaid ? 'bg-[#0F7B4A] text-white' : 'bg-navy-800 hover:bg-navy-700 text-white')}
+                                    className={'px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 disabled:opacity-50 disabled:cursor-wait ' + (win.isPaid ? 'bg-[#0F7B4A] text-white' : 'bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white')}
                                   >
                                     {win.isPaid ? <span className="flex items-center gap-1"><CheckCircle size={14} /> Paid</span> : 'Mark Paid'}
                                   </button>
@@ -1169,13 +1169,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <div className="flex bg-card rounded-lg p-1 border border-line">
                       <button
                         onClick={() => setPlayerTab('grid')}
-                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'grid' ? 'bg-navy-800 text-white shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
+                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'grid' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
                       >
                         Grid
                       </button>
                       <button
                         onClick={() => setPlayerTab('props')}
-                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'props' ? 'bg-navy-800 text-white shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
+                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'props' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
                       >
                         Side Hustle
                       </button>

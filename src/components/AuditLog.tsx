@@ -167,7 +167,7 @@ export const AuditLog: React.FC<AuditLogProps> = ({ poolId, onClose }) => {
                         <button
                             key={f}
                             onClick={() => setFilter(f)}
-                            className={`px-3 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] transition-colors whitespace-nowrap flex items-center gap-1 ${filter === f ? 'bg-navy-800 text-white' : 'bg-card text-muted border border-line hover:text-[color:var(--text)]'}`}
+                            className={`px-3 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] transition-colors whitespace-nowrap flex items-center gap-1 ${filter === f ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-card text-muted border border-line hover:text-[color:var(--text)]'}`}
                         >
                             {f}
                             <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] num ${filter === f ? 'bg-navy-700' : 'bg-line'}`}>

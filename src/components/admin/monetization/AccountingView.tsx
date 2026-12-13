@@ -118,7 +118,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 onClick={() => setPeriod(p)}
                                 className={`px-2.5 py-1 rounded-md text-[10px] font-display font-bold uppercase tracking-[0.08em] ${
                                     period === p
-                                        ? 'bg-navy-800 text-white'
+                                        ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                         : 'text-muted hover:text-[color:var(--text)]'
                                 }`}
                             >

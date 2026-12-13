@@ -265,7 +265,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                             </code>
                             <button
                                 onClick={() => { navigator.clipboard.writeText(fullReferralLink); toast.success('Link copied to clipboard!'); }}
-                                className="bg-navy-800 hover:bg-navy-700 text-white p-3 rounded-lg transition-colors duration-150"
+                                className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white p-3 rounded-lg transition-colors duration-150"
                             >
                                 <Copy size={18} />
                             </button>
@@ -317,7 +317,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         <h3 className="font-display font-bold uppercase text-[color:var(--text)] text-lg">My Entries</h3>
                         <p className="text-muted text-sm">View all pools you have joined.</p>
                     </div>
-                    <button onClick={() => navigate('/participant')} className="bg-navy-800 hover:bg-navy-700 text-white px-5 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors duration-150">
+                    <button onClick={() => navigate('/participant')} className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-5 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors duration-150">
                         View Entries
                     </button>
                 </div>

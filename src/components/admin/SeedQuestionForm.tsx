@@ -95,7 +95,7 @@ export const SeedQuestionForm: React.FC<SeedQuestionFormProps> = ({ seed, availa
                             type="button"
                             onClick={() => setCategories(categories.includes(cat) ? categories.filter((c) => c !== cat) : [...categories, cat])}
                             className={`px-3 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui border ${categories.includes(cat)
-                                ? 'bg-navy-800 text-white border-navy-700'
+                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] border-navy-700'
                                 : 'bg-card text-muted border-line hover:border-navy-600'
                                 }`}
                         >

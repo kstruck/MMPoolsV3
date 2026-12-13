@@ -691,7 +691,7 @@ const SeedLibrary: React.FC<{
                                             disabled={added}
                                             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ${added
                                                 ? 'bg-transparent text-faint cursor-default'
-                                                : 'bg-navy-800 hover:bg-navy-700 text-white'
+                                                : 'bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white'
                                                 }`}
                                         >
                                             {added ? 'In Pool' : <><Plus size={14} /> Add</>}

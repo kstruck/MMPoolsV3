@@ -196,7 +196,7 @@ export const BracketShareModal: React.FC<BracketShareModalProps> = ({ entry, tou
                         </button>
                         <button
                             onClick={handleDownload}
-                            className="bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] px-6 py-3 rounded-xl flex items-center justify-center gap-2 transition-colors flex-1 sm:flex-none"
+                            className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] px-6 py-3 rounded-xl flex items-center justify-center gap-2 transition-colors flex-1 sm:flex-none"
                         >
                             <Download size={18} />
                             Download Image

@@ -461,7 +461,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('tiers')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'tiers' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'tiers' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Trophy size={13} /> Base Tiers
@@ -469,7 +469,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('features')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'features' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'features' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Settings size={13} /> Feature Matrix
@@ -477,7 +477,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('coupons')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'coupons' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'coupons' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Ticket size={13} /> Coupon Codes
@@ -485,7 +485,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('packages')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'packages' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'packages' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Gift size={13} /> Packages
@@ -493,7 +493,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('referrals')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'referrals' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'referrals' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Award size={13} /> Referral Policy
@@ -501,7 +501,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('pools')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'pools' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'pools' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <KeyRound size={13} /> Pool Overrides
@@ -509,7 +509,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('monetization')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'monetization' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'monetization' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <BarChart3 size={13} /> Accounting
@@ -1524,7 +1524,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                                     </button>
                                                                     <button
                                                                         onClick={() => setEditingUserId('')}
-                                                                        className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white rounded font-display font-bold uppercase tracking-[0.05em]"
+                                                                        className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded font-display font-bold uppercase tracking-[0.05em]"
                                                                     >
                                                                         Cancel
                                                                     </button>
@@ -1536,7 +1536,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                                         setEditReferralCredits(u.referralCredits || 0);
                                                                         setEditFreePools(u.freePoolsAvailable || 0);
                                                                     }}
-                                                                    className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white rounded font-display font-bold uppercase tracking-[0.05em]"
+                                                                    className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded font-display font-bold uppercase tracking-[0.05em]"
                                                                 >
                                                                     Modify Credits
                                                                 </button>
@@ -1651,7 +1651,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                         </button>
                                                         <button
                                                             onClick={() => setEditingPoolId('')}
-                                                            className="px-2.5 py-1 bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] rounded"
+                                                            className="px-2.5 py-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] rounded"
                                                         >
                                                             Cancel
                                                         </button>

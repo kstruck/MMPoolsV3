@@ -110,7 +110,7 @@ export const BanterBoard: React.FC<BanterBoardProps> = ({ poolId, user }) => {
                                 </div>
                                 <div
                                     className={`px-4 py-2 rounded-2xl max-w-[85%] break-words font-body ${isMe
-                                        ? 'bg-navy-800 text-white rounded-tr-sm'
+                                        ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] rounded-tr-sm'
                                         : 'bg-surface border border-line text-[color:var(--text)] rounded-tl-sm'
                                         }`}
                                 >

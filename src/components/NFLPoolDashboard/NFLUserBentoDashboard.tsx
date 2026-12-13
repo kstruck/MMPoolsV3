@@ -928,7 +928,7 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-xl font-display font-bold text-xs flex items-center justify-center ${
-                        member.highlight ? 'bg-navy-800 text-white' : 'bg-surface text-muted'
+                        member.highlight ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted'
                       }`}>
                         {member.avatar}
                       </div>
@@ -1163,7 +1163,7 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                       <div className="flex items-center gap-3">
                         <RankChip rank={row.rank} />
                         <div className={`w-8 h-8 rounded-xl font-display font-bold text-xs flex items-center justify-center ${
-                          row.highlight ? 'bg-navy-800 text-white' : 'bg-surface text-muted'
+                          row.highlight ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted'
                         }`}>
                           {row.avatar}
                         </div>

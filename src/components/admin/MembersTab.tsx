@@ -153,7 +153,7 @@ export const MembersUsersPanel: React.FC<MembersUsersPanelProps> = ({
                                 }
                             }
                         }}
-                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
+                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
                     >
                         Force Sync
                     </button>
@@ -183,7 +183,7 @@ export const MembersUsersPanel: React.FC<MembersUsersPanelProps> = ({
                                 }
                             }
                         }}
-                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
+                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
                     >
                         <Activity size={12} /> Recalculate Stats
                     </button>
@@ -195,7 +195,7 @@ export const MembersUsersPanel: React.FC<MembersUsersPanelProps> = ({
                     </button>
                     <button
                         onClick={handleExportEmails}
-                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
+                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
                     >
                         <ArrowDown size={12} /> Export Emails
                     </button>
@@ -1143,13 +1143,13 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
                     <div className="flex flex-wrap gap-2 mb-6">
                         <button
                             onClick={() => handleEmailUser(viewingUser)}
-                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
+                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
                         >
                             <Mail size={14} /> Email User
                         </button>
                         <button
                             onClick={() => handleResetPassword(viewingUser)}
-                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
+                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
                         >
                             <KeyRound size={14} /> Reset Password
                         </button>
@@ -1247,7 +1247,7 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
                                             <a
                                                 href={`#pool/${pool.id}`}
                                                 target="_blank"
-                                                className="flex-1 bg-navy-800 hover:bg-navy-700 text-white py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
+                                                className="flex-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
                                             >
                                                 {isBracket ? 'View Bracket' : 'View Grid'}
                                             </a>

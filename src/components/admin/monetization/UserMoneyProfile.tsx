@@ -117,7 +117,7 @@ export const UserMoneyProfile: React.FC<Props> = ({ charges, coupons, bundles, p
                     <button
                         onClick={runSearch}
                         disabled={searching}
-                        className="px-4 py-2 bg-navy-800 text-white rounded-lg text-xs font-display font-bold uppercase tracking-[0.08em] disabled:opacity-50"
+                        className="px-4 py-2 bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] rounded-lg text-xs font-display font-bold uppercase tracking-[0.08em] disabled:opacity-50"
                     >
                         {searching ? 'Searching…' : 'Search'}
                     </button>

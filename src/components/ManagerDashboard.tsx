@@ -463,7 +463,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                             onClick={isSuperAdmin(user) ? onCreatePool : undefined}
                             disabled={!isSuperAdmin(user)}
                             className={`px-6 py-2 rounded-md font-display font-bold uppercase tracking-[0.05em] transition-colors ${isSuperAdmin(user)
-                                ? "bg-navy-800 hover:bg-navy-700 text-white"
+                                ? "bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white"
                                 : "bg-surface text-faint border border-line cursor-not-allowed opacity-80"
                                 }`}
                             title={isSuperAdmin(user) ? "Create a pool" : "Pool creation is coming soon"}
@@ -616,7 +616,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                             <div className="flex gap-2 mb-6">
                                 <button
                                     onClick={() => setArchiveTab('active')}
-                                    className={`px-4 py-2.5 rounded-md font-display font-bold text-xs uppercase tracking-[0.08em] transition-ui flex items-center gap-2 ${archiveTab === 'active' ? 'bg-navy-800 text-white' : 'bg-surface border border-line text-muted hover:bg-card hover:text-[color:var(--text)]'}`}
+                                    className={`px-4 py-2.5 rounded-md font-display font-bold text-xs uppercase tracking-[0.08em] transition-ui flex items-center gap-2 ${archiveTab === 'active' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface border border-line text-muted hover:bg-card hover:text-[color:var(--text)]'}`}
                                 >
                                     <Globe size={14} /> Active Pools
                                 </button>
@@ -783,7 +783,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                                                 </div>
 
                                                 <div className="grid grid-cols-12 gap-2 relative z-20 pt-4 border-t border-line mt-auto">
-                                                    <button onClick={(e) => { e.stopPropagation(); window.location.href = `/admin/${pool.id}`; }} className="col-span-4 bg-navy-800 hover:bg-navy-700 text-white py-2 rounded-md font-display font-bold text-[10px] uppercase tracking-[0.08em] transition-colors">Manage</button>
+                                                    <button onClick={(e) => { e.stopPropagation(); window.location.href = `/admin/${pool.id}`; }} className="col-span-4 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white py-2 rounded-md font-display font-bold text-[10px] uppercase tracking-[0.08em] transition-colors">Manage</button>
                                                     <button onClick={(e) => { e.stopPropagation(); window.location.href = `/pool/${pool.id}`; }} className="col-span-3 bg-surface hover:bg-card text-muted hover:text-[color:var(--text)] py-2 rounded-md font-display font-bold text-[10px] uppercase tracking-[0.08em] transition-colors border border-line">View</button>
                                                     {onDuplicatePool && (
                                                         <button

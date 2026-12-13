@@ -93,7 +93,7 @@ export class ErrorBoundary extends React.Component<
                         <div className="flex gap-3 justify-center">
                             <button
                                 onClick={() => window.location.reload()}
-                                className="px-5 py-2.5 bg-navy-800 hover:bg-navy-700 text-white rounded-lg transition-colors duration-150 font-display font-bold uppercase tracking-[0.05em] text-sm"
+                                className="px-5 py-2.5 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-lg transition-colors duration-150 font-display font-bold uppercase tracking-[0.05em] text-sm"
                             >
                                 Refresh Page
                             </button>

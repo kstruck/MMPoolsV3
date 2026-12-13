@@ -526,7 +526,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                     onClick={() => setActivePaymentTab('single')}
                     className={`py-2 px-3 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center justify-center gap-1.5 ${
                         activePaymentTab === 'single'
-                            ? 'bg-navy-800 text-white shadow-lg'
+                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-lg'
                             : 'text-muted hover:text-[color:var(--text)]'
                     }`}
                 >
@@ -538,7 +538,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                     onClick={() => setActivePaymentTab('bundle')}
                     className={`py-2 px-3 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center justify-center gap-1.5 ${
                         activePaymentTab === 'bundle'
-                            ? 'bg-navy-800 text-white shadow-lg'
+                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-lg'
                             : 'text-muted hover:text-[color:var(--text)]'
                     }`}
                 >
@@ -794,7 +794,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 <button
                                     type="button"
                                     onClick={handleRemoveCoupon}
-                                    className="bg-navy-800 hover:bg-navy-700 text-white text-xs px-4 py-2 rounded-xl transition-ui font-display font-bold uppercase tracking-[0.05em] animate-in fade-in"
+                                    className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white text-xs px-4 py-2 rounded-xl transition-ui font-display font-bold uppercase tracking-[0.05em] animate-in fade-in"
                                 >
                                     Remove
                                 </button>
