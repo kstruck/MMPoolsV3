@@ -31,8 +31,6 @@ export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, is
             {/* Hero Section — navy chrome (always dark) */}
             <section className="relative overflow-hidden bg-navy-950 text-white pt-12 md:pt-20 pb-20 md:pb-32">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-                    <div className="absolute top-20 right-0 w-[500px] h-[500px] rounded-full blur-[120px] bg-brandred-600/15"></div>
-                    <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full blur-[120px] bg-navy-600/25"></div>
                 </div>
 
                 <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">

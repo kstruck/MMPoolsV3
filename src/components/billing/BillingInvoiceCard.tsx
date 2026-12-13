@@ -499,7 +499,6 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
     return (
         <div className="bg-card backdrop-blur-md border border-line rounded-2xl p-6 md:p-8 space-y-6 shadow-panel relative overflow-hidden text-left font-body">
             {/* Ambient Background Accent */}
-            <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-gold-500/5 blur-3xl pointer-events-none" />
 
             <div className="flex items-center justify-between border-b border-line pb-4">
                 <div>

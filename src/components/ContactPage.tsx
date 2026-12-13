@@ -82,8 +82,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
             <main className="flex-1">
                 {/* Hero band — navy chrome (always dark) */}
-                <div className="relative overflow-hidden bg-gradient-to-b from-navy-900 to-navy-950 border-b border-[rgba(250,245,233,0.16)]">
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(250,245,233,0.10),transparent)]" />
+                <div className="relative overflow-hidden bg-navy-950 border-b border-[rgba(250,245,233,0.16)]">
                     <div className="relative max-w-4xl mx-auto px-6 py-20 text-center">
                         <div className="inline-flex items-center gap-2 bg-gold-500/10 border border-gold-500/25 rounded-full px-4 py-1.5 mb-6">
                             <MessageSquare size={14} className="text-gold-400" />

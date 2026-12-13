@@ -29,7 +29,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
 
             {/* Hero Header — navy chrome (always dark) */}
             <section className="relative overflow-hidden pt-20 pb-16 border-b border-[rgba(250,245,233,0.16)] bg-navy-950">
-                <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-600/10 to-transparent pointer-events-none" />
 
                 <div className="max-w-4xl mx-auto px-6 relative z-10 text-center space-y-6">
                     <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 bg-gold-500/10 border border-gold-500/25">

@@ -24,7 +24,6 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
             <main>
                 {/* Hero Section — navy chrome (always dark) */}
                 <section className="relative overflow-hidden py-20 px-4 text-center bg-navy-950 text-white">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-gold-500/10 rounded-full blur-3xl -z-10"></div>
                     <div className="max-w-4xl mx-auto">
                         <span className="inline-block py-1 px-3 rounded-full bg-gold-500/10 border border-gold-500/25 text-gold-400 font-display font-bold uppercase text-sm tracking-[0.16em] mb-6 animate-in fade-in">
                             The Ultimate Super Bowl Squares Platform
@@ -82,7 +81,6 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             </ul>
                         </div>
                         <div className="relative">
-                            <div className="absolute inset-0 bg-gold-500/10 blur-3xl -z-10 rounded-full"></div>
                             <div className="bg-card border border-line rounded-2xl p-6 shadow-panel rotate-3 hover:rotate-0 transition-transform duration-500">
                                 <div className="flex items-center justify-between mb-6 border-b border-line pb-4">
                                     <h3 className="font-mono text-sm text-faint">AUDIT_LOG_VIEWER_V1.0</h3>
@@ -323,7 +321,6 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                 </section>
                 <section className="py-20 text-center px-4 bg-page">
                     <div className="max-w-3xl mx-auto bg-card border border-gold-500/35 rounded-3xl p-12 relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-gold-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
 
                         <h2 className="font-poster font-extrabold uppercase text-3xl md:text-5xl leading-[0.95] text-[color:var(--text)] mb-6 relative z-10">Ready to Start?</h2>
                         <p className="font-body text-muted text-lg mb-8 relative z-10">Create your pool in seconds. No spreadsheets, no stress.</p>

@@ -312,7 +312,6 @@ Sent via March Melee Pools Central FAQ Support Form
 
             {/* Title / Hero — navy chrome (always dark) */}
             <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(250,245,233,0.16)]">
-                <div className={`absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-600/10 to-transparent pointer-events-none`} />
                 <div className="max-w-7xl mx-auto px-6 py-12 md:py-16 relative z-10">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/10 border border-gold-500/25 text-gold-400 mb-4">
                         <BookOpen size={12} /> Help Center & Knowledge Base
@@ -612,7 +611,6 @@ Sent via March Melee Pools Central FAQ Support Form
                         {/* CTA Box (Active for overview/strategy/faq views) */}
                         {activeView !== 'contact' && (
                             <div className={`mt-16 ${contentCard} rounded-3xl p-8 text-center relative overflow-hidden group`}>
-                                <div className="absolute inset-0 bg-gold-500/5 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                                 <div className="relative z-10">
                                     <h3 className="font-poster font-extrabold uppercase text-2xl leading-[0.95] text-[color:var(--text)] mb-2">Ready to kick off your pool?</h3>
                                     <p className="text-sm font-body text-muted mb-8 max-w-lg mx-auto">

@@ -308,10 +308,8 @@ export const PricingPage: React.FC<PricingPageProps> = ({
             <PaymentSuccessBanner purchase="bundle" />
 
             {/* Hero Header Section — navy chrome (always dark) */}
-            <section className="relative overflow-hidden pt-24 pb-20 border-b border-[rgba(250,245,233,0.16)] text-white bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900">
+            <section className="relative overflow-hidden pt-24 pb-20 border-b border-[rgba(250,245,233,0.16)] text-white bg-navy-950">
                 <div className="absolute inset-0 pointer-events-none">
-                    <div className="absolute top-10 right-0 w-[550px] h-[550px] rounded-full blur-[140px] bg-navy-600/25 opacity-70" />
-                    <div className="absolute bottom-0 left-0 w-[550px] h-[550px] rounded-full blur-[140px] bg-gold-500/10 opacity-50" />
                 </div>
 
                 <div className="max-w-5xl mx-auto px-6 relative z-10 text-center space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-500">
@@ -332,7 +330,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                     {showHeroPromo && heroPromo && (
                         <div className="mt-6 inline-flex flex-col sm:flex-row items-center gap-3.5 px-6 py-4 rounded-3xl border border-gold-500/25 bg-navy-900/60 backdrop-blur-md shadow-panel relative overflow-hidden max-w-3xl mx-auto">
                             {/* Inner soft glow */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-gold-500/5 via-gold-400/5 to-gold-500/5 opacity-50 pointer-events-none" />
 
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-400/35 font-display font-bold text-[10px] uppercase tracking-[0.08em] text-gold-300 shadow-sm shrink-0">
                                 <Sparkles size={12} className="animate-live-pulse" /> {heroPromo.discountLabel || 'Limited-Time Offer'}
@@ -475,7 +472,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                         {!selectedIsPayable && (
                         <div className={`${contentCard} p-6 md:p-8 rounded-3xl space-y-6 shadow-panel backdrop-blur-md hover:border-gold-500/40 transition-ui duration-300 relative overflow-hidden`}>
                             {/* Inner background blob */}
-                            <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-gold-500/5 blur-2xl pointer-events-none" />
 
                             <div className="space-y-2 relative z-10">
                                 <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] flex items-center gap-2">
@@ -568,7 +564,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                     <div className="space-y-2.5">
                                         {config.features.aiCommissioner.isPremium && (
                                             <label className={`flex items-center justify-between cursor-pointer p-4 bg-surface border rounded-2xl hover:border-gold-500/30 hover:bg-card transition-ui duration-300 ${
-                                                calcAi ? 'border-gold-500 bg-gradient-to-r from-gold-500/5 to-transparent' : 'border-line'
+                                                calcAi ? 'border-gold-500 bg-gold-500/5' : 'border-line'
                                             }`}>
                                                 <div className="flex gap-3 items-center">
                                                     <div className={`p-2.5 rounded-xl bg-gold-500/10 text-gold-600 dark:text-gold-400 border border-gold-500/25`}>
@@ -596,7 +592,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
                                         {config.features.smsNotifications?.isPremium && (
                                             <label className={`flex items-center justify-between cursor-pointer p-4 bg-surface border rounded-2xl hover:border-gold-500/30 hover:bg-card transition-ui duration-300 ${
-                                                calcSms ? 'border-gold-500 bg-gradient-to-r from-gold-500/5 to-transparent' : 'border-line'
+                                                calcSms ? 'border-gold-500 bg-gold-500/5' : 'border-line'
                                             }`}>
                                                 <div className="flex gap-3 items-center">
                                                     <div className={`p-2.5 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border border-line`}>
@@ -624,7 +620,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
                                         {config.features.whatIfSimulator.isPremium && calcPoolType.toUpperCase() === 'BRACKET' && (
                                             <label className={`flex items-center justify-between cursor-pointer p-4 bg-surface border rounded-2xl hover:border-gold-500/30 hover:bg-card transition-ui duration-300 ${
-                                                calcSim ? 'border-gold-500 bg-gradient-to-r from-gold-500/5 to-transparent' : 'border-line'
+                                                calcSim ? 'border-gold-500 bg-gold-500/5' : 'border-line'
                                             }`}>
                                                 <div className="flex gap-3 items-center">
                                                     <div className={`p-2.5 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border border-line`}>
@@ -813,7 +809,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
                                 return (
                                     <div key={b.id} className={`${contentCard} rounded-3xl p-6 md:p-8 relative overflow-hidden backdrop-blur-md flex flex-col justify-between hover:border-gold-500/40 transition-ui duration-300 shadow-panel group fine:hover:-translate-y-1`}>
-                                        <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-gold-500/5 blur-2xl pointer-events-none" />
                                         <div className="space-y-4">
                                             <span className="bg-gold-500/10 border border-gold-500/25 text-gold-600 dark:text-gold-300 font-display font-bold text-[10px] uppercase tracking-[0.08em] px-2.5 py-1 rounded-full inline-block">
                                                 {badgeLabel}
@@ -875,7 +870,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                             <>
                                 {/* Package 1: 3-Pool Bundle */}
                                 <div className={`${contentCard} p-6 md:p-8 rounded-3xl relative overflow-hidden backdrop-blur-md flex flex-col justify-between hover:border-gold-500/40 transition-ui duration-300 shadow-panel group fine:hover:-translate-y-1`}>
-                                    <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-gold-500/5 blur-2xl pointer-events-none" />
                                     <div className="space-y-4">
                                         <span className="bg-gold-500/10 border border-gold-500/25 text-gold-600 dark:text-gold-300 font-display font-bold text-[10px] uppercase tracking-[0.08em] px-2.5 py-1 rounded-full inline-block">
                                             Most Popular Bundle
@@ -931,7 +925,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
                                 {/* Package 2: Unlimited Annual Pass */}
                                 <div className="bg-card border border-gold-500/35 p-6 md:p-8 rounded-3xl relative overflow-hidden backdrop-blur-md flex flex-col justify-between hover:border-gold-500/70 transition-ui duration-300 shadow-panel group fine:hover:-translate-y-1">
-                                    <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-gold-500/10 blur-2xl pointer-events-none" />
                                     <div className="space-y-4">
                                         <span className="bg-gold-foil text-navy-900 font-display font-bold text-[10px] uppercase tracking-[0.08em] px-2.5 py-1 rounded-full inline-block">
                                             Unlimited Access

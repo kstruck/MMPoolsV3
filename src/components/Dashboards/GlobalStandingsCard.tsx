@@ -82,7 +82,6 @@ export const GlobalStandingsCard: React.FC<GlobalStandingsCardProps> = ({ user, 
   return (
     <div className="bg-card border border-line rounded-3xl p-6 relative overflow-hidden shadow-card">
       {/* Decorative background glow */}
-      <div className="absolute -right-16 -top-16 w-40 h-40 bg-gold-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="flex items-center gap-3 mb-6 relative z-10">
         <div className="p-2.5 bg-gold-500/15 text-gold-700 dark:text-gold-400 rounded-xl">

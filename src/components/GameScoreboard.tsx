@@ -146,7 +146,6 @@ export const GameScoreboard: React.FC<GameScoreboardProps> = ({ gameState, onRep
 
     return (
         <div className="bg-navy-950 rounded-xl border border-[rgba(250,245,233,0.16)] p-0 shadow-panel overflow-hidden relative mb-8 max-w-4xl mx-auto w-full">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-navy-800/30 rounded-full blur-3xl"></div>
             <div className="p-4 border-b border-[rgba(250,245,233,0.16)] text-center relative z-10 flex flex-col md:flex-row items-center justify-between px-8">
                 <div className="flex items-center gap-3">
                     <h3 className="text-white font-display font-bold text-xl uppercase tracking-tight">Game Scoreboard</h3>

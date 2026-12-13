@@ -22,18 +22,18 @@ export const SuperBowlOddsArticle: React.FC = () => {
     }, []);
 
     return (
-        <div className="bg-navy-950 min-h-screen text-[#c9c4b5] font-body selection:bg-gold-500/30">
+        <div className="bg-page min-h-screen text-muted font-body selection:bg-gold-500/30">
             {/* Hero Section */}
-            <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(250,245,233,0.16)]">
+            <div className="relative overflow-hidden bg-surface border-b border-line">
                 <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-800/40 to-transparent pointer-events-none" />
                 <div className="max-w-4xl mx-auto px-6 py-20 relative z-10">
-                    <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
+                    <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-600 dark:text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
                         Data & Analytics
                     </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-poster font-extrabold uppercase text-[#f6f0e2] mb-6 leading-[0.95]">
-                        Super Bowl Squares Odds: <span className="text-gold-400">The Data-Driven Guide</span> to Winning Your Pool
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-6 leading-[0.95]">
+                        Super Bowl Squares Odds: <span className="text-gold-600 dark:text-gold-400">The Data-Driven Guide</span> to Winning Your Pool
                     </h1>
-                    <p className="text-xl text-[#c9c4b5] max-w-2xl leading-relaxed">
+                    <p className="text-xl text-muted max-w-2xl leading-relaxed">
                         Stop relying on luck. We analyzed decades of NFL scores to uncover the "Big Six" numbers that dominate the grid.
                     </p>
                 </div>
@@ -43,7 +43,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
             <div className="max-w-3xl mx-auto px-6 py-12">
                 <article className="prose prose-invert prose-lg md:prose-xl max-w-none prose-headings:font-display prose-headings:font-bold prose-headings:uppercase prose-headings:text-[#f6f0e2] prose-p:text-[#c9c4b5] prose-a:text-gold-400 hover:prose-a:text-gold-300 prose-strong:text-[#f6f0e2] prose-img:rounded-xl prose-img:border prose-img:border-[rgba(250,245,233,0.16)] prose-img:shadow-2xl">
 
-                    <p className="lead text-lg md:text-xl text-[#c9c4b5] mb-8">
+                    <p className="lead text-lg md:text-xl text-muted mb-8">
                         Super Bowl Sunday isn't just about the big game, the halftime show, or the commercials. For millions of fans, it’s about the 10x10 grid hanging on the wall at the party or hosted online: <strong>Super Bowl Squares</strong>.
                     </p>
 
@@ -59,8 +59,8 @@ export const SuperBowlOddsArticle: React.FC = () => {
                         Here is the definitive breakdown of the best and worst numbers for Super Bowl Squares, based on historical data.
                     </p>
 
-                    <div className="my-12 p-8 bg-navy-900 border border-[rgba(250,245,233,0.16)] rounded-2xl">
-                        <h2 className="text-2xl font-poster font-bold uppercase text-[#f6f0e2] mb-4 mt-0">The Science of Football Scoring</h2>
+                    <div className="my-12 p-8 bg-surface border border-line rounded-2xl">
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4 mt-0">The Science of Football Scoring</h2>
                         <p>
                             If NFL scores were random, every number from 0 to 9 would have a 10% chance of being the final digit of a team's score. But football isn't random.
                         </p>
@@ -78,11 +78,11 @@ export const SuperBowlOddsArticle: React.FC = () => {
                                 <span>Three touchdowns are 21 (ending in 1).</span>
                             </li>
                             <li className="flex items-start gap-3">
-                                <span className="bg-navy-700/40 text-[#c9c4b5] font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">3</span>
+                                <span className="bg-navy-700/40 text-muted font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">3</span>
                                 <span>A field goal is 3.</span>
                             </li>
                             <li className="flex items-start gap-3">
-                                <span className="bg-gold-500/10 text-gold-400 font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">0</span>
+                                <span className="bg-gold-500/10 text-gold-600 dark:text-gold-400 font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">0</span>
                                 <span>A touchdown and a field goal are 10 (ending in 0).</span>
                             </li>
                         </ul>
@@ -92,7 +92,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
                     <p>
                         If you draw any of the following six numbers, you have a statistical advantage over the rest of the pool. Historically, these digits represent the final score count in the vast majority of NFL games.
                     </p>
-                    <p className="font-display font-bold uppercase text-xl text-[#f6f0e2] num">
+                    <p className="font-display font-bold uppercase text-xl text-[color:var(--text)] num">
                         The numbers, in descending order of historical frequency, are: 0, 7, 3, 4, 1, and 6.
                     </p>
 
@@ -102,7 +102,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
                         <li><strong>The Next Tier:</strong> The numbers 4 (often resulting from two touchdowns, 14 points) and 1 (often resulting from three touchdowns, 21 points) are solid middle-tier holders.</li>
                     </ul>
 
-                    <h3 className="text-xl font-display font-bold uppercase text-[#f6f0e2] mt-12 mb-6">Visualizing Single-Digit Frequency</h3>
+                    <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)] mt-12 mb-6">Visualizing Single-Digit Frequency</h3>
                     <p>The chart below illustrates how frequently each individual digit (0-9) appears as a final digit in historical NFL scores. Note the dominance of the "Big Six."</p>
 
                     <figure>
@@ -112,9 +112,9 @@ export const SuperBowlOddsArticle: React.FC = () => {
                             width={1024}
                             height={558}
                             alt="Bar chart showing frequency of final score digits in NFL games. 0 and 7 are the highest bars."
-                            className="w-full h-auto rounded-xl border border-[rgba(250,245,233,0.16)] shadow-lg"
+                            className="w-full h-auto rounded-xl border border-line shadow-lg"
                         />
-                        <figcaption className="text-center text-sm text-[#c9c4b5]/70 mt-2 italic">Historical frequency of final digit scores (Data: NFL History)</figcaption>
+                        <figcaption className="text-center text-sm text-muted/70 mt-2 italic">Historical frequency of final digit scores (Data: NFL History)</figcaption>
                     </figure>
 
                     <h2>The Golden Combinations: Best Winning Pairs</h2>
@@ -125,18 +125,18 @@ export const SuperBowlOddsArticle: React.FC = () => {
 
                     <div className="grid md:grid-cols-2 gap-6 my-8 not-prose">
                         <div className="bg-gold-500/5 border border-gold-500/25 p-6 rounded-xl">
-                            <h4 className="text-gold-400 font-display font-bold text-lg mb-2 uppercase tracking-[0.05em] flex items-center gap-2"><Trophy size={18} className="text-gold-400" /> The Champion Pair: <span className="num">0 - 0</span></h4>
-                            <p className="text-[#c9c4b5] text-sm">
+                            <h4 className="text-gold-600 dark:text-gold-400 font-display font-bold text-lg mb-2 uppercase tracking-[0.05em] flex items-center gap-2"><Trophy size={18} className="text-gold-600 dark:text-gold-400" /> The Champion Pair: <span className="num">0 - 0</span></h4>
+                            <p className="text-muted text-sm">
                                 The 0-0 square is the single most valuable real estate on the entire grid. It is overwhelmingly likely to win the first quarter, as many Super Bowls start slow defensively. Even late in games, scores like 20-10 or 30-20 keep the 0-0 square alive.
                             </p>
                         </div>
-                        <div className="bg-navy-900 p-6 rounded-xl border border-[rgba(250,245,233,0.16)]">
-                            <h4 className="text-[#f6f0e2] font-display font-bold uppercase text-lg mb-2">Tier 1 Combinations</h4>
-                            <p className="text-[#c9c4b5] text-xs mb-3">Combinations involving top three numbers (0, 7, 3)</p>
+                        <div className="bg-surface p-6 rounded-xl border border-line">
+                            <h4 className="text-[color:var(--text)] font-display font-bold uppercase text-lg mb-2">Tier 1 Combinations</h4>
+                            <p className="text-muted text-xs mb-3">Combinations involving top three numbers (0, 7, 3)</p>
                             <div className="flex flex-wrap gap-2">
-                                <span className="px-2 py-1 bg-navy-800 rounded text-[#f6f0e2] text-sm font-mono num border border-[rgba(250,245,233,0.16)]">7 - 0</span>
-                                <span className="px-2 py-1 bg-navy-800 rounded text-[#f6f0e2] text-sm font-mono num border border-[rgba(250,245,233,0.16)]">3 - 0</span>
-                                <span className="px-2 py-1 bg-navy-800 rounded text-[#f6f0e2] text-sm font-mono num border border-[rgba(250,245,233,0.16)]">7 - 3</span>
+                                <span className="px-2 py-1 bg-cream rounded text-[color:var(--text)] text-sm font-mono num border border-line">7 - 0</span>
+                                <span className="px-2 py-1 bg-cream rounded text-[color:var(--text)] text-sm font-mono num border border-line">3 - 0</span>
+                                <span className="px-2 py-1 bg-cream rounded text-[color:var(--text)] text-sm font-mono num border border-line">7 - 3</span>
                             </div>
                         </div>
                     </div>
@@ -151,9 +151,9 @@ export const SuperBowlOddsArticle: React.FC = () => {
                             width={1024}
                             height={1024}
                             alt="Heatmap showing probability of Super Bowl square combinations. 0-0, 7-0, 0-7, 3-0, 7-7 are highlighted in red/orange."
-                            className="w-full h-auto rounded-xl border border-[rgba(250,245,233,0.16)] shadow-lg"
+                            className="w-full h-auto rounded-xl border border-line shadow-lg"
                         />
-                        <figcaption className="text-center text-sm text-[#c9c4b5]/70 mt-2 italic">Probability Heatmap of Combinations</figcaption>
+                        <figcaption className="text-center text-sm text-muted/70 mt-2 italic">Probability Heatmap of Combinations</figcaption>
                     </figure>
 
                     <h2>The "Bad Beats": The Worst Numbers to Draw</h2>
@@ -165,7 +165,7 @@ export const SuperBowlOddsArticle: React.FC = () => {
                     </p>
 
                     <div className="bg-brandred-600/5 border-l-4 border-brandred-600 pl-6 py-2 my-6">
-                        <p className="text-[#c9c4b5] italic mb-0">
+                        <p className="text-muted italic mb-0">
                             The numbers 2 and 5 are notoriously difficult to hit. They often require a team to score a safety or miss an extra point after a touchdown, both of which are rare events in the modern NFL.
                         </p>
                     </div>
@@ -184,21 +184,20 @@ export const SuperBowlOddsArticle: React.FC = () => {
                         <li><strong>4th Quarter (Final Score):</strong> The end of the game sees the most variance due to teams chasing points, two-point conversion attempts, or garbage-time touchdowns. While 0, 7, and 3 are still the best final numbers, the chaos of the 4th quarter gives a slight bump to rarer numbers like 8 or 5.</li>
                     </ul>
 
-                    <hr className="border-[rgba(250,245,233,0.16)] my-12" />
+                    <hr className="border-line my-12" />
 
                     <h2>Summary</h2>
                     <p>
                         While you can't control the numbers you draw in a standard randomized pool, understanding the odds makes the game more engaging. If you are lucky enough to land on the 0-0 intersection or hold a handful of 7s and 3s, history is on your side.
                     </p>
-                    <p className="font-display font-bold uppercase text-[#f6f0e2] text-lg">Are you ready to test your luck against the data?</p>
+                    <p className="font-display font-bold uppercase text-[color:var(--text)] text-lg">Are you ready to test your luck against the data?</p>
 
                 </article>
 
                 {/* Call to Action Box */}
-                <div className="mt-16 bg-navy-900 border border-[rgba(250,245,233,0.16)] rounded-2xl p-8 text-center relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gold-500/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <h3 className="text-2xl font-poster font-extrabold uppercase text-[#f6f0e2] mb-4 relative z-10">Host Your Own Super Bowl Pool</h3>
-                    <p className="text-[#c9c4b5] mb-8 max-w-lg mx-auto relative z-10">
+                <div className="mt-16 bg-surface border border-line rounded-2xl p-8 text-center relative overflow-hidden group">
+                    <h3 className="text-2xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-4 relative z-10">Host Your Own Super Bowl Pool</h3>
+                    <p className="text-muted mb-8 max-w-lg mx-auto relative z-10">
                         Create a free Squares or Props pool for your friends, office, or party.
                         No paper sheets, no math—just fun.
                     </p>
