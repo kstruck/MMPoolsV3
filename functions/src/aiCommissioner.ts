@@ -4,6 +4,7 @@ import * as crypto from "crypto";
 import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from "./claude";
 import { writeAuditEvent } from "./audit";
 import { resolveGameSpreads } from "./lib/frozenSpreads";
+import { squaresLockFacts } from "./lib/squaresAIFacts";
 import { normalizeBanterMood, banterTextFromAI, isPoolCommissionerUid, banterStandingsRow } from "./lib/banter";
 import { GameState, Winner, AIArtifact, AIRequest, BracketPool, Tournament, BracketEntry } from "./types";
 
@@ -360,11 +361,16 @@ export const onAIRequest = onDocumentCreated({
             context: "DISPUTE_RESOLUTION",
             userQuestion: requestData.question,
             poolConfig: {
+                name: pool.name,
+                costPerSquare: pool.costPerSquare,
                 homeTeam: pool.homeTeam,
                 awayTeam: pool.awayTeam,
                 payouts: pool.payouts,
                 rules: pool.ruleVariations
             },
+            // When the grid locks. Without it the AI told a member there was
+            // no lock time while the page showed one (`lib/squaresAIFacts.ts`).
+            gridLock: squaresLockFacts(pool),
             currentScore: pool.scores,
             digits: {
                 current: pool.axisNumbers,
