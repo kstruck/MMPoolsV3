@@ -465,7 +465,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                                                     <div className="font-bold text-[color:var(--text)]">{entry.name}</div>
                                                 </td>
                                                 <td className="p-4 text-center">
-                                                    <span className={`px-2 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.05em] ${entry.status === 'SUBMITTED' ? 'bg-[#E5EDF6] text-[#142A4C] border border-[#CBDCEC]' : 'bg-cream text-muted border border-line'
+                                                    <span className={`px-2 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.05em] ${entry.status === 'SUBMITTED' ? 'bg-[#ffe1cc] text-[#23231e] border border-[#ffc7a5]' : 'bg-cream text-muted border border-line'
                                                         }`}>
                                                         {entry.status}
                                                     </span>

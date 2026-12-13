@@ -28,13 +28,13 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
             />
 
             {/* Hero band — navy chrome (always dark) */}
-            <div className="pt-24 pb-12 bg-navy-950 border-b border-[rgba(230,206,150,0.16)]">
+            <div className="pt-24 pb-12 bg-navy-950 border-b border-[rgba(250,245,233,0.16)]">
                 <div className="max-w-4xl mx-auto px-6 text-center">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/10 border border-gold-500/25 text-gold-400 mb-6">
                         <BookOpen size={14} /> Knowledge Base
                     </div>
                     <h1 className="font-poster font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-white mb-6">Guides & Resources</h1>
-                    <p className="text-lg font-body text-[#9FB0CC] max-w-2xl mx-auto">
+                    <p className="text-lg font-body text-[#c9c4b5] max-w-2xl mx-auto">
                         Everything you need to know about setting up, running, and winning your office sports pools.
                     </p>
                 </div>
@@ -76,7 +76,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                 {/* ARTICLE 2: SUPER BOWL SQUARES */}
                 <article className="prose max-w-none">
                     <div className="flex items-center gap-4 mb-6">
-                        <div className="p-3 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC]">
+                        <div className="p-3 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5]">
                             <LayoutGrid size={32} />
                         </div>
                         <h2 className="font-poster font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">The Official Rules for Super Bowl Squares</h2>
@@ -111,7 +111,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                     <button
                         onClick={canCreate ? onSignup : undefined}
                         disabled={!canCreate}
-                        className="bg-brandred-600 hover:bg-brandred-500 text-white px-8 py-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:bg-brandred-600 disabled:shadow-none"
+                        className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-8 py-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:bg-gold-500 disabled:shadow-none"
                         title={canCreate ? 'Start a Free Pool' : 'Pool creation is coming soon'}
                     >
                         {canCreate ? 'Start a Free Pool' : 'Pool Creation Coming Soon'}

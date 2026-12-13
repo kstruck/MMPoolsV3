@@ -311,7 +311,7 @@ Sent via March Melee Pools Central FAQ Support Form
             <Header {...props} />
 
             {/* Title / Hero — navy chrome (always dark) */}
-            <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(230,206,150,0.16)]">
+            <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(250,245,233,0.16)]">
                 <div className={`absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-600/10 to-transparent pointer-events-none`} />
                 <div className="max-w-7xl mx-auto px-6 py-12 md:py-16 relative z-10">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/10 border border-gold-500/25 text-gold-400 mb-4">
@@ -323,7 +323,7 @@ Sent via March Melee Pools Central FAQ Support Form
                             Knowledge Hub
                         </span>
                     </h1>
-                    <p className="text-base md:text-lg font-body text-[#9FB0CC] max-w-2xl mt-4">
+                    <p className="text-base md:text-lg font-body text-[#c9c4b5] max-w-2xl mt-4">
                         Everything you need to know about setting up, running, and winning your office or social pools. Check out rules, strategies, FAQs, or contact our support team.
                     </p>
                 </div>
@@ -376,7 +376,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                         onClick={() => handleViewChange(tab.id)}
                                         className={`flex-grow md:flex-grow-0 inline-flex items-center justify-center gap-1.5 px-4 md:px-6 py-3 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-xs md:text-sm text-center transition-ui ${
                                             isViewSelected
-                                                ? 'bg-gold-foil text-navy-900 shadow-[0_6px_16px_rgba(140,109,51,0.28)]'
+                                                ? 'bg-gold-foil text-navy-900 shadow-[0_6px_16px_rgba(25,25,21,0.28)]'
                                                 : 'text-muted hover:text-[color:var(--text)] hover:bg-surface'
                                         }`}
                                     >
@@ -485,7 +485,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                     </div>
                                     <button
                                         onClick={() => handleViewChange('contact')}
-                                        className="font-display font-bold uppercase tracking-[0.05em] text-xs text-white bg-brandred-600 hover:bg-brandred-500 px-4 py-2.5 rounded-md transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta"
+                                        className="font-display font-bold uppercase tracking-[0.05em] text-xs text-navy-900 bg-gold-500 hover:bg-gold-400 px-4 py-2.5 rounded-md transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta"
                                     >
                                         Open Support Ticket
                                     </button>
@@ -622,7 +622,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                         <button
                                             onClick={canCreate ? props.onCreatePool : undefined}
                                             disabled={!canCreate}
-                                            className="inline-flex items-center justify-center gap-2 bg-brandred-600 text-white hover:bg-brandred-500 px-8 py-3.5 rounded-md font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                                            className="inline-flex items-center justify-center gap-2 bg-gold-500 text-navy-900 hover:bg-gold-400 px-8 py-3.5 rounded-md font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                                             title={canCreate ? `Create a ${activeData.title}` : "Pool creation is coming soon"}
                                         >
                                             {canCreate ? activeData.ctaText : 'Pool Creation Coming Soon'}

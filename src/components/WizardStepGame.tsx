@@ -152,7 +152,7 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                                 setWeek('1');
                             }
                         }}
-                        className={`px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex items-center gap-2 ${showSchedule ? 'bg-surface text-muted border border-line' : 'bg-brandred-600 text-white shadow-red-cta hover:bg-brandred-500 fine:hover:-translate-y-px'}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex items-center gap-2 ${showSchedule ? 'bg-surface text-muted border border-line' : 'bg-gold-500 text-navy-900 shadow-red-cta hover:bg-gold-400 fine:hover:-translate-y-px'}`}
                     >
                         <Calendar size={16} />
                         {showSchedule ? 'Hide Finder' : 'Find Game'}
@@ -220,7 +220,7 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                             <button
                                 onClick={fetchSchedule}
                                 disabled={isLoadingSchedule}
-                                className="bg-brandred-600 hover:bg-brandred-500 text-white px-3 py-1 rounded-[8px] text-sm font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ml-auto flex items-center gap-2"
+                                className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-3 py-1 rounded-[8px] text-sm font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ml-auto flex items-center gap-2"
                             >
                                 {isLoadingSchedule ? 'Loading...' : <><RefreshCw size={14} /> Search</>}
                             </button>

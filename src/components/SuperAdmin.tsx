@@ -1435,7 +1435,7 @@ export const SuperAdmin: React.FC = () => {
                                                                         locked: 'bg-navy-700/40 text-[color:var(--text)]',
                                                                         live: 'bg-brandred-600 text-white',
                                                                         final: 'bg-surface text-muted border border-line',
-                                                                        closed: 'bg-[#3B4A66]/30 text-[#9FB0CC] border border-[#3B4A66]/50',
+                                                                        closed: 'bg-[#3B4A66]/30 text-[#c9c4b5] border border-[#3B4A66]/50',
                                                                     };
                                                                     return (
                                                                         <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-display font-bold uppercase tracking-[0.08em] ${styles[lc]}`}>
@@ -1702,7 +1702,7 @@ export const SuperAdmin: React.FC = () => {
                                     setShowThemeBuilder(true);
                                 });
                             }}
-                            className="flex items-center gap-2 bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-red-cta"
+                            className="flex items-center gap-2 bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-red-cta"
                         >
                             <Plus size={18} /> Create Theme
                         </button>
@@ -1877,7 +1877,7 @@ export const SuperAdmin: React.FC = () => {
                                         setShowThemeBuilder(false);
                                         setEditingTheme(null);
                                     }}
-                                    className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
+                                    className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
                                 >
                                     Save Theme
                                 </button>
@@ -2103,7 +2103,7 @@ export const SuperAdmin: React.FC = () => {
                         </div>
                         <button
                             onClick={() => navigate('/tournament-sim')}
-                            className="shrink-0 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta whitespace-nowrap flex items-center gap-2"
+                            className="shrink-0 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta whitespace-nowrap flex items-center gap-2"
                         >
                             <Trophy size={16} /> Open Tournament Simulator
                         </button>
@@ -2641,7 +2641,7 @@ export const SuperAdmin: React.FC = () => {
                                             <div className="pt-2">
                                                 <button
                                                     onClick={handleSavePoolSettingsAdmin}
-                                                    className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-3 rounded-xl transition-ui shadow-red-cta flex items-center justify-center gap-2"
+                                                    className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3 rounded-xl transition-ui shadow-red-cta flex items-center justify-center gap-2"
                                                 >
                                                     <CheckCircle size={18} />
                                                     Save Settings Override
@@ -2959,7 +2959,7 @@ export const SuperAdmin: React.FC = () => {
                                 <button
                                     onClick={handleAddCategory}
                                     disabled={!newCategoryName}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2 rounded text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2 rounded text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
                                 >
                                     <Plus size={16} /> Add
                                 </button>
@@ -3071,7 +3071,7 @@ export const SuperAdmin: React.FC = () => {
                                 <button
                                     onClick={handleSavePlayoffs}
                                     disabled={isSavingPlayoffs}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
                                 >
                                     {isSavingPlayoffs ? 'Saving...' : 'Save Global Config'}
                                 </button>

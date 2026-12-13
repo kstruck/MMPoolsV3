@@ -648,7 +648,7 @@ export function LaunchStep(props: LaunchStepProps) {
             type="button"
             onClick={() => startTrialOrFree('trial')}
             disabled={busy !== null || !tosAccepted || !estimateSet}
-            className="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-bold text-navy-900 shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === 'trial' ? 'Launching…' : `Start ${quote?.trialDays ?? 14}-day trial`}
           </button>

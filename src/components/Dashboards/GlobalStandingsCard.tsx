@@ -120,7 +120,7 @@ export const GlobalStandingsCard: React.FC<GlobalStandingsCardProps> = ({ user, 
 
         <div className="bg-surface p-3 rounded-2xl border border-line">
           <div className="flex items-center gap-1.5 text-[10px] text-muted font-display font-bold uppercase tracking-[0.08em] mb-1">
-            <Users size={12} className="text-navy-700 dark:text-[#9FB0CC]" /> Active Players
+            <Users size={12} className="text-navy-700 dark:text-[#c9c4b5]" /> Active Players
           </div>
           <div className="flex items-baseline gap-1">
             <span className="text-2xl font-display font-bold text-[color:var(--text)] num">

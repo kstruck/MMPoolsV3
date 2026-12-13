@@ -568,7 +568,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                               <p className="opacity-70">Creating an account allows you to access to your personal dashboard showing the pools you have entered allowing quick access to those pools. You are not required to create an account to play in a pool.</p>
                            </div>
                            {onLogin && (
-                              <button onClick={onLogin} className="shrink-0 bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm flex items-center gap-2 transition-ui duration-150 shadow-red-cta fine:hover:-translate-y-px">
+                              <button onClick={onLogin} className="shrink-0 bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm flex items-center gap-2 transition-ui duration-150 shadow-red-cta fine:hover:-translate-y-px">
                                  <LogIn size={16} /> Sign In / Join
                               </button>
                            )}
@@ -631,7 +631,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                         {/* RIGHT SIDE: Action Button */}
                         <button
                            onClick={handleSetIdentity}
-                           className="bg-brandred-600 hover:bg-brandred-500 text-white px-6 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px flex items-center gap-2"
+                           className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-6 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px flex items-center gap-2"
                         >
                            {currentUser ? 'Update Details' : 'Start Picking'} <ArrowRight size={18} />
                         </button>
@@ -756,7 +756,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                      <button
                         onClick={handleConfirmPayment}
                         disabled={isConfirmingPayment}
-                        className="bg-brandred-600 hover:bg-brandred-500 disabled:bg-page disabled:text-faint text-white px-4 py-3 min-h-[44px] rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center gap-2 transition-ui duration-150 fine:hover:-translate-y-px whitespace-nowrap"
+                        className="bg-gold-500 hover:bg-gold-400 disabled:bg-page disabled:text-faint text-navy-900 px-4 py-3 min-h-[44px] rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center gap-2 transition-ui duration-150 fine:hover:-translate-y-px whitespace-nowrap"
                      >
                         {isConfirmingPayment ? <Loader size={16} className="animate-spin" /> : <Check size={16} />}
                         {isConfirmingPayment ? 'Sending...' : "I've Sent Payment"}
@@ -838,7 +838,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                      <button
                         onClick={handleFinalizePurchase}
                         disabled={!liabilityAccepted || isSubmitting}
-                        className="flex-1 py-3 bg-brandred-600 hover:bg-brandred-500 disabled:bg-page disabled:text-faint disabled:cursor-not-allowed text-white rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center justify-center gap-2 transition-ui duration-150"
+                        className="flex-1 py-3 bg-gold-500 hover:bg-gold-400 disabled:bg-page disabled:text-faint disabled:cursor-not-allowed text-navy-900 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center justify-center gap-2 transition-ui duration-150"
                      >
                         {isSubmitting ? 'Reserving...' : `Reserve ${selectedSquares.length} Squares`}
                      </button>
@@ -936,7 +936,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                               // on the page, where the player can deselect squares.
                               proceedToConfirm();
                            }}
-                           className="flex-1 py-3 bg-brandred-600 hover:bg-brandred-500 text-white rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center justify-center gap-2 transition-ui duration-150"
+                           className="flex-1 py-3 bg-gold-500 hover:bg-gold-400 text-navy-900 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center justify-center gap-2 transition-ui duration-150"
                         >
                            Continue <ArrowRight size={16} />
                         </button>
@@ -1001,7 +1001,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                         <button
                            onClick={handleJoinWaitlist}
                            disabled={waitlistSubmitting}
-                           className="flex-1 py-3 bg-brandred-600 hover:bg-brandred-500 disabled:bg-page disabled:text-faint text-white rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center justify-center gap-2 transition-ui duration-150"
+                           className="flex-1 py-3 bg-gold-500 hover:bg-gold-400 disabled:bg-page disabled:text-faint text-navy-900 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta flex items-center justify-center gap-2 transition-ui duration-150"
                         >
                            {waitlistSubmitting ? <Loader size={16} className="animate-spin" /> : <UserPlus size={16} />}
                            {waitlistSubmitting ? 'Joining...' : 'Join Waitlist'}
@@ -1041,7 +1041,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                   <button
                      onClick={() => setViewMode('grid')}
                      className={`px-6 py-2 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 ${viewMode === 'grid'
-                        ? 'bg-brandred-600 text-white shadow-red-cta'
+                        ? 'bg-gold-500 text-navy-900 shadow-red-cta'
                         : 'bg-card text-muted border border-line hover:text-[color:var(--text)] hover:bg-page'}`}
                   >
                      Grid
@@ -1083,7 +1083,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                               </p>
                               <button
                                  onClick={onLogin}
-                                 className="px-6 py-3 bg-brandred-600 hover:bg-brandred-500 text-white rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px"
+                                 className="px-6 py-3 bg-gold-500 hover:bg-gold-400 text-navy-900 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px"
                               >
                                  Sign In / Register
                               </button>
@@ -1141,7 +1141,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
 
                   {/* --- SECTION 2: GRID HEADER (TEAMS) --- */}
-                  <div className="w-full max-w-[80vh] mx-auto bg-navy-900 p-2 sm:p-4 rounded-t-xl border border-[rgba(230,206,150,0.16)] flex flex-wrap justify-between items-center gap-2 sm:gap-4 shadow-panel relative z-10">
+                  <div className="w-full max-w-[80vh] mx-auto bg-navy-900 p-2 sm:p-4 rounded-t-xl border border-[rgba(250,245,233,0.16)] flex flex-wrap justify-between items-center gap-2 sm:gap-4 shadow-panel relative z-10">
                      <div className="flex items-center gap-2 sm:gap-3 bg-gradient-to-r from-navy-700/60 to-navy-900 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg border border-gold-500/25 shadow-inner">
                         {awayLogo && <img src={awayLogo} alt="" className="w-6 h-6 sm:w-8 sm:h-8 object-contain drop-shadow" />}
                         <div className="flex flex-col">
@@ -1156,7 +1156,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
                      <div className="hidden md:flex flex-col items-center">
                         {gameState.isLocked ? (
-                           <div className="text-[#9FB0CC] font-body text-[10px] flex items-center gap-2 bg-navy-950/50 px-3 py-1 rounded-full border border-[rgba(230,206,150,0.12)]">
+                           <div className="text-[#c9c4b5] font-body text-[10px] flex items-center gap-2 bg-navy-950/50 px-3 py-1 rounded-full border border-[rgba(250,245,233,0.12)]">
                               <Info size={12} />
                               <span>Last digit of score wins</span>
                            </div>
@@ -1182,8 +1182,8 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                   </div>
 
                   {/* --- ZOOM CONTROLS (Mobile-Friendly) --- */}
-                  <div className="w-full max-w-[80vh] mx-auto flex justify-between items-center px-2 py-1 bg-navy-950 border-x border-[rgba(230,206,150,0.16)] md:hidden">
-                     <span className="text-[10px] text-[#9FB0CC] font-display font-bold uppercase tracking-[0.08em] num">
+                  <div className="w-full max-w-[80vh] mx-auto flex justify-between items-center px-2 py-1 bg-navy-950 border-x border-[rgba(250,245,233,0.16)] md:hidden">
+                     <span className="text-[10px] text-[#c9c4b5] font-display font-bold uppercase tracking-[0.08em] num">
                         Zoom: {Math.round(zoomLevel * 100)}%
                      </span>
                      <div className="flex gap-1.5">
@@ -1213,7 +1213,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                   </div>
 
                   {/* --- SECTION 3: THE GRID --- */}
-                  <div id="printable-grid" className="relative bg-navy-950 p-2 sm:p-4 rounded-b-xl shadow-panel overflow-x-auto overflow-y-hidden w-full max-w-[80vh] mx-auto border-x border-b border-[rgba(230,206,150,0.16)]">
+                  <div id="printable-grid" className="relative bg-navy-950 p-2 sm:p-4 rounded-b-xl shadow-panel overflow-x-auto overflow-y-hidden w-full max-w-[80vh] mx-auto border-x border-b border-[rgba(250,245,233,0.16)]">
                      {/* Zoom works by widening the layout width; the parent overflow-x-auto container scrolls when zoomed in */}
                      <div className="transition-width duration-200" style={{ width: `${zoomLevel * 100}%` }}>
                         {/* Grid Layout: BACK TO STANDARD 11x11 ALWAYS */}
@@ -1297,7 +1297,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                     // Base classes
                                     let bgClass = "bg-navy-900/40";
                                     let borderClass = "border-navy-800";
-                                    let textClass = "text-[#9FB0CC]";
+                                    let textClass = "text-[#c9c4b5]";
                                     let effectClass = "transition-ui duration-300 ease-out"; // smooth transition
                                     let zIndex = "z-0";
 
@@ -1552,26 +1552,26 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                      selectedSquares.length > 0 && (
                         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)] bg-navy-900/95 backdrop-blur-md text-white px-4 sm:px-6 py-3 rounded-full shadow-panel border border-gold-500/30 flex items-center gap-3 sm:gap-6 z-40 animate-in slide-in-from-bottom-10 ring-1 ring-white/10 print:hidden">
                            <div className="flex flex-col">
-                              <span className="text-[10px] text-[#9FB0CC] uppercase font-display font-bold tracking-wider">Selected</span>
-                              <span className="font-display font-bold text-xl leading-none num">{selectedSquares.length} <span className="text-sm font-normal text-[#9FB0CC]">sq</span></span>
+                              <span className="text-[10px] text-[#c9c4b5] uppercase font-display font-bold tracking-wider">Selected</span>
+                              <span className="font-display font-bold text-xl leading-none num">{selectedSquares.length} <span className="text-sm font-normal text-[#c9c4b5]">sq</span></span>
                            </div>
                            <div className="h-8 w-px bg-navy-700"></div>
                            <div className="flex flex-col">
-                              <span className="text-[10px] text-[#9FB0CC] uppercase font-display font-bold tracking-wider">Total</span>
+                              <span className="text-[10px] text-[#c9c4b5] uppercase font-display font-bold tracking-wider">Total</span>
                               <span className="num text-gold-400 font-display font-bold text-xl leading-none">${selectedSquares.length * gameState.costPerSquare}</span>
                            </div>
 
                            {/* LIMIT INDICATOR (hidden on narrow screens to keep the pill within 375px) */}
                            <div className="h-8 w-px bg-navy-700 hidden sm:block"></div>
                            <div className="hidden sm:flex flex-col items-center min-w-[80px]">
-                              <span className="text-[10px] text-[#9FB0CC] uppercase font-display font-bold flex items-center gap-1 tracking-wider">
+                              <span className="text-[10px] text-[#c9c4b5] uppercase font-display font-bold flex items-center gap-1 tracking-wider">
                                  Limit <Shield size={10} />
                               </span>
                               <div className="flex items-end gap-1">
                                  <span className={`font-display font-bold text-xl leading-none num ${isLimitReached ? 'text-brandred-500' : 'text-white'}`}>
                                     {currentTotal}
                                  </span>
-                                 <span className="text-sm font-normal text-[#9FB0CC] mb-0.5 num">{maxPerPlayer === null ? 'no limit' : `/ ${maxPerPlayer}`}</span>
+                                 <span className="text-sm font-normal text-[#c9c4b5] mb-0.5 num">{maxPerPlayer === null ? 'no limit' : `/ ${maxPerPlayer}`}</span>
                               </div>
                               {/* Mini Progress Bar */}
                               <div className="w-full h-1 bg-navy-700 rounded-full mt-1 overflow-hidden">
@@ -1585,14 +1585,14 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                            <div className="flex items-center gap-2 sm:gap-3 sm:ml-2">
                               <button
                                  onClick={() => setSelectedSquares([])}
-                                 className="p-3 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-navy-800 rounded-full transition-colors duration-150 text-[#9FB0CC] hover:text-white"
+                                 className="p-3 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-navy-800 rounded-full transition-colors duration-150 text-[#c9c4b5] hover:text-white"
                                  title="Clear Selection"
                               >
                                  <X size={20} />
                               </button>
                               <button
                                  onClick={handleInitiateCheckout}
-                                 className="bg-brandred-600 hover:bg-brandred-500 text-white px-5 sm:px-6 py-2.5 min-h-[44px] rounded-full font-display font-bold uppercase tracking-[0.05em] shadow-red-cta transition-ui duration-150 fine:hover:scale-105 active:scale-95 flex items-center gap-2"
+                                 className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-5 sm:px-6 py-2.5 min-h-[44px] rounded-full font-display font-bold uppercase tracking-[0.05em] shadow-red-cta transition-ui duration-150 fine:hover:scale-105 active:scale-95 flex items-center gap-2"
                               >
                                  Reserve <ArrowRight size={16} />
                               </button>

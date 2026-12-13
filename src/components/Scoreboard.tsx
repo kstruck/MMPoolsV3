@@ -183,7 +183,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
         }
         if (state === 'post') {
             return (
-                <span className="flex items-center gap-1 text-[#9FB0CC] bg-navy-800 px-2 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.08em]">
+                <span className="flex items-center gap-1 text-[#c9c4b5] bg-navy-800 px-2 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.08em]">
                     <Trophy size={12} /> FINAL
                 </span>
             );
@@ -225,10 +225,10 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                         <h3 className="text-xl font-display font-bold uppercase text-white tracking-wide">LIVE <span className="text-gold-400">Games</span></h3>
                         <span className="text-xs font-display font-bold uppercase tracking-[0.08em] text-gold-400 bg-gold-500/10 border border-gold-500/30 px-2 py-0.5 rounded-full">NCAA Basketball</span>
                     </div>
-                    <div className="bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-center">
-                        <Clock size={36} className="text-[#9FB0CC]/50" />
-                        <p className="text-[#9FB0CC] font-medium">No live games right now</p>
-                        <p className="text-xs text-[#9FB0CC]/60">Scores update automatically when games tip off</p>
+                    <div className="bg-navy-900 border border-[rgba(250,245,233,0.16)] rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-center">
+                        <Clock size={36} className="text-[#c9c4b5]/50" />
+                        <p className="text-[#c9c4b5] font-medium">No live games right now</p>
+                        <p className="text-xs text-[#c9c4b5]/60">Scores update automatically when games tip off</p>
                     </div>
                 </div>
             );
@@ -268,7 +268,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                     <span className="flex items-center gap-1.5 text-white bg-brandred-600 px-2.5 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em]">
                                         <Radio size={10} className="animate-live-pulse" /> LIVE
                                     </span>
-                                    <span className="text-xs text-[#9FB0CC] font-display font-bold num">
+                                    <span className="text-xs text-[#c9c4b5] font-display font-bold num">
                                         {getGameClock(game, isBasketball)}
                                     </span>
                                 </div>
@@ -290,7 +290,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                                     <p className="text-[9px] text-gold-400 font-bold leading-none mb-0.5 num">#{awayTeam.curatedRank.current}</p>
                                                 )}
                                                 <p className="font-display font-bold text-white leading-none">{awayTeam?.team.abbreviation}</p>
-                                                <p className="text-[10px] text-[#9FB0CC]/70 mt-0.5 max-w-[90px] truncate">{awayTeam?.team.displayName}</p>
+                                                <p className="text-[10px] text-[#c9c4b5]/70 mt-0.5 max-w-[90px] truncate">{awayTeam?.team.displayName}</p>
                                             </div>
                                         </div>
                                         <span className="text-3xl font-display font-bold text-white num">
@@ -298,7 +298,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                         </span>
                                     </div>
 
-                                    <div className="border-t border-[rgba(230,206,150,0.16)]" />
+                                    <div className="border-t border-[rgba(250,245,233,0.16)]" />
 
                                     {/* Home Team */}
                                     <div className="flex items-center justify-between">
@@ -315,7 +315,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                                     <p className="text-[9px] text-gold-400 font-bold leading-none mb-0.5 num">#{homeTeam.curatedRank.current}</p>
                                                 )}
                                                 <p className="font-display font-bold text-white leading-none">{homeTeam?.team.abbreviation}</p>
-                                                <p className="text-[10px] text-[#9FB0CC]/70 mt-0.5 max-w-[90px] truncate">{homeTeam?.team.displayName}</p>
+                                                <p className="text-[10px] text-[#c9c4b5]/70 mt-0.5 max-w-[90px] truncate">{homeTeam?.team.displayName}</p>
                                             </div>
                                         </div>
                                         <span className="text-3xl font-display font-bold text-white num">
@@ -331,7 +331,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
         );
     };
 
-    const renderGameSection = (title: string, gamesList: Game[], icon: React.ReactNode, borderColor: string = 'border-[rgba(230,206,150,0.16)]') => {
+    const renderGameSection = (title: string, gamesList: Game[], icon: React.ReactNode, borderColor: string = 'border-[rgba(250,245,233,0.16)]') => {
         if (gamesList.length === 0) return null;
 
         return (
@@ -352,11 +352,11 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                 key={game.id}
                                 className={`bg-navy-900 border rounded-xl p-4 transition-ui ${isLive
                                     ? 'border-brandred-600/50'
-                                    : 'border-[rgba(230,206,150,0.16)] hover:border-[rgba(230,206,150,0.35)]'
+                                    : 'border-[rgba(250,245,233,0.16)] hover:border-[rgba(250,245,233,0.35)]'
                                     }`}
                             >
                                 {/* Date/Time Row */}
-                                <div className="flex justify-between items-center mb-1 text-[10px] text-[#9FB0CC]/70 num uppercase">
+                                <div className="flex justify-between items-center mb-1 text-[10px] text-[#c9c4b5]/70 num uppercase">
                                     <span>{new Date(game.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                                     <span>{new Date(game.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
@@ -364,7 +364,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                 {/* Status Row */}
                                 <div className="flex justify-between items-center mb-4">
                                     {getStatusBadge(game)}
-                                    <span className="text-xs text-[#9FB0CC] font-medium whitespace-nowrap num">
+                                    <span className="text-xs text-[#c9c4b5] font-medium whitespace-nowrap num">
                                         {getGameClock(game)}
                                     </span>
                                 </div>
@@ -383,7 +383,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                             />
                                             <div>
                                                 <p className="font-display font-bold text-white leading-none">{awayTeam?.team.abbreviation}</p>
-                                                <p className="text-[10px] text-[#9FB0CC]/70 mt-1">{awayTeam?.team.displayName}</p>
+                                                <p className="text-[10px] text-[#c9c4b5]/70 mt-1">{awayTeam?.team.displayName}</p>
                                             </div>
                                         </div>
                                         <span className={`text-2xl font-display font-bold num ${awayTeam?.winner ? 'text-gold-400' : 'text-white'}`}>
@@ -403,7 +403,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                                             />
                                             <div>
                                                 <p className="font-display font-bold text-white leading-none">{homeTeam?.team.abbreviation}</p>
-                                                <p className="text-[10px] text-[#9FB0CC]/70 mt-1">{homeTeam?.team.displayName}</p>
+                                                <p className="text-[10px] text-[#c9c4b5]/70 mt-1">{homeTeam?.team.displayName}</p>
                                             </div>
                                         </div>
                                         <span className={`text-2xl font-display font-bold num ${homeTeam?.winner ? 'text-gold-400' : 'text-white'}`}>
@@ -420,7 +420,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
     };
 
     return (
-        <div className="min-h-screen bg-navy-950 text-[#EDF1F8] font-body">
+        <div className="min-h-screen bg-navy-950 text-[#f6f0e2] font-body">
             {/* T2: the sport tab is in memory. Published so the Help panel can
                 tell the three scoreboards apart. The page copy is T3. */}
             <HelpRoutePublisher tab={activeTab} />
@@ -439,16 +439,16 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                         <h1 className="text-3xl font-poster font-extrabold uppercase leading-none text-white flex items-center gap-3">
                             <Trophy className="text-gold-500" /> Live Scoreboard
                         </h1>
-                        <p className="text-[#9FB0CC] mt-1">Real-time scores from ESPN</p>
+                        <p className="text-[#c9c4b5] mt-1">Real-time scores from ESPN</p>
                     </div>
 
                     <div className="flex items-center gap-4">
                         {lastUpdated && (
-                            <span className="text-xs text-[#9FB0CC] num">
+                            <span className="text-xs text-[#c9c4b5] num">
                                 Updated: {lastUpdated.toLocaleTimeString()}
                             </span>
                         )}
-                        <label className="flex items-center gap-2 text-sm text-[#9FB0CC] cursor-pointer">
+                        <label className="flex items-center gap-2 text-sm text-[#c9c4b5] cursor-pointer">
                             <input
                                 type="checkbox"
                                 checked={autoRefresh}
@@ -460,7 +460,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                         <button
                             onClick={fetchScores}
                             disabled={loading}
-                            className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 disabled:opacity-50 transition-colors duration-150 shadow-red-cta"
+                            className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 disabled:opacity-50 transition-colors duration-150 shadow-red-cta"
                         >
                             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
                         </button>
@@ -471,19 +471,19 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                 <div className="flex gap-2 mb-6">
                     <button
                         onClick={() => setActiveTab('nfl')}
-                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'nfl' ? 'bg-gold-foil text-navy-900' : 'bg-navy-900 text-[#9FB0CC] hover:bg-navy-800'}`}
+                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'nfl' ? 'bg-gold-foil text-navy-900' : 'bg-navy-900 text-[#c9c4b5] hover:bg-navy-800'}`}
                     >
                         <Shield size={16} /> NFL
                     </button>
                     <button
                         onClick={() => setActiveTab('college')}
-                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'college' ? 'bg-gold-foil text-navy-900' : 'bg-navy-900 text-[#9FB0CC] hover:bg-navy-800'}`}
+                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'college' ? 'bg-gold-foil text-navy-900' : 'bg-navy-900 text-[#c9c4b5] hover:bg-navy-800'}`}
                     >
                         <GraduationCap size={16} /> College Football
                     </button>
                     <button
                         onClick={() => setActiveTab('basketball')}
-                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'basketball' ? 'bg-gold-foil text-navy-900' : 'bg-navy-900 text-[#9FB0CC] hover:bg-navy-800'}`}
+                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'basketball' ? 'bg-gold-foil text-navy-900' : 'bg-navy-900 text-[#c9c4b5] hover:bg-navy-800'}`}
                     >
                         <Volleyball size={16} /> NCAA Basketball
                     </button>
@@ -500,16 +500,16 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                 {loading && games.length === 0 && (
                     <div className="text-center py-20">
                         <RefreshCw className="animate-spin inline-block mb-4 text-gold-500" size={48} />
-                        <p className="text-[#9FB0CC]">Loading scores...</p>
+                        <p className="text-[#c9c4b5]">Loading scores...</p>
                     </div>
                 )}
 
                 {/* No Games - only for non-basketball tabs */}
                 {!loading && games.length === 0 && activeTab !== 'basketball' && (
-                    <div className="text-center py-20 bg-navy-900 rounded-xl border border-[rgba(230,206,150,0.16)]">
-                        <Calendar size={48} className="mx-auto text-[#9FB0CC]/50 mb-4" />
+                    <div className="text-center py-20 bg-navy-900 rounded-xl border border-[rgba(250,245,233,0.16)]">
+                        <Calendar size={48} className="mx-auto text-[#c9c4b5]/50 mb-4" />
                         <h3 className="text-xl font-display font-bold uppercase text-white mb-2">No Games Found</h3>
-                        <p className="text-[#9FB0CC]">No games scheduled for this period.</p>
+                        <p className="text-[#c9c4b5]">No games scheduled for this period.</p>
                     </div>
                 )}
 
@@ -524,16 +524,16 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
 
                         {games.length > 0 && (
                             <>
-                                {renderGameSection('Completed Games', categorizedGames.completed, <Trophy className="text-[#9FB0CC]" />)}
+                                {renderGameSection('Completed Games', categorizedGames.completed, <Trophy className="text-[#c9c4b5]" />)}
                                 {renderGameSection('Upcoming Games', categorizedGames.upcoming, <Calendar className="text-gold-500" />, 'border-gold-500/30')}
                             </>
                         )}
 
                         {!loading && games.length === 0 && activeTab !== 'basketball' && (
-                            <div className="text-center py-20 bg-navy-900 rounded-xl border border-[rgba(230,206,150,0.16)]">
-                                <Calendar size={48} className="mx-auto text-[#9FB0CC]/50 mb-4" />
+                            <div className="text-center py-20 bg-navy-900 rounded-xl border border-[rgba(250,245,233,0.16)]">
+                                <Calendar size={48} className="mx-auto text-[#c9c4b5]/50 mb-4" />
                                 <h3 className="text-xl font-display font-bold uppercase text-white mb-2">No Games Found</h3>
-                                <p className="text-[#9FB0CC]">No games scheduled for this period.</p>
+                                <p className="text-[#c9c4b5]">No games scheduled for this period.</p>
                             </div>
                         )}
                     </div>

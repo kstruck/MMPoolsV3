@@ -583,7 +583,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                         </button>
                         <button
                             onClick={handleSaveTiers}
-                            className="bg-brandred-600 hover:bg-brandred-500 text-white px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta"
+                            className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta"
                         >
                             Save Tier Configuration
                         </button>
@@ -926,7 +926,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                                     setPromoBulkTier(null);
                                 }}
                                 disabled={isSendingPromo}
-                                className="bg-brandred-600 hover:bg-brandred-500 text-white px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta disabled:opacity-50"
+                                className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta disabled:opacity-50"
                             >
                                 {isSendingPromo ? 'Sending Simulation...' : 'Execute Mock Campaign'}
                             </button>
@@ -1093,7 +1093,7 @@ export const MembersEditUserModal: React.FC<MembersEditUserModalProps> = ({
                 </div>
                 <div className="flex justify-end gap-3">
                     <button onClick={() => setEditingUser(null)} className="text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] text-sm">Cancel</button>
-                    <button onClick={saveUserChanges} className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm shadow-red-cta">Save Changes</button>
+                    <button onClick={saveUserChanges} className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm shadow-red-cta">Save Changes</button>
                 </div>
             </div>
         </OverlayRoot>
@@ -1240,7 +1240,7 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
                                                     window.location.href = `/admin/${pool.id}`;
                                                     setViewingUser(null);
                                                 }}
-                                                className="flex-1 bg-brandred-600 hover:bg-brandred-500 text-white py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
+                                                className="flex-1 bg-gold-500 hover:bg-gold-400 text-navy-900 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
                                             >
                                                 Manage Pool
                                             </button>

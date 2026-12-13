@@ -34,7 +34,7 @@ export const PoolTypeGate: React.FC<{ type?: PoolType; children: React.ReactNode
       </p>
       <button
         onClick={() => navigate('/create-pool')}
-        className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-colors"
+        className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-navy-900 font-bold rounded-xl transition-colors"
       >
         Back to pool types
       </button>

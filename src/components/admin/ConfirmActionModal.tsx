@@ -104,7 +104,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
           <button
             onClick={onConfirm}
             disabled={!tokenOk}
-            className={`px-4 py-2 rounded-xl font-bold text-sm text-white disabled:opacity-40 disabled:cursor-not-allowed ${destructive ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}
+            className={`px-4 py-2 rounded-xl font-bold text-sm text-navy-900 disabled:opacity-40 disabled:cursor-not-allowed ${destructive ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}
           >
             {confirmLabel}
           </button>

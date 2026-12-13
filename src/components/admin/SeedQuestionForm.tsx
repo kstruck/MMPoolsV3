@@ -119,7 +119,7 @@ export const SeedQuestionForm: React.FC<SeedQuestionFormProps> = ({ seed, availa
                     type="button"
                     onClick={save}
                     disabled={!!problem || saving}
-                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
+                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-6 py-2 rounded font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
                 >
                     {seed ? 'Update Seed' : 'Add Seed'}
                 </button>

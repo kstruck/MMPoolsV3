@@ -419,7 +419,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                 .map((entry) => {
                                                     const isMe = user?.id === entry.userId;
                                                     return (
-                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'}`}>
+                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-gold-500/[0.12]' : 'hover:bg-[color:var(--page)]'}`}>
                                                             <td className="p-4 sticky left-0 bg-inherit border-r border-line">
                                                                 <RankChip rank={entry.rank} />
                                                             </td>

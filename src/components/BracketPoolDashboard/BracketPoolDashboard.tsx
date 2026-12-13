@@ -735,7 +735,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
 
                     <div className="flex gap-2">
                         <ExportControls pool={pool} entries={entries} tournament={tournament} />
-                        <button onClick={() => setShowShareModal(true)} className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta">
+                        <button onClick={() => setShowShareModal(true)} className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta">
                             <Share2 size={16} /> Share
                         </button>
                     </div>
@@ -1000,7 +1000,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                     {/* Share button temporarily hidden - image generation failing */}
                                                     <button
                                                         onClick={(e) => { e.stopPropagation(); handleEditEntry(entry); }}
-                                                        className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px"
+                                                        className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px"
                                                         disabled={(entry.status === 'SUBMITTED' && pool.status !== 'OPEN') || pool.status === 'LOCKED' || pool.status === 'LIVE' || pool.status === 'COMPLETED'}
                                                     >
                                                         {entry.status === 'SUBMITTED' ? 'Edit' : 'Enter Picks/Edit Picks'}
@@ -1057,7 +1057,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                 <button
                                     onClick={handleSubmitBracket}
                                     disabled={submitting}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 text-sm shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-5 py-2 rounded font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 text-sm shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px"
                                 >
                                     {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                                     Submit Bracket
@@ -1137,7 +1137,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                 <button
                                     onClick={handleSubmitBracket}
                                     disabled={submitting}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 text-sm shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-6 py-2 rounded font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 text-sm shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px"
                                 >
                                     {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                                     Submit Bracket
@@ -1304,7 +1304,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                         <div className="flex-1">
                                                             <div className="flex justify-between text-xs mb-1">
                                                                 <span className="text-[color:var(--text)]">{game.awayTeamId}</span>
-                                                                <span className="text-navy-700 dark:text-[#9FB0CC] num">{Math.round((awayPicks / total) * 100)}%</span>
+                                                                <span className="text-navy-700 dark:text-[#c9c4b5] num">{Math.round((awayPicks / total) * 100)}%</span>
                                                             </div>
                                                             <div className="w-full bg-line rounded-full h-1.5">
                                                                 <div className="bg-navy-600 h-full rounded-full" style={{ width: `${(awayPicks / total) * 100}%` }} />
@@ -1448,7 +1448,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                     <button
                                         onClick={handleSaveSettings}
                                         disabled={savingSettings}
-                                        className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2"
+                                        className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2"
                                     >
                                         {savingSettings ? <Loader2 size={14} className="animate-spin" /> : settingsSaved ? <Check size={14} /> : <Save size={14} />}
                                         {settingsSaved ? 'Saved!' : 'Save Settings'}
@@ -1945,7 +1945,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                                 <button
                                                     onClick={handleLockNow}
                                                     disabled={savingSettings}
-                                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
+                                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
                                                 >
                                                     {savingSettings ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                                                     Lock Pool Now
@@ -1988,7 +1988,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         <button
                                             onClick={handleSaveLockAt}
                                             disabled={savingSettings || !editLockAt}
-                                            className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 mb-0.5"
+                                            className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 mb-0.5"
                                         >
                                             {savingSettings ? <Loader2 size={14} className="animate-spin" /> : settingsSaved ? <Check size={14} /> : <Save size={14} />}
                                             {settingsSaved ? 'Saved!' : 'Save'}
@@ -2016,7 +2016,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                 <button
                                     onClick={handleSaveCommissionerMessage}
                                     disabled={savingMessage}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2"
                                 >
                                     {savingMessage ? <Loader2 size={14} className="animate-spin" /> : messageSaved ? <Check size={14} /> : <Save size={14} />}
                                     {messageSaved ? 'Saved!' : 'Save Message'}

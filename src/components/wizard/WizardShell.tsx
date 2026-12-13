@@ -134,7 +134,7 @@ export function WizardShell(props: WizardShellProps) {
             <p className="text-sm font-semibold text-indigo-200">You have an unfinished pool draft.</p>
             <div className="mt-3 flex gap-3">
               <button type="button" onClick={resumeDraft}
-                className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-semibold hover:bg-indigo-500">
+                className="rounded-md bg-indigo-600 text-navy-900 px-4 py-1.5 text-sm font-semibold hover:bg-indigo-500">
                 Resume
               </button>
               <button type="button" onClick={discardDraft}
@@ -166,7 +166,7 @@ export function WizardShell(props: WizardShellProps) {
                 aria-current={current ? 'step' : undefined}
                 className={[
                   'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
-                  current ? 'bg-indigo-600 text-white'
+                  current ? 'bg-indigo-600 text-navy-900'
                     : done ? 'bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30'
                       : reachable ? 'bg-slate-700 text-slate-200 hover:bg-slate-600'
                         : 'cursor-not-allowed bg-slate-800 text-slate-500',
@@ -210,7 +210,7 @@ export function WizardShell(props: WizardShellProps) {
               type="button"
               onClick={submit}
               disabled={submitting || !tosAccepted}
-              className="rounded-md bg-indigo-600 px-6 py-2 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-indigo-600 px-6 py-2 text-sm font-bold text-navy-900 shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? 'Working…' : mode === 'edit' ? 'Save changes' : submitLabel}
             </button>
@@ -218,7 +218,7 @@ export function WizardShell(props: WizardShellProps) {
             <button
               type="button"
               onClick={goNext}
-              className="rounded-md bg-indigo-600 px-6 py-2 text-sm font-bold text-white shadow-lg hover:bg-indigo-500"
+              className="rounded-md bg-indigo-600 px-6 py-2 text-sm font-bold text-navy-900 shadow-lg hover:bg-indigo-500"
             >
               Next
             </button>

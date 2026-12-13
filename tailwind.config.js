@@ -24,6 +24,12 @@ export default {
         // together. New code uses `ink-*` and `accent-*`.
         navy: { 950: '#0f0f0c', 900: '#191915', 800: '#23231e', 700: '#33332c', 600: '#4a4a41' },
         gold: { 700: '#a33a04', 600: '#c24208', 500: '#ff510e', 400: '#ff783e', 300: '#ffa27a' },
+        // The creation wizards and the admin Operations panel were written against
+        // Tailwind's stock `slate` (cool grey) and `indigo` (their action colour).
+        // Same lightness steps, Melee Kit hues: slate is the warm charcoal scale,
+        // indigo is the accent. An indigo FILL takes an ink label, like `accent`.
+        slate: { 50: '#faf5e9', 100: '#f1ecdf', 200: '#d6d1c2', 300: '#bbb6a7', 400: '#979385', 500: '#6d6b62', 600: '#4a4a41', 700: '#33332c', 800: '#23231e', 900: '#191915', 950: '#0f0f0c' },
+        indigo: { 200: '#ffc7a5', 300: '#ffa27a', 400: '#ff783e', 500: '#ff692f', 600: '#ff510e', 700: '#c24208' },
         // Red stays red: errors, destructive actions and the LIVE marker only.
         // Primary actions are `accent` now, not `brandred`.
         brandred: { 700: '#9E241F', 600: '#C4342E', 500: '#DA463F' },

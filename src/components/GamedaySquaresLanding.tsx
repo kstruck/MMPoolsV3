@@ -58,7 +58,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                         <button
                             onClick={canAccessSquaresCreation(user) ? onCreatePool : undefined}
                             disabled={!canAccessSquaresCreation(user)}
-                            className={`${heroBtn} bg-brandred-600 text-white shadow-red-cta hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0`}
+                            className={`${heroBtn} bg-gold-500 text-navy-900 shadow-red-cta hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0`}
                             title={canAccessSquaresCreation(user) ? "Create a Squares Pool" : "Gameday Squares is coming soon"}
                         >
                             <LayoutGrid size={20} /> {canAccessSquaresCreation(user) ? 'Create a Squares Pool' : 'Squares — Coming Soon'}
@@ -76,14 +76,14 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                         <span className="text-gold-400">Gameday Squares</span>
                     </h1>
 
-                    <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
+                    <p className="font-body text-[#c9c4b5] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
                         The professional choice for office pools and charity fundraisers. Fully automated scoring, live ESPN integration, and instant payouts. Say goodbye to spreadsheets.
                     </p>
 
                     {/* Hero Visual */}
                     <div className="mt-16 md:mt-20 relative mx-auto max-w-5xl animate-in fade-in slide-in-from-bottom-20 duration-500 delay-150">
                         <div className="absolute inset-0 bg-gradient-to-b from-navy-950 via-transparent to-transparent z-20"></div>
-                        <div className="rounded-3xl p-2 shadow-panel bg-navy-900 border border-[rgba(230,206,150,0.16)]">
+                        <div className="rounded-3xl p-2 shadow-panel bg-navy-900 border border-[rgba(250,245,233,0.16)]">
                             <div className="rounded-xl overflow-hidden relative group bg-navy-950">
                                 <img
                                     src="/hero-ui.webp"
@@ -149,7 +149,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             />
                         </div>
                         <div className="md:w-1/2 space-y-6">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC] border border-line">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border border-line">
                                 <Zap size={14} /> Mission Control
                             </div>
                             <h3 className="font-poster font-extrabold uppercase text-3xl md:text-4xl text-[color:var(--text)] leading-[0.95]">
@@ -213,7 +213,7 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
                             <button
                                 onClick={canAccessSquaresCreation(user) ? onCreatePool : undefined}
                                 disabled={!canAccessSquaresCreation(user)}
-                                className="mt-4 px-8 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-white bg-brandred-600 hover:bg-brandred-500 transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                                className="mt-4 px-8 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-navy-900 bg-gold-500 hover:bg-gold-400 transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                                 title={canAccessSquaresCreation(user) ? "Create Your Pool" : "Gameday Squares is coming soon"}
                             >
                                 {canAccessSquaresCreation(user) ? 'Create Your Pool' : 'Coming Soon'}
@@ -252,21 +252,21 @@ export const GamedaySquaresLanding: React.FC<GamedaySquaresLandingProps> = ({ us
             </section>
 
             {/* CTA Section — navy chrome banner (always dark) */}
-            <div className="border-t border-[rgba(230,206,150,0.16)] pt-24 pb-12 bg-navy-950">
+            <div className="border-t border-[rgba(250,245,233,0.16)] pt-24 pb-12 bg-navy-950">
                 <div className="max-w-7xl mx-auto px-6 text-center">
                     <div className="flex flex-col items-center">
-                        <Link to="/" className="inline-flex items-center gap-2 font-body text-[#9FB0CC] hover:text-white transition-colors mb-8 group">
+                        <Link to="/" className="inline-flex items-center gap-2 font-body text-[#c9c4b5] hover:text-white transition-colors mb-8 group">
                             Looking for March Madness Brackets? <span className="underline group-hover:no-underline text-gold-400">Click Here</span> <ArrowRight size={16} />
                         </Link>
                         <div className="mb-8">
                             <h2 className="font-poster font-extrabold uppercase text-3xl md:text-5xl leading-[0.95] text-white mb-4">Ready to Start Your Pool?</h2>
-                            <p className="font-body text-[#9FB0CC]">Join thousands of commissioners running professional pools.</p>
+                            <p className="font-body text-[#c9c4b5]">Join thousands of commissioners running professional pools.</p>
                         </div>
 
                         <button
                             onClick={canAccessSquaresCreation(user) ? onCreatePool : undefined}
                             disabled={!canAccessSquaresCreation(user)}
-                            className="text-white px-10 py-5 rounded-lg font-display font-extrabold uppercase tracking-[0.05em] text-xl bg-brandred-600 hover:bg-brandred-500 shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px mb-4 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                            className="text-navy-900 px-10 py-5 rounded-lg font-display font-extrabold uppercase tracking-[0.05em] text-xl bg-gold-500 hover:bg-gold-400 shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px mb-4 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                             title={canAccessSquaresCreation(user) ? "Create Your Grid Now" : "Gameday Squares is coming soon"}
                         >
                             {canAccessSquaresCreation(user) ? 'Create Your Grid Now' : 'Coming Soon'}

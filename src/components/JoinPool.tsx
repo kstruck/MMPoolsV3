@@ -164,7 +164,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
                     {(castPool.contactMethod === 'email' || castPool.contactMethod === 'both' || !castPool.contactMethod) && pool.contactEmail && (
                       <a
                         href={`mailto:${pool.contactEmail}`}
-                        className="p-1 bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-[#9FB0CC] border border-navy-600/20 rounded-md transition-ui fine:hover:scale-105 flex items-center justify-center cursor-pointer"
+                        className="p-1 bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-[#c9c4b5] border border-navy-600/20 rounded-md transition-ui fine:hover:scale-105 flex items-center justify-center cursor-pointer"
                         title={`Email Host: ${pool.contactEmail}`}
                       >
                         <Mail size={12} />
@@ -192,7 +192,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
                 <span className="text-[color:var(--text)] font-display font-bold text-lg num">${castPool?.settings?.entryFee ?? 0}</span>
               </div>
               <div>
-                <Users className="text-navy-700 dark:text-[#9FB0CC] w-6 h-6 mx-auto mb-1" />
+                <Users className="text-navy-700 dark:text-[#c9c4b5] w-6 h-6 mx-auto mb-1" />
                 <span className="text-[10px] text-muted font-display font-bold uppercase tracking-[0.08em] block">Members</span>
                 <span className="text-[color:var(--text)] font-display font-bold text-lg num">{pool.participantIds?.length ?? 0}</span>
               </div>

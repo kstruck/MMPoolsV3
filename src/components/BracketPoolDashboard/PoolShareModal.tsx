@@ -149,7 +149,7 @@ export const PoolShareModal: React.FC<PoolShareModalProps> = ({ poolId, poolName
                                 onClick={handleCopy}
                                 className={`px-4 py-2.5 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-ui ${copied
                                         ? 'bg-[#0F7B4A] text-white'
-                                        : 'bg-brandred-600 hover:bg-brandred-500 text-white'
+                                        : 'bg-gold-500 hover:bg-gold-400 text-navy-900'
                                     }`}
                             >
                                 {copied ? <><Check size={15} /> Copied!</> : <><Copy size={15} /> Copy</>}

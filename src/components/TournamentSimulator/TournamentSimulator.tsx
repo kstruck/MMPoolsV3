@@ -609,11 +609,11 @@ export const TournamentSimulator: React.FC<{ user?: User | null }> = ({ user }) 
     // ─── RENDER ─────────────────────────────────────────────────
 
     return (
-        <div className="min-h-screen bg-navy-950 text-[#EDF1F8] flex flex-col">
+        <div className="min-h-screen bg-navy-950 text-[#f6f0e2] flex flex-col">
             <Header user={user || null} isManager={true} onOpenAuth={() => { }} onLogout={() => { }} />
             <div className="flex-1">
                 {/* Header */}
-                <header className="border-b border-[rgba(230,206,150,0.16)] bg-navy-900/70 backdrop-blur-sm sticky top-0 z-20">
+                <header className="border-b border-[rgba(250,245,233,0.16)] bg-navy-900/70 backdrop-blur-sm sticky top-0 z-20">
                     <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <Trophy className="w-6 h-6 text-gold-400" />
@@ -625,7 +625,7 @@ export const TournamentSimulator: React.FC<{ user?: User | null }> = ({ user }) 
                         {phase !== 'SETUP' && (
                             <button
                                 onClick={handleReset}
-                                className="flex items-center gap-1.5 text-xs text-[#9FB0CC] hover:text-white transition-colors duration-150"
+                                className="flex items-center gap-1.5 text-xs text-[#c9c4b5] hover:text-white transition-colors duration-150"
                             >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 Reset
@@ -753,8 +753,8 @@ export const TournamentSimulator: React.FC<{ user?: User | null }> = ({ user }) 
                 {/* Entry View Modal */}
                 {viewingEntry && tournament && (
                     <OverlayRoot id="sim-view-entry" label="Entry details" onEscape={() => setViewingEntry(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                        <div className="bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl w-full max-w-7xl max-h-[95vh] flex flex-col shadow-panel">
-                            <div className="flex items-center justify-between p-4 border-b border-[rgba(230,206,150,0.16)]">
+                        <div className="bg-navy-900 border border-[rgba(250,245,233,0.16)] rounded-2xl w-full max-w-7xl max-h-[95vh] flex flex-col shadow-panel">
+                            <div className="flex items-center justify-between p-4 border-b border-[rgba(250,245,233,0.16)]">
                                 <div>
                                     <h3 className="font-display font-bold uppercase tracking-[0.03em] text-lg text-white flex items-center gap-2">
                                         {viewingEntry.name}
@@ -762,11 +762,11 @@ export const TournamentSimulator: React.FC<{ user?: User | null }> = ({ user }) 
                                             Score: <span className="num">{viewingEntry.score}</span>
                                         </span>
                                     </h3>
-                                    <p className="text-xs text-[#9FB0CC] font-body">Tiebreaker: <span className="num">{viewingEntry.tieBreakerPrediction}</span></p>
+                                    <p className="text-xs text-[#c9c4b5] font-body">Tiebreaker: <span className="num">{viewingEntry.tieBreakerPrediction}</span></p>
                                 </div>
                                 <button
                                     onClick={() => setViewingEntry(null)}
-                                    className="p-2 hover:bg-navy-800 rounded-lg text-[#9FB0CC] hover:text-white transition-colors duration-150"
+                                    className="p-2 hover:bg-navy-800 rounded-lg text-[#c9c4b5] hover:text-white transition-colors duration-150"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -808,15 +808,15 @@ const SetupPhase: React.FC<{
                     <Trophy className="w-10 h-10 text-navy-950" />
                 </div>
                 <h2 className="text-3xl font-poster font-extrabold uppercase tracking-[0.02em]">Tournament Simulator</h2>
-                <p className="text-[#9FB0CC] text-sm leading-relaxed font-body">
+                <p className="text-[#c9c4b5] text-sm leading-relaxed font-body">
                     Experience a full NCAA bracket pool tournament lifecycle using real 2025 data.
                     Generate 50+ opponents, fill your bracket, and watch the leaderboard unfold round by round.
                 </p>
             </div>
 
-            <div className="bg-navy-900/60 border border-[rgba(230,206,150,0.16)] rounded-xl p-6 space-y-4">
-                <h3 className="text-sm font-display font-bold text-[#EDF1F8] uppercase tracking-[0.08em]">What happens:</h3>
-                <ul className="text-sm text-[#9FB0CC] space-y-2 text-left font-body">
+            <div className="bg-navy-900/60 border border-[rgba(250,245,233,0.16)] rounded-xl p-6 space-y-4">
+                <h3 className="text-sm font-display font-bold text-[#f6f0e2] uppercase tracking-[0.08em]">What happens:</h3>
+                <ul className="text-sm text-[#c9c4b5] space-y-2 text-left font-body">
                     <li className="flex items-start gap-2">
                         <span className="text-gold-400 num text-xs mt-0.5">01</span>
                         Create a test pool with CLASSIC scoring (10/20/40/80/160/320)
@@ -857,8 +857,8 @@ const SetupPhase: React.FC<{
             </Button>
 
             {/* Quick Load Options */}
-            <div className="border-t border-[rgba(230,206,150,0.16)] pt-6">
-                <h3 className="text-xs font-display font-bold text-[#9FB0CC] uppercase tracking-[0.08em] mb-4">Quick Test Options</h3>
+            <div className="border-t border-[rgba(250,245,233,0.16)] pt-6">
+                <h3 className="text-xs font-display font-bold text-[#c9c4b5] uppercase tracking-[0.08em] mb-4">Quick Test Options</h3>
 
                 <div className="space-y-3">
                     {/* Load Tournament Data Only */}
@@ -866,14 +866,14 @@ const SetupPhase: React.FC<{
                         onClick={onLoadTournamentOnly}
                         disabled={isLoading}
                         className="w-full px-4 py-2.5 bg-navy-800 hover:bg-navy-700 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] text-white
-                            border border-[rgba(230,206,150,0.16)] hover:border-gold-500/50 transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            border border-[rgba(250,245,233,0.16)] hover:border-gold-500/50 transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
                         <Download className="w-4 h-4" /> Load Tournament Data Only
                     </button>
 
                     {/* Load Specific Round */}
-                    <div className="bg-navy-900/60 border border-[rgba(230,206,150,0.16)] rounded-xl p-4">
-                        <p className="text-xs text-[#9FB0CC] mb-3 font-body">Jump to specific round:</p>
+                    <div className="bg-navy-900/60 border border-[rgba(250,245,233,0.16)] rounded-xl p-4">
+                        <p className="text-xs text-[#c9c4b5] mb-3 font-body">Jump to specific round:</p>
                         <div className="grid grid-cols-6 gap-2">
                             {[1, 2, 3, 4, 5, 6].map(round => (
                                 <button
@@ -881,7 +881,7 @@ const SetupPhase: React.FC<{
                                     onClick={() => onLoadRound(round)}
                                     disabled={isLoading}
                                     className="px-3 py-2 bg-navy-800 hover:bg-gold-500 hover:text-navy-950 rounded-lg text-xs num text-white
-                                        border border-[rgba(230,206,150,0.16)] hover:border-gold-400 transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        border border-[rgba(250,245,233,0.16)] hover:border-gold-400 transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     R{round}
                                 </button>
@@ -893,8 +893,8 @@ const SetupPhase: React.FC<{
                     <button
                         onClick={onClearTournament}
                         disabled={isLoading}
-                        className="w-full px-4 py-2 bg-navy-900 hover:bg-brandred-600/20 rounded-lg text-xs font-display font-bold uppercase tracking-[0.05em] text-[#9FB0CC] hover:text-brandred-500
-                            border border-[rgba(230,206,150,0.16)] hover:border-brandred-600/50 transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="w-full px-4 py-2 bg-navy-900 hover:bg-brandred-600/20 rounded-lg text-xs font-display font-bold uppercase tracking-[0.05em] text-[#c9c4b5] hover:text-brandred-500
+                            border border-[rgba(250,245,233,0.16)] hover:border-brandred-600/50 transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
                         <Trash2 className="w-4 h-4" /> Clear Tournament Data
                     </button>
@@ -920,9 +920,9 @@ const BracketPhase: React.FC<{
 }> = ({ tournament, picks, onPick, pickCount, totalPicks, tieBreakerInput, onTieBreakerChange, onSubmit, onSkip, onRandomFill, onClear, isLoading }) => (
     <div className="space-y-4">
         {/* Progress bar */}
-        <div className="bg-navy-900/60 border border-[rgba(230,206,150,0.16)] rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-navy-900/60 border border-[rgba(250,245,233,0.16)] rounded-xl p-4 flex items-center justify-between">
             <div className="flex items-center gap-4 flex-1">
-                <div className="text-sm font-medium text-[#9FB0CC] font-body">
+                <div className="text-sm font-medium text-[#c9c4b5] font-body">
                     Picks: <span className="text-gold-400 font-bold num">{pickCount}</span> / <span className="num">{totalPicks}</span>
                 </div>
                 <div className="flex-1 max-w-xs bg-navy-800 rounded-full h-2 overflow-hidden">
@@ -941,19 +941,19 @@ const BracketPhase: React.FC<{
             <div className="flex items-center gap-3">
                 {/* Tiebreaker */}
                 <div className="flex items-center gap-2">
-                    <label htmlFor="tournamentsimulator-tiebreaker-total-score-944" className="text-xs text-[#9FB0CC] font-body">Tiebreaker (total score):</label>
+                    <label htmlFor="tournamentsimulator-tiebreaker-total-score-944" className="text-xs text-[#c9c4b5] font-body">Tiebreaker (total score):</label>
                     <input id="tournamentsimulator-tiebreaker-total-score-944"
                         type="number"
                         value={tieBreakerInput}
                         onChange={(e) => onTieBreakerChange(e.target.value)}
                         placeholder="e.g. 145"
-                        className="w-20 bg-navy-800 border border-[rgba(230,206,150,0.16)] rounded-md px-2 py-1 text-sm text-white num focus:border-gold-500 focus:outline-none"
+                        className="w-20 bg-navy-800 border border-[rgba(250,245,233,0.16)] rounded-md px-2 py-1 text-sm text-white num focus:border-gold-500 focus:outline-none"
                     />
                 </div>
 
                 <button
                     onClick={onSkip}
-                    className="text-xs text-[#9FB0CC] hover:text-white transition-colors duration-150 px-3 py-1.5"
+                    className="text-xs text-[#c9c4b5] hover:text-white transition-colors duration-150 px-3 py-1.5"
                 >
                     Skip →
                 </button>
@@ -964,7 +964,7 @@ const BracketPhase: React.FC<{
                 <div className="flex items-center gap-1 bg-navy-800 rounded-lg p-0.5">
                     <button
                         onClick={() => onRandomFill('random')}
-                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-[#9FB0CC] hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150 flex items-center gap-1"
+                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-[#c9c4b5] hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150 flex items-center gap-1"
                         title="Randomly fill remaining"
                     >
                         <Shuffle className="w-3.5 h-3.5" />
@@ -973,7 +973,7 @@ const BracketPhase: React.FC<{
                     <div className="h-4 w-px bg-navy-700" />
                     <button
                         onClick={() => onRandomFill('chalk')}
-                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-[#9FB0CC] hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150"
+                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-[#c9c4b5] hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150"
                         title="Fill with favorites"
                     >
                         Chalk
@@ -981,7 +981,7 @@ const BracketPhase: React.FC<{
                     <div className="h-4 w-px bg-navy-700" />
                     <button
                         onClick={() => onRandomFill('upset')}
-                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-[#9FB0CC] hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150"
+                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-[#c9c4b5] hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150"
                         title="Fill with upsets"
                     >
                         Chaos
@@ -992,7 +992,7 @@ const BracketPhase: React.FC<{
 
                 <button
                     onClick={onClear}
-                    className="p-1.5 text-[#9FB0CC] hover:text-brandred-500 hover:bg-brandred-600/10 rounded-md transition-colors duration-150"
+                    className="p-1.5 text-[#c9c4b5] hover:text-brandred-500 hover:bg-brandred-600/10 rounded-md transition-colors duration-150"
                     title="Clear all picks"
                 >
                     <Trash2 className="w-4 h-4" />
@@ -1013,7 +1013,7 @@ const BracketPhase: React.FC<{
         </div>
 
         {/* Bracket Builder */}
-        <div className="bg-navy-900/40 border border-[rgba(230,206,150,0.16)] rounded-xl p-4 overflow-x-auto">
+        <div className="bg-navy-900/40 border border-[rgba(250,245,233,0.16)] rounded-xl p-4 overflow-x-auto">
             <BracketBuilder
                 tournament={tournament}
                 picks={picks}
@@ -1032,7 +1032,7 @@ const SimulationControls: React.FC<{
     const canSimulate = nextRound <= 6;
 
     return (
-        <div className="bg-navy-900/60 border border-[rgba(230,206,150,0.16)] rounded-xl p-6 flex items-center justify-between">
+        <div className="bg-navy-900/60 border border-[rgba(250,245,233,0.16)] rounded-xl p-6 flex items-center justify-between">
             <div>
                 <h2 className="text-lg font-display font-bold uppercase tracking-[0.03em]">
                     {canSimulate ? (
@@ -1041,7 +1041,7 @@ const SimulationControls: React.FC<{
                         <span className="text-[#3CB371]">Tournament Complete!</span>
                     )}
                 </h2>
-                <p className="text-xs text-[#9FB0CC] mt-1 font-body">
+                <p className="text-xs text-[#c9c4b5] mt-1 font-body">
                     {canSimulate
                         ? `${GAMES_PER_ROUND[nextRound]} game${GAMES_PER_ROUND[nextRound] > 1 ? 's' : ''} to decide`
                         : 'All 63 games have been played'}
@@ -1072,32 +1072,32 @@ const SimulationControls: React.FC<{
 };
 
 const RoundResultCard: React.FC<{ result: RoundResult }> = ({ result }) => (
-    <div className="bg-navy-900/40 border border-[rgba(230,206,150,0.16)] rounded-xl p-4 space-y-3">
+    <div className="bg-navy-900/40 border border-[rgba(250,245,233,0.16)] rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
             <h3 className="font-display font-bold uppercase tracking-[0.05em] text-sm">
                 <span className="text-gold-400">Round <span className="num">{result.round}</span></span>
-                <span className="text-[#9FB0CC] ml-2">{result.label}</span>
+                <span className="text-[#c9c4b5] ml-2">{result.label}</span>
             </h3>
-            <span className="text-xs text-[#9FB0CC] font-body"><span className="num">{result.gamesDecided}</span> games decided</span>
+            <span className="text-xs text-[#c9c4b5] font-body"><span className="num">{result.gamesDecided}</span> games decided</span>
         </div>
 
         <div className="grid grid-cols-3 gap-4 text-center">
             <div>
                 <div className="text-lg font-display font-bold text-white num">{result.topScore}</div>
-                <div className="text-[10px] text-[#9FB0CC] uppercase tracking-[0.08em]">Leader Score</div>
+                <div className="text-[10px] text-[#c9c4b5] uppercase tracking-[0.08em]">Leader Score</div>
             </div>
             <div>
                 <div className="text-lg font-display font-bold text-brandred-500 num">{result.upsets.length}</div>
-                <div className="text-[10px] text-[#9FB0CC] uppercase tracking-[0.08em]">Upsets</div>
+                <div className="text-[10px] text-[#c9c4b5] uppercase tracking-[0.08em]">Upsets</div>
             </div>
             <div>
                 <div className="text-sm font-medium text-[#3CB371] truncate font-body">{result.topMover}</div>
-                <div className="text-[10px] text-[#9FB0CC] uppercase tracking-[0.08em]">Top Mover</div>
+                <div className="text-[10px] text-[#c9c4b5] uppercase tracking-[0.08em]">Top Mover</div>
             </div>
         </div>
 
         {result.upsets.length > 0 && (
-            <div className="text-xs text-[#9FB0CC] border-t border-[rgba(230,206,150,0.12)] pt-2 space-y-0.5 font-body">
+            <div className="text-xs text-[#c9c4b5] border-t border-[rgba(250,245,233,0.12)] pt-2 space-y-0.5 font-body">
                 {result.upsets.map((u, i) => (
                     <div key={i} className="flex items-center gap-1.5">
                         <Zap className="w-3 h-3 text-gold-400" />
@@ -1117,20 +1117,20 @@ const ResultsBanner: React.FC<{
         <Crown className="w-12 h-12 text-gold-400 mx-auto" />
         <div>
             <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.03em] text-gold-300">{winner.name}</h2>
-            <p className="text-[#9FB0CC] text-sm mt-1 font-body">Tournament Champion</p>
+            <p className="text-[#c9c4b5] text-sm mt-1 font-body">Tournament Champion</p>
         </div>
         <div className="flex justify-center gap-8">
             <div>
                 <div className="text-3xl font-display font-bold text-white num">{winner.score}</div>
-                <div className="text-xs text-[#9FB0CC] uppercase tracking-[0.08em]">Total Score</div>
+                <div className="text-xs text-[#c9c4b5] uppercase tracking-[0.08em]">Total Score</div>
             </div>
             <div>
                 <div className="text-3xl font-display font-bold text-[#3CB371] num">{winner.correctPicks}</div>
-                <div className="text-xs text-[#9FB0CC] uppercase tracking-[0.08em]">Correct Picks</div>
+                <div className="text-xs text-[#c9c4b5] uppercase tracking-[0.08em]">Correct Picks</div>
             </div>
             <div>
                 <div className="text-3xl font-display font-bold text-gold-400 num">{winner.tieBreakerPrediction}</div>
-                <div className="text-xs text-[#9FB0CC] uppercase tracking-[0.08em]">Tiebreaker (<span className="num">{champTotal}</span> actual)</div>
+                <div className="text-xs text-[#c9c4b5] uppercase tracking-[0.08em]">Tiebreaker (<span className="num">{champTotal}</span> actual)</div>
             </div>
         </div>
     </div>
@@ -1161,8 +1161,8 @@ const ControlValidation: React.FC<{ leaderboard: LeaderboardEntry[] }> = ({ lead
     ];
 
     return (
-        <div className="bg-navy-900/40 border border-[rgba(230,206,150,0.16)] rounded-xl p-4 space-y-3">
-            <h3 className="text-sm font-display font-bold uppercase tracking-[0.05em] text-[#EDF1F8]">Control Entry Validation</h3>
+        <div className="bg-navy-900/40 border border-[rgba(250,245,233,0.16)] rounded-xl p-4 space-y-3">
+            <h3 className="text-sm font-display font-bold uppercase tracking-[0.05em] text-[#f6f0e2]">Control Entry Validation</h3>
             {checks.map((check, i) => (
                 <div key={i} className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2">
@@ -1171,9 +1171,9 @@ const ControlValidation: React.FC<{ leaderboard: LeaderboardEntry[] }> = ({ lead
                         ) : (
                             <AlertTriangle className="w-4 h-4 text-brandred-500" />
                         )}
-                        <span className={`font-body ${check.passed ? 'text-[#9FB0CC]' : 'text-brandred-500'}`}>{check.label}</span>
+                        <span className={`font-body ${check.passed ? 'text-[#c9c4b5]' : 'text-brandred-500'}`}>{check.label}</span>
                     </div>
-                    <span className="text-xs text-[#9FB0CC] num">{check.detail}</span>
+                    <span className="text-xs text-[#c9c4b5] num">{check.detail}</span>
                 </div>
             ))}
         </div>
@@ -1197,24 +1197,24 @@ const LeaderboardSidebar = ({
     const eliminated = leaderboard.filter(e => e.maxPossible < (leaderboard[0]?.score || 0)).length;
 
     return (
-        <div className="bg-navy-900/60 border border-[rgba(230,206,150,0.16)] rounded-xl overflow-hidden sticky top-32">
+        <div className="bg-navy-900/60 border border-[rgba(250,245,233,0.16)] rounded-xl overflow-hidden sticky top-32">
             {/* Header */}
-            <div className="p-4 border-b border-[rgba(230,206,150,0.16)] bg-navy-900/80">
+            <div className="p-4 border-b border-[rgba(250,245,233,0.16)] bg-navy-900/80">
                 <div className="flex items-center justify-between mb-2">
                     <h3 className="font-display font-bold uppercase tracking-[0.05em] text-sm flex items-center gap-2">
                         <Users className="w-4 h-4 text-gold-400" />
                         Leaderboard
                     </h3>
                     {currentRound > 0 && (
-                        <span className="text-[10px] bg-navy-800 text-[#9FB0CC] px-2 py-0.5 rounded-full num">
+                        <span className="text-[10px] bg-navy-800 text-[#c9c4b5] px-2 py-0.5 rounded-full num">
                             After R{currentRound}
                         </span>
                     )}
                 </div>
                 {currentRound > 0 && (
-                    <div className="flex gap-4 text-[10px] text-[#9FB0CC] font-body">
-                        <span>Entries: <span className="text-[#EDF1F8] num">{entryCount}</span></span>
-                        <span>Avg: <span className="text-[#EDF1F8] num">{avgScore}</span></span>
+                    <div className="flex gap-4 text-[10px] text-[#c9c4b5] font-body">
+                        <span>Entries: <span className="text-[#f6f0e2] num">{entryCount}</span></span>
+                        <span>Avg: <span className="text-[#f6f0e2] num">{avgScore}</span></span>
                         <span>Eliminated: <span className="text-brandred-500 num">{eliminated}</span></span>
                     </div>
                 )}
@@ -1222,7 +1222,7 @@ const LeaderboardSidebar = ({
 
             {/* Entries */}
             {leaderboard.length === 0 ? (
-                <div className="p-8 text-center text-sm text-[#9FB0CC] font-body">
+                <div className="p-8 text-center text-sm text-[#c9c4b5] font-body">
                     Simulate a round to see the leaderboard
                 </div>
             ) : (
@@ -1236,7 +1236,7 @@ const LeaderboardSidebar = ({
                             <div
                                 key={entry.id}
                                 className={`
-                                    px-4 py-2 flex items-center gap-3 text-sm border-b border-[rgba(230,206,150,0.10)] transition-ui duration-150 cursor-pointer hover:bg-navy-800/50
+                                    px-4 py-2 flex items-center gap-3 text-sm border-b border-[rgba(250,245,233,0.10)] transition-ui duration-150 cursor-pointer hover:bg-navy-800/50
                                     ${entry.isUser ? 'bg-brandred-600/15 border-l-2 border-l-brandred-500' : ''}
                                     ${rank <= 3 ? 'bg-gold-500/5' : ''}
                                     ${isEliminated ? 'opacity-40 hover:opacity-100' : ''}
@@ -1244,7 +1244,7 @@ const LeaderboardSidebar = ({
                                 onClick={() => onEntryClick(entry)}
                             >
                                 {/* Rank */}
-                                <div className={`w-6 text-center num text-xs font-bold ${rank === 1 ? 'text-gold-400' : rank === 2 ? 'text-[#EDF1F8]' : rank === 3 ? 'text-gold-600' : 'text-[#5E7096]'
+                                <div className={`w-6 text-center num text-xs font-bold ${rank === 1 ? 'text-gold-400' : rank === 2 ? 'text-[#f6f0e2]' : rank === 3 ? 'text-gold-600' : 'text-[#5E7096]'
                                     }`}>
                                     {rank}
                                 </div>
@@ -1258,7 +1258,7 @@ const LeaderboardSidebar = ({
 
                                 {/* Name */}
                                 <div className="flex-1 min-w-0">
-                                    <div className={`text-xs font-medium truncate font-body ${entry.isUser ? 'text-brandred-500 font-bold' : 'text-[#EDF1F8]'}`}>
+                                    <div className={`text-xs font-medium truncate font-body ${entry.isUser ? 'text-brandred-500 font-bold' : 'text-[#f6f0e2]'}`}>
                                         {entry.name}
                                         {entry.isUser && <span className="text-[10px] ml-1 text-brandred-500 font-display font-bold uppercase tracking-[0.06em]">◄ You</span>}
                                     </div>
@@ -1270,7 +1270,7 @@ const LeaderboardSidebar = ({
                                 {/* Score */}
                                 <div className="text-right">
                                     <div className="text-xs font-bold text-white num">{entry.score}</div>
-                                    <div className="text-[9px] text-[#9FB0CC] num">{entry.correctPicks} picks</div>
+                                    <div className="text-[9px] text-[#c9c4b5] num">{entry.correctPicks} picks</div>
                                 </div>
                             </div>
                         );

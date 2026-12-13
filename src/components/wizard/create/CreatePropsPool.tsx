@@ -127,7 +127,7 @@ function SeedPicker(props: { questions: readonly unknown[]; onAdd: (seed: PropSe
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${category === c ? 'bg-indigo-600 text-white' : 'border border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${category === c ? 'bg-indigo-600 text-navy-900' : 'border border-slate-700 text-slate-300 hover:bg-slate-800'}`}
               >
                 {c}
               </button>
@@ -149,7 +149,7 @@ function SeedPicker(props: { questions: readonly unknown[]; onAdd: (seed: PropSe
                       type="button"
                       disabled={added}
                       onClick={() => props.onAdd(seed)}
-                      className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:cursor-default disabled:bg-transparent disabled:text-emerald-400"
+                      className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-indigo-500 disabled:cursor-default disabled:bg-transparent disabled:text-emerald-400"
                     >
                       {added ? 'Added' : 'Add'}
                     </button>
@@ -275,7 +275,7 @@ export function StepPropsSetup() {
                 <span className="mb-1 block">Game day</span>
                 <input id="props-game-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={pickerCls} />
               </label>
-              <button type="button" onClick={findGames} disabled={loading || !date} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60">
+              <button type="button" onClick={findGames} disabled={loading || !date} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60">
                 {loading ? 'Looking…' : 'Find games'}
               </button>
             </div>

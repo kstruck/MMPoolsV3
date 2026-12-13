@@ -261,7 +261,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
 
                                         <div className="flex justify-between items-start mb-4 relative z-10">
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-lg font-display font-bold fine:group-hover:scale-105 transition-transform ${isBracket ? 'bg-gold-500/15 border-gold-500/40 text-gold-700 dark:text-gold-400' : 'bg-surface border-line text-navy-700 dark:text-[#9FB0CC]'}`}>
+                                                <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-lg font-display font-bold fine:group-hover:scale-105 transition-transform ${isBracket ? 'bg-gold-500/15 border-gold-500/40 text-gold-700 dark:text-gold-400' : 'bg-surface border-line text-navy-700 dark:text-[#c9c4b5]'}`}>
                                                     {isBracket ? <Trophy size={20} /> : pool.name.substring(0, 2).toUpperCase()}
                                                 </div>
                                                 <div>

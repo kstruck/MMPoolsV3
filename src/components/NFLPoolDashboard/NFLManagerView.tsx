@@ -1882,7 +1882,7 @@ export const NFLManagerView: React.FC<NFLManagerViewProps> = ({
               <button
                 onClick={handleScoreWeek}
                 disabled={isScoring || totalGamesCount === 0}
-                className="w-full bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white font-display font-bold uppercase tracking-[0.05em] py-3.5 px-4 rounded-lg flex items-center justify-center gap-2 shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px cursor-pointer"
+                className="w-full bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3.5 px-4 rounded-lg flex items-center justify-center gap-2 shadow-red-cta transition-ui duration-150 fine:hover:-translate-y-px cursor-pointer"
               >
                 <Play size={14} className={isScoring ? 'animate-spin' : ''} />
                 {isScoring ? 'Calculating...' : `Score & Recap ${nflWeekLabel(poolSeasonType(pool), week)}`}

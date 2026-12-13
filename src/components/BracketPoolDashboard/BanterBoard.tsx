@@ -150,7 +150,7 @@ export const BanterBoard: React.FC<BanterBoardProps> = ({ poolId, user }) => {
                         <button
                             type="submit"
                             disabled={!newMessage.trim() || sending}
-                            className="p-3 bg-brandred-600 text-white rounded-xl hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 flex items-center justify-center"
+                            className="p-3 bg-gold-500 text-navy-900 rounded-xl hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 flex items-center justify-center"
                         >
                             <Send className="w-5 h-5" />
                         </button>

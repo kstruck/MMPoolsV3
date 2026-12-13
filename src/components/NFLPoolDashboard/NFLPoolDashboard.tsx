@@ -1328,7 +1328,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                                 <>
                                   <div className="flex items-center gap-3">
                                     {open ? (
-                                      <div className="p-2.5 bg-[#E5EDF6] rounded-md text-[#142A4C] border border-[#CBDCEC] animate-pulse">
+                                      <div className="p-2.5 bg-[#ffe1cc] rounded-md text-[#23231e] border border-[#ffc7a5] animate-pulse">
                                         <Calendar size={18} />
                                       </div>
                                     ) : (

@@ -578,7 +578,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 {/* Latest Winner Banner */}
                 {latestWinner && (
                     <div className="flex justify-center">
-                        <div className="bg-[#FBF3E0] border border-[#EAD9A8] rounded-full px-4 sm:px-8 py-2 text-gold-700 font-display font-bold tracking-[0.12em] uppercase shadow-card flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                        <div className="bg-[#ffe1cc] border border-[#ffc7a5] rounded-full px-4 sm:px-8 py-2 text-gold-700 font-display font-bold tracking-[0.12em] uppercase shadow-card flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
                             <DollarSign size={16} /> In The Money: <span className="text-ink text-base sm:text-lg">{latestWinner}</span> <DollarSign size={16} />
                         </div>
                     </div>
@@ -960,7 +960,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                         <div className="flex gap-3">
                                             <div className="shrink-0 w-1 bg-navy-700 rounded-full"></div>
                                             <div>
-                                                <p className="font-display font-bold uppercase text-navy-700 dark:text-[#9FB0CC] text-sm">4 Number Sets</p>
+                                                <p className="font-display font-bold uppercase text-navy-700 dark:text-[#c9c4b5] text-sm">4 Number Sets</p>
                                                 <p className="text-muted text-xs font-body">New numbers are generated for each quarter (Q1, Half, Q3, Final). This increases randomness and fairness.</p>
                                             </div>
                                         </div>

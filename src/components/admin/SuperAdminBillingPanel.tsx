@@ -1068,7 +1068,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={isCreatingCoupon}
-                                className="w-full py-2 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="w-full py-2 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1"
                             >
                                 <Plus size={14} /> Create Coupon
                             </button>
@@ -1304,7 +1304,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={handleAddBundle}
-                                className="w-full py-2.5 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="w-full py-2.5 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5"
                             >
                                 <Plus size={14} /> Add Bundle to Ledger
                             </button>
@@ -1331,7 +1331,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                 <td className="p-3 max-w-[200px] truncate">
                                                     <div className="font-bold text-[color:var(--text)] text-xs font-body flex items-center gap-1.5">
                                                         {b.name}
-                                                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-display font-bold uppercase tracking-[0.05em] ${b.kind === 'UNLIMITED_PASS' ? 'bg-navy-800/15 text-navy-700 dark:text-[#9FB0CC]' : 'bg-gold-500/15 text-gold-700 dark:text-gold-400'}`}>
+                                                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-display font-bold uppercase tracking-[0.05em] ${b.kind === 'UNLIMITED_PASS' ? 'bg-navy-800/15 text-navy-700 dark:text-[#c9c4b5]' : 'bg-gold-500/15 text-gold-700 dark:text-gold-400'}`}>
                                                             {b.kind === 'UNLIMITED_PASS' ? 'Pass' : 'Credits'}
                                                         </span>
                                                     </div>
@@ -1446,7 +1446,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             <button
                                 onClick={handleSaveReferralConfig}
                                 disabled={isSaving}
-                                className="w-full py-2.5 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="w-full py-2.5 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5"
                             >
                                 <Save size={14} /> Update Reward Policy
                             </button>
@@ -1680,7 +1680,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                         {(pool.billing?.status === 'trial' || pool.billing?.status === 'grace_period' || pool.billing?.status === 'locked') && (
                                                             <button
                                                                 onClick={() => handleExtendTrial(pool)}
-                                                                className="px-2 py-1 bg-navy-700/20 hover:bg-navy-700/40 text-[10px] font-display font-bold uppercase tracking-[0.05em] text-navy-700 dark:text-[#9FB0CC] rounded border border-line transition-colors"
+                                                                className="px-2 py-1 bg-navy-700/20 hover:bg-navy-700/40 text-[10px] font-display font-bold uppercase tracking-[0.05em] text-navy-700 dark:text-[#c9c4b5] rounded border border-line transition-colors"
                                                             >
                                                                 +14d Trial
                                                             </button>
@@ -1711,7 +1711,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={handleSaveConfig}
                         disabled={isSaving}
-                        className="bg-brandred-600 hover:bg-brandred-500 text-white px-8 py-3.5 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-sm shadow-[0_6px_16px_rgba(196,52,46,0.28)] flex items-center gap-2 disabled:opacity-50"
+                        className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-8 py-3.5 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-sm flex items-center gap-2 disabled:opacity-50"
                     >
                         {isSaving ? (
                             <Loader2Icon />

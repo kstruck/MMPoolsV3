@@ -308,7 +308,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
             <PaymentSuccessBanner purchase="bundle" />
 
             {/* Hero Header Section — navy chrome (always dark) */}
-            <section className="relative overflow-hidden pt-24 pb-20 border-b border-[rgba(230,206,150,0.16)] text-white bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900">
+            <section className="relative overflow-hidden pt-24 pb-20 border-b border-[rgba(250,245,233,0.16)] text-white bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900">
                 <div className="absolute inset-0 pointer-events-none">
                     <div className="absolute top-10 right-0 w-[550px] h-[550px] rounded-full blur-[140px] bg-navy-600/25 opacity-70" />
                     <div className="absolute bottom-0 left-0 w-[550px] h-[550px] rounded-full blur-[140px] bg-gold-500/10 opacity-50" />
@@ -325,7 +325,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                         <span className="text-gold-400">Pool Commissioners</span>
                     </h1>
 
-                    <p className="text-base md:text-lg max-w-2xl mx-auto font-body text-[#9FB0CC] leading-relaxed">
+                    <p className="text-base md:text-lg max-w-2xl mx-auto font-body text-[#c9c4b5] leading-relaxed">
                         Start every pool with a <strong className="text-white">14-day free trial</strong>. Upgrade anytime to unlock premium tools, live scoring syncs, AI updates, and SMS alerts.
                     </p>
 
@@ -337,7 +337,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-400/35 font-display font-bold text-[10px] uppercase tracking-[0.08em] text-gold-300 shadow-sm shrink-0">
                                 <Sparkles size={12} className="animate-live-pulse" /> {heroPromo.discountLabel || 'Limited-Time Offer'}
                             </span>
-                            <span className="text-xs sm:text-sm text-[#EDF1F8] font-body leading-relaxed text-left">
+                            <span className="text-xs sm:text-sm text-[#f6f0e2] font-body leading-relaxed text-left">
                                 Limited-time promo — use code{' '}
                                 <code className="px-2 py-0.5 rounded-md bg-navy-950 border border-gold-400/40 text-gold-300 font-mono font-black text-xs shadow-inner">
                                     {heroPromo.code}
@@ -354,7 +354,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                 onClick={startCreate}
                                 disabled={!canCreate}
                                 title={canCreate ? 'Start building your pool — no account needed' : 'Pool creation is coming soon'}
-                                className="inline-flex items-center justify-center gap-2 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-4 px-8 rounded-2xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                                className="inline-flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-4 px-8 rounded-2xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                             >
                                 {canCreate ? (
                                     <>
@@ -365,7 +365,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                     'Pool Creation Coming Soon'
                                 )}
                             </button>
-                            <p className="text-xs text-[#9FB0CC] font-body">
+                            <p className="text-xs text-[#c9c4b5] font-body">
                                 No account needed to start building — pools of <span className="num">{config.freePlayerThreshold}</span> players or fewer host free.
                             </p>
                         </div>
@@ -599,7 +599,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                                 calcSms ? 'border-gold-500 bg-gradient-to-r from-gold-500/5 to-transparent' : 'border-line'
                                             }`}>
                                                 <div className="flex gap-3 items-center">
-                                                    <div className={`p-2.5 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC] border border-line`}>
+                                                    <div className={`p-2.5 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border border-line`}>
                                                         <Users size={16} />
                                                     </div>
                                                     <div>
@@ -627,7 +627,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                                 calcSim ? 'border-gold-500 bg-gradient-to-r from-gold-500/5 to-transparent' : 'border-line'
                                             }`}>
                                                 <div className="flex gap-3 items-center">
-                                                    <div className={`p-2.5 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC] border border-line`}>
+                                                    <div className={`p-2.5 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border border-line`}>
                                                         <CheckCircle size={16} />
                                                     </div>
                                                     <div>
@@ -768,7 +768,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                 <button
                                     onClick={startCreate}
                                     disabled={!canCreate}
-                                    className="w-full bg-brandred-600 hover:bg-brandred-500 text-white py-4 px-6 rounded-2xl text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                                    className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 py-4 px-6 rounded-2xl text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                                     title={canCreate ? 'Launch a new pool' : 'Pool creation is coming soon'}
                                 >
                                     {canCreate ? (
@@ -862,7 +862,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                                         console.error("Bundle purchase failed:", err);
                                                     }
                                                 }}
-                                                className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-3.5 px-6 rounded-md text-xs transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-1.5 group/btn"
+                                                className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3.5 px-6 rounded-md text-xs transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-1.5 group/btn"
                                             >
                                                 Purchase {b.name}
                                                 <ArrowRight size={12} className="group-hover/btn:translate-x-0.5 transition-transform" />
@@ -921,7 +921,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                                     console.error("Bundle purchase failed:", err);
                                                 }
                                             }}
-                                            className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-3.5 px-6 rounded-md text-xs transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-1.5 group/btn"
+                                            className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3.5 px-6 rounded-md text-xs transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-1.5 group/btn"
                                         >
                                             Purchase 3-Pool Credits Bundle
                                             <ArrowRight size={12} className="group-hover/btn:translate-x-0.5 transition-transform" />
@@ -985,7 +985,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                                     console.error("Bundle purchase failed:", err);
                                                 }
                                             }}
-                                            className="w-full bg-gold-foil text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3.5 px-6 rounded-md text-xs transition-ui duration-150 fine:hover:-translate-y-px hover:brightness-105 shadow-[0_6px_16px_rgba(140,109,51,0.28)] flex items-center justify-center gap-1.5 group/btn"
+                                            className="w-full bg-gold-foil text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3.5 px-6 rounded-md text-xs transition-ui duration-150 fine:hover:-translate-y-px hover:brightness-105 shadow-[0_6px_16px_rgba(25,25,21,0.28)] flex items-center justify-center gap-1.5 group/btn"
                                         >
                                             Unlock 1-Year Unlimited Pass
                                             <ArrowRight size={12} className="group-hover/btn:translate-x-0.5 transition-transform" />

@@ -46,7 +46,7 @@ export const CustomSportsLanding: React.FC<CustomSportsLandingProps> = ({ user, 
                         <span className="text-gold-400">For Any Sport</span>
                     </h1>
 
-                    <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
+                    <p className="font-body text-[#c9c4b5] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
                         Want to run a golf major pool, NBA playoffs bracket, or a custom sports league challenge? Manage everything from your favorite custom events with our versatile platform.
                     </p>
                 </div>

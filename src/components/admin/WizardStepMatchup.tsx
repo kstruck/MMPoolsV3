@@ -87,7 +87,7 @@ export const WizardStepMatchup: React.FC<WizardStepMatchupProps> = ({ gameState,
                                 <span className="block mb-1">Game day</span>
                                 <input id="admin-game-date" type="date" value={search.date} onChange={(e) => search.setDate(e.target.value)} className={selectCls} />
                             </label>
-                            <button onClick={search.find} disabled={search.loading || !search.date} className="bg-brandred-600 hover:bg-brandred-500 text-white px-3 py-1.5 rounded-md font-display font-bold uppercase tracking-[0.05em] text-sm ml-auto flex items-center gap-2 transition-ui duration-150 fine:hover:-translate-y-px disabled:opacity-50">
+                            <button onClick={search.find} disabled={search.loading || !search.date} className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-3 py-1.5 rounded-md font-display font-bold uppercase tracking-[0.05em] text-sm ml-auto flex items-center gap-2 transition-ui duration-150 fine:hover:-translate-y-px disabled:opacity-50">
                                 {search.loading ? 'Looking…' : <><RefreshCw size={14} /> Find Games</>}
                             </button>
                         </div>

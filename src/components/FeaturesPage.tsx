@@ -33,7 +33,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             Run Your Pool with <br />
                             <span className="text-gold-400">Confidence & Style</span>
                         </h1>
-                        <p className="text-xl font-body text-[#9FB0CC] mb-10 max-w-2xl mx-auto leading-relaxed">
+                        <p className="text-xl font-body text-[#c9c4b5] mb-10 max-w-2xl mx-auto leading-relaxed">
                             Experience the most advanced squares platform ever built.
                             Featuring AI-driven dispute resolution, military-grade audit logs, and real-time live scoring.
                         </p>
@@ -41,7 +41,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <button
                                 onClick={canCreate ? onCreatePool : undefined}
                                 disabled={!canCreate}
-                                className="bg-brandred-600 hover:bg-brandred-500 text-white px-8 py-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:bg-brandred-600"
+                                className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-8 py-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:bg-gold-500"
                                 title={canCreate ? "Create Your Pool" : "Pool creation is coming soon"}
                             >
                                 <Trophy size={20} /> {canCreate ? 'Create Your Pool' : 'Pool Creation Coming Soon'}
@@ -68,7 +68,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <ul className="space-y-4">
                                 {[
                                     { title: 'Secure Number Generation', desc: 'Axis numbers are generated server-side using cryptographic RNG.', icon: <Lock className="text-gold-600 dark:text-gold-400" size={20} /> },
-                                    { title: 'Public Audit Trail', desc: 'Any user can inspect the full timeline of events, ensuring 100% transparency.', icon: <Users className="text-navy-700 dark:text-[#9FB0CC]" size={20} /> },
+                                    { title: 'Public Audit Trail', desc: 'Any user can inspect the full timeline of events, ensuring 100% transparency.', icon: <Users className="text-navy-700 dark:text-[#c9c4b5]" size={20} /> },
                                     { title: 'Strict Permissions', desc: 'Even pool managers cannot alter numbers or locked grids once set.', icon: <Shield className="text-gold-600 dark:text-gold-400" size={20} /> }
                                 ].map((item, i) => (
                                     <li key={i} className="flex gap-4">
@@ -123,7 +123,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                             <p className="font-body text-muted">Confused by the grid? The AI generates plain-english breakdowns of exactly why a square won (e.g., "Score 7-3 -&gt; Digits 7 & 3").</p>
                         </div>
                         <div className="bg-card border border-line p-8 rounded-2xl hover:border-gold-500/40 transition-colors">
-                            <Zap className="text-navy-700 dark:text-[#9FB0CC] mb-6" size={40} />
+                            <Zap className="text-navy-700 dark:text-[#c9c4b5] mb-6" size={40} />
                             <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-3">Zero Hallucinations</h3>
                             <p className="font-body text-muted">Built with strict "Facts Only" protocols. If the data isn't in the Audit Log, the AI won't make it up.</p>
                         </div>
@@ -305,7 +305,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                                 <p className="font-body text-muted text-sm">Built for phones first. Checking your squares is as easy as checking your text messages.</p>
                             </div>
                             <div className="bg-card p-6 rounded-xl border border-line flex flex-col items-center text-center">
-                                <div className="w-12 h-12 rounded-full bg-navy-600/15 flex items-center justify-center text-navy-700 dark:text-[#9FB0CC] mb-4">
+                                <div className="w-12 h-12 rounded-full bg-navy-600/15 flex items-center justify-center text-navy-700 dark:text-[#c9c4b5] mb-4">
                                     <Mail size={24} />
                                 </div>
                                 <h3 className="font-display font-bold uppercase text-lg text-[color:var(--text)] mb-2">Smart Notifications</h3>
@@ -331,7 +331,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                         <button
                             onClick={canCreate ? onCreatePool : undefined}
                             disabled={!canCreate}
-                            className="bg-brandred-600 text-white px-8 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg hover:bg-brandred-500 transition-ui duration-150 fine:hover:-translate-y-px relative z-10 shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:bg-brandred-600"
+                            className="bg-gold-500 text-navy-900 px-8 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg hover:bg-gold-400 transition-ui duration-150 fine:hover:-translate-y-px relative z-10 shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:bg-gold-500"
                             title={canCreate ? "Create Your Pool Free" : "Pool creation is coming soon"}
                         >
                             {canCreate ? 'Create Your Pool Free' : 'Pool Creation Coming Soon'}

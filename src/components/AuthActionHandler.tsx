@@ -184,7 +184,7 @@ export const AuthActionHandler: React.FC<AuthActionHandlerProps> = ({
                             <button
                                 type="submit"
                                 disabled={loading || !newPassword || newPassword.length < 6}
-                                className="w-full py-2 px-4 bg-brandred-600 hover:bg-brandred-500 text-white rounded-md font-display font-bold uppercase tracking-[0.05em] shadow-[0_6px_16px_rgba(196,52,46,0.28)] transition-colors duration-150 disabled:opacity-50"
+                                className="w-full py-2 px-4 bg-gold-500 hover:bg-gold-400 text-navy-900 rounded-md font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 disabled:opacity-50"
                             >
                                 Reset Password
                             </button>
@@ -202,7 +202,7 @@ export const AuthActionHandler: React.FC<AuthActionHandlerProps> = ({
                             {message && (
                                 <button
                                     onClick={() => onOpenAuth('login')}
-                                    className="w-full py-2 px-4 bg-brandred-600 hover:bg-brandred-500 text-white rounded-md font-display font-bold uppercase tracking-[0.05em] shadow-[0_6px_16px_rgba(196,52,46,0.28)] transition-colors duration-150"
+                                    className="w-full py-2 px-4 bg-gold-500 hover:bg-gold-400 text-navy-900 rounded-md font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150"
                                 >
                                     Log In Now
                                 </button>

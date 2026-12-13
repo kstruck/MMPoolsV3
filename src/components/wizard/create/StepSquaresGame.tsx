@@ -97,7 +97,7 @@ export function StepSquaresGame() {
                 <span className="mb-1 block">Game day</span>
                 <input id="squares-game-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
               </label>
-              <button type="button" onClick={findGames} disabled={loading || !date} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60">
+              <button type="button" onClick={findGames} disabled={loading || !date} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60">
                 {loading ? 'Looking…' : 'Find games'}
               </button>
             </div>

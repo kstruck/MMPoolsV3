@@ -701,7 +701,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 <button
                                     type="button"
                                     onClick={retryQuote}
-                                    className="font-display font-bold uppercase tracking-[0.08em] text-[10px] px-3 py-1.5 rounded-lg bg-brandred-600 hover:bg-brandred-500 text-white transition-colors"
+                                    className="font-display font-bold uppercase tracking-[0.08em] text-[10px] px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-900 transition-colors"
                                 >
                                     Try Again
                                 </button>
@@ -803,7 +803,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 <button
                                     type="submit"
                                     disabled={isValidatingCoupon || !couponInput.trim()}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-40 text-white text-xs px-5 py-2.5 rounded-xl transition-ui font-display font-bold uppercase tracking-[0.05em] shrink-0 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-40 text-navy-900 text-xs px-5 py-2.5 rounded-xl transition-ui font-display font-bold uppercase tracking-[0.05em] shrink-0"
                                 >
                                     {isValidatingCoupon ? 'Verifying...' : 'Apply Code'}
                                 </button>
@@ -862,7 +862,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 className={`w-full font-display font-bold uppercase tracking-[0.05em] py-3.5 rounded-xl text-sm transition-ui flex items-center justify-center gap-2 group fine:hover:scale-[1.01] ${
                                     buttonState.muted
                                         ? 'bg-cream border border-line text-faint cursor-not-allowed hover:scale-100'
-                                        : 'bg-brandred-600 hover:bg-brandred-500 text-white shadow-[0_6px_16px_rgba(196,52,46,0.28)]'
+                                        : 'bg-gold-500 hover:bg-gold-400 text-navy-900'
                                 }`}
                             >
                                 {isCheckoutLoading ? (
@@ -920,7 +920,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                     <div key={b.id} className="bg-page border border-line rounded-xl p-4 flex flex-col justify-between hover:border-gold-500/40 transition-ui shadow-md group">
                                         <div className="space-y-2">
                                             <div className="flex justify-between items-center">
-                                                <span className="bg-[#FBF3E0] border border-[#EAD9A8] text-gold-700 text-[9px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded">
+                                                <span className="bg-[#ffe1cc] border border-[#ffc7a5] text-gold-700 text-[9px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded">
                                                     {badgeLabel}
                                                 </span>
                                                 <span className="text-[9px] font-display num text-[#0F7B4A] font-bold bg-[#E4F5EC] px-1.5 py-0.5 rounded">
@@ -969,7 +969,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                                     }
                                                 }}
                                                 disabled={isCheckoutLoading}
-                                                className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-2.5 px-4 rounded-lg text-xs transition-ui flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                                className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-2.5 px-4 rounded-lg text-xs transition-ui flex items-center justify-center gap-1.5"
                                             >
                                                 {isCheckoutLoading ? (
                                                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -990,7 +990,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 <div className="bg-page border border-line rounded-xl p-4 flex flex-col justify-between hover:border-gold-500/40 transition-ui shadow-md group">
                                     <div className="space-y-2">
                                         <div className="flex justify-between items-center">
-                                            <span className="bg-[#FBF3E0] border border-[#EAD9A8] text-gold-700 text-[9px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded">
+                                            <span className="bg-[#ffe1cc] border border-[#ffc7a5] text-gold-700 text-[9px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded">
                                                 Universal Pack
                                             </span>
                                             <span className="text-[9px] font-display num text-[#0F7B4A] font-bold bg-[#E4F5EC] px-1.5 py-0.5 rounded">
@@ -1030,7 +1030,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                                 }
                                             }}
                                             disabled={isCheckoutLoading}
-                                            className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-2.5 px-4 rounded-lg text-xs transition-ui flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                            className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-2.5 px-4 rounded-lg text-xs transition-ui flex items-center justify-center gap-1.5"
                                         >
                                             {isCheckoutLoading ? (
                                                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -1048,10 +1048,10 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 <div className="bg-page border border-gold-500/30 rounded-xl p-4 flex flex-col justify-between hover:border-gold-500/60 transition-ui shadow-md group">
                                     <div className="space-y-2">
                                         <div className="flex justify-between items-center">
-                                            <span className="bg-[#FBF3E0] border border-[#EAD9A8] text-gold-700 text-[9px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded">
+                                            <span className="bg-[#ffe1cc] border border-[#ffc7a5] text-gold-700 text-[9px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded">
                                                 Unlimited Access
                                             </span>
-                                            <span className="text-[9px] font-display text-gold-700 font-bold bg-[#FBF3E0] px-1.5 py-0.5 rounded">
+                                            <span className="text-[9px] font-display text-gold-700 font-bold bg-[#ffe1cc] px-1.5 py-0.5 rounded">
                                                 BEST VALUE
                                             </span>
                                         </div>
@@ -1094,7 +1094,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                                 }
                                             }}
                                             disabled={isCheckoutLoading}
-                                            className="w-full bg-gold-foil text-navy-900 hover:brightness-105 font-display font-bold uppercase tracking-[0.05em] py-2.5 px-4 rounded-lg text-xs transition-ui flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(140,109,51,0.28)]"
+                                            className="w-full bg-gold-foil text-navy-900 hover:brightness-105 font-display font-bold uppercase tracking-[0.05em] py-2.5 px-4 rounded-lg text-xs transition-ui flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(25,25,21,0.28)]"
                                         >
                                             {isCheckoutLoading ? (
                                                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>

@@ -74,12 +74,12 @@ export class ErrorBoundary extends React.Component<
             }
             return (
                 <div className="min-h-screen bg-navy-950 flex items-center justify-center p-6">
-                    <div className="max-w-md w-full bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl p-8 text-center shadow-panel">
+                    <div className="max-w-md w-full bg-navy-900 border border-[rgba(250,245,233,0.16)] rounded-2xl p-8 text-center shadow-panel">
                         <div className="mb-4 flex justify-center"><AlertTriangle size={48} className="text-gold-500" /></div>
                         <h1 className="text-2xl font-poster font-bold uppercase text-white mb-2">
                             Something went wrong
                         </h1>
-                        <p className="text-[#9FB0CC] font-body mb-6">
+                        <p className="text-[#c9c4b5] font-body mb-6">
                             An unexpected error occurred. Our team has been notified.
                             Please try refreshing or returning to the home page.
                         </p>
@@ -99,7 +99,7 @@ export class ErrorBoundary extends React.Component<
                             </button>
                             <button
                                 onClick={this.handleReload}
-                                className="px-5 py-2.5 bg-brandred-600 hover:bg-brandred-500 text-white rounded-lg transition-colors duration-150 font-display font-bold uppercase tracking-[0.05em] text-sm shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="px-5 py-2.5 bg-gold-500 hover:bg-gold-400 text-navy-900 rounded-lg transition-colors duration-150 font-display font-bold uppercase tracking-[0.05em] text-sm"
                             >
                                 Go Home
                             </button>

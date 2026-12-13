@@ -27,7 +27,7 @@ export const NFLPoolRules: React.FC<NFLPoolRulesProps> = ({ pool, isManager, onE
   const lockBuffer = settings.lockBufferMinutes ?? 5;
 
   const branding = castPool.branding || {};
-  const primaryAccent = branding.secondaryColor || '#C9A867';
+  const primaryAccent = branding.secondaryColor || '#ff510e';
 
   const locked = typeof lockTime === 'number' && Date.now() >= lockTime;
   const lockLabel = typeof lockTime === 'number'

@@ -253,7 +253,7 @@ export const SimulationDashboard: React.FC<SimulationDashboardProps> = ({ pools,
                             <button
                                 onClick={() => handleAction(`Filling Grid (leave ${blanksToLeave})`, () => fillGridWithBlanks(selectedPoolId, blanksToLeave))}
                                 disabled={isLoading}
-                                className="w-full bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white font-display font-bold uppercase tracking-[0.05em] py-2 rounded-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-2"
+                                className="w-full bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-2 rounded-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta flex items-center justify-center gap-2"
                             >
                                 <Users size={18} /> Fill Grid
                             </button>
@@ -270,16 +270,16 @@ export const SimulationDashboard: React.FC<SimulationDashboardProps> = ({ pools,
 
                     <div className="flex-1 space-y-4">
                         {/* Status Display */}
-                        <div className="bg-navy-950 rounded-xl p-4 border border-[rgba(230,206,150,0.16)] text-center mb-6">
-                            <div className="text-xs font-display font-bold text-[#9FB0CC] uppercase tracking-[0.16em] mb-1">Game Status</div>
-                            <div className="text-2xl font-display font-bold uppercase text-[#EDF1F8] mb-2 num">
+                        <div className="bg-navy-950 rounded-xl p-4 border border-[rgba(250,245,233,0.16)] text-center mb-6">
+                            <div className="text-xs font-display font-bold text-[#c9c4b5] uppercase tracking-[0.16em] mb-1">Game Status</div>
+                            <div className="text-2xl font-display font-bold uppercase text-[#f6f0e2] mb-2 num">
                                 {selectedPool?.scores?.gameStatus === 'pre' ? 'PRE-GAME' :
                                     selectedPool?.scores?.gameStatus === 'post' ? 'FINAL' :
                                         `Q${selectedPool?.scores?.period || '-'} • ${selectedPool?.scores?.clock || '--'}`}
                             </div>
                             <div className="flex justify-center items-center gap-8 text-xl font-display font-bold num">
                                 <div className="text-gold-400">HOME {selectedPool?.scores?.current?.home || 0}</div>
-                                <div className="text-[#9FB0CC]">vs</div>
+                                <div className="text-[#c9c4b5]">vs</div>
                                 <div className="text-brandred-500">AWAY {selectedPool?.scores?.current?.away || 0}</div>
                             </div>
                         </div>
@@ -323,7 +323,7 @@ export const SimulationDashboard: React.FC<SimulationDashboardProps> = ({ pools,
                                     </div>
                                     <div className="text-right">
                                         <div className="font-display font-bold text-gold-700 dark:text-gold-400 num">${w.amount}</div>
-                                        {w.isReverse && <div className="text-[10px] font-body text-navy-600 dark:text-[#9FB0CC]">Reverse</div>}
+                                        {w.isReverse && <div className="text-[10px] font-body text-navy-600 dark:text-[#c9c4b5]">Reverse</div>}
                                     </div>
                                 </div>
                             ))}

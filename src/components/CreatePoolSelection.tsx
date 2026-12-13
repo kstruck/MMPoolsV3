@@ -117,7 +117,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                 className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-8 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
                             >
                                 <div className="absolute top-4 right-4 bg-navy-600/10 dark:bg-navy-600/30 p-3 rounded-xl group-hover:bg-navy-700 transition-colors">
-                                    <Trophy size={24} className="text-navy-700 dark:text-[#9FB0CC] group-hover:text-white" />
+                                    <Trophy size={24} className="text-navy-700 dark:text-[#c9c4b5] group-hover:text-white" />
                                 </div>
                                 <h3 className="font-poster font-bold uppercase text-[24px] leading-[0.95] text-[color:var(--text)] mb-2 pr-12">Playoff Challenge</h3>
                                 <p className="text-muted mb-6 text-sm font-body">Rank all 14 NFL playoff teams, 14 for the team you trust most down to 1. Each win scores that team&apos;s rank times the round multiplier: 1x, 2x, 3x and 4x unless you change them.</p>

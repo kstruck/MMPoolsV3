@@ -155,7 +155,7 @@ export const NFLWeeklyPicksGrid: React.FC<NFLWeeklyPicksGridProps> = ({
                   <tr
                     key={row.id}
                     className={`transition-colors hover:bg-[color:var(--page)] ${
-                      mine ? 'bg-brandred-600/[0.07]' : ''
+                      mine ? 'bg-gold-500/[0.12]' : ''
                     }`}
                   >
                     <td className="sticky left-0 z-10 bg-card py-3 px-3 whitespace-nowrap">
@@ -168,7 +168,7 @@ export const NFLWeeklyPicksGrid: React.FC<NFLWeeklyPicksGridProps> = ({
                           {rowDisplayName(row)}
                         </button>
                         {mine && (
-                          <span className="ml-1.5 inline-flex items-center rounded-full bg-brandred-600 px-2 py-0.5 leading-none font-display font-bold uppercase text-[11px] tracking-[0.08em] text-white">
+                          <span className="ml-1.5 inline-flex items-center rounded-full bg-gold-500 px-2 py-0.5 leading-none font-display font-bold uppercase text-[11px] tracking-[0.08em] text-navy-900">
                             Me
                           </span>
                         )}

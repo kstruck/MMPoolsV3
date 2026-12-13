@@ -300,7 +300,7 @@ export const TournamentManager: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="bg-card p-4 rounded-xl border border-line shadow-card">
                     <div className="flex justify-between items-start mb-2">
-                        <div className="p-2 bg-navy-700/20 rounded-lg text-navy-700 dark:text-[#9FB0CC]"><Users size={20} /></div>
+                        <div className="p-2 bg-navy-700/20 rounded-lg text-navy-700 dark:text-[#c9c4b5]"><Users size={20} /></div>
                         <span className="text-xs font-display font-bold text-faint uppercase tracking-[0.08em]">Teams</span>
                     </div>
                     <div className="text-2xl font-display font-bold text-[color:var(--text)] num">{teamCount}</div>
@@ -316,7 +316,7 @@ export const TournamentManager: React.FC = () => {
                 </div>
                 <div className="bg-card p-4 rounded-xl border border-line shadow-card">
                     <div className="flex justify-between items-start mb-2">
-                        <div className="p-2 bg-navy-700/20 rounded-lg text-navy-700 dark:text-[#9FB0CC]"><Activity size={20} /></div>
+                        <div className="p-2 bg-navy-700/20 rounded-lg text-navy-700 dark:text-[#c9c4b5]"><Activity size={20} /></div>
                         <span className="text-xs font-display font-bold text-faint uppercase tracking-[0.08em]">Last Sync</span>
                     </div>
                     <div className="text-lg font-bold text-[color:var(--text)] truncate num">{lastUpdated}</div>
@@ -471,7 +471,7 @@ export const TournamentManager: React.FC = () => {
                                             return (
                                                 <div key={game.id} className="p-2 bg-page/50 rounded-lg border border-line/50">
                                                     <div className="flex justify-between items-center mb-1">
-                                                        <span className="text-xs font-display font-bold uppercase tracking-[0.06em] text-navy-700 dark:text-[#9FB0CC]">{game.status}</span>
+                                                        <span className="text-xs font-display font-bold uppercase tracking-[0.06em] text-navy-700 dark:text-[#c9c4b5]">{game.status}</span>
                                                         <span className="text-xs text-faint num">{new Date(game.startTime).toLocaleDateString()}</span>
                                                     </div>
                                                     <div className="flex justify-between items-center text-sm">

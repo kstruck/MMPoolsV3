@@ -46,7 +46,7 @@ export const MarchMadnessLanding: React.FC<MarchMadnessLandingProps> = ({ user, 
                         <span className="text-gold-400">Tournament Experience</span>
                     </h1>
 
-                    <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
+                    <p className="font-body text-[#c9c4b5] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
                         Host your own March Madness pool with automated scoring, live updates, and custom payout rules. Engage your office, friends, or raise money for charity with our professional platform.
                     </p>
                 </div>

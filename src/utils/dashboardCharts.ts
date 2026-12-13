@@ -134,10 +134,10 @@ export function buildPoolTypeSplit(
     });
 
     return [
-        { name: 'Squares', value: squares, color: '#C9A867' },
-        { name: 'Brackets', value: brackets, color: '#24507F' },
-        { name: 'NFL Playoffs', value: playoffs, color: '#8C6D33' },
-        { name: 'NFL Pickem/Margin', value: nflSeason, color: '#1A3B62' },
+        { name: 'Squares', value: squares, color: '#ff510e' },
+        { name: 'Brackets', value: brackets, color: '#4a4a41' },
+        { name: 'NFL Playoffs', value: playoffs, color: '#a33a04' },
+        { name: 'NFL Pickem/Margin', value: nflSeason, color: '#33332c' },
         { name: 'Props', value: props, color: '#0F7B4A' }
     ].filter(slice => slice.value > 0);
 }

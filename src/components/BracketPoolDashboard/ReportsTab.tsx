@@ -258,7 +258,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({ entries, tournament, poo
                                     />
                                     <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20}>
                                         {popularityData.champion.map((_, index) => (
-                                            <Cell key={`cell-${index}`} fill={index === 0 ? '#C9A867' : '#24507F'} />
+                                            <Cell key={`cell-${index}`} fill={index === 0 ? '#ff510e' : '#4a4a41'} />
                                         ))}
                                         <LabelList dataKey="value" position="right" fill="var(--muted)" fontSize={12} fontWeight="bold" />
                                     </Bar>
@@ -295,7 +295,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({ entries, tournament, poo
                                         />
                                         <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={14}>
                                             {popularityData.finalFour.map((_, index) => (
-                                                <Cell key={`cell-${index}`} fill="#B78F4A" />
+                                                <Cell key={`cell-${index}`} fill="#c24208" />
                                             ))}
                                             <LabelList dataKey="value" position="right" fill="var(--muted)" fontSize={11} fontWeight="bold" />
                                         </Bar>

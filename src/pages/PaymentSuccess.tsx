@@ -79,7 +79,7 @@ export const PaymentSuccess: React.FC = () => {
                             <h1 className="text-3xl md:text-4xl font-poster font-extrabold uppercase leading-none text-white">
                                 {isBundle ? 'Bundle Purchased!' : 'Payment Confirmed'}
                             </h1>
-                            <p className="text-base font-body text-[#9FB0CC] max-w-sm mx-auto leading-relaxed">
+                            <p className="text-base font-body text-[#c9c4b5] max-w-sm mx-auto leading-relaxed">
                                 {isBundle 
                                     ? 'Your Multi-Pool Bundle hosting credits have been successfully added to your account! You can now use them to create or activate premium pools.'
                                     : 'Your pool is now fully active! All premium features have been unlocked and are ready to use.'
@@ -93,7 +93,7 @@ export const PaymentSuccess: React.FC = () => {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.9, duration: 0.4 }}
-                                className="text-[10px] text-[#9FB0CC]/50 font-mono truncate px-4"
+                                className="text-[10px] text-[#c9c4b5]/50 font-mono truncate px-4"
                             >
                                 Session: {sessionId}
                             </motion.div>
@@ -107,7 +107,7 @@ export const PaymentSuccess: React.FC = () => {
                         >
                             <Link
                                 to={isBundle ? '/' : poolId ? `/pool/${poolId}` : '/'}
-                                className="inline-flex items-center gap-2 px-8 py-3.5 text-white font-display font-bold uppercase tracking-[0.05em] rounded-md text-sm transition-all duration-150 hover:-translate-y-px bg-brandred-600 hover:bg-brandred-500 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="inline-flex items-center gap-2 px-8 py-3.5 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-md text-sm transition-all duration-150 hover:-translate-y-px bg-gold-500 hover:bg-gold-400"
                             >
                                 {isBundle ? 'Go to My Dashboard' : 'Go to Pool Dashboard'}
                                 <ArrowRight size={16} />

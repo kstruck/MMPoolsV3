@@ -138,7 +138,7 @@ export const TestingDashboard: React.FC = () => {
                             </button>
                             <button
                                 onClick={() => setTestMode('actual')}
-                                className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ${testMode === 'actual' ? 'bg-brandred-600 text-white' : 'text-muted hover:text-[color:var(--text)]'}`}
+                                className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors duration-150 ${testMode === 'actual' ? 'bg-gold-500 text-navy-900' : 'text-muted hover:text-[color:var(--text)]'}`}
                             >
                                 Actual
                             </button>
@@ -150,7 +150,7 @@ export const TestingDashboard: React.FC = () => {
                         disabled={isRunning || !aiPrompt.trim()}
                         className={`px-6 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-ui duration-150 ${isRunning
                             ? 'bg-surface border border-line text-faint cursor-not-allowed'
-                            : 'bg-brandred-600 hover:bg-brandred-500 text-white shadow-red-cta fine:hover:-translate-y-px'
+                            : 'bg-gold-500 hover:bg-gold-400 text-navy-900 shadow-red-cta fine:hover:-translate-y-px'
                             }`}
                     >
                         {isRunning ? (
@@ -190,7 +190,7 @@ export const TestingDashboard: React.FC = () => {
                             <span className="text-xs text-muted font-body num">{(currentScenario.testUsers || []).length} Users • {currentScenario.poolType}</span>
                         </div>
                         <p className="text-xs text-muted font-body italic mb-3">"{currentScenario.description}"</p>
-                        <div className="bg-navy-950 p-3 rounded border border-[rgba(230,206,150,0.16)] font-mono text-xs text-gold-300 overflow-x-auto num">
+                        <div className="bg-navy-950 p-3 rounded border border-[rgba(250,245,233,0.16)] font-mono text-xs text-gold-300 overflow-x-auto num">
                             {JSON.stringify(currentScenario, null, 2)}
                         </div>
                     </div>
@@ -328,7 +328,7 @@ export const TestingDashboard: React.FC = () => {
                         key={tab}
                         onClick={() => setActiveTab(tab as any)}
                         className={`px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm whitespace-nowrap transition-ui duration-150 ${activeTab === tab
-                            ? 'bg-brandred-600 text-white shadow-red-cta'
+                            ? 'bg-gold-500 text-navy-900 shadow-red-cta'
                             : 'bg-card text-muted hover:bg-surface hover:text-[color:var(--text)] border border-line'
                             }`}
                     >
@@ -371,7 +371,7 @@ const ReportModal = ({ isOpen, onClose, report }: { isOpen: boolean; onClose: ()
 
                     <hr className="border-line my-6" />
                     <h4 className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] mb-2">Technical Data</h4>
-                    <pre className="bg-navy-950 p-4 rounded-lg text-xs font-mono text-gold-300 border border-[rgba(230,206,150,0.16)] overflow-x-auto num">
+                    <pre className="bg-navy-950 p-4 rounded-lg text-xs font-mono text-gold-300 border border-[rgba(250,245,233,0.16)] overflow-x-auto num">
                         {JSON.stringify(report, null, 2)}
                     </pre>
                 </div>

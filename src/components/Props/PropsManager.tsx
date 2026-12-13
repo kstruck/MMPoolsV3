@@ -471,12 +471,12 @@ export const PropsManager: React.FC<PropsManagerProps> = ({ gameState, updateCon
                     <div className={`lg:col-span-5 space-y-6 ${frozen ? 'hidden' : ''}`}>
 
                         {/* Banner for Inspiration */}
-                        <div className="bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-xl p-6 relative overflow-hidden group hover:border-[rgba(230,206,150,0.3)] transition-colors duration-150">
+                        <div className="bg-navy-900 border border-[rgba(250,245,233,0.16)] rounded-xl p-6 relative overflow-hidden group hover:border-[rgba(250,245,233,0.3)] transition-colors duration-150">
                             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity text-gold-400">
                                 <Lightbulb size={80} />
                             </div>
                             <h3 className="text-lg font-display font-bold uppercase text-white mb-2 relative z-10">Need Inspiration?</h3>
-                            <p className="text-sm text-[#9FB0CC] mb-4 relative z-10">Browse our library of popular prop questions to quickly build your pool.</p>
+                            <p className="text-sm text-[#c9c4b5] mb-4 relative z-10">Browse our library of popular prop questions to quickly build your pool.</p>
                             <Button
                                 variant="premium"
                                 size="sm"

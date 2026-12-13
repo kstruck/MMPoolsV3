@@ -472,7 +472,7 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                             </button>
                             <button
                                 onClick={confirmRandomDraw}
-                                className="px-4 py-2 bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-md shadow-[0_6px_16px_rgba(140,109,51,0.28)] transition-ui duration-150 fine:hover:-translate-y-px"
+                                className="px-4 py-2 bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-md shadow-[0_6px_16px_rgba(25,25,21,0.28)] transition-ui duration-150 fine:hover:-translate-y-px"
                             >
                                 Yes, Use Random Draw
                             </button>
