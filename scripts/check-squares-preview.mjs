@@ -11,20 +11,23 @@ const url = origin + guide;
 const browser = await chromium.launch(process.env.P01_CHROME ? {channel:'chrome'} : {});
 const errors = [];
 try {
-  async function page(javaScriptEnabled) {
+  async function page(javaScriptEnabled, destination = url) {
     const p = await browser.newPage({javaScriptEnabled, serviceWorkers:'block'});
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await p.route('**/*', route => {
       const target = new URL(route.request().url());
       const file = resolve(root, '.' + target.pathname + (target.pathname.endsWith('/') ? 'index.html' : ''));
-      if (target.origin !== origin || !file.startsWith(root + sep) || !existsSync(file)) {
+      const type = route.request().resourceType();
+      const icon = type === 'other' && target.pathname === '/brand/captain.svg';
+      if ((!icon && !['document','stylesheet','script','image','font'].includes(type)) ||
+          route.request().method() !== 'GET' || target.origin !== origin || !file.startsWith(root + sep) || !existsSync(file)) {
         errors.push(target.href);
         return route.abort();
       }
       return route.fulfill({path:file});
     });
-    await p.goto(url);
+    await p.goto(destination);
     return p;
   }
 
@@ -83,7 +86,62 @@ try {
   }
   await p.emulateMedia({media:'screen'});
   assert.equal(await p.locator('.hit').innerText(), 'JD');
+  const sheetUrl = origin + '/printable-football-squares/preview/';
+  const sheet = await page(true, sheetUrl);
+  const noScript = await page(false, sheetUrl);
+  for (const view of [sheet, noScript]) {
+    assert.match(await view.locator('meta[name=robots]').getAttribute('content'), /noindex/);
+    assert.equal(await view.locator('h1').count(), 1);
+    assert.equal(await view.locator('.grid-cols-11 > div:not([class])').count(), 100);
+    assert.equal(await view.locator('.axis').count(), 20);
+    assert.equal(await view.locator('.teams span').count(), 2);
+    assert.equal(await view.locator('button:visible').count(), view === sheet ? 1 : 0);
+    for (const link of await view.locator('a').evaluateAll(links => links.map(a => a.href))) {
+      const dest = new URL(link);
+      assert.equal(dest.origin, origin);
+      assert(existsSync(resolve(root, '.' + dest.pathname, 'index.html')), link);
+    }
+  }
+  await sheet.evaluate(() => document.fonts.ready);
+  await sheet.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
+  for (const colorScheme of ['light','dark']) {
+    await sheet.emulateMedia({colorScheme});
+    for (const width of [320,390,768,1440]) {
+      await sheet.setViewportSize({width,height:700});
+      assert.equal(await sheet.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      const button = await sheet.locator('#print').boundingBox();
+      assert(button.y + button.height <= 700);
+      if (process.env.P01_SCREENSHOTS && [390,1440].includes(width)) {
+        await sheet.screenshot({path:resolve(process.env.P01_SCREENSHOTS, 'sheet-'+colorScheme+width+'.png')});
+      }
+    }
+    const issues = await sheet.evaluate(async () => (await window.axe.run(document,{
+      runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}
+    })).violations.map(v => [v.id,v.nodes[0].target]));
+    assert.deepEqual(issues, []);
+  }
+  await sheet.evaluate(() => { window.calls = 0; window.print = () => window.calls++; });
+  for (const width of [390,1440]) {
+    await sheet.setViewportSize({width,height:850});
+    await sheet.locator('#print').focus();
+    await sheet.keyboard.press('Enter');
+    await sheet.emulateMedia({media:'print'});
+    const bounds = await sheet.locator('#printable-grid').boundingBox();
+    assert(bounds.height < 7.76 * 96 && bounds.height > 7 * 96, JSON.stringify(bounds));
+    assert.equal(await sheet.locator('.grid-cols-11 > div:visible').count(), 121);
+    assert.equal(await sheet.locator('header:visible,button:visible,h1:visible,p:visible,li:visible').count(),0);
+    for (const team of ['Across','Down']) assert(await sheet.getByText(team, {exact:true}).isVisible());
+    for (const format of ['Letter','A4']) {
+      const path = process.env.P01_SCREENSHOTS && resolve(process.env.P01_SCREENSHOTS, 'sheet-'+width+format+'.pdf');
+      const pdf = await sheet.pdf({format,landscape:true,printBackground:true,path});
+      assert.equal(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length,1);
+    }
+    await sheet.emulateMedia({media:'screen'});
+    assert(await sheet.locator('#print').isVisible());
+  }
+  assert.equal(await sheet.evaluate(() => window.calls),2);
   assert.deepEqual(errors, []);
+  console.log('P02 passed blank grid, both headers, no-JS, repeated print, accessibility, 8 layouts and 4 PDF checks.');
   console.log('P01 passed offline checks for links, scripts off, keyboard, 8 layouts, accessibility and 2 one-page PDFs.');
 } finally {
   await browser.close();
