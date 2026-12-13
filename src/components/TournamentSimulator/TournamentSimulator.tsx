@@ -625,7 +625,7 @@ export const TournamentSimulator: React.FC<{ user?: User | null }> = ({ user }) 
                         {phase !== 'SETUP' && (
                             <button
                                 onClick={handleReset}
-                                className="flex items-center gap-1.5 text-xs text-muted hover:text-white transition-colors duration-150"
+                                className="flex items-center gap-1.5 text-xs text-muted hover:text-[color:var(--text)] transition-colors duration-150"
                             >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 Reset
@@ -766,7 +766,7 @@ export const TournamentSimulator: React.FC<{ user?: User | null }> = ({ user }) 
                                 </div>
                                 <button
                                     onClick={() => setViewingEntry(null)}
-                                    className="p-2 hover:bg-navy-800 rounded-lg text-muted hover:text-white transition-colors duration-150"
+                                    className="p-2 hover:bg-cream rounded-lg text-muted hover:text-[color:var(--text)] transition-colors duration-150"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -953,7 +953,7 @@ const BracketPhase: React.FC<{
 
                 <button
                     onClick={onSkip}
-                    className="text-xs text-muted hover:text-white transition-colors duration-150 px-3 py-1.5"
+                    className="text-xs text-muted hover:text-[color:var(--text)] transition-colors duration-150 px-3 py-1.5"
                 >
                     Skip →
                 </button>
@@ -964,7 +964,7 @@ const BracketPhase: React.FC<{
                 <div className="flex items-center gap-1 bg-cream rounded-lg p-0.5">
                     <button
                         onClick={() => onRandomFill('random')}
-                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-muted hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150 flex items-center gap-1"
+                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-muted hover:text-[color:var(--text)] hover:bg-cream rounded-md transition-colors duration-150 flex items-center gap-1"
                         title="Randomly fill remaining"
                     >
                         <Shuffle className="w-3.5 h-3.5" />
@@ -973,7 +973,7 @@ const BracketPhase: React.FC<{
                     <div className="h-4 w-px bg-navy-700" />
                     <button
                         onClick={() => onRandomFill('chalk')}
-                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-muted hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150"
+                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-muted hover:text-[color:var(--text)] hover:bg-cream rounded-md transition-colors duration-150"
                         title="Fill with favorites"
                     >
                         Chalk
@@ -981,7 +981,7 @@ const BracketPhase: React.FC<{
                     <div className="h-4 w-px bg-navy-700" />
                     <button
                         onClick={() => onRandomFill('upset')}
-                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-muted hover:text-white hover:bg-navy-700 rounded-md transition-colors duration-150"
+                        className="p-1.5 px-2 text-xs font-display font-bold uppercase tracking-[0.05em] text-muted hover:text-[color:var(--text)] hover:bg-cream rounded-md transition-colors duration-150"
                         title="Fill with upsets"
                     >
                         Chaos
@@ -1236,7 +1236,7 @@ const LeaderboardSidebar = ({
                             <div
                                 key={entry.id}
                                 className={`
-                                    px-4 py-2 flex items-center gap-3 text-sm border-b border-line transition-ui duration-150 cursor-pointer hover:bg-navy-800/50
+                                    px-4 py-2 flex items-center gap-3 text-sm border-b border-line transition-ui duration-150 cursor-pointer hover:bg-cream
                                     ${entry.isUser ? 'bg-brandred-600/15 border-l-2 border-l-brandred-500' : ''}
                                     ${rank <= 3 ? 'bg-gold-500/5' : ''}
                                     ${isEliminated ? 'opacity-40 hover:opacity-100' : ''}

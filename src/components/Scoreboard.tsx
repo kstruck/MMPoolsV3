@@ -471,19 +471,19 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                 <div className="flex gap-2 mb-6">
                     <button
                         onClick={() => setActiveTab('nfl')}
-                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'nfl' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-navy-800'}`}
+                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'nfl' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-cream'}`}
                     >
                         <Shield size={16} /> NFL
                     </button>
                     <button
                         onClick={() => setActiveTab('college')}
-                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'college' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-navy-800'}`}
+                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'college' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-cream'}`}
                     >
                         <GraduationCap size={16} /> College Football
                     </button>
                     <button
                         onClick={() => setActiveTab('basketball')}
-                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'basketball' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-navy-800'}`}
+                        className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'basketball' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-cream'}`}
                     >
                         <Volleyball size={16} /> NCAA Basketball
                     </button>
