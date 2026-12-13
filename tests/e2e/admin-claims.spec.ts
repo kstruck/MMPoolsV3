@@ -12,7 +12,10 @@ async function reachSuperAdmin(page: Page, email: string): Promise<void> {
   const heading = page.getByRole('heading', { name: /Super Admin Dashboard/i });
   for (let attempt = 1; attempt <= 4; attempt++) {
     await promoteToSuperAdmin(email); // Firestore role only — deliberately no claim
-    await page.goto('/');
+    // `/browse`, not `/`: the Melee Kit homepage (2026-12-12) has its own
+    // reference header with no account menu, so the role chip this loop waits
+    // for is only on pages that mount the shared Header.
+    await page.goto('/browse');
     await page.reload();
     // Confirm the client reflects SUPER_ADMIN before hitting the gated route.
     // The 2026-08-27 grouped-nav redesign dropped the old "(ROLE)" suffix that
