@@ -18,8 +18,8 @@ import { cn } from '../ui/cn';
  * start a pool (the caller's, which go through auth and the access gates).
  * A format that is not open shows "Coming soon" and offers no host button.
  *
- * No `dark:` classes here: the homepage is a paper poster in both themes
- * (`.mk-paper` in index.css pins the light surface variables for it).
+ * The homepage follows the theme. Surfaces use the theme tokens; an ink fill
+ * gets a cream `dark:` fill, because ink on a charcoal card cannot be seen.
  */
 
 export type FormatId = 'squares' | 'props' | 'playoff';
@@ -113,8 +113,8 @@ const SquaresExample: React.FC = () => {
                             className={cn(
                                 'grid aspect-square place-items-center rounded-[3px] font-body text-[12px] font-bold num',
                                 lit ? 'bg-gold-500 text-navy-900'
-                                    : axis ? 'bg-navy-900 text-[#faf5e9]'
-                                        : guide ? 'bg-[#ffc7a5]'
+                                    : axis ? 'bg-navy-900 text-[#faf5e9] dark:bg-[#f6f0e2] dark:text-[#191915]'
+                                        : guide ? 'bg-[#ffc7a5] dark:bg-[#6b2e10]'
                                             : 'bg-cream',
                             )}
                         >
@@ -145,7 +145,7 @@ const PropsExample: React.FC = () => {
                         onClick={() => setPick(side)}
                         className={cn(
                             'min-h-[48px] flex-1 rounded-md border-[1.5px] border-[color:var(--text)] font-body font-bold transition-ui duration-150',
-                            pick === side ? 'bg-navy-900 text-[#faf5e9]' : 'text-[color:var(--text)] hover:bg-cream',
+                            pick === side ? 'bg-navy-900 text-[#faf5e9] dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-[color:var(--text)] hover:bg-cream',
                         )}
                     >
                         {side}
