@@ -6,7 +6,8 @@ import { resolve, sep } from 'node:path';
 
 const root = resolve('dist');
 const origin = 'https://pilot.invalid';
-const url = origin + '/gameday-squares/preview/';
+const guide = '/gameday-squares/how-to-play/';
+const url = origin + guide;
 const browser = await chromium.launch(process.env.P01_CHROME ? {channel:'chrome'} : {});
 const errors = [];
 try {
@@ -27,13 +28,19 @@ try {
     return p;
   }
 
+  const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
+  assert(sitemap.includes('<loc>https://www.marchmeleepools.com/gameday-squares/how-to-play/</loc>'));
+  assert(!sitemap.includes('/preview/'));
   const plain = await page(false);
+  await plain.goto(origin + '/gameday-squares/preview/');
+  await plain.waitForURL(url);
+  assert.equal(await plain.locator('meta[property="og:url"]').getAttribute('content'),'https://www.marchmeleepools.com/gameday-squares/how-to-play/');
   assert.equal(await plain.locator('h1').count(), 1);
   assert.match(await plain.locator('main').innerText(), /Jordan/);
   assert.equal(await plain.locator('button:visible').count(), 0);
   const p = await page(true);
-  assert.match(await p.locator('meta[name=robots]').getAttribute('content'), /noindex/);
-  assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://www.marchmeleepools.com/gameday-squares/');
+  assert.match(await p.locator('meta[name=robots]').getAttribute('content'), /^index,follow$/);
+  assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://www.marchmeleepools.com/gameday-squares/how-to-play/');
   for (const href of await p.locator('a').evaluateAll(list => list.map(a => a.getAttribute('href')))) {
     const dest = new URL(href, url);
     assert.equal(dest.origin, origin);
