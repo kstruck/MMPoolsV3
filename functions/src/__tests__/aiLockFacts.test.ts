@@ -19,7 +19,7 @@ const openPool = {
 
 describe("squaresLockFacts", () => {
     it("gives the AI the same moment the pool page shows", () => {
-        const facts = squaresLockFacts(openPool);
+        const facts = squaresLockFacts(openPool, BEFORE);
         expect(facts.picksCloseAtUtc).toBe(new Date(squaresPicksCloseMs(openPool)!).toISOString());
         expect(facts.picksCloseAtUtc).toBe(new Date(LOCK_AT - SQUARES_LOCK_LEAD_MS).toISOString());
         expect(facts.isLocked).toBe(false);
@@ -28,7 +28,7 @@ describe("squaresLockFacts", () => {
     });
 
     it("writes the time for a person, in Eastern time with the zone named", () => {
-        const facts = squaresLockFacts(openPool);
+        const facts = squaresLockFacts(openPool, BEFORE);
         expect(facts.picksCloseAtEastern).toContain("Dec 25");
         expect(facts.picksCloseAtEastern).toContain("4:29");
         expect(facts.picksCloseAtEastern).toMatch(/EST|ET/);
@@ -37,7 +37,7 @@ describe("squaresLockFacts", () => {
     });
 
     it("says there is no automatic lock when the lock is off", () => {
-        const facts = squaresLockFacts({ ...openPool, reminders: { lock: { enabled: false, lockAt: LOCK_AT } } });
+        const facts = squaresLockFacts({ ...openPool, reminders: { lock: { enabled: false, lockAt: LOCK_AT } } }, BEFORE);
         expect(facts.picksCloseAtUtc).toBeNull();
         expect(facts.picksCloseAtEastern).toBeNull();
         expect(facts.locksAutomatically).toBe(false);
@@ -45,15 +45,29 @@ describe("squaresLockFacts", () => {
     });
 
     it("says the grid is locked when it is, and does not call the lock automatic", () => {
-        const facts = squaresLockFacts({ ...openPool, isLocked: true });
+        const facts = squaresLockFacts({ ...openPool, isLocked: true }, BEFORE);
         expect(facts.isLocked).toBe(true);
         expect(facts.locksAutomatically).toBe(false);
         expect(facts.note).toMatch(/locked now/);
     });
 
+    it("a started game is a closed grid, even with the lock flag not yet written (codex r2)", () => {
+        // Kickoff passed, by the scores' start time.
+        const late = squaresLockFacts(openPool, AFTER);
+        expect(late.isLocked).toBe(true);
+        expect(late.locksAutomatically).toBe(false);
+        expect(late.note).toMatch(/game has started/);
+        // By the server-owned gameTime, with no start time in the scores.
+        expect(squaresLockFacts({ isLocked: false, gameTime: LOCK_AT }, AFTER).isLocked).toBe(true);
+        // By the feed status, before the stored kickoff.
+        expect(squaresLockFacts({ ...openPool, scores: { ...openPool.scores, gameStatus: "in" } }, BEFORE).isLocked).toBe(true);
+        // By points on the board.
+        expect(squaresLockFacts({ ...openPool, scores: { ...openPool.scores, current: { home: 3, away: 0 } } }, BEFORE).isLocked).toBe(true);
+    });
+
     it("does not throw on a pool document with an odd shape", () => {
         for (const odd of [null, undefined, 7, "x", {}, { reminders: null, scores: null }, { scores: { startTime: "not a date" } }]) {
-            const facts = squaresLockFacts(odd);
+            const facts = squaresLockFacts(odd, BEFORE);
             expect(facts.picksCloseAtUtc).toBeNull();
             expect(facts.gameStartUtc).toBeNull();
         }
@@ -62,8 +76,8 @@ describe("squaresLockFacts", () => {
 
 describe("poolLockFacts", () => {
     it("SQUARES and an unknown type read the squares lock", () => {
-        expect(poolLockFacts("SQUARES", openPool, BEFORE)).toEqual(squaresLockFacts(openPool));
-        expect(poolLockFacts(undefined, openPool, BEFORE)).toEqual(squaresLockFacts(openPool));
+        expect(poolLockFacts("SQUARES", openPool, BEFORE)).toEqual(squaresLockFacts(openPool, BEFORE));
+        expect(poolLockFacts(undefined, openPool, BEFORE)).toEqual(squaresLockFacts(openPool, BEFORE));
     });
 
     it("BRACKET: the root lockAt, as a number or a Firestore Timestamp", () => {

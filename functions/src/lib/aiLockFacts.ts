@@ -23,6 +23,7 @@ import { squaresPicksCloseMs } from "../shared/squaresDefaults";
 import { playoffMillis, playoffPicksClosed } from "../shared/playoffRules";
 import { propPicksClosed } from "../shared/propsRules";
 import { nflLockMode, lockBufferMinutesFor } from "../shared/nflLockMode";
+import { squaresGameHasStarted } from "./squaresGame";
 
 export interface PoolLockFacts {
     /** ONE_TIME: the whole pool locks once. PER_WEEK / PER_GAME: NFL season pools. */
@@ -96,23 +97,32 @@ function facts(part: Partial<PoolLockFacts> & Pick<PoolLockFacts, "isLocked" | "
  * Never throws: it runs before a paid provider call, and a pool document with
  * an odd shape must still get an answer, with the lock time reported as not set.
  */
-export function squaresLockFacts(pool: unknown): PoolLockFacts {
+export function squaresLockFacts(pool: unknown, nowMs: number): PoolLockFacts {
     const p = asRecord(pool);
-    const isLocked = p.isLocked === true;
+    // The claim path refuses a square once the game has started, whether or
+    // not the lock flag has been written yet (`squaresGameHasStarted`). So a
+    // started game is a closed grid here too (codex r2): without this the AI
+    // could tell a member that squares are still open in that gap.
+    let started = false;
     let closeMs: number | null = null;
     try {
+        started = squaresGameHasStarted(p, nowMs);
         closeMs = squaresPicksCloseMs(pool);
     } catch {
         closeMs = null;
     }
+    const flagged = p.isLocked === true;
+    const isLocked = flagged || started;
     const start = stamp(toMs(asRecord(p.scores).startTime));
 
-    const note = isLocked
+    const note = flagged
         ? "The grid is locked now. No more squares can be claimed."
-        : closeMs !== null
-            ? "The grid is open. It locks by itself at picksCloseAt. After that no more squares can be claimed. " + SAY_EASTERN
-            : "The grid is open and has no automatic lock time. The commissioner locks it by hand. "
-              + "Claims are also refused once the game has started.";
+        : started
+            ? "The game has started. No more squares can be claimed."
+            : closeMs !== null
+                ? "The grid is open. It locks by itself at picksCloseAt. After that no more squares can be claimed. " + SAY_EASTERN
+                : "The grid is open and has no automatic lock time. The commissioner locks it by hand. "
+                  + "Claims are also refused once the game has started.";
 
     return facts({ isLocked, note, gameStartUtc: start.utc, gameStartEastern: start.eastern }, closeMs);
 }
@@ -183,7 +193,7 @@ export function poolLockFacts(poolType: string | undefined | null, pool: unknown
             case "NFL_MARGIN":
                 return nflSeasonLockFacts(poolType, pool);
             default:
-                return squaresLockFacts(pool);
+                return squaresLockFacts(pool, nowMs);
         }
     } catch {
         return facts({ isLocked: false, locksAutomatically: false, note: "The lock time of this pool is not known." }, null);
