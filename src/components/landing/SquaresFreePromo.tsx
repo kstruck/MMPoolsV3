@@ -53,7 +53,7 @@ export const SquaresFreePromo: React.FC<{
     <section
         aria-labelledby="squares-free-promo-title"
         data-testid="squares-free-promo"
-        className="bg-[#191915] text-[#faf5e9]"
+        className="border-y border-transparent bg-[#191915] text-[#faf5e9] dark:border-line"
     >
         <div className="relative mx-auto flex w-[min(88%,1340px)] flex-col gap-6 py-8 max-[380px]:w-[92%] min-[641px]:flex-row min-[641px]:items-center min-[641px]:gap-9 min-[801px]:py-10">
             <MiniBoard />

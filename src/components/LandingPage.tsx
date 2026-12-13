@@ -54,8 +54,8 @@ interface LandingPageProps {
    and the live flags. */
 
 const wrap = 'mx-auto w-[min(88%,1340px)] max-[380px]:w-[92%]';
-const h2Cls = 'font-poster uppercase leading-[1.04] tracking-[-0.02em] text-[clamp(38px,4vw,58px)] text-[#191915]';
-const accent = 'text-[#ed490a]';
+const h2Cls = 'font-poster uppercase leading-[1.04] tracking-[-0.02em] text-[clamp(38px,4vw,58px)] text-[color:var(--text)]';
+const accent = 'text-[#ed490a] dark:text-[#ff510e]';
 
 const STEPS: ReadonlyArray<readonly [string, string, string]> = [
   ['01', 'Set the rules', 'Pick a format and decide how your group will play. For Squares, choose which quarters count.'],
@@ -96,7 +96,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
       onLogout={onLogout ?? (() => {})}
       onCreatePool={onCreatePool}
     />
-    <div className="mk-paper min-h-screen bg-[#faf5e9] font-body text-[#191915]">
+    <div className="min-h-screen bg-page font-body text-[color:var(--text)]">
       {/* SEO/meta for '/' is provided centrally by <RouteSEO /> (see src/seoConfig.ts). */}
 
       <main>
@@ -111,7 +111,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
                 Game day.<br />
                 <span className={accent}>Your way.</span>
               </h1>
-              <p className="mb-5 max-w-[470px] font-body text-[17px] leading-[1.55] text-[#494944] min-[801px]:mb-7 min-[801px]:max-w-[min(37vw,470px)] min-[801px]:text-[clamp(17px,1.35vw,20px)] min-[801px]:max-[980px]:max-w-[44vw]">
+              <p className="mb-5 max-w-[470px] font-body text-[17px] leading-[1.55] text-muted min-[801px]:mb-7 min-[801px]:max-w-[min(37vw,470px)] min-[801px]:text-[clamp(17px,1.35vw,20px)] min-[801px]:max-[980px]:max-w-[44vw]">
                 Run a football pool with friends, family or coworkers. You bring the crew. We’ll keep score.
               </p>
               <div className="flex max-w-[430px] items-center gap-2 min-[801px]:max-w-none min-[801px]:gap-3.5">
@@ -128,7 +128,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
                 <button
                   type="button"
                   onClick={onBrowse}
-                  className="inline-flex min-h-[49px] flex-1 items-center justify-center rounded-md border-[1.5px] border-[#191915] px-[5px] font-body text-sm font-bold text-[#191915] transition-ui duration-150 hover:bg-[#191915] hover:text-white fine:hover:-translate-y-0.5 min-[801px]:min-h-[55px] min-[801px]:flex-none min-[801px]:px-[25px] min-[801px]:text-base"
+                  className="inline-flex min-h-[49px] flex-1 items-center justify-center rounded-md border-[1.5px] border-[color:var(--text)] px-[5px] font-body text-sm font-bold text-[color:var(--text)] transition-ui duration-150 hover:bg-[color:var(--text)] hover:text-[color:var(--page)] fine:hover:-translate-y-0.5 min-[801px]:min-h-[55px] min-[801px]:flex-none min-[801px]:px-[25px] min-[801px]:text-base"
                 >
                   Browse public pools
                 </button>
@@ -162,7 +162,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
         {squaresPromo ? (
           <SquaresFreePromo onStart={canCreateSquares ? onCreateSquaresPool : undefined} />
         ) : (
-          <div className="flex min-h-[54px] flex-wrap items-center justify-center gap-2 bg-[#191915] px-[5%] py-3 text-center font-body text-[11px] font-extrabold uppercase tracking-[0.5px] text-[#faf5e9] min-[801px]:gap-3.5 min-[801px]:text-xs min-[801px]:tracking-[1.2px]">
+          <div className="flex min-h-[54px] flex-wrap items-center justify-center gap-2 border-y border-transparent bg-[#191915] px-[5%] dark:border-line py-3 text-center font-body text-[11px] font-extrabold uppercase tracking-[0.5px] text-[#faf5e9] min-[801px]:gap-3.5 min-[801px]:text-xs min-[801px]:tracking-[1.2px]">
             <span>See how a score picks a winner</span>
             <button
               type="button"
@@ -188,7 +188,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
           />
         </section>
 
-        <section id="how" className={`${wrap} scroll-mt-4 border-t border-[#ccc8bb] py-9 min-[801px]:pb-16 min-[801px]:pt-[54px]`}>
+        <section id="how" className={`${wrap} scroll-mt-4 border-t border-line py-9 min-[801px]:pb-16 min-[801px]:pt-[54px]`}>
           <h2 className={h2Cls}>How it works<span className={accent}>.</span></h2>
           <div className="mt-9 grid gap-6 min-[801px]:grid-cols-3 min-[801px]:gap-[42px]">
             {STEPS.map(([n, title, body]) => (
@@ -196,14 +196,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
                 <h3 className="font-poster uppercase leading-[1.04] text-[clamp(26px,2.3vw,35px)]">
                   <span className={accent}>{n}</span> &nbsp;{title}
                 </h3>
-                <p className="mt-2.5 font-body leading-[1.55] text-[#494944]">{body}</p>
+                <p className="mt-2.5 font-body leading-[1.55] text-muted">{body}</p>
               </div>
             ))}
           </div>
         </section>
       </main>
 
-      <footer className="bg-[#191915] text-[#faf5e9]">
+      <footer className="border-t border-transparent bg-[#191915] text-[#faf5e9] dark:border-line dark:bg-[#0f0f0c]">
         <div className={`${wrap} flex min-h-[104px] flex-wrap items-center justify-between gap-5 py-6`}>
           <a href="/" aria-label="March Melee Pools home" onClick={go('/')} className="rounded-sm">
             <Logo height="h-[33px] min-[801px]:h-[41px]" />

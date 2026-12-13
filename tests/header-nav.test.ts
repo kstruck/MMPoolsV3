@@ -196,3 +196,48 @@ describe('every Header caller passes the auth MODE through', () => {
     }
   });
 });
+
+/**
+ * THE THEME SWITCH IS ON THE BAR, ON EVERY PAGE (Kevin, 2026-12-13).
+ *
+ * *"The light/dark mode button is missing on the menu ... Make sure that the
+ * light/dark button works on every page."*
+ *
+ * Before this, only a signed-OUT visitor on a wide screen had the switch on the
+ * bar. A signed-in member had to open the account menu, and anybody on a phone
+ * had to open the drawer. A control you must open something to find reads as
+ * missing.
+ */
+describe('the theme switch is visible on the header bar itself', () => {
+  const cluster = (() => {
+    const start = src.indexOf('{/* Right cluster: actions, not destinations. */}');
+    const end = src.indexOf('{/* ---------- MOBILE: one hamburger, one sectioned drawer ---------- */}', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    return src.slice(start, end);
+  })();
+  const [signedOut, signedIn] = (() => {
+    const split = cluster.indexOf(') : (');
+    expect(split).toBeGreaterThan(-1);
+    return [cluster.slice(0, split), cluster.slice(split)];
+  })();
+
+  it('desktop, signed out: on the bar', () => {
+    expect(signedOut).toContain('<ThemeToggle compact />');
+  });
+
+  it('desktop, signed in: on the bar, not only inside the account menu', () => {
+    const onBar = signedIn.slice(0, signedIn.indexOf('<NavMenu'));
+    expect(onBar).toContain('<ThemeToggle compact />');
+  });
+
+  it('below lg: beside the hamburger, outside the drawer, for both branches', () => {
+    const start = src.indexOf('{/* ---------- MOBILE: one hamburger, one sectioned drawer ---------- */}');
+    const beforeDrawer = src.slice(start, src.indexOf('{menuOpen && (', start));
+    expect(beforeDrawer).toContain('<ThemeToggle compact className="lg:hidden ml-auto" />');
+    // It comes before the hamburger, so `ml-auto` on it pushes both to the right.
+    expect(beforeDrawer.indexOf('<ThemeToggle')).toBeLessThan(beforeDrawer.indexOf("aria-label={menuOpen ? 'Close menu' : 'Open menu'}"));
+    // Not gated on the user: one element serves the signed-in and signed-out bar.
+    expect(beforeDrawer).not.toMatch(/user\s*[?&]/);
+  });
+});

@@ -442,6 +442,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     <Plus size={14} /> {createLabel}
                                 </button>
 
+                                {/* The theme switch is on the bar itself, not only in the
+                                    account menu: a member must find it without opening
+                                    anything (owner report, 2026-12-13). */}
+                                <ThemeToggle compact />
                                 <HelpHeaderButton />
 
                                 {/* Account. Everything that is about YOU rather
@@ -520,8 +524,12 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                     </div>
 
                     {/* ---------- MOBILE: one hamburger, one sectioned drawer ---------- */}
+                    {/* Below `lg` the right cluster is hidden, so the theme switch
+                        sits beside the hamburger: visible on every page, signed
+                        in or not, without opening the drawer. */}
+                    <ThemeToggle compact className="lg:hidden ml-auto" />
                     <button
-                        className="lg:hidden ml-auto p-2 text-muted hover:text-[color:var(--text)]"
+                        className="lg:hidden p-2 text-muted hover:text-[color:var(--text)]"
                         aria-label={menuOpen ? 'Close menu' : 'Open menu'}
                         aria-expanded={menuOpen}
                         aria-controls={MOBILE_DRAWER_ID}
