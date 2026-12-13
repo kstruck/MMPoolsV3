@@ -65,6 +65,15 @@ describe("squaresLockFacts", () => {
         expect(squaresLockFacts({ ...openPool, scores: { ...openPool.scores, current: { home: 3, away: 0 } } }, BEFORE).isLocked).toBe(true);
     });
 
+    it("reports kickoff from gameTime when the scores hold no start time (codex r3)", () => {
+        const facts = squaresLockFacts({ isLocked: false, gameTime: LOCK_AT }, BEFORE);
+        expect(facts.gameStartUtc).toBe("2026-12-25T21:30:00.000Z");
+        expect(facts.gameStartEastern).toContain("4:30");
+        // The scores' start time wins when both are there.
+        const both = squaresLockFacts({ ...openPool, gameTime: LOCK_AT + 3_600_000 }, BEFORE);
+        expect(both.gameStartUtc).toBe("2026-12-25T21:30:00.000Z");
+    });
+
     it("does not throw on a pool document with an odd shape", () => {
         for (const odd of [null, undefined, 7, "x", {}, { reminders: null, scores: null }, { scores: { startTime: "not a date" } }]) {
             const facts = squaresLockFacts(odd, BEFORE);

@@ -113,7 +113,10 @@ export function squaresLockFacts(pool: unknown, nowMs: number): PoolLockFacts {
     }
     const flagged = p.isLocked === true;
     const isLocked = flagged || started;
-    const start = stamp(toMs(asRecord(p.scores).startTime));
+    // Kickoff: the scores' start time, else the pool's server-owned `gameTime`
+    // (codex r3). A pool can hold only the second, and it is one of the two
+    // kickoffs `squaresGameHasStarted` reads above.
+    const start = stamp(toMs(asRecord(p.scores).startTime) ?? toMs(p.gameTime));
 
     const note = flagged
         ? "The grid is locked now. No more squares can be claimed."
