@@ -19,6 +19,12 @@
 /** The gold the pool chrome uses when a pool has chosen no accent. */
 export const DEFAULT_ACCENT = '#ff510e';
 
+/** What the PRIMARY colour swatch shows before a commissioner picks one: the
+ *  Melee Kit ink. Display only. It is never saved, and a pool with no primary
+ *  colour stays unthemed (`themed` is false). It was indigo `#4f46e5`, a
+ *  leftover from the pre-Melee-Kit palette (Kevin, 2026-12-13). */
+export const DEFAULT_PRIMARY_SWATCH = '#191915';
+
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /**

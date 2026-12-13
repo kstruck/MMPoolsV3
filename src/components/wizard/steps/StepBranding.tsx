@@ -1,6 +1,6 @@
 import { useFormContext } from 'react-hook-form';
 import { ColorField, TextField } from '../fields';
-import { brandingStyles, DEFAULT_ACCENT } from '../../../utils/brandingStyles';
+import { brandingStyles, DEFAULT_ACCENT, DEFAULT_PRIMARY_SWATCH } from '../../../utils/brandingStyles';
 
 // Shared branding step (canonical superset: logoUrl + primary/secondary color).
 // Wizards whose docs use different field names (bgColor vs backgroundColor) map
@@ -48,8 +48,8 @@ export function StepBranding({ themedDashboard = false }: StepBrandingProps = {}
         <ColorField
           name="branding.primaryColor"
           label={themedDashboard ? 'Primary color — header & buttons' : 'Primary color'}
-          placeholder="#4f46e5"
-          fallback="#4f46e5"
+          placeholder={DEFAULT_PRIMARY_SWATCH}
+          fallback={DEFAULT_PRIMARY_SWATCH}
         />
         <ColorField
           name="branding.secondaryColor"
