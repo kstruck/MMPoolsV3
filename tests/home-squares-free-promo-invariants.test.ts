@@ -113,6 +113,33 @@ describe('the homepage offers only the games that are still viable mid-season (K
     });
 });
 
+describe('the homepage carries the full site menu (Kevin, 2026-12-13)', () => {
+    // The first cut of the redesign gave `/` its own four-link header: no Log
+    // In, no Get Started, no account menu, so a signed-in member could not log
+    // out from the homepage. Kevin: "Add the current menus to the new design
+    // ... Include the login/get started buttons."
+    it('mounts the shared Header, wired to the real auth and create callbacks', () => {
+        expect(landing).toContain("import { Header } from './Header';");
+        const el = landing.slice(landing.indexOf('<Header'), landing.indexOf('/>', landing.indexOf('<Header')));
+        expect(el).toContain('user={user ?? null}');
+        expect(el).toContain("onOpenAuth={(mode) => (mode === 'register' ? onSignup() : onLogin())}");
+        expect(el).toContain('onLogout={onLogout');
+        expect(el).toContain('onCreatePool={onCreatePool}');
+    });
+
+    it('has no second, home-made header or nav', () => {
+        expect(landing.match(/<Header\b/g)).toHaveLength(1);
+        expect(landing).not.toMatch(/<header\b|<nav\b/);
+    });
+
+    it('App hands the homepage both auth modes and logout', () => {
+        const el = app.slice(app.indexOf('<LandingPage'), app.indexOf('/>', app.indexOf('<LandingPage')));
+        expect(el).toContain("onLogin={() => handleOpenAuth('login')}");
+        expect(el).toContain("onSignup={() => handleOpenAuth('register')}");
+        expect(el).toContain('onLogout={handleLogout}');
+    });
+});
+
 describe('closed season-long pools cannot be reached by direct link', () => {
     it.each(['pickem', 'survivor', 'margin'])('/create/%s is behind the season gate', (type) => {
         expect(app).toMatch(new RegExp(`path="/create/${type}" element=\\{\\s*user && canAccessSeasonPoolCreation\\(user\\)`));

@@ -8,11 +8,7 @@ import type { Page } from '@playwright/test';
 
 export async function registerFreshUser(page: Page, email: string): Promise<void> {
   await page.goto('/');
-  // Melee Kit homepage (2026-12-12): the approved reference has ONE account
-  // entry in its header, "My pools", which opens the sign-in modal for a
-  // visitor. "Get Started" no longer exists on `/`. Registration is reached
-  // through the modal's own toggle, handled just below.
-  await page.getByRole('button', { name: /^My pools$/i }).click();
+  await page.getByRole('button', { name: /Get Started/i }).click();
   // Ensure Register mode (the modal may default to either mode).
   const nameField = page.locator('input[type="text"]').first();
   if (!(await nameField.isVisible().catch(() => false))) {

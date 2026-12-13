@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { Header } from './Header';
 import { useNavigate } from 'react-router';
 import type { User } from '../types';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Logo } from './Logo';
 import { SquaresFreePromo } from './landing/SquaresFreePromo';
 import { FormatExamples, type FormatId } from './landing/FormatExamples';
@@ -30,12 +31,19 @@ interface LandingPageProps {
    (Kevin, 2026-12-12: "Build exactly what I gave you, ignore what is currently
    on the homepage. We will add what I decide later.").
 
-   So this page has exactly: the reference header, the text-first hero with the
+   So this page has exactly: the site header, the text-first hero with the
    player art, one slim strip, "Pick your pool", "How it works" and the short
    ink footer. The old sections (trust counters, pool-type list, pricing bento,
    FAQ, feature showcase, closing banner) are removed on purpose. Pricing, the
    full guide, live scores and public pools are one click away in the header
    and footer. Do not add a section here without Kevin asking for it.
+
+   THE HEADER IS THE SHARED Header COMPONENT (Kevin, 2026-12-13: "Add the current
+   menus to the new design ... Include the login/get started buttons"). The
+   reference's own four-link header had no Log In, no Get Started and no
+   account menu, so a signed-in member could not log out from `/`. It sits
+   OUTSIDE the paper wrapper on purpose: the header follows the theme like on
+   every other page, and its `dark:` classes would be wrong on fixed cream.
 
    The page is a paper poster in BOTH themes: the player art is drawn on cream
    and laid over the band with `multiply`. The colours below are therefore
@@ -46,7 +54,6 @@ interface LandingPageProps {
    and the live flags. */
 
 const wrap = 'mx-auto w-[min(88%,1340px)] max-[380px]:w-[92%]';
-const navLink = 'font-body font-bold text-[15px] text-[#191915] hover:text-[#b73700]';
 const h2Cls = 'font-poster uppercase leading-[1.04] tracking-[-0.02em] text-[clamp(38px,4vw,58px)] text-[#191915]';
 const accent = 'text-[#ed490a]';
 
@@ -56,9 +63,8 @@ const STEPS: ReadonlyArray<readonly [string, string, string]> = [
   ['03', 'Follow the action', 'Watch the Squares grid update as scores change. For custom props, mark the answers to update the standings.'],
 ];
 
-export const LandingPage: React.FC<LandingPageProps> = ({ user, onLogin, onCreatePool, onCreateSquaresPool, onBrowse }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLogin, onSignup, onLogout, onCreatePool, onCreateSquaresPool, onBrowse }) => {
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [example, setExample] = useState<FormatId | null>(null);
 
   const canCreate = canAccessPoolCreation(user);
@@ -75,63 +81,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, onLogin, onCreat
   const propsOpen = POOL_CREATION_ENABLED && poolTypeFlags.PROPS !== false;
   const playoffOpen = POOL_CREATION_ENABLED && PLAYOFF_CREATION_OPEN && poolTypeFlags.NFL_PLAYOFFS !== false;
 
-  // "My pools": a signed-in member goes to their pools; a visitor signs in first.
-  const openMyPools = () => (user ? navigate('/participant') : onLogin());
   const go = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
-    setMenuOpen(false);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(to);
   };
 
   return (
-    <div
-      className="mk-paper min-h-screen bg-[#faf5e9] font-body text-[#191915]"
-      onKeyDown={(e) => { if (e.key === 'Escape') setMenuOpen(false); }}
-    >
+    <>
+    <Header
+      user={user ?? null}
+      isManager={isManager}
+      onOpenAuth={(mode) => (mode === 'register' ? onSignup() : onLogin())}
+      onLogout={onLogout ?? (() => {})}
+      onCreatePool={onCreatePool}
+    />
+    <div className="mk-paper min-h-screen bg-[#faf5e9] font-body text-[#191915]">
       {/* SEO/meta for '/' is provided centrally by <RouteSEO /> (see src/seoConfig.ts). */}
 
-      <header className={`${wrap} relative z-20 flex h-[70px] items-center justify-between gap-1 min-[981px]:h-[84px] min-[981px]:gap-5`}>
-        <a href="/" aria-label="March Melee Pools home" onClick={go('/')} className="rounded-sm">
-          <Logo height="h-[33px] min-[801px]:h-[41px]" />
-        </a>
-        <nav
-          id="landing-nav"
-          aria-label="Main"
-          className={
-            (menuOpen ? 'grid ' : 'hidden ') +
-            'absolute left-[-7%] top-full w-[114%] gap-4 border-y border-[#ccc8bb] bg-[#faf5e9] px-[7%] py-[22px] ' +
-            'min-[981px]:static min-[981px]:flex min-[981px]:w-auto min-[981px]:items-center min-[981px]:gap-[clamp(22px,3vw,52px)] min-[981px]:border-0 min-[981px]:bg-transparent min-[981px]:p-0'
-          }
-        >
-          <a href="#formats" onClick={() => setMenuOpen(false)} className={navLink}>Pool types</a>
-          <a href="#how" onClick={() => setMenuOpen(false)} className={navLink}>How it works</a>
-          <a href="/scoreboard" onClick={go('/scoreboard')} className={navLink}>Live scores</a>
-          <a href="/pricing" onClick={go('/pricing')} className={navLink}>Pricing</a>
-        </nav>
-        <div className="flex items-center gap-1 min-[801px]:gap-3.5">
-          <button
-            type="button"
-            onClick={openMyPools}
-            className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-[#191915] px-[11px] font-body text-[13px] font-bold text-[#faf5e9] transition-ui duration-150 hover:bg-[#33332c] fine:hover:-translate-y-0.5 min-[801px]:min-h-[43px] min-[801px]:px-[19px] min-[801px]:text-[15px]"
-          >
-            My pools
-          </button>
-          <button
-            type="button"
-            aria-label="Navigation"
-            aria-controls="landing-nav"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-            className="p-2 text-[#191915] min-[981px]:hidden"
-          >
-            {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-          </button>
-        </div>
-      </header>
-
       <main>
-        <div className="overflow-hidden border-t border-[#ccc8bb]">
+        <div className="overflow-hidden">
           <div className={`${wrap} mk-hero-stage`}>
             <div className="relative py-[35px] pb-[25px] min-[801px]:py-[50px]">
               <div className="flex items-center gap-3 font-body text-xs font-extrabold uppercase tracking-[1.7px]">
@@ -245,5 +214,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, onLogin, onCreat
         </div>
       </footer>
     </div>
+    </>
   );
 };
