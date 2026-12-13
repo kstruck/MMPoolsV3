@@ -67,7 +67,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
                             </div>
                             <h3 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)]">The Core Mission</h3>
                             <p className="font-body text-muted text-sm leading-relaxed">
-                                We believe sports pools should bring friends, family, and coworkers closer together—not burden commissioners with tech support and constant administrative reminders. By designing real-time integrations and beautiful glassmorphism dashboards, we have crafted a sports platform that feels premium and premium-grade.
+                                We believe sports pools should bring friends, family, and coworkers closer together—not burden commissioners with tech support and constant administrative reminders. We built live scoring and clear dashboards so the platform does the busywork and you watch the games.
                             </p>
                         </div>
                         <div className="pt-6 border-t border-line flex items-center justify-between font-display font-bold uppercase text-xs tracking-[0.08em] text-gold-600 dark:text-gold-400 group cursor-pointer" onClick={() => window.location.href = '/how-it-works'}>
@@ -82,9 +82,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
                             <div className="p-3 bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] rounded-2xl w-fit border border-line">
                                 <Zap size={24} />
                             </div>
-                            <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)]">Firestore Real-Time Scoring</h3>
+                            <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)]">Real-Time Scoring</h3>
                             <p className="font-body text-muted text-xs leading-relaxed">
-                                Standings shouldn't wait for the morning paper. Our custom Firestore engine pulls official sports feeds and computes point matrices in under one second, updating player ranks instantly.
+                                Standings shouldn't wait for the morning paper. Our scoring engine reads live game results and updates player ranks as games finish.
                             </p>
                         </div>
                         <div className="font-display font-bold uppercase text-[10px] tracking-[0.08em] text-faint">Live Integrations</div>
