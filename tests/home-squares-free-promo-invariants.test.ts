@@ -179,3 +179,29 @@ describe('the squares CTA reaches the squares wizard, signed in or not', () => {
         expect(fn).toContain("navigate('/create/squares');");
     });
 });
+
+describe('the homepage follows the light/dark theme (Kevin, 2026-12-13)', () => {
+    // The first cut pinned `/` to a cream "paper poster" in both themes. Kevin,
+    // on the live site: "The home page is light in color, the rest of the pages
+    // are dark." The page now uses the theme tokens like every other page.
+    const css = readFileSync(resolve(__dirname, '..', 'src/index.css'), 'utf8');
+
+    it('does not pin the light surface variables any more', () => {
+        expect(landing).not.toContain('mk-paper');
+        expect(css).not.toContain('.mk-paper');
+    });
+
+    it('paints the page and its copy from the theme tokens', () => {
+        expect(landing).toContain('min-h-screen bg-page font-body text-[color:var(--text)]');
+        // No fixed cream page and no fixed ink copy outside the ink bands.
+        expect(landing).not.toContain('bg-[#faf5e9]');
+        expect(landing).not.toMatch(/border-\[#191915\]|text-\[#494944\]|border-\[#ccc8bb\]/);
+    });
+
+    it('shows the hero art without `multiply` in dark mode', () => {
+        // `multiply` over a charcoal page turns the whole picture black.
+        const dark = css.slice(css.indexOf('.dark .mk-hero-art {'));
+        expect(css).toContain('.dark .mk-hero-art {');
+        expect(dark.slice(0, dark.indexOf('}'))).toContain('mix-blend-mode: normal;');
+    });
+});

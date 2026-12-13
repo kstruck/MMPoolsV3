@@ -145,24 +145,13 @@ table {
   background: repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px);
 }
 
-/* The homepage is a paper poster in both themes, so it pins the LIGHT surface
-   variables for everything inside it, whatever <html> says. */
-.mk-paper {
-  --page: #faf5e9;
-  --surface: #fffdf7;
-  --card: #fffdf7;
-  --cream: #f1ecdf;
-  --text: #191915;
-  --text-muted: #55554f;
-  --faint: #6d6b62;
-  --line: #ccc8bb;
-  --focus: #2763cf;
-}
-
-/* Homepage hero (Melee Kit). The stage is a paper poster in BOTH themes: the
-   player art is drawn on cream and is laid over the band with `multiply`, so
-   the band under it has to stay cream. The mask fades the picture's left and
-   right edges away, so no rectangle shows on a very wide screen. */
+/* Homepage hero (Melee Kit). The page follows the theme like every other
+   page. The player art is drawn on cream. In light mode it is laid over the
+   cream page with `multiply`, so its paper disappears into the page. In dark
+   mode `multiply` would turn the whole picture black, so the art is shown as
+   it is: a cream poster on the right that fades into the charcoal page on the
+   left, where the headline sits. The mask fades the picture's edges away, so
+   no hard rectangle shows. */
 .mk-hero-stage {
   position: relative;
   isolation: isolate;
@@ -184,10 +173,22 @@ table {
   mask-image: linear-gradient(to right, transparent, #000 15%, #000 98%, transparent);
 }
 
+/* Dark mode, wide layout: no blend, and a longer fade on the left so the
+   cream paper never sits under the cream headline. */
+.dark .mk-hero-art {
+  mix-blend-mode: normal;
+  -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 98%, transparent);
+  mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 98%, transparent);
+}
+
 @media (min-width: 1550px) {
   .mk-hero-art {
     -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 88%, transparent);
     mask-image: linear-gradient(to right, transparent, #000 15%, #000 88%, transparent);
+  }
+  .dark .mk-hero-art {
+    -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 88%, transparent);
   }
 }
 
@@ -210,6 +211,15 @@ table {
     margin: -12px -7% 0;
     -webkit-mask-image: linear-gradient(transparent, #000 4%);
     mask-image: linear-gradient(transparent, #000 4%);
+  }
+}
+
+/* Dark mode, stacked layout: the picture is a block under the copy, so it only
+   needs a soft top and bottom edge. */
+@media (max-width: 800px) {
+  .dark .mk-hero-art {
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 14%, #000 92%, transparent);
   }
 }
 
