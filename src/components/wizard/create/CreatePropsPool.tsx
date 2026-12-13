@@ -24,9 +24,9 @@ async function createPropsPool(values: Record<string, unknown>): Promise<string>
   return dbService.createPool(buildPropsPayload(values));
 }
 
-const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
-const pickerCls = 'rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
-const smallBtnCls = 'rounded-md border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800';
+const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
+const pickerCls = 'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
+const smallBtnCls = 'rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-[color:var(--text)] hover:bg-cream';
 
 const timeText = (ms: number): string =>
   new Date(ms).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -62,7 +62,7 @@ function AnswersInput(props: { id: string; value: unknown; onChange: (options: s
             aria-label={`Remove answer ${r + 1}`}
             disabled={rows.length <= 2}
             onClick={() => update(rows.filter((_, at) => at !== r))}
-            className="shrink-0 rounded-md border border-slate-700 px-2 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="shrink-0 rounded-md border border-line px-2 py-1.5 text-xs font-semibold text-[color:var(--text)] hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
           >
             Remove
           </button>
@@ -102,14 +102,14 @@ function SeedPicker(props: { questions: readonly unknown[]; onAdd: (seed: PropSe
   const shown = useMemo(() => filterSeeds(seeds ?? [], search, category), [seeds, search, category]);
 
   return (
-    <div className="mb-4 rounded-lg border border-slate-800 bg-slate-950/50 p-4" data-testid="props-seed-picker">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Question library</p>
-      <p className="mb-3 text-xs text-slate-400">Pick ready-made questions. You can change each one after you add it.</p>
+    <div className="mb-4 rounded-lg border border-line bg-surface p-4" data-testid="props-seed-picker">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Question library</p>
+      <p className="mb-3 text-xs text-muted">Pick ready-made questions. You can change each one after you add it.</p>
 
       {seeds === null ? (
-        <p className="text-sm text-slate-400">Loading the library…</p>
+        <p className="text-sm text-muted">Loading the library…</p>
       ) : seeds.length === 0 ? (
-        <p className="text-sm text-slate-400">The library has no questions yet. Write your own below.</p>
+        <p className="text-sm text-muted">The library has no questions yet. Write your own below.</p>
       ) : (
         <>
           <input
@@ -127,29 +127,29 @@ function SeedPicker(props: { questions: readonly unknown[]; onAdd: (seed: PropSe
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${category === c ? 'bg-indigo-600 text-navy-900' : 'border border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${category === c ? 'bg-indigo-600 text-navy-900' : 'border border-line text-[color:var(--text)] hover:bg-cream'}`}
               >
                 {c}
               </button>
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className="text-sm text-slate-400">No question matches.</p>
+            <p className="text-sm text-muted">No question matches.</p>
           ) : (
             <ul className="max-h-72 space-y-1 overflow-y-auto pr-1" data-testid="props-seed-list">
               {shown.map((seed) => {
                 const added = seedIsAdded(props.questions, seed);
                 return (
-                  <li key={seed.id} className="flex items-center justify-between gap-3 rounded-md border border-slate-800 px-3 py-2">
+                  <li key={seed.id} className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2">
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-white">{seed.text}</span>
-                      <span className="block truncate text-xs text-slate-400">{(seed.options ?? []).join(' · ')}</span>
+                      <span className="block text-sm font-semibold text-[color:var(--text)]">{seed.text}</span>
+                      <span className="block truncate text-xs text-muted">{(seed.options ?? []).join(' · ')}</span>
                     </span>
                     <button
                       type="button"
                       disabled={added}
                       onClick={() => props.onAdd(seed)}
-                      className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-indigo-500 disabled:cursor-default disabled:bg-transparent disabled:text-emerald-400"
+                      className="shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-indigo-500 disabled:cursor-default disabled:bg-transparent disabled:text-emerald-700 dark:disabled:text-emerald-400"
                     >
                       {added ? 'Added' : 'Add'}
                     </button>
@@ -249,29 +249,29 @@ export function StepPropsSetup() {
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Props setup</h3>
-      <p className="mb-5 text-sm text-slate-400">The game, when the pool locks, and the questions players answer.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Props setup</h3>
+      <p className="mb-5 text-sm text-muted">The game, when the pool locks, and the questions players answer.</p>
 
-      <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">The game</p>
+      <div className="mb-5 rounded-lg border border-line bg-surface p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">The game</p>
 
         {picked ? (
           <div data-testid="props-picked-game">
-            <p className="text-sm font-bold text-white">{awayTeam} at {homeTeam}</p>
-            <p className="text-sm text-slate-300">Kickoff: {timeText(picked.kickoff)}</p>
+            <p className="text-sm font-bold text-[color:var(--text)]">{awayTeam} at {homeTeam}</p>
+            <p className="text-sm text-[color:var(--text)]">Kickoff: {timeText(picked.kickoff)}</p>
             <button type="button" onClick={unpick} className={`mt-3 ${smallBtnCls}`}>Choose a different game</button>
           </div>
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label htmlFor="props-game-league" className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <label htmlFor="props-game-league" className="block text-xs font-semibold uppercase tracking-wide text-muted">
                 <span className="mb-1 block">League</span>
                 <select id="props-game-league" value={league} onChange={(e) => setLeague(e.target.value as ScheduleLeague)} className={`${pickerCls} normal-case`}>
                   <option value="nfl">NFL</option>
                   <option value="college">College football</option>
                 </select>
               </label>
-              <label htmlFor="props-game-date" className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <label htmlFor="props-game-date" className="block text-xs font-semibold uppercase tracking-wide text-muted">
                 <span className="mb-1 block">Game day</span>
                 <input id="props-game-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={pickerCls} />
               </label>
@@ -280,10 +280,10 @@ export function StepPropsSetup() {
               </button>
             </div>
 
-            {error && <p role="alert" className="mt-3 text-sm text-rose-400">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
             {games && games.length === 0 && (
-              <p className="mt-3 text-sm text-slate-400">No games found on that day. Check the date, or type the teams in below.</p>
+              <p className="mt-3 text-sm text-muted">No games found on that day. Check the date, or type the teams in below.</p>
             )}
 
             {games && games.length > 0 && (
@@ -294,9 +294,9 @@ export function StepPropsSetup() {
                   const started = hasStarted(g);
                   return (
                     <li key={g.id}>
-                      <button type="button" onClick={() => pick(g)} disabled={started} className="flex w-full items-center justify-between gap-3 rounded-md border border-slate-800 px-3 py-2 text-left hover:border-indigo-500 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-800 disabled:hover:bg-transparent">
-                        <span className="text-sm font-semibold text-white">{g.awayTeam} at {g.homeTeam}</span>
-                        <span className="shrink-0 text-xs text-slate-400">{timeText(g.kickoff)}{started ? ' · already started' : ''}</span>
+                      <button type="button" onClick={() => pick(g)} disabled={started} className="flex w-full items-center justify-between gap-3 rounded-md border border-line px-3 py-2 text-left hover:border-indigo-500 hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-800 disabled:hover:bg-transparent">
+                        <span className="text-sm font-semibold text-[color:var(--text)]">{g.awayTeam} at {g.homeTeam}</span>
+                        <span className="shrink-0 text-xs text-muted">{timeText(g.kickoff)}{started ? ' · already started' : ''}</span>
                       </button>
                     </li>
                   );
@@ -304,7 +304,7 @@ export function StepPropsSetup() {
               </ul>
             )}
 
-            <p className="mt-3 text-xs text-slate-400">
+            <p className="mt-3 text-xs text-muted">
               Game not on the list? Type the teams below and set the lock time yourself.
             </p>
           </>
@@ -322,7 +322,7 @@ export function StepPropsSetup() {
 
       {picked && (
         <div className="mb-4">
-          <label htmlFor="props-lock-choice" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">The pool locks</label>
+          <label htmlFor="props-lock-choice" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">The pool locks</label>
           <select
             id="props-lock-choice"
             value={lockChoice}
@@ -335,7 +335,7 @@ export function StepPropsSetup() {
             })}
           </select>
           {lockAt !== null && (
-            <p role={lockPassed ? 'alert' : undefined} className={`mt-1 text-xs ${lockPassed ? 'text-rose-400' : 'text-slate-400'}`} data-testid="props-lock-at">
+            <p role={lockPassed ? 'alert' : undefined} className={`mt-1 text-xs ${lockPassed ? 'text-rose-600 dark:text-rose-400' : 'text-muted'}`} data-testid="props-lock-at">
               {lockPassed
                 ? `That time (${timeText(lockAt)}) has passed. Choose a later lock, or a different game.`
                 : `Locks ${timeText(lockAt)}, in your own time zone.`}
@@ -351,21 +351,21 @@ export function StepPropsSetup() {
           <input id="lockDate" type="datetime-local" min={earliest} className={inputCls} {...register('lockDate')} />
         </Field>
       )}
-      <p className="-mt-2 mb-4 text-xs text-slate-400">
+      <p className="-mt-2 mb-4 text-xs text-muted">
         The pool locks itself at this time: no card can be bought or changed after it, and every player&apos;s answers stay hidden from the others until then.
       </p>
 
       <NumberField name="props.maxCards" label="Max cards per player" min={1} />
 
-      <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">Questions</p>
+      <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Questions</p>
       <SeedPicker questions={questions} onAdd={(seed) => append(seedToQuestion(seed))} />
 
       <div className="space-y-4">
         {fields.map((f, i) => (
-          <div key={f.id} className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+          <div key={f.id} className="rounded-lg border border-line bg-surface p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400">Question {i + 1}</span>
-              <button type="button" onClick={() => remove(i)} className="text-xs font-semibold text-rose-400 hover:text-rose-300">Remove</button>
+              <span className="text-xs font-semibold text-muted">Question {i + 1}</span>
+              <button type="button" onClick={() => remove(i)} className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300">Remove</button>
             </div>
             <Field label="Prompt" htmlFor={`q-${i}-text`} helpId="props.questions.*.text">
               <input id={`q-${i}-text`} className={inputCls} placeholder="Who wins the coin toss?" {...register(`props.questions.${i}.text`)} />
@@ -391,7 +391,7 @@ export function StepPropsSetup() {
       <button
         type="button"
         onClick={() => append({ text: '', options: [] })}
-        className="mt-2 rounded-md border border-slate-700 px-4 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+        className="mt-2 rounded-md border border-line px-4 py-1.5 text-sm font-semibold text-[color:var(--text)] hover:bg-cream"
       >
         + Write my own question
       </button>
@@ -458,9 +458,9 @@ export function CreatePropsPool(props: { user: User; onComplete: (poolId: string
   // commissioner fills in all six steps and is refused on the last one.
   return (
     <PoolTypeGate type="PROPS">
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create a Props pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Props pool</h1>
       </div>
       <WizardShell
         poolType="PROPS"

@@ -208,7 +208,7 @@ export const UserMoneyProfile: React.FC<Props> = ({ charges, coupons, bundles, p
                                         </tr>
                                     ) : (
                                         userCharges.map((c) => (
-                                            <tr key={c.id} className="border-t border-line/50">
+                                            <tr key={c.id} className="border-t border-line">
                                                 <td className="py-1.5 pr-3 whitespace-nowrap">{fmtDateTime(c.at)}</td>
                                                 <td className="py-1.5 pr-3">{c.kind ?? 'pool'}</td>
                                                 <td
@@ -261,7 +261,7 @@ export const UserMoneyProfile: React.FC<Props> = ({ charges, coupons, bundles, p
                                         </tr>
                                     ) : (
                                         userBundles.map((b) => (
-                                            <tr key={b.id} className="border-t border-line/50">
+                                            <tr key={b.id} className="border-t border-line">
                                                 <td className="py-1.5 pr-3 font-mono text-[10px]">{b.id.slice(0, 12)}</td>
                                                 <td className="py-1.5 pr-3">{b.productKind ?? '—'}</td>
                                                 <td className="py-1.5 pr-3">{b.source ?? '—'}</td>
@@ -328,7 +328,7 @@ export const UserMoneyProfile: React.FC<Props> = ({ charges, coupons, bundles, p
                                         userPools.map((p) => {
                                             const b = p.billing;
                                             return (
-                                                <tr key={p.id} className="border-t border-line/50">
+                                                <tr key={p.id} className="border-t border-line">
                                                     <td className="py-1.5 pr-3 text-[color:var(--text)]">
                                                         {p.name ?? p.id.slice(0, 10)}
                                                     </td>

@@ -127,18 +127,18 @@ export function WizardShell(props: WizardShellProps) {
         state and in no URL, so it is published rather than read. */}
     <HelpRoutePublisher tab={step.id} />
     <FormProvider {...methods}>
-      <div className="mx-auto w-full max-w-2xl text-slate-100">
+      <div className="mx-auto w-full max-w-2xl text-[color:var(--text)]">
         {/* Draft resume prompt */}
         {draftEnabled && existing && !draftHandled && (
           <div className="mb-4 rounded-lg border border-indigo-500/40 bg-indigo-500/10 p-4">
-            <p className="text-sm font-semibold text-indigo-200">You have an unfinished pool draft.</p>
+            <p className="text-sm font-semibold text-[#a33a04] dark:text-indigo-200">You have an unfinished pool draft.</p>
             <div className="mt-3 flex gap-3">
               <button type="button" onClick={resumeDraft}
                 className="rounded-md bg-indigo-600 text-navy-900 px-4 py-1.5 text-sm font-semibold hover:bg-indigo-500">
                 Resume
               </button>
               <button type="button" onClick={discardDraft}
-                className="rounded-md px-4 py-1.5 text-sm font-semibold text-slate-300 hover:text-white">
+                className="rounded-md px-4 py-1.5 text-sm font-semibold text-[color:var(--text)] hover:text-[color:var(--text)]">
                 Start over
               </button>
             </div>
@@ -146,7 +146,7 @@ export function WizardShell(props: WizardShellProps) {
         )}
 
         {conflict && (
-          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+          <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
             This draft is open in another tab — changes here may be overwritten.
           </div>
         )}
@@ -167,9 +167,9 @@ export function WizardShell(props: WizardShellProps) {
                 className={[
                   'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
                   current ? 'bg-indigo-600 text-navy-900'
-                    : done ? 'bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30'
-                      : reachable ? 'bg-slate-700 text-slate-200 hover:bg-slate-600'
-                        : 'cursor-not-allowed bg-slate-800 text-slate-500',
+                    : done ? 'bg-indigo-500/20 text-[#a33a04] dark:text-indigo-200 hover:bg-indigo-500/30'
+                      : reachable ? 'bg-cream text-[color:var(--text)] hover:bg-slate-600'
+                        : 'cursor-not-allowed bg-cream text-faint',
                 ].join(' ')}
               >
                 {i + 1}. {s.title}
@@ -179,12 +179,12 @@ export function WizardShell(props: WizardShellProps) {
         </nav>
 
         {/* Active step body */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
+        <div className="rounded-xl border border-line bg-card p-6">
           <step.Component />
         </div>
 
         {submitError && (
-          <div className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">
+          <div className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
             {submitError}
           </div>
         )}
@@ -195,7 +195,7 @@ export function WizardShell(props: WizardShellProps) {
             type="button"
             onClick={stepIndex === 0 ? onCancel : goBack}
             disabled={stepIndex === 0 && !onCancel}
-            className="rounded-md px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-md px-4 py-2 text-sm font-semibold text-[color:var(--text)] hover:text-[color:var(--text)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {stepIndex === 0 ? 'Cancel' : 'Back'}
           </button>

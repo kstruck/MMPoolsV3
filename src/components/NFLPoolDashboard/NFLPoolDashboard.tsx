@@ -1054,7 +1054,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
           className="px-6 py-2.5 border-t border-line flex flex-wrap items-center gap-x-6 gap-y-1.5"
         >
           <span className="flex items-center gap-1.5 flex-wrap" data-testid="pool-home-type">
-            <span className="text-[10px] font-display font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full border border-[#E4DFD3] bg-cream text-navy-800">{typeLabel}</span>
+            <span className="text-[10px] font-display font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full border border-line bg-cream text-[color:var(--text)]">{typeLabel}</span>
             {optionLabels.map(o => (
               <span key={o} className="text-[11px] font-body text-muted">{o}</span>
             ))}

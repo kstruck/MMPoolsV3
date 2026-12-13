@@ -653,7 +653,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                     <div className="flex justify-between items-center text-sm border-b border-line pb-2 mb-2 mt-2"><span className="text-[color:var(--text)] font-bold font-body">Net Prize Pool</span><span className="text-gold-600 font-display font-bold text-lg num" data-testid="net-prize-pool">{formatPrize(pot.net)}</span></div>
                                     <div className="space-y-1 mt-2">
                                         {quarterlyPayouts.map((card) => (
-                                            <div key={card.period} className="flex justify-between items-center text-sm border-b border-line/50 pb-2 last:border-0">
+                                            <div key={card.period} className="flex justify-between items-center text-sm border-b border-line pb-2 last:border-0">
                                                 <span className="text-muted font-bold font-body">{card.label} <span className="text-faint font-normal num">({(squaresPool as GameState).payouts[card.period as keyof typeof squaresPool.payouts]}%)</span></span>
                                                 <span className="text-[color:var(--text)] font-bold num">{formatPrize(card.prize)}</span>
                                             </div>
@@ -732,11 +732,11 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             <div className="max-w-[1600px] mx-auto px-4 grid grid-cols-1 xl:grid-cols-2 gap-8 items-start mb-8">
                 <div className="border border-gold-500/30 rounded-xl p-0 overflow-hidden">
                     <div className="bg-page p-4 border-b border-line flex items-center gap-2"><h3 className="text-gold-600 font-display font-bold uppercase tracking-[0.05em] text-sm">If {squaresPool.awayTeam} scores next...</h3></div>
-                    <div className="bg-card p-4 space-y-4">{awayPredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line/50 pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
+                    <div className="bg-card p-4 space-y-4">{awayPredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
                 </div>
                 <div className="border border-gold-500/30 rounded-xl p-0 overflow-hidden">
                     <div className="bg-page p-4 border-b border-line flex items-center gap-2"><h3 className="text-gold-600 font-display font-bold uppercase tracking-[0.05em] text-sm">If {squaresPool.homeTeam} scores next...</h3></div>
-                    <div className="bg-card p-4 space-y-4">{homePredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line/50 pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
+                    <div className="bg-card p-4 space-y-4">{homePredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
                 </div>
             </div>
 

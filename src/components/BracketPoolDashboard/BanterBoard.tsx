@@ -77,7 +77,7 @@ export const BanterBoard: React.FC<BanterBoardProps> = ({ poolId, user }) => {
 
     return (
         <div className="flex flex-col h-[600px] bg-card rounded-xl border border-line shadow-card overflow-hidden">
-            <div className="p-4 border-b border-line bg-card/80 sticky top-0 z-10">
+            <div className="p-4 border-b border-line bg-card sticky top-0 z-10">
                 <h2 className="text-xl font-display font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
                     <MessageSquareIcon className="w-5 h-5 text-gold-500" />
                     Banter Board

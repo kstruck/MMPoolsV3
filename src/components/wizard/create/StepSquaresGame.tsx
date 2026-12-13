@@ -23,7 +23,7 @@ const kickoffText = (ms: number): string =>
   new Date(ms).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const inputCls =
-  'rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
+  'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
 
 export function StepSquaresGame() {
   const { setValue, watch } = useFormContext();
@@ -63,37 +63,37 @@ export function StepSquaresGame() {
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">The matchup &amp; grid</h3>
-      <p className="mb-5 text-sm text-slate-400">Which game this pool is on, and how the grid works.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">The matchup &amp; grid</h3>
+      <p className="mb-5 text-sm text-muted">Which game this pool is on, and how the grid works.</p>
 
-      <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
-        <div className="mb-3 flex items-center gap-1.5 text-slate-400">
+      <div className="mb-5 rounded-lg border border-line bg-surface p-4">
+        <div className="mb-3 flex items-center gap-1.5 text-muted">
           <span className="text-xs font-semibold uppercase tracking-wide">The game</span>
           <HelpTip helpId="squares.game" />
         </div>
 
         {gameId ? (
           <div data-testid="squares-linked-game">
-            <p className="text-sm font-bold text-white">{awayTeam} at {homeTeam}</p>
-            {typeof gameTime === 'number' && <p className="text-sm text-slate-300">{kickoffText(gameTime)}</p>}
-            <p className="mt-2 text-xs text-emerald-400">
+            <p className="text-sm font-bold text-[color:var(--text)]">{awayTeam} at {homeTeam}</p>
+            {typeof gameTime === 'number' && <p className="text-sm text-[color:var(--text)]">{kickoffText(gameTime)}</p>}
+            <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-400">
               Linked. Scores come in on their own, and the grid locks itself just before kickoff.
             </p>
-            <button type="button" onClick={unlink} className="mt-3 rounded-md border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+            <button type="button" onClick={unlink} className="mt-3 rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-[color:var(--text)] hover:bg-cream">
               Choose a different game
             </button>
           </div>
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label htmlFor="squares-game-league" className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <label htmlFor="squares-game-league" className="block text-xs font-semibold uppercase tracking-wide text-muted">
                 <span className="mb-1 block">League</span>
                 <select id="squares-game-league" value={league} onChange={(e) => setLeague(e.target.value as ScheduleLeague)} className={`${inputCls} normal-case`}>
                   <option value="nfl">NFL</option>
                   <option value="college">College football</option>
                 </select>
               </label>
-              <label htmlFor="squares-game-date" className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <label htmlFor="squares-game-date" className="block text-xs font-semibold uppercase tracking-wide text-muted">
                 <span className="mb-1 block">Game day</span>
                 <input id="squares-game-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
               </label>
@@ -102,10 +102,10 @@ export function StepSquaresGame() {
               </button>
             </div>
 
-            {error && <p role="alert" className="mt-3 text-sm text-rose-400">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
             {games && games.length === 0 && (
-              <p className="mt-3 text-sm text-slate-400">No games found on that day. Check the date, or type the teams in below.</p>
+              <p className="mt-3 text-sm text-muted">No games found on that day. Check the date, or type the teams in below.</p>
             )}
 
             {games && games.length > 0 && (
@@ -117,9 +117,9 @@ export function StepSquaresGame() {
                   const started = hasStarted(g);
                   return (
                     <li key={g.id}>
-                      <button type="button" onClick={() => pick(g)} disabled={started} className="flex w-full items-center justify-between gap-3 rounded-md border border-slate-800 px-3 py-2 text-left hover:border-indigo-500 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-800 disabled:hover:bg-transparent">
-                        <span className="text-sm font-semibold text-white">{g.awayTeam} at {g.homeTeam}</span>
-                        <span className="shrink-0 text-xs text-slate-400">{kickoffText(g.kickoff)}{started ? ' · already started' : ''}</span>
+                      <button type="button" onClick={() => pick(g)} disabled={started} className="flex w-full items-center justify-between gap-3 rounded-md border border-line px-3 py-2 text-left hover:border-indigo-500 hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-800 disabled:hover:bg-transparent">
+                        <span className="text-sm font-semibold text-[color:var(--text)]">{g.awayTeam} at {g.homeTeam}</span>
+                        <span className="shrink-0 text-xs text-muted">{kickoffText(g.kickoff)}{started ? ' · already started' : ''}</span>
                       </button>
                     </li>
                   );
@@ -127,7 +127,7 @@ export function StepSquaresGame() {
               </ul>
             )}
 
-            <p className="mt-3 text-xs text-amber-300">
+            <p className="mt-3 text-xs text-amber-800 dark:text-amber-300">
               No game linked. You can still run the pool — you will enter the scores and lock the grid yourself.
             </p>
           </>

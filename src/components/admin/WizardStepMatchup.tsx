@@ -67,7 +67,7 @@ export const WizardStepMatchup: React.FC<WizardStepMatchupProps> = ({ gameState,
                                 : 'No game linked. Find it on the schedule and the pool is scored and locked for you.'}
                         </p>
                     </div>
-                    <button onClick={() => setShowSchedule(!showSchedule)} disabled={locked} className={`disabled:opacity-50 disabled:cursor-not-allowed ${`px-5 py-2.5 rounded-md text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex items-center gap-2 ${showSchedule ? 'bg-card hover:bg-surface text-muted border border-line' : 'bg-brandred-600 hover:bg-brandred-500 text-white shadow-[0_6px_16px_rgba(196,52,46,0.28)] fine:hover:-translate-y-px'}`}`}>
+                    <button onClick={() => setShowSchedule(!showSchedule)} disabled={locked} className={`disabled:opacity-50 disabled:cursor-not-allowed ${`px-5 py-2.5 rounded-md text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex items-center gap-2 ${showSchedule ? 'bg-card hover:bg-surface text-muted border border-line' : 'bg-gold-500 hover:bg-gold-400 text-navy-900'}`}`}>
                         <Calendar size={18} />
                         {showSchedule ? 'Hide Schedule' : gameState.gameId ? 'Change Game' : 'Find Game'}
                     </button>
@@ -130,7 +130,7 @@ export const WizardStepMatchup: React.FC<WizardStepMatchupProps> = ({ gameState,
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                     <div className="bg-card border border-line rounded-xl p-6 relative group hover:border-navy-600/50 transition-colors">
-                        <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-navy-600 dark:text-navy-500 mb-4 text-center">Row Team (Down the Side) — Away</label>
+                        <label className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-muted mb-4 text-center">Row Team (Down the Side) — Away</label>
                         <div className="flex flex-col items-center gap-4">
                             <div className="w-24 h-24 bg-page rounded-full flex items-center justify-center border-2 border-line p-4 shadow-xl">
                                 {awayLogo ? <img src={awayLogo} className="w-full h-full object-contain" alt="Away Logo" /> : <Shield size={40} className="text-faint" />}

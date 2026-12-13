@@ -443,7 +443,7 @@ export const TournamentManager: React.FC = () => {
                                 <h4 className="text-sm font-display font-bold text-muted uppercase tracking-[0.08em] mb-3">Teams (<span className="num">{teamCount}</span>)</h4>
                                 <div className="space-y-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                                     {Object.values(tournament.importedTeams || {}).map((team) => (
-                                        <div key={team.id} className="flex items-center gap-3 p-2 bg-page/50 rounded-lg border border-line/50">
+                                        <div key={team.id} className="flex items-center gap-3 p-2 bg-page/50 rounded-lg border border-line">
                                             {team.logoUrl ? (
                                                 <img src={team.logoUrl} alt={team.name} className="w-6 h-6 object-contain" />
                                             ) : (
@@ -469,7 +469,7 @@ export const TournamentManager: React.FC = () => {
                                             const homeTeam = (tournament.importedTeams || {})[game.homeTeamId];
                                             const awayTeam = (tournament.importedTeams || {})[game.awayTeamId];
                                             return (
-                                                <div key={game.id} className="p-2 bg-page/50 rounded-lg border border-line/50">
+                                                <div key={game.id} className="p-2 bg-page/50 rounded-lg border border-line">
                                                     <div className="flex justify-between items-center mb-1">
                                                         <span className="text-xs font-display font-bold uppercase tracking-[0.06em] text-navy-700 dark:text-[#c9c4b5]">{game.status}</span>
                                                         <span className="text-xs text-faint num">{new Date(game.startTime).toLocaleDateString()}</span>

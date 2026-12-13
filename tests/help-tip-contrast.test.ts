@@ -146,10 +146,12 @@ describe('the help tip takes its colour from its label row', () => {
 
   it("the wizard's rows colour themselves the same way", () => {
     const wizard = read('src/components/wizard/fields.tsx');
-    // Fixed slate rather than a theme token, deliberately: this wizard is a
-    // dark island on a themed page (see the header).
-    expect(wizard).toContain('<div className="mb-1 flex items-center gap-1.5 text-slate-400">');
-    expect(wizard).toContain('<div className="mb-2 flex items-center gap-1.5 text-slate-200">');
+    // Theme tokens since the Melee Kit redesign (2026-12-13): the wizard was a
+    // fixed-dark island, which left a black page under a cream header in light
+    // mode. Its rows now take the same tokens as every other themed surface.
+    expect(wizard).toContain('<div className="mb-1 flex items-center gap-1.5 text-muted">');
+    expect(wizard).toContain('<div className="mb-2 flex items-center gap-1.5 text-[color:var(--text)]">');
+    expect(wizard).not.toMatch(/(bg|text|border)-slate-\d/);
     expect(wizard).toMatch(/const labelCls = 'text-xs font-semibold uppercase tracking-wide';/);
   });
 });

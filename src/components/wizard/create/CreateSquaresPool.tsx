@@ -80,9 +80,9 @@ export function CreateSquaresPool(props: { user: User; onComplete: (poolId: stri
   // commissioner would fill in all six steps and be refused on the last one.
   return (
     <PoolTypeGate type="SQUARES">
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create a Squares pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Squares pool</h1>
       </div>
       <WizardShell
         poolType="SQUARES"

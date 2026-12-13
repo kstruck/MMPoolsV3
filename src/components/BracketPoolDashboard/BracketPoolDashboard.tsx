@@ -1029,7 +1029,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                 {isCreating && createPortal(
                     <OverlayRoot id="bracket-entry-editor" dialog={false} className="fixed inset-0 z-[60] flex flex-col bg-page animate-in fade-in duration-150">
                         {/* ── Top bar ─────────────────────────────────────────────────── */}
-                        <div className="flex-shrink-0 flex flex-wrap justify-between items-center gap-3 px-4 py-3 border-b border-line bg-card/95 backdrop-blur">
+                        <div className="flex-shrink-0 flex flex-wrap justify-between items-center gap-3 px-4 py-3 border-b border-line bg-card backdrop-blur">
                             <div>
                                 <input
                                     type="text"
@@ -1110,7 +1110,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                         </div>
 
                         {/* ── Bottom bar: tiebreaker + actions ──────────────────────────── */}
-                        <div className="flex-shrink-0 px-4 py-3 border-t border-line bg-card/95 backdrop-blur flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div className="flex-shrink-0 px-4 py-3 border-t border-line bg-card backdrop-blur flex flex-col sm:flex-row items-center justify-between gap-3">
                             <div className="bg-surface border border-line rounded-lg px-4 py-2.5 flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
                                 <div>
                                     <label className="text-xs font-display font-bold uppercase tracking-[0.08em] text-gold-600 leading-none mb-0.5 flex items-center gap-1"><Trophy size={12} /> Tiebreaker</label>

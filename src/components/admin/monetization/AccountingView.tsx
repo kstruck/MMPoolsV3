@@ -150,7 +150,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 </tr>
                             ) : (
                                 buckets.map((b) => (
-                                    <tr key={b.key} className="border-t border-line/50">
+                                    <tr key={b.key} className="border-t border-line">
                                         <td className="py-1.5 pr-3 font-mono text-[color:var(--text)]">{b.key}</td>
                                         <td className="py-1.5 pr-3 text-right font-bold">{fmtUSD(b.net)}</td>
                                         <td className="py-1.5 pr-3 text-right">{fmtUSD(b.pool)}</td>
@@ -187,7 +187,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 </tr>
                             ) : (
                                 formats.map((f) => (
-                                    <tr key={f.label} className="border-t border-line/50">
+                                    <tr key={f.label} className="border-t border-line">
                                         <td className="py-1.5 pr-3 font-mono text-[color:var(--text)]">{f.label}</td>
                                         <td className="py-1.5 pr-3 text-right font-bold">{fmtUSD(f.net)}</td>
                                         <td className="py-1.5 text-right text-faint">{f.count}</td>
@@ -223,7 +223,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 </tr>
                             ) : (
                                 recent.map((c) => (
-                                    <tr key={c.id} className="border-t border-line/50">
+                                    <tr key={c.id} className="border-t border-line">
                                         <td className="py-1.5 pr-3 whitespace-nowrap">{fmtDateTime(c.at)}</td>
                                         <td className="py-1.5 pr-3">
                                             <span
