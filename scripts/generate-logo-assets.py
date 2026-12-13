@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Regenerate the site + email logo assets from public/mmp-logo-full.png.
+"""Regenerate the EMAIL logo asset from public/mmp-logo-full.png.
+
+MELEE KIT REDESIGN (2026-12): THIS SCRIPT NO LONGER WRITES ANY SITE LOGO.
+The site mark is public/brand/captain.svg (plus the PNG exports beside it),
+rendered only by src/components/Logo.tsx. The step that cut the old crest into
+public/mmp-logo-mark.webp was removed on purpose, so a rebuild cannot put the
+former crest back on the site. Do not add a site output here again.
+Only the email logo below is still cut from the old artwork; replacing it is a
+functions/email change and was out of scope for the frontend redesign.
+
+History, kept because the email half still depends on it:
 
 Kevin ruling D3 (2026-08-24): mmp-logo-full.png is THE brand artwork; the
 header crest was exported separately and reads as if its bottom is chopped.
@@ -46,12 +56,6 @@ SRC = os.path.join(PUB, "mmp-logo-full.png")
 EMBLEM_BOX = (93, 58, 1029, 804)
 WORDMARK_BOX = (58, 823, 1065, 1091)
 
-# Site logo: 128px tall == 2.67x the 48px header render (and 3.2x the 40px
-# footer render). Matches the height of the crest webp it replaces.
-SITE_HEIGHT = 128
-SITE_OUT = os.path.join(PUB, "mmp-logo-mark.webp")
-SITE_QUALITY = 82
-
 # Email logo: unchanged canvas + filename, see module docstring.
 EMAIL_W, EMAIL_H = 589, 150
 EMAIL_PAD = 12
@@ -63,11 +67,6 @@ EMAIL_OUT = os.path.join(PUB, "email-logo.png")
 def _fit_height(img: Image.Image, height: int) -> Image.Image:
     width = max(1, round(img.width * height / img.height))
     return img.resize((width, height), Image.LANCZOS)
-
-
-def build_site_mark(source: Image.Image) -> None:
-    emblem = _fit_height(source.crop(EMBLEM_BOX), SITE_HEIGHT)
-    emblem.save(SITE_OUT, "WEBP", quality=SITE_QUALITY, method=6)
 
 
 def build_email_logo(source: Image.Image) -> None:
@@ -105,9 +104,8 @@ def build_email_logo(source: Image.Image) -> None:
 def main() -> None:
     with Image.open(SRC) as raw:
         source = raw.convert("RGBA")
-    build_site_mark(source)
     build_email_logo(source)
-    for path in (SITE_OUT, EMAIL_OUT):
+    for path in (EMAIL_OUT,):
         with Image.open(path) as out:
             print(f"{os.path.basename(path):24s} {out.width}x{out.height} "
                   f"{os.path.getsize(path)} bytes")

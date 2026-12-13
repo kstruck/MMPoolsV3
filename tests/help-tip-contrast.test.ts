@@ -176,11 +176,17 @@ describe('the inherited colours clear 3:1 on every themed surface', () => {
     }
   }
 
-  it('--faint would NOT have cleared it — the threshold is doing work', () => {
+  it('the threshold is doing work: the OLD --faint fails it, the Melee Kit --faint passes', () => {
     // The measurement behind the whole change. `--faint` is what the trigger
-    // used to be, and it is the reason Kevin could not find the `?`: it scrapes
-    // past on a card and fails outright on the page behind it.
-    expect(ratio(LIGHT['faint'], LIGHT['page'])).toBeLessThan(3);
-    expect(ratio(LIGHT['faint'], LIGHT['card'])).toBeLessThan(3.5);
+    // used to be, and it is the reason Kevin could not find the `?`: it scraped
+    // past on a card and failed outright on the page behind it. Those were the
+    // pre-redesign light tokens, pinned here so the check keeps a failing case.
+    const OLD = { faint: '#8B93A3', page: '#F7F4EE', card: '#FFFFFF' };
+    expect(ratio(OLD.faint, OLD.page)).toBeLessThan(3);
+    expect(ratio(OLD.faint, OLD.card)).toBeLessThan(3.5);
+    // Melee Kit (2026-12) darkened --faint so small text clears AA on cream.
+    // The trigger still must not use it (see the class-string test above).
+    expect(ratio(LIGHT['faint'], LIGHT['page'])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(LIGHT['faint'], LIGHT['card'])).toBeGreaterThanOrEqual(4.5);
   });
 });

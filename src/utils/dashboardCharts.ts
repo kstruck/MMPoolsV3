@@ -135,9 +135,9 @@ export function buildPoolTypeSplit(
 
     return [
         { name: 'Squares', value: squares, color: '#ff510e' },
-        { name: 'Brackets', value: brackets, color: '#4a4a41' },
+        { name: 'Brackets', value: brackets, color: '#2763cf' },
         { name: 'NFL Playoffs', value: playoffs, color: '#a33a04' },
-        { name: 'NFL Pickem/Margin', value: nflSeason, color: '#33332c' },
+        { name: 'NFL Pickem/Margin', value: nflSeason, color: '#8a8577' },
         { name: 'Props', value: props, color: '#0F7B4A' }
     ].filter(slice => slice.value > 0);
 }

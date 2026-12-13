@@ -54,7 +54,10 @@ describe('image perf budget', () => {
 
     it('the webp replacements exist and stay small', () => {
         const caps: Array<[string, number]> = [
-            ['mmp-logo-mark.webp', 20_000],         // header logo, loads on every page
+            ['fonts/dm-sans.woff2', 60_000],        // body font, preloaded on every page
+            ['fonts/anton.woff2', 40_000],          // heading font, preloaded on every page
+            ['images/hero/football-1024.webp', 150_000],
+            ['images/hero/football-1280.avif', 150_000],
             ['nfl-pools-hero.webp', 150_000],
             ['hero-ui.webp', 100_000],
             ['placeholder-team.png', 50_000],       // scoreboard fallback, shrunk in place
@@ -80,21 +83,41 @@ describe('image perf budget', () => {
         expect(offenders).toEqual([]);
     });
 
-    it('the site logo mark is the full-artwork crop at the size Logo.tsx declares', () => {
-        expect(imageSize(path.join(PUB, 'mmp-logo-mark.webp'))).toEqual({ w: 161, h: 128 });
+    it('the site logo mark is the Captain SVG, at the size Logo.tsx declares (Melee Kit, 2026-12)', () => {
+        // One vector file, loaded on every page: keep it tiny.
+        const mark = path.join(PUB, 'brand/captain.svg');
+        expect(fs.statSync(mark).size, 'captain.svg exceeds its 4000B budget').toBeLessThan(4_000);
+        const svg = fs.readFileSync(mark, 'utf8');
+        expect(svg).toMatch(/viewBox="0 0 64 64"/);
+        // The design reference shipped inline scripts and data URIs. The mark must not.
+        expect(svg).not.toMatch(/<script|data:|href=/i);
 
         const logo = fs.readFileSync(path.join(ROOT, 'src/components/Logo.tsx'), 'utf8');
-        expect(logo).toContain('src="/mmp-logo-mark.webp"');
-        expect(logo).toContain('width={161}');
-        expect(logo).toContain('height={128}');
-        // The live-text wordmark is load-bearing: the artwork's own wordmark is
-        // dark navy on permanently navy chrome. Do not let it be deleted.
-        // Match the RENDERED spans, not the prop name or the alt text — both of
+        expect(logo).toContain("export const LOGO_MARK_SRC = '/brand/captain.svg';");
+        expect(logo).toContain('src={LOGO_MARK_SRC}');
+        expect(logo).toContain('width={64}');
+        expect(logo).toContain('height={64}');
+        // The former crest must not come back through the component.
+        expect(logo).not.toMatch(/mmp-logo-mark|mmp-crest|logo\.png/);
+        // The live-text wordmark is load-bearing: the mark carries no name.
+        // Match the RENDERED span, not the prop name or the alt text — both of
         // those survive deleting the wordmark, which would make this pass on a
         // component that no longer has one.
         expect(logo).toMatch(/\{withWordmark\s*&&\s*\(/);
-        expect(logo).toMatch(/>March Melee<\/span>/);
-        expect(logo).toMatch(/>Pools<\/span>/);
+        expect(logo).toMatch(/>March Melee Pools<\/span>/);
+    });
+
+    it('the icons index.html and the manifest point at exist, at their declared sizes', () => {
+        for (const n of [16, 32, 96, 180, 192, 512]) {
+            expect(imageSize(path.join(PUB, `brand/captain-${n}.png`))).toEqual({ w: n, h: n });
+        }
+        const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+        const manifest = fs.readFileSync(path.join(PUB, 'manifest.webmanifest'), 'utf8');
+        expect(html).toContain('/brand/captain-32.png');
+        expect(html).toContain('/brand/captain-180.png');
+        expect(manifest).toContain('/brand/captain-192.png');
+        expect(manifest).toContain('/brand/captain-512.png');
+        expect(html + manifest).not.toMatch(/icon-192\.png|icon-512\.png|mmp-logo-mark/);
     });
 
     it('the email logo keeps its path and 589x150 size class', () => {
@@ -107,11 +130,14 @@ describe('image perf budget', () => {
         expect(fs.existsSync(path.join(PUB, 'email-logo.png'))).toBe(true);
     });
 
-    it('the generator that produced both logo assets is committed', () => {
+    it('the generator that produces the email logo is committed, and writes no site logo', () => {
         const gen = fs.readFileSync(path.join(ROOT, 'scripts/generate-logo-assets.py'), 'utf8');
         expect(gen).toContain('mmp-logo-full.png');
-        expect(gen).toContain('mmp-logo-mark.webp');
         expect(gen).toContain('email-logo.png');
+        // Melee Kit (2026-12): the generator must not write a SITE logo, or a
+        // rebuild would put the former crest back.
+        expect(gen).not.toMatch(/SITE_OUT|build_site_mark/);
+        expect(gen).not.toMatch(/os\.path\.join\(PUB, "mmp-logo-mark\.webp"\)/);
     });
 
     it('vendor-charts stays out of manualChunks (recharts must not preload on landing)', () => {
