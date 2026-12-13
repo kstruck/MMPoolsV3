@@ -52,7 +52,6 @@ export const BracketRulesPanel: React.FC<BracketRulesPanelProps> = ({ pool, tour
         <div className="max-w-4xl mx-auto space-y-8">
             {/* Introduction Card */}
             <div className="bg-card border border-line rounded-3xl p-6 shadow-card relative overflow-hidden">
-                <div className="absolute -right-16 -top-16 w-32 h-32 rounded-full blur-3xl opacity-10 pointer-events-none bg-gold-500" />
                 <div className="flex gap-4 items-start">
                     <div className="p-3 bg-gold-500/10 text-gold-600 border border-gold-500/20 rounded-2xl">
                         <HelpCircle size={22} />

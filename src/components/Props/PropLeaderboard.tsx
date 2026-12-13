@@ -100,7 +100,7 @@ export const PropLeaderboard: React.FC<PropLeaderboardProps> = ({ gameState, cur
                                 <React.Fragment key={card.id || card.userId}>
                                     <tr
                                         onClick={() => toggleExpand(card.id)}
-                                        className={`${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'} transition-colors cursor-pointer group`}
+                                        className={`${isMe ? 'bg-gold-500/[0.12]' : 'hover:bg-[color:var(--page)]'} transition-colors cursor-pointer group`}
                                     >
                                         <td className="p-4 text-center flex justify-center">
                                             {getRankIcon(card.rank)}

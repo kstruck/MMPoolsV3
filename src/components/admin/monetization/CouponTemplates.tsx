@@ -264,7 +264,7 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                                         })
                                     }
                                     className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${
-                                        on ? 'bg-navy-800 text-white' : 'bg-page text-muted border border-line'
+                                        on ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-page text-muted border border-line'
                                     }`}
                                 >
                                     {pt}
@@ -298,7 +298,7 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                     <button
                         type="submit"
                         disabled={busy}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-navy-800 text-white rounded-lg text-xs font-display font-bold uppercase tracking-[0.08em] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] rounded-lg text-xs font-display font-bold uppercase tracking-[0.08em] disabled:opacity-50"
                     >
                         {editingId ? <Save size={14} /> : <Plus size={14} />}
                         {editingId ? 'Save' : 'Create'}
@@ -397,7 +397,7 @@ export const CouponTemplates: React.FC<Props> = ({ templates, locked, prefill, o
                             <button
                                 onClick={mint}
                                 disabled={busy}
-                                className="flex-1 px-4 py-2 bg-navy-800 text-white rounded-lg text-xs font-display font-bold uppercase tracking-[0.08em] disabled:opacity-50"
+                                className="flex-1 px-4 py-2 bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] rounded-lg text-xs font-display font-bold uppercase tracking-[0.08em] disabled:opacity-50"
                             >
                                 Mint coupon
                             </button>

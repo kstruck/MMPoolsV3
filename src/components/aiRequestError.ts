@@ -39,6 +39,22 @@ const SERVICE_NOT_AVAILABLE = new Set([
     'CONNECTION_ERROR',
 ]);
 
+/**
+ * Reason codes for a request the AI service REFUSED as it was sent. The same
+ * request fails the same way each time, so "Try again later" is wrong advice.
+ *
+ * On 2026-12-13 the account's monthly spend limit was reached. The provider
+ * reports that as `invalid_request_error` (HTTP 400), not as a billing error,
+ * and every question failed until the limit was raised by hand. The screen
+ * said "Try again later" all that time. The other cause of this code is a
+ * request our own code built wrong. Both are ours to fix, not the member's.
+ */
+const NOT_FIXED_BY_A_RETRY = new Set([
+    'INVALID_REQUEST_ERROR',
+    'NOT_FOUND_ERROR',
+    'REQUEST_TOO_LARGE',
+]);
+
 /** `null` for a request that did not fail. */
 export function aiRequestErrorText(req: AIRequestFailure): AIRequestErrorText | null {
     if (req.status !== 'ERROR') return null;
@@ -49,6 +65,12 @@ export function aiRequestErrorText(req: AIRequestFailure): AIRequestErrorText | 
     if (SERVICE_NOT_AVAILABLE.has(detail)) {
         return {
             message: 'The AI service is not available now. The problem is on our side, not yours. Try again later.',
+            reason: detail,
+        };
+    }
+    if (NOT_FIXED_BY_A_RETRY.has(detail)) {
+        return {
+            message: 'The AI Commissioner is not working now. The problem is on our side, not yours. It will not answer until we fix it.',
             reason: detail,
         };
     }

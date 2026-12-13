@@ -4,6 +4,7 @@ import * as crypto from "crypto";
 import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from "./claude";
 import { writeAuditEvent } from "./audit";
 import { resolveGameSpreads } from "./lib/frozenSpreads";
+import { poolLockFacts } from "./lib/aiLockFacts";
 import { normalizeBanterMood, banterTextFromAI, isPoolCommissionerUid, banterStandingsRow } from "./lib/banter";
 import { GameState, Winner, AIArtifact, AIRequest, BracketPool, Tournament, BracketEntry } from "./types";
 
@@ -276,9 +277,10 @@ export const onAIRequest = onDocumentCreated({
                 gender: bracketPool.gender,
                 seasonYear: bracketPool.seasonYear,
             },
+            lock: poolLockFacts(poolType, poolRaw, Date.now()),
             standings,
             userEntries,
-            teamSeeds: teamSeedMap,              // { "DUKE": 1, "GONZAGA": 2, ... }
+            teamSeeds: teamSeedMap,             // { "DUKE": 1, "GONZAGA": 2, ... }
             topCompetitor: topCompetitor ? {
                 name: topCompetitor.name,
                 score: topCompetitor.score,
@@ -322,6 +324,7 @@ export const onAIRequest = onDocumentCreated({
                 season: poolRaw.season,
                 settings: poolRaw.settings
             },
+            lock: poolLockFacts(poolType, poolRaw, Date.now()),
             standings: allEntries.slice(0, 20),
             userEntries: allEntries.filter(e => e.ownerUid === requestData.userId),
             recentGames
@@ -338,6 +341,7 @@ export const onAIRequest = onDocumentCreated({
                 name: poolRaw.name,
                 props: poolRaw.props
             },
+            lock: poolLockFacts(poolType, poolRaw, Date.now()),
             standings: allCards.sort((a: any, b: any) => b.score - a.score).slice(0, 20),
             userCards: allCards.filter(c => c.userId === requestData.userId)
         };
@@ -360,11 +364,16 @@ export const onAIRequest = onDocumentCreated({
             context: "DISPUTE_RESOLUTION",
             userQuestion: requestData.question,
             poolConfig: {
+                name: pool.name,
+                costPerSquare: pool.costPerSquare,
                 homeTeam: pool.homeTeam,
                 awayTeam: pool.awayTeam,
                 payouts: pool.payouts,
                 rules: pool.ruleVariations
             },
+            // When the grid locks. Without it the AI told a member there was
+            // no lock time while the page showed one (`lib/aiLockFacts.ts`).
+            lock: poolLockFacts(poolType, pool, Date.now()),
             currentScore: pool.scores,
             digits: {
                 current: pool.axisNumbers,

@@ -18,19 +18,19 @@ export const TermsPage: React.FC<Props> = (props) => {
 
             {/* Content — content body (flips) */}
             <div className="max-w-4xl mx-auto px-6 py-16">
-                <h1 className="text-4xl font-display font-extrabold uppercase leading-none text-[color:var(--text)] mb-4">Terms of Service</h1>
+                <h1 className="text-4xl font-poster font-extrabold uppercase leading-none text-[color:var(--text)] mb-4">Terms of Service</h1>
                 <p className="text-muted mb-12 num">Last Updated: March 10, 2026</p>
 
                 <div className="prose max-w-none space-y-8">
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">1. Acceptance of Terms</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">1. Acceptance of Terms</h2>
                         <p className="text-muted leading-relaxed">
                             By accessing or using March Melee Pools ("the Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, please do not use the Service.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">2. Use License</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">2. Use License</h2>
                         <p className="text-muted leading-relaxed mb-4">
                             We grant you a limited, non-exclusive, non-transferable license to use the Service for personal or organizational purposes. You may not:
                         </p>
@@ -44,7 +44,7 @@ export const TermsPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">3. User Responsibilities</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">3. User Responsibilities</h2>
                         <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)] mb-2 mt-6">3.1 Account Security</h3>
                         <p className="text-muted leading-relaxed">
                             You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account.
@@ -66,7 +66,7 @@ export const TermsPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section className="bg-card border border-line rounded-xl p-6">
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">4. Gambling Disclaimer</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">4. Gambling Disclaimer</h2>
                         <p className="text-muted leading-relaxed mb-4">
                             <strong>Important Legal Notice:</strong> March Melee Pools provides a platform for organizing sports pools. We do not facilitate gambling directly.
                         </p>
@@ -80,7 +80,7 @@ export const TermsPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section className="bg-card border border-line rounded-xl p-6">
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">5. SMS/Text Messaging Terms</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">5. SMS/Text Messaging Terms</h2>
                         <p className="text-muted leading-relaxed mb-4">
                             March Melee Pools offers optional SMS/text message notifications to enhance your experience. By opting in to receive text messages, you agree to the following:
                         </p>
@@ -126,7 +126,7 @@ export const TermsPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">6. Pool Management</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">6. Pool Management</h2>
                         <p className="text-muted leading-relaxed mb-4">
                             Pool managers ("Managers") have the following responsibilities:
                         </p>
@@ -142,14 +142,14 @@ export const TermsPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">7. Intellectual Property</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">7. Intellectual Property</h2>
                         <p className="text-muted leading-relaxed">
                             The Service and its original content, features, and functionality are owned by March Melee Pools and are protected by international copyright, trademark, and other intellectual property laws.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">8. Limitation of Liability</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">8. Limitation of Liability</h2>
                         <p className="text-muted leading-relaxed mb-4">
                             To the maximum extent permitted by law, March Melee Pools shall not be liable for:
                         </p>
@@ -166,35 +166,35 @@ export const TermsPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">9. Disclaimer of Warranties</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">9. Disclaimer of Warranties</h2>
                         <p className="text-muted leading-relaxed">
                             The Service is provided "as is" and "as available" without warranties of any kind, either express or implied. We do not guarantee that the Service will be uninterrupted, secure, or error-free.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">10. Dispute Resolution</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">10. Dispute Resolution</h2>
                         <p className="text-muted leading-relaxed">
                             Any disputes arising from these Terms or the Service shall be resolved through binding arbitration in accordance with the laws of the jurisdiction where March Melee Pools is registered, except where prohibited by law.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">11. Termination</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">11. Termination</h2>
                         <p className="text-muted leading-relaxed">
                             We reserve the right to terminate or suspend your account and access to the Service at our sole discretion, without notice, for conduct that we believe violates these Terms or is harmful to other users or the Service.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">12. Changes to Terms</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">12. Changes to Terms</h2>
                         <p className="text-muted leading-relaxed">
                             We reserve the right to modify these Terms at any time. Material changes will be notified via email or a prominent notice on the Service. Continued use after changes constitutes acceptance of the modified Terms.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">13. Contact Information</h2>
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">13. Contact Information</h2>
                         <p className="text-muted leading-relaxed">
                             For questions about these Terms, please contact:
                         </p>

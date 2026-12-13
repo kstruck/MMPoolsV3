@@ -42,8 +42,8 @@ export function StepSquaresPayouts() {
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Payouts</h3>
-      <p className="mb-5 text-sm text-slate-400">How the pot is split between the four quarters, and what happens to a prize nobody wins.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Payouts</h3>
+      <p className="mb-5 text-sm text-muted">How the pot is split between the four quarters, and what happens to a prize nobody wins.</p>
 
       <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
         <NumberField name="squaresPayouts.q1" label="1st quarter %" min={0} max={100} helpId="squaresPayouts" />
@@ -51,11 +51,11 @@ export function StepSquaresPayouts() {
         <NumberField name="squaresPayouts.q3" label="3rd quarter %" min={0} max={100} helpId="squaresPayouts" />
         <NumberField name="squaresPayouts.final" label="Final %" min={0} max={100} helpId="squaresPayouts" />
       </div>
-      <p role={balanced ? undefined : 'alert'} className={`mb-5 text-sm font-semibold ${balanced ? 'text-slate-300' : 'text-rose-400'}`}>
+      <p role={balanced ? undefined : 'alert'} className={`mb-5 text-sm font-semibold ${balanced ? 'text-[color:var(--text)]' : 'text-rose-600 dark:text-rose-400'}`}>
         Total: {total}%{balanced ? '' : ' — the four must add up to exactly 100%'}
       </p>
 
-      <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+      <div className="mb-5 rounded-lg border border-line bg-surface p-4">
         <CheckboxField name="charity.enabled" label="Give part of the pot to a charity" helpId="charity" />
         {charityOn && (
           <div className="mt-3 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -65,7 +65,7 @@ export function StepSquaresPayouts() {
         )}
       </div>
 
-      <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+      <div className="mb-5 rounded-lg border border-line bg-surface p-4">
         <CheckboxField name="ruleVariations.reverseWinners" label="Reverse winners — the square with the digits swapped shares each prize" />
         <CheckboxField name="ruleVariations.quarterlyRollover" label="Roll an unsold prize into the next quarter" />
         {rollover && (
@@ -79,22 +79,22 @@ export function StepSquaresPayouts() {
       </div>
 
       {cost > 0 && balanced && (
-        <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4" data-testid="squares-payout-example">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">If all 100 squares sell at {money(cost)}</p>
+        <div className="rounded-lg border border-line bg-card p-4" data-testid="squares-payout-example">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">If all 100 squares sell at {money(cost)}</p>
           {/* `num`: these recalculate on every keystroke; fixed-width digits stop them jittering. */}
-          <p className="num text-sm text-slate-200">
+          <p className="num text-sm text-[color:var(--text)]">
             Pot {money(pot.gross)}
             {pot.charity > 0 && <> · charity {money(pot.charity)} · prizes {money(pot.net)}</>}
           </p>
-          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-slate-200 sm:grid-cols-4">
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-[color:var(--text)] sm:grid-cols-4">
             {PERIODS.map((p) => {
               const prize = periodBase(example, p);
               return (
                 <li key={p}>
-                  <span className="text-slate-400">{PERIOD_SHORT_LABEL[p]}</span>{' '}
+                  <span className="text-muted">{PERIOD_SHORT_LABEL[p]}</span>{' '}
                   <span className="num font-semibold">{money(prize)}</span>
                   {/* On its own line: four columns are too narrow for "$180 ($90 each)" to sit on one. */}
-                  {reverse && prize > 0 && <span className="num block text-xs text-slate-400">{money(prize / 2)} each</span>}
+                  {reverse && prize > 0 && <span className="num block text-xs text-muted">{money(prize / 2)} each</span>}
                 </li>
               );
             })}

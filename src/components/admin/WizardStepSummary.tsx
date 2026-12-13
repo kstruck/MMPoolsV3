@@ -82,7 +82,7 @@ export const WizardStepSummary: React.FC<WizardStepSummaryProps> = ({
                         <Trophy size={24} />
                     </div>
                     <div>
-                        <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)]">{gameState.name || 'Unnamed Pool'}</h3>
+                        <h3 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)]">{gameState.name || 'Unnamed Pool'}</h3>
                         <p className="text-muted text-sm">Review your pool configuration before launching</p>
                     </div>
                 </div>

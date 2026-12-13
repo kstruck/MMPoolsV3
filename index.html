@@ -3,8 +3,6 @@
 
 <head>
   <!-- Preconnect to critical origins (saves DNS+TLS handshake time) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://a.espncdn.com" />
   <!-- Character Encoding (CRITICAL) -->
   <meta charset="UTF-8" />
@@ -25,11 +23,14 @@
   " /> -->
 
   <!-- Theme Color (Mobile) -->
-  <meta name="theme-color" content="#0A192F" />
+  <meta name="theme-color" content="#faf5e9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141411" media="(prefers-color-scheme: dark)" />
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="icon" type="image/png" href="/logo.png" sizes="96x96" />
-  <link rel="apple-touch-icon" href="/logo.png" />
+  <link rel="icon" type="image/png" href="/brand/captain-32.png" sizes="32x32" />
+  <link rel="icon" type="image/png" href="/brand/captain-16.png" sizes="16x16" />
+  <link rel="icon" type="image/png" href="/brand/captain-96.png" sizes="96x96" />
+  <link rel="apple-touch-icon" href="/brand/captain-180.png" sizes="180x180" />
   <link rel="manifest" href="/manifest.webmanifest" />
 
   <title>Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools</title>
@@ -69,21 +70,15 @@
       "@type": "Organization",
       "name": "March Melee Pools",
       "url": "https://www.marchmeleepools.com",
-      "logo": "https://www.marchmeleepools.com/logo.png"
+      "logo": "https://www.marchmeleepools.com/brand/captain-512.png"
     }
   </script>
 
-  <!-- Non-blocking Google Fonts (prevents render-blocking) -->
-  <link rel="preload" as="style"
-    href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap"
-    rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap"
-      rel="stylesheet" />
-  </noscript>
+  <!-- Self-hosted fonts (Anton + DM Sans, SIL OFL 1.1; licences in /fonts).
+       Preloaded because both are used above the fold on every page. The
+       @font-face rules live in src/index.css. -->
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/anton.woff2" crossorigin />
 </head>
 
 <body class="bg-page text-[color:var(--text)] transition-colors duration-200">
@@ -91,7 +86,7 @@
 
   <!-- Noscript fallback for search engines and users without JavaScript -->
   <noscript>
-    <div style="padding: 40px; max-width: 800px; margin: 0 auto; font-family: sans-serif; color: #e2e8f0;">
+    <div style="padding: 40px; max-width: 800px; margin: 0 auto; font-family: sans-serif; color: #191915;">
       <h1>March Melee Pools - Easy Online Super Bowl Squares & Sports Pools</h1>
       <p>Create and join Super Bowl squares, football pools, and March Madness brackets online. Our platform offers:</p>
       <ul>

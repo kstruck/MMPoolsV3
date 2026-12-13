@@ -1,6 +1,6 @@
 import { useFormContext } from 'react-hook-form';
 import { ColorField, TextField } from '../fields';
-import { brandingStyles, DEFAULT_ACCENT } from '../../../utils/brandingStyles';
+import { brandingStyles, DEFAULT_ACCENT, DEFAULT_PRIMARY_SWATCH } from '../../../utils/brandingStyles';
 
 // Shared branding step (canonical superset: logoUrl + primary/secondary color).
 // Wizards whose docs use different field names (bgColor vs backgroundColor) map
@@ -33,12 +33,12 @@ export function StepBranding({ themedDashboard = false }: StepBrandingProps = {}
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Branding</h3>
-      <p className="mb-1 text-sm text-slate-400">Optional — give your pool a look. You can change this later.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Branding</h3>
+      <p className="mb-1 text-sm text-muted">Optional — give your pool a look. You can change this later.</p>
       {/* T4/D1: branding used to sit behind a $29 "Custom branding" add-on that
           gated nothing. It is included with every pool; say so here, where the
           commissioner is deciding whether it costs them anything. */}
-      <p className="mb-5 text-sm font-semibold text-emerald-400">Included with every pool — free on every plan.</p>
+      <p className="mb-5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">Included with every pool — free on every plan.</p>
 
       <TextField name="branding.logoUrl" label="Logo URL" placeholder="https://…" />
 
@@ -48,8 +48,8 @@ export function StepBranding({ themedDashboard = false }: StepBrandingProps = {}
         <ColorField
           name="branding.primaryColor"
           label={themedDashboard ? 'Primary color — header & buttons' : 'Primary color'}
-          placeholder="#4f46e5"
-          fallback="#4f46e5"
+          placeholder={DEFAULT_PRIMARY_SWATCH}
+          fallback={DEFAULT_PRIMARY_SWATCH}
         />
         <ColorField
           name="branding.secondaryColor"
@@ -102,13 +102,13 @@ export function StepBranding({ themedDashboard = false }: StepBrandingProps = {}
           </div>
         </div>
         {!brand.themed && (
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-faint">
             No primary colour set — your pool uses the standard theme.
           </p>
         )}
       </div>
       ) : (
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-faint">
           Your logo appears on your pool page. Colour theming is live on NFL pool
           pages today — these colours are saved and will apply here when this
           format's page picks them up.

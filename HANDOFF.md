@@ -1,5 +1,109 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-13 — **THE MELEE KIT REDESIGN IS LIVE ON `www`. FRONTEND ONLY.**
+>
+> Kevin approved a full visual redesign ("Melee Kit") and merged and deployed
+> it on 2026-12-13. ACP board tasks #88–#92, #115, #118.
+>
+> | PR | What | State |
+> |---|---|---|
+> | #860 | The redesign across every page: tokens, fonts, Captain logo, new homepage, signed-in screens | merged `8f8cb99e`, `www` redeployed |
+> | #861 | Theme switch on the header bar on every page; the homepage follows light and dark | merged `01d9ff88`, `www` redeployed |
+> | cleanup PR (branch `claude/melee-kit-cleanup`) | Deletes 8 old-logo files, replaces the indigo default swatch, adds this box | **NOT merged, NOT deployed** when this was written |
+>
+> **Deploy evidence.** After #860: the live page served
+> `assets/index-Iz8rP99N.js`; the live bundle named `captain.svg` and no
+> `mmp-logo-mark`; `og-image.png`, `email-logo.png`, `brand/captain.svg` and
+> `favicon.svg` on `www` were byte-identical to `main` (SHA-256). After #861:
+> Kevin reported in chat that the redeploy was complete and that the theme
+> switch shows and the pages render. Nobody re-measured `www` after #861.
+> No functions deploy and no rules deploy was needed for either PR:
+> nothing under `functions/` and no `firestore.rules` line changed.
+>
+> **What it is.**
+> - **Palette:** cream `#faf5e9`, ink `#191915`, orange `#ff510e`. A label on
+>   orange is INK, never white. Headings Anton, body DM Sans.
+> - **How it is wired:** `tailwind.config.js` remaps the old names, so
+>   `navy-*` is the ink scale, `gold-*` and `indigo-*` are the orange accent,
+>   and `slate-*` is a warm charcoal scale. Surfaces use CSS variables from
+>   `src/index.css`: `bg-page`, `bg-surface`, `bg-card`, `bg-cream`,
+>   `border-line`, `text-muted`, `text-faint`, `text-[color:var(--text)]`.
+> - **Logo:** the Captain mark, `public/brand/captain.svg`, named once as
+>   `LOGO_MARK_SRC` in `src/components/Logo.tsx`. Kevin's first message said
+>   "Shield"; the design kit then replaced Shield with Captain as final.
+> - **Share card and email logo:** `public/og-image.png` (1200x630) and
+>   `public/email-logo.png` (589x150) are drawn by
+>   `scripts/generate-brand-images.mjs`. Same paths as before, so email
+>   templates needed no change.
+> - **Homepage:** rebuilt to the kit's reference, with the shared site
+>   `Header`. A Free Squares band shows under the hero only when
+>   `SQUARES_FREE_PROMO` is on, squares creation is open and the live price
+>   is $0.
+>
+> **Three traps this redesign found. Each one cost a fix.**
+> - **An opacity on a CSS-variable colour makes NO class.** `border-line/50`
+>   and `bg-card/95` compile to nothing in Tailwind 3, so the border falls
+>   back to light grey and glares in dark mode. Write `border-line`.
+> - **An ink fill disappears in dark mode.** `bg-navy-900` on a charcoal card
+>   cannot be seen. A selected chip or ink button needs
+>   `dark:bg-[#f6f0e2] dark:text-[#191915]`.
+> - **Do not pin one page to one theme.** #860 pinned `/` to cream in both
+>   themes (`.mk-paper`). Kevin reported it on the live site the same day;
+>   #861 removed it. The hero art is drawn on cream and uses `multiply` in
+>   light mode; over charcoal `multiply` turns it black, so dark mode shows it
+>   unblended (`.dark .mk-hero-art` in `src/index.css`).
+>
+> **Review.** #860: 5 codex rounds on `gpt-5.6-terra`, one finding (fixed),
+> rounds 4 and 5 clean; CI 10 of 10 checks passed. #861: 1 codex round, clean;
+> CI 10 of 10 passed. **No second reviewer saw either PR.** `Greptile
+> Security` returned `neutral` ("used all free review credits this billing
+> period") and `Greptile Review` never appeared. Kevin chose to merge without
+> it and used `--admin`, because branch protection asks for a review.
+>
+> **STILL OPEN.**
+> - **Email templates still use indigo `#4f46e5`** for buttons, headings and
+>   quote bars: `functions/src/emailStyles.ts`, `announcements.ts`,
+>   `invites.ts`, `nflPickConfirmation.ts`, `playoffPools.ts`,
+>   `userManagement.ts`, `shared/emailPromo.ts`, and
+>   `src/services/emailService.ts`. Tests pin the hex. Changing it needs a
+>   functions deploy, so it was left for its own PR.
+> - **`public/mmp-logo-full.png` (1.3 MB, the old crest) is kept ON PURPOSE.**
+>   The Thanksgiving reminder email, already sent
+>   (`thanksgiving-squares-final-reminder.html`), loads it from
+>   `https://www.marchmeleepools.com/mmp-logo-full.png`. Deleting it breaks the
+>   picture in inboxes. A test in `tests/imagePerfBudget.test.ts` holds it.
+> - **Not checked by anyone:** widths other than 375 and 1366; 200% zoom;
+>   reduced motion; a contrast audit; the signed-in header by eye after #861
+>   (tests and the 12 Playwright flows cover it).
+> - **Screens seen only with empty emulator pools:** the bracket builder,
+>   live-scoring states, and anything that needs real game data.
+> - **`/payment-success` and the `/dev/*` routes render no header**, so they
+>   have no theme switch. They follow the saved theme.
+> - **Captain or Shield** is Kevin's call. To swap: replace
+>   `public/brand/captain.svg` and the `captain-*.png` icons, then run
+>   `node scripts/generate-brand-images.mjs`.
+> - **Two tests fail on the Windows box only:**
+>   `tests/site-environment-invariants.test.ts` (2 cases) stops with `sed:
+>   cannot rename ... Invalid cross-device link`. The same tests passed on
+>   Linux in CI for #860 and #861. Not compared against `main` on Windows.
+> - **Other old PNGs stay in `public/`** (`hero-ui.png`, `nfl-pools-hero.png`,
+>   `feature-*.png`, the `*_badge_dark.png` files). They are not logos; the
+>   delete decision for those is still Kevin's.
+> - **A browser console error on every page, not from this work:** the site's
+>   Content Security Policy blocks Cloudflare's
+>   `static.cloudflareinsights.com/beacon.min.js`. Either allow it in the
+>   policy or turn Web Analytics off in Cloudflare.
+>
+> **Gotchas for the next session on this box.**
+> - `npx playwright test` needs the emulators up FIRST, or global setup dies
+>   with "Functions emulator never became ready":
+>   `npx firebase emulators:start --only auth,functions,firestore --project
+>   demo-mmp`.
+> - Do not run `codex exec review` while Playwright runs. The Vite dev server
+>   died with `EBUSY` on a watched file when both ran together.
+> - Another session's emulator can hold port 8080. Check who owns a process
+>   before stopping it.
+
 > ## 🟡 2026-12-09 — **COST CONTROLS PHASE 1 IS REBUILT FOR CLAUDE. IT OWES A FUNCTIONS DEPLOY, A RULES DEPLOY AND TWO TTL POLICIES.**
 >
 > Phase 1 of `docs/plans/PLAN-COST-CONTROLS.md` writes one usage event for

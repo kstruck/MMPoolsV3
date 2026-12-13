@@ -119,16 +119,16 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
             <p className="text-muted font-display font-bold uppercase tracking-[0.05em]">Retrieving pool invitation details...</p>
           </div>
         ) : castPool?.status === 'CANCELED' ? (
-          <div className="max-w-md w-full bg-slate-950 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl">
+          <div className="max-w-md w-full bg-surface border border-line rounded-3xl p-8 text-center shadow-2xl">
             <ShieldAlert className="text-amber-500 w-16 h-16 mx-auto mb-4" />
-            <h2 className="text-2xl font-black text-white mb-2">Pool Canceled</h2>
-            <p className="text-slate-400 text-sm mb-6">
+            <h2 className="text-2xl font-black text-[color:var(--text)] mb-2">Pool Canceled</h2>
+            <p className="text-muted text-sm mb-6">
               This pool was canceled by the commissioner and is no longer accepting members.
               {castPool.cancelReason ? ` Reason: ${castPool.cancelReason}` : ''} Contact {castPool?.managerName || 'the host'} with any questions about dues already paid.
             </p>
             <button
               onClick={() => navigate('/')}
-              className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-ui"
+              className="w-full bg-cream hover:bg-cream text-[color:var(--text)] font-bold py-3 rounded-xl transition-ui"
             >
               Back to Home
             </button>
@@ -136,7 +136,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
         ) : !pool ? (
           <div className="max-w-md w-full bg-card border border-line rounded-3xl p-8 text-center shadow-panel">
             <ShieldAlert className="text-brandred-600 w-16 h-16 mx-auto mb-4" />
-            <h2 className="font-display font-extrabold uppercase text-[28px] leading-none text-[color:var(--text)] mb-2">Invitation Expired</h2>
+            <h2 className="font-poster font-extrabold uppercase text-[28px] leading-none text-[color:var(--text)] mb-2">Invitation Expired</h2>
             <p className="text-muted text-sm mb-6 font-body">
               This pool invitation link is invalid, expired, or has been deleted by the host. Please contact the commissioner.
             </p>
@@ -154,7 +154,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
               <span className="bg-gold-500/10 border border-gold-500/30 text-gold-700 dark:text-gold-400 text-xs font-display font-bold px-3 py-1 rounded-full uppercase tracking-[0.08em] inline-block mb-3">
                 Pool Invitation
               </span>
-              <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.9] text-[color:var(--text)] mb-2">
+              <h2 className="font-poster font-extrabold uppercase text-4xl leading-[0.9] text-[color:var(--text)] mb-2">
                 {pool.name}
               </h2>
               <p className="text-muted text-sm flex items-center justify-center gap-1.5 flex-wrap font-body">
@@ -164,7 +164,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
                     {(castPool.contactMethod === 'email' || castPool.contactMethod === 'both' || !castPool.contactMethod) && pool.contactEmail && (
                       <a
                         href={`mailto:${pool.contactEmail}`}
-                        className="p-1 bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-[#9FB0CC] border border-navy-600/20 rounded-md transition-ui fine:hover:scale-105 flex items-center justify-center cursor-pointer"
+                        className="p-1 bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-[#c9c4b5] border border-navy-600/20 rounded-md transition-ui fine:hover:scale-105 flex items-center justify-center cursor-pointer"
                         title={`Email Host: ${pool.contactEmail}`}
                       >
                         <Mail size={12} />
@@ -192,7 +192,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
                 <span className="text-[color:var(--text)] font-display font-bold text-lg num">${castPool?.settings?.entryFee ?? 0}</span>
               </div>
               <div>
-                <Users className="text-navy-700 dark:text-[#9FB0CC] w-6 h-6 mx-auto mb-1" />
+                <Users className="text-navy-700 dark:text-[#c9c4b5] w-6 h-6 mx-auto mb-1" />
                 <span className="text-[10px] text-muted font-display font-bold uppercase tracking-[0.08em] block">Members</span>
                 <span className="text-[color:var(--text)] font-display font-bold text-lg num">{pool.participantIds?.length ?? 0}</span>
               </div>

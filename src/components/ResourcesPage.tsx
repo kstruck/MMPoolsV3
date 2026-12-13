@@ -28,13 +28,13 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
             />
 
             {/* Hero band — navy chrome (always dark) */}
-            <div className="pt-24 pb-12 bg-navy-950 border-b border-[rgba(230,206,150,0.16)]">
+            <div className="pt-24 pb-12 bg-navy-950 border-b border-[rgba(250,245,233,0.16)]">
                 <div className="max-w-4xl mx-auto px-6 text-center">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/10 border border-gold-500/25 text-gold-400 mb-6">
                         <BookOpen size={14} /> Knowledge Base
                     </div>
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-white mb-6">Guides & Resources</h1>
-                    <p className="text-lg font-body text-[#9FB0CC] max-w-2xl mx-auto">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-5xl leading-[0.95] text-white mb-6">Guides & Resources</h1>
+                    <p className="text-lg font-body text-[#c9c4b5] max-w-2xl mx-auto">
                         Everything you need to know about setting up, running, and winning your office sports pools.
                     </p>
                 </div>
@@ -48,7 +48,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                         <div className="p-3 rounded-xl bg-gold-500/15 text-gold-600 dark:text-gold-400">
                             <Trophy size={32} />
                         </div>
-                        <h2 className="font-display font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">How to Set Up an NFL Playoff Pool</h2>
+                        <h2 className="font-poster font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">How to Set Up an NFL Playoff Pool</h2>
                     </div>
                     <p className="text-lg font-body text-[color:var(--text)] leading-relaxed">
                         Running an <strong>NFL Playoff Pool</strong> is one of the best ways to keep your group engaged after the regular season ends. Unlike a standard bracket, a Playoff Ranking pool requires strategy that balances risk and reward.
@@ -76,10 +76,10 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                 {/* ARTICLE 2: SUPER BOWL SQUARES */}
                 <article className="prose max-w-none">
                     <div className="flex items-center gap-4 mb-6">
-                        <div className="p-3 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC]">
+                        <div className="p-3 rounded-xl bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5]">
                             <LayoutGrid size={32} />
                         </div>
-                        <h2 className="font-display font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">The Official Rules for Super Bowl Squares</h2>
+                        <h2 className="font-poster font-bold uppercase text-3xl leading-[0.95] text-[color:var(--text)] m-0">The Official Rules for Super Bowl Squares</h2>
                     </div>
                     <p className="text-lg font-body text-[color:var(--text)] leading-relaxed">
                         <strong>Super Bowl Squares</strong> is the king of office pools because absolutely no football knowledge is required to win. Whether you call it a "Football Box Pool" or "Grid Pool," the rules are simple.
@@ -107,11 +107,11 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ user, onLogin, onS
                 </article>
 
                 <div className="pt-12 text-center">
-                    <h3 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-6">Ready to host your own pool?</h3>
+                    <h3 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-6">Ready to host your own pool?</h3>
                     <button
                         onClick={canCreate ? onSignup : undefined}
                         disabled={!canCreate}
-                        className="bg-brandred-600 hover:bg-brandred-500 text-white px-8 py-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:bg-brandred-600 disabled:shadow-none"
+                        className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-8 py-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:bg-gold-500 disabled:shadow-none"
                         title={canCreate ? 'Start a Free Pool' : 'Pool creation is coming soon'}
                     >
                         {canCreate ? 'Start a Free Pool' : 'Pool Creation Coming Soon'}

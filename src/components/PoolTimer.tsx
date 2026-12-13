@@ -65,7 +65,7 @@ export const PoolTimer: React.FC<PoolTimerProps> = ({ targetDate, gameStatus, is
     }
 
     if (!targetDate || !timeLeft) {
-        return <span className="text-[#9FB0CC] font-display font-bold uppercase tracking-wider text-xs">Waiting for Schedule</span>;
+        return <span className="text-[#c9c4b5] font-display font-bold uppercase tracking-wider text-xs">Waiting for Schedule</span>;
     }
 
     // Determine color based on time remaining
@@ -83,7 +83,7 @@ export const PoolTimer: React.FC<PoolTimerProps> = ({ targetDate, gameStatus, is
             <span>{timeLeft.h.toString().padStart(2, '0')}h </span>
             <span>{timeLeft.m.toString().padStart(2, '0')}m </span>
             <span>{timeLeft.s.toString().padStart(2, '0')}s</span>
-            <p className="text-[10px] text-[#9FB0CC] font-body font-bold uppercase tracking-widest mt-1">
+            <p className="text-[10px] text-[#c9c4b5] font-body font-bold uppercase tracking-widest mt-1">
                 Kickoff · {formatDeadline(new Date(targetDate).getTime())}
             </p>
         </div>

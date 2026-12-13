@@ -479,7 +479,7 @@ export const SuperAdminNFLSpreads: React.FC = () => {
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="bg-gold-foil hover:brightness-105 disabled:opacity-50 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-8 py-3 rounded-md flex items-center gap-2 shadow-[0_6px_16px_rgba(140,109,51,0.28)] fine:hover:-translate-y-px transition-ui duration-150"
+              className="bg-gold-foil hover:brightness-105 disabled:opacity-50 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-8 py-3 rounded-md flex items-center gap-2 shadow-[0_6px_16px_rgba(25,25,21,0.28)] fine:hover:-translate-y-px transition-ui duration-150"
             >
               {isSaving ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
               Save Working Lines

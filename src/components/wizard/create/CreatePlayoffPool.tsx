@@ -35,22 +35,22 @@ function StepPlayoffDetails() {
   // (codex, PR 2 r3). A form left open past this is still caught by the
   // server, and its message is shown.
   const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
-  const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
+  const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Playoff details</h3>
-      <p className="mb-5 text-sm text-slate-400">Season, lock time, and how each round scores.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Playoff details</h3>
+      <p className="mb-5 text-sm text-muted">Season, lock time, and how each round scores.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
       <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate">
         <input id="lockDate" type="datetime-local" min={earliest} className={inputCls} {...register('lockDate')} />
       </Field>
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
-      <p className="-mt-2 mb-4 text-xs text-slate-400">
+      <p className="-mt-2 mb-4 text-xs text-muted">
         Required, and in your own time zone. Set it to the first Wild Card kickoff. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
       </p>
       <MultiEntryFields />
-      <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">Round multipliers</p>
+      <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Round multipliers</p>
       <div className="grid grid-cols-2 gap-x-4">
         {/* ONE topic for all four (T12). Four boxes are one decision — how
             steeply a round outweighs the one before it — and four tooltips
@@ -122,9 +122,9 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   ], [user, onComplete]);
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create a Playoff Challenge pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Playoff Challenge pool</h1>
       </div>
       <WizardShell
         poolType="NFL_PLAYOFFS"
