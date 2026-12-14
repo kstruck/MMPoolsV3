@@ -19,6 +19,7 @@
 > | #864, #866, #872 | Melee Kit cleanup (the "cleanup PR" the 2026-12-13 box below calls not merged — it merged as #864), the full homepage footer, honest footer link targets | `www` | **deployed — Kevin's report** |
 > | #874 | Squares create wizard counts the charity share in the payout total | `www` | **deployed — Kevin's report** |
 > | #851, #853 | Aikido first-scan findings (dependencies, `joinPreview` SSRF, gitleaks pin); the `www` container runs as the non-root nginx user | functions and the `www` image | not recorded |
+> | #876 | P03: a preview page for the custom football squares generator (`/football-squares-generator/preview/`) | `www` | **not confirmed** — it merged 2026-12-14T05:55Z, after Kevin's deploy report |
 > | #749, #870, #875, #857 | The `mmp-pool-admin` skill; private P03–P26 reviews; codex on the Windows box runs `gpt-5.6-terra`; the `AGENTS.md` restructure (box below) | docs only | nothing to deploy |
 >
 > **To re-measure `www` instead of relying on the report:** the live site
