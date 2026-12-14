@@ -101,13 +101,19 @@ codex exec review --uncommitted                   # work not yet committed
 
 - ⚠️ **In the cloud container codex starts logged out. Log it in — do not
   record the round as owed.** The model follows the login, so run
-  `codex login status` first: on an API key it is `gpt-6.2-sol`; on a
-  ChatGPT-account login that model is refused and `gpt-5.6-terra` answers.
+  `codex login status` first, then probe the model before a paid round.
+- 🛑 **On the Windows box it is `-m gpt-5.6-terra` on the ChatGPT login.
+  `gpt-6.2-sol` cannot run there** (measured 2026-12-13): the ChatGPT login
+  refuses it, and an API key from Kevin's OpenAI organization is refused with
+  `codex_byok_restricted_by_api_credit_promo`. Kevin keeps that credit — do not
+  propose cancelling it. Never `codex logout` the default login to try a key.
+  The cloud container is not measured. Both error messages and the reasoning:
+  [docs/agent/codex-review.md](docs/agent/codex-review.md).
 
 ```bash
-printenv OPENAI_API_KEY | codex login --with-api-key
+printenv OPENAI_API_KEY | codex login --with-api-key                              # cloud container only
 codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null   # probe before a paid round
-codex exec review --base origin/main -m gpt-6.2-sol
+codex exec review --base origin/main -m gpt-5.6-terra </dev/null                  # Windows box, ChatGPT login
 ```
 
 - **An unavailable reviewer is never a clean reviewer.** If authentication
