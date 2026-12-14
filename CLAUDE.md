@@ -238,8 +238,11 @@ codex login status
 ⚠️ **Two more ways a codex invocation is not a round**, both seen on #874. A run
 whose every command dies with `CreateProcessAsUserW failed: 5 (Access is
 denied.)` ends with "the requested diff could not be inspected" and still exits
-0 — it happened from Git Bash, and the same review run from PowerShell
-(`cmd /c "codex exec review ... < NUL > out.txt 2>&1"`) worked. And codex's
+0. A second run of the same review, started from PowerShell
+(`cmd /c "codex exec review ... < NUL > out.txt 2>&1"`), read the diff and gave
+a verdict, though two of its commands were denied the same way — so the cause is
+not established and the shell may be a coincidence. Read the final verdict and
+count the `git diff` commands that succeeded; retry once before giving up. And codex's
 sandbox could not spawn esbuild, so it could not run Vitest: a clean codex round
 is a read of the diff plus `tsc` and eslint, never proof the tests pass.
 
