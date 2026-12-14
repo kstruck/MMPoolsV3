@@ -4,7 +4,9 @@ import * as crypto from "crypto";
 import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from "./claude";
 import { writeAuditEvent } from "./audit";
 import { resolveGameSpreads } from "./lib/frozenSpreads";
-import { poolLockFacts, nflSeasonWeekFacts, isNFLSeasonPoolType } from "./lib/aiLockFacts";
+import {
+    poolLockFacts, nflSeasonWeekFacts, isNFLSeasonPoolType, aiCurrentWeek, AI_WEEK_HOLD_LOOKBACK_MS,
+} from "./lib/aiLockFacts";
 import { loadWeekContext } from "./reminders";
 import { normalizeBanterMood, banterTextFromAI, isPoolCommissionerUid, banterStandingsRow } from "./lib/banter";
 import { GameState, Winner, AIArtifact, AIRequest, BracketPool, Tournament, BracketEntry } from "./types";
@@ -304,14 +306,27 @@ export const onAIRequest = onDocumentCreated({
         
         // WHICH GAMES. This used to be `limit(32)` of the season in no order:
         // not a week, so no lock time could be worked out from it, and the AI
-        // was given the rule alone. Now it is the FULL current week — the week
-        // the reminders job calls current (`loadWeekContext`: the earliest week
-        // that still has a game to start), so the two cannot disagree.
+        // was given the rule alone. Now it is the FULL current week.
+        //
+        // WHICH WEEK. The reminders' week (`loadWeekContext`: the earliest week
+        // that still has a game to start), HELD BACK while a game that has
+        // kicked off is not FINAL (`aiCurrentWeek`). Without the hold, from the
+        // last kickoff of a week until that game ends the AI got NEXT week's
+        // games, and "who won this week" was answered about the wrong week.
         const now = Date.now();
         const seasonType = Number(poolRaw.seasonType || 2);
         let currentWeek: number | null = null;
         try {
-            currentWeek = (await loadWeekContext(db, poolRaw.season, seasonType, now))?.week ?? null;
+            const nextWeek = (await loadWeekContext(db, poolRaw.season, seasonType, now))?.week ?? null;
+            // Games that kicked off in the last day. Same (season, startTime)
+            // index as `loadWeekContext`; seasonType is filtered in memory for
+            // the same reason (no index holds it with startTime).
+            const startedSnap = await db.collection('nfl_games')
+                .where('season', '==', poolRaw.season)
+                .where('startTime', '>', now - AI_WEEK_HOLD_LOOKBACK_MS)
+                .where('startTime', '<=', now)
+                .get();
+            currentWeek = aiCurrentWeek(nextWeek, startedSnap.docs.map(d => d.data()), seasonType, now);
         } catch (e) {
             // Not fatal: the member still gets an answer, from the fallback below.
             console.warn(`[AI] Could not read the current week for pool ${poolId}; sending a season sample.`, e);
@@ -354,7 +369,7 @@ export const onAIRequest = onDocumentCreated({
             userEntries: allEntries.filter(e => e.ownerUid === requestData.userId),
             currentWeek,
             gamesScope: currentWeek !== null
-                ? `Every game of week ${currentWeek}, the earliest week that still has a game to start.`
+                ? `Every game of week ${currentWeek}. It is the current week: the earliest week that has a game still to start or a game that has started and is not final.`
                 : "No week still has a game to start. These are up to 32 games of the season in no order, NOT one week.",
             games: weekFacts ? weekFacts.games : resolvedGames
         };

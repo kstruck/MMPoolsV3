@@ -3,6 +3,7 @@ import type { User } from '../types';
 import { Trophy, Shield, CheckCircle2, Heart } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { LandingActions } from './landing/LandingActions';
 
 interface MarchMadnessLandingProps {
     user?: User | null;
@@ -16,6 +17,16 @@ interface MarchMadnessLandingProps {
 
 /* Nav / hero / footer stay navy chrome in both themes; the content sections
    between them flip cream <-> navy via CSS-var surfaces (bg-page/surface/card). */
+
+/* BRACKET CREATION IS CLOSED IN THE OFFSEASON, AND THIS PAGE SAYS SO. There is
+   no season switch for brackets: the bracket card on `/create-pool`
+   (`CreatePoolSelection`) is a fixed, locked card that reads "Closed — Opens
+   March 2027". A live "Create" button here would send a visitor to that locked
+   card. So the button is disabled and carries the same words;
+   `tests/landing-page-actions.test.ts` fails if the two ever disagree. When
+   brackets reopen, change both. */
+const BRACKET_CREATION_OPEN = false;
+const BRACKET_CLOSED_LABEL = 'Closed — Opens March 2027';
 
 export const MarchMadnessLanding: React.FC<MarchMadnessLandingProps> = ({ user, isManager = false, onLogin, onSignup, onLogout, onCreatePool }) => {
     return (
@@ -47,6 +58,13 @@ export const MarchMadnessLanding: React.FC<MarchMadnessLandingProps> = ({ user, 
                     <p className="font-body text-[#c9c4b5] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
                         Host your own March Madness pool with automated scoring, live updates, and custom payout rules. Engage your office, friends, or raise money for charity with our professional platform.
                     </p>
+
+                    <LandingActions
+                        createLabel="Create a Bracket Pool"
+                        closedLabel={BRACKET_CLOSED_LABEL}
+                        canCreate={BRACKET_CREATION_OPEN}
+                        onCreate={onCreatePool}
+                    />
                 </div>
             </section>
 

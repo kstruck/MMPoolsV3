@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { poolLockFacts, squaresLockFacts, nflSeasonWeekFacts, isNFLSeasonPoolType } from "../lib/aiLockFacts";
+import {
+    poolLockFacts, squaresLockFacts, nflSeasonWeekFacts, isNFLSeasonPoolType, aiCurrentWeek, AI_WEEK_HOLD_LOOKBACK_MS,
+} from "../lib/aiLockFacts";
 import { weekLockAtFor, nextLockAtFor, gameLockAtFor } from "../shared/nflLockMode";
 import { squaresPicksCloseMs, SQUARES_LOCK_LEAD_MS } from "../shared/squaresDefaults";
 
@@ -304,6 +306,63 @@ describe("nflSeasonWeekFacts", () => {
     });
 });
 
+// The limit recorded on #871: from the last kickoff of a week until that game
+// ends, "the earliest week with a game still to start" is already NEXT week.
+describe("aiCurrentWeek", () => {
+    const HOUR = 3_600_000;
+    const MNF = Date.parse("2026-12-22T01:15:00.000Z"); // week 16's last kickoff
+    const g = (over: Record<string, unknown>) => ({ seasonType: 2, week: 16, startTime: MNF, status: "IN_PROGRESS", ...over });
+
+    it("holds the week while its last game is in progress", () => {
+        expect(aiCurrentWeek(17, [g({})], 2, MNF + HOUR)).toBe(16);
+    });
+
+    it("moves to the next week when that game is FINAL", () => {
+        expect(aiCurrentWeek(17, [g({ status: "FINAL" })], 2, MNF + 4 * HOUR)).toBe(17);
+    });
+
+    it("a game the feed still calls SCHEDULED after kickoff holds the week", () => {
+        expect(aiCurrentWeek(17, [g({ status: "SCHEDULED" })], 2, MNF + 60_000)).toBe(16);
+        expect(aiCurrentWeek(17, [g({ status: undefined })], 2, MNF + 60_000)).toBe(16);
+    });
+
+    it("a CANCELLED game does not hold the week", () => {
+        expect(aiCurrentWeek(17, [g({ status: "CANCELLED" })], 2, MNF + HOUR)).toBe(17);
+    });
+
+    it("no game held: the reminders' week, unchanged", () => {
+        expect(aiCurrentWeek(16, [], 2, MNF - HOUR)).toBe(16);
+        expect(aiCurrentWeek(null, [], 2, MNF)).toBeNull();
+        // Mid-week: Thursday is final, Sunday is still to start.
+        expect(aiCurrentWeek(16, [g({ status: "FINAL", startTime: MNF - 96 * HOUR })], 2, MNF - 72 * HOUR)).toBe(16);
+    });
+
+    it("the last game of the season: held with no next week, then null", () => {
+        expect(aiCurrentWeek(null, [g({ week: 18 })], 2, MNF + HOUR)).toBe(18);
+        expect(aiCurrentWeek(null, [g({ week: 18, status: "FINAL" })], 2, MNF + 4 * HOUR)).toBeNull();
+    });
+
+    it("ignores a different season type, a future game and a stale game", () => {
+        expect(aiCurrentWeek(17, [g({ seasonType: 3 })], 2, MNF + HOUR)).toBe(17);
+        expect(aiCurrentWeek(17, [g({})], 2, MNF - 1)).toBe(17);
+        // A postponed game left SCHEDULED must not hold an old week for ever.
+        expect(aiCurrentWeek(17, [g({ status: "SCHEDULED" })], 2, MNF + AI_WEEK_HOLD_LOOKBACK_MS)).toBe(17);
+        expect(aiCurrentWeek(17, [g({ status: "SCHEDULED" })], 2, MNF + AI_WEEK_HOLD_LOOKBACK_MS - 1)).toBe(16);
+    });
+
+    it("takes the earliest held week and never a week later than the reminders'", () => {
+        expect(aiCurrentWeek(17, [g({ week: 16 }), g({ week: 15 })], 2, MNF + HOUR)).toBe(15);
+        expect(aiCurrentWeek(16, [g({ week: 17 })], 2, MNF + HOUR)).toBe(16);
+    });
+
+    it("skips a game with no usable week or kickoff, and never throws", () => {
+        for (const bad of [{ week: "x" }, { week: 0 }, { week: 1.5 }, { startTime: "soon" }, { startTime: 0 }]) {
+            expect(aiCurrentWeek(17, [g(bad)], 2, MNF + HOUR), JSON.stringify(bad)).toBe(17);
+        }
+        expect(aiCurrentWeek(17, [{}], 2, MNF)).toBe(17);
+    });
+});
+
 describe("onAIRequest facts", () => {
     // The helper is of no use if the trigger does not send it. The trigger
     // needs firebase-admin, so its source is read: each of the four branches
@@ -337,6 +396,9 @@ describe("onAIRequest facts", () => {
         // The week query has no limit; only the no-week fallback keeps one.
         expect(branch).toMatch(/currentWeek !== null\s*\?\s*await gamesQuery\.where\('week', '==', currentWeek\)\.get\(\)\s*:\s*await gamesQuery\.limit\(32\)\.get\(\)/);
         expect(branch.match(/\.limit\(32\)/g)?.length).toBe(1);
+        // The week is held until its last game is FINAL, off the (season, startTime) index.
+        expect(branch).toContain("currentWeek = aiCurrentWeek(nextWeek, startedSnap.docs.map(d => d.data()), seasonType, now);");
+        expect(branch).toMatch(/\.where\('season', '==', poolRaw\.season\)\s*\.where\('startTime', '>', now - AI_WEEK_HOLD_LOOKBACK_MS\)\s*\.where\('startTime', '<=', now\)\s*\.get\(\)/);
         // Spreads are still resolved before the model sees a game.
         expect(branch).toContain("await resolveGameSpreads(");
         expect(branch).toContain("nflSeasonWeekFacts(poolType, poolRaw, currentWeek, resolvedGames, now)");

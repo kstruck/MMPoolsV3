@@ -315,7 +315,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                 <div className="max-w-5xl mx-auto px-6 relative z-10 text-center space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-500">
                     <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 shadow-md bg-gold-500/10 border border-gold-500/25 backdrop-blur-md">
                         <Sparkles size={14} className="text-gold-400 animate-spin-slow" />
-                        <span className="font-display font-bold text-[10px] uppercase tracking-[0.16em] text-gold-400">Monetization Dashboard V3</span>
+                        <span className="font-display font-bold text-[10px] uppercase tracking-[0.16em] text-gold-400">Pricing & Hosting</span>
                     </div>
 
                     <h1 className="font-poster font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight leading-[0.9]">
