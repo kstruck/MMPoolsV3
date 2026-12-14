@@ -191,6 +191,40 @@ try {
     assert(await sheet.locator('#print').isVisible());
   }
   assert.equal(await sheet.evaluate(() => window.calls),2);
+  const generatorUrl = origin + '/football-squares-generator/preview/';
+  assert(!sitemap.includes('/football-squares-generator/'));
+  const generator = await page(true, generatorUrl);
+  const blank = await page(false, generatorUrl);
+  for (const view of [generator, blank]) {
+    await checkChrome(view);
+    assert.equal(await view.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow');
+    assert.equal(await view.locator('.grid-cols-11').innerHTML(), await sheet.locator('.grid-cols-11').innerHTML());
+    assert.equal(await view.locator('#print').isVisible(), view === generator);
+  }
+  await generator.fill('#title', '<b>Office</b>');
+  assert.equal(await generator.locator('#title-text').innerText(), '<b>Office</b>');
+  await generator.evaluate(() => { window.calls = 0; window.print = () => window.calls++; });
+  for (const [id, length] of [['title',34],['across',20],['down',20]]) {
+    await generator.fill('#'+id, 'W'.repeat(length));
+    assert.equal(await generator.locator('#'+id+'-text').innerText(), 'W'.repeat(length));
+  }
+  for (const width of [390,1440]) {
+    await generator.setViewportSize({width,height:850});
+    assert.equal(await generator.evaluate(() => document.documentElement.scrollWidth-innerWidth),0);
+    await generator.locator('#print').press('Enter');
+    await generator.emulateMedia({media:'print'});
+    assert.equal(await generator.locator('header:visible, footer:visible, button:visible').count(),0);
+    assert.equal(await generator.locator('.grid-cols-11 > div:visible').count(),121);
+    for (const format of ['Letter','A4']) {
+      const pdf = await generator.pdf({format, landscape:true, printBackground:true});
+      assert.equal(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length,1);
+    }
+    await generator.emulateMedia({media:'screen'});
+  }
+  assert.equal(await generator.evaluate(() => window.calls),2);
+  await generator.getByText('Clear labels',{exact:true}).click();
+  await generator.waitForFunction(() => document.querySelector('#title-text').textContent === 'Football Squares');
+  console.log('P03 passed shared layout, no-JS, grid parity, custom labels, reset and four PDF checks.');
   // A click must load a new document. BrowserRouter history alone would
   // leave the Squares document on screen at the destination's URL.
   for (const view of [p, sheet]) {
