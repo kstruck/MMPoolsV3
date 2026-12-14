@@ -592,7 +592,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <button onClick={onBack} className="p-2 rounded-full hover:bg-card text-muted hover:text-[color:var(--text)] transition-colors"><ArrowLeft size={20} /></button>
-            <div><h1 className="text-xl font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] flex items-center gap-2"><Settings className="text-gold-500" size={20} /> {gameState.name} {gameState.charity?.enabled && <span className="text-xs font-display font-bold uppercase tracking-[0.08em] bg-[#FBF3E0] text-gold-700 border border-[#EAD9A8] px-2 py-0.5 rounded-full">Charity</span>}</h1><p className="text-xs font-body text-muted">Admin Editor</p></div>
+            <div><h1 className="text-xl font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] flex items-center gap-2"><Settings className="text-gold-500" size={20} /> {gameState.name} {gameState.charity?.enabled && <span className="text-xs font-display font-bold uppercase tracking-[0.08em] bg-[#ffe1cc] text-gold-700 border border-[#ffc7a5] px-2 py-0.5 rounded-full">Charity</span>}</h1><p className="text-xs font-body text-muted">Admin Editor</p></div>
           </div>
           <div className="flex gap-2">
             <Button onClick={onShare} variant="ghost" size="sm"><Share2 size={14} /> Share</Button>
@@ -802,7 +802,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         onClick={handleRandomizeWinner}
                         disabled={!randomizerAvailable || isRandomizing}
                         className={`w-full py-6 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-xl transition-ui duration-150 flex flex-col items-center gap-2 ${randomizerAvailable
-                          ? 'bg-gold-foil text-navy-900 hover:brightness-105 fine:hover:-translate-y-px shadow-[0_6px_16px_rgba(140,109,51,0.28)]'
+                          ? 'bg-gold-foil text-navy-900 hover:brightness-105 fine:hover:-translate-y-px shadow-[0_6px_16px_rgba(25,25,21,0.28)]'
                           : 'bg-card text-faint border border-line cursor-not-allowed'
                           }`}
                       >
@@ -934,7 +934,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setPayingId(null);
                                       }
                                     }}
-                                    className={'px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 disabled:opacity-50 disabled:cursor-wait ' + (win.isPaid ? 'bg-[#0F7B4A] text-white' : 'bg-navy-800 hover:bg-navy-700 text-white')}
+                                    className={'px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 disabled:opacity-50 disabled:cursor-wait ' + (win.isPaid ? 'bg-[#0F7B4A] text-white' : 'bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white')}
                                   >
                                     {win.isPaid ? <span className="flex items-center gap-1"><CheckCircle size={14} /> Paid</span> : 'Mark Paid'}
                                   </button>
@@ -1141,13 +1141,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <div className="flex bg-card rounded-lg p-1 border border-line">
                       <button
                         onClick={() => setPlayerTab('grid')}
-                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'grid' ? 'bg-navy-800 text-white shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
+                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'grid' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
                       >
                         Grid
                       </button>
                       <button
                         onClick={() => setPlayerTab('props')}
-                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'props' ? 'bg-navy-800 text-white shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
+                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'props' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
                       >
                         Side Hustle
                       </button>
@@ -1429,7 +1429,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {
         isRandomizing && (
           <OverlayRoot id="squares-randomizer" dialog={false} className="fixed inset-0 bg-black/90 z-[100] flex flex-col items-center justify-center backdrop-blur-md cursor-wait">
-            <h2 className="text-4xl md:text-6xl font-display font-extrabold uppercase leading-[0.9] text-white mb-8 animate-pulse text-center">PICKING A WINNER</h2>
+            <h2 className="text-4xl md:text-6xl font-poster font-extrabold uppercase leading-[0.9] text-white mb-8 animate-pulse text-center">PICKING A WINNER</h2>
             <div className="w-64 h-64 bg-navy-900 rounded-3xl border-4 border-gold-500 flex items-center justify-center shadow-[0_0_100px_rgba(201,168,103,0.5)]">
               <span className="text-8xl font-display font-bold text-white tabular-nums">
                 {randomizingNumber}

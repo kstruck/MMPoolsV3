@@ -62,7 +62,7 @@ export const WizardStepBrandingAdmin: React.FC<WizardStepBrandingAdminProps> = (
                             )}
 
                             <div className="w-full">
-                                <label className="block text-center cursor-pointer bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] py-2 px-4 rounded-md transition-ui duration-150 fine:hover:-translate-y-px text-sm">
+                                <label className="block text-center cursor-pointer bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] py-2 px-4 rounded-md transition-ui duration-150 fine:hover:-translate-y-px text-sm">
                                     Upload Logo (Max 2MB)
                                     <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
                                 </label>

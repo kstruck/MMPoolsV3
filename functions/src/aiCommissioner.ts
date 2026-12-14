@@ -4,6 +4,10 @@ import * as crypto from "crypto";
 import { generateAIResponse, AIProviderError, COMMISSIONER_SYSTEM_PROMPT, BANTER_SYSTEM_PROMPT, claudeApiKey, AI_TRIGGER_TIMEOUT_SECONDS } from "./claude";
 import { writeAuditEvent } from "./audit";
 import { resolveGameSpreads } from "./lib/frozenSpreads";
+import {
+    poolLockFacts, nflSeasonWeekFacts, isNFLSeasonPoolType, aiCurrentWeek, AI_WEEK_HOLD_LOOKBACK_MS,
+} from "./lib/aiLockFacts";
+import { loadWeekContext } from "./reminders";
 import { normalizeBanterMood, banterTextFromAI, isPoolCommissionerUid, banterStandingsRow } from "./lib/banter";
 import { GameState, Winner, AIArtifact, AIRequest, BracketPool, Tournament, BracketEntry } from "./types";
 
@@ -276,9 +280,10 @@ export const onAIRequest = onDocumentCreated({
                 gender: bracketPool.gender,
                 seasonYear: bracketPool.seasonYear,
             },
+            lock: poolLockFacts(poolType, poolRaw, Date.now()),
             standings,
             userEntries,
-            teamSeeds: teamSeedMap,              // { "DUKE": 1, "GONZAGA": 2, ... }
+            teamSeeds: teamSeedMap,             // { "DUKE": 1, "GONZAGA": 2, ... }
             topCompetitor: topCompetitor ? {
                 name: topCompetitor.name,
                 score: topCompetitor.score,
@@ -299,19 +304,56 @@ export const onAIRequest = onDocumentCreated({
         const entriesSnap = await poolRef.collection('entries').limit(60).get();
         const allEntries = entriesSnap.docs.map(d => d.data());
         
-        const gamesSnap = await db.collection('nfl_games')
+        // WHICH GAMES. This used to be `limit(32)` of the season in no order:
+        // not a week, so no lock time could be worked out from it, and the AI
+        // was given the rule alone. Now it is the FULL current week.
+        //
+        // WHICH WEEK. The reminders' week (`loadWeekContext`: the earliest week
+        // that still has a game to start), HELD BACK while a game that has
+        // kicked off is not FINAL (`aiCurrentWeek`). Without the hold, from the
+        // last kickoff of a week until that game ends the AI got NEXT week's
+        // games, and "who won this week" was answered about the wrong week.
+        const now = Date.now();
+        const seasonType = Number(poolRaw.seasonType || 2);
+        let currentWeek: number | null = null;
+        try {
+            const nextWeek = (await loadWeekContext(db, poolRaw.season, seasonType, now))?.week ?? null;
+            // Games that kicked off in the last day. Same (season, startTime)
+            // index as `loadWeekContext`; seasonType is filtered in memory for
+            // the same reason (no index holds it with startTime).
+            const startedSnap = await db.collection('nfl_games')
+                .where('season', '==', poolRaw.season)
+                .where('startTime', '>', now - AI_WEEK_HOLD_LOOKBACK_MS)
+                .where('startTime', '<=', now)
+                .get();
+            currentWeek = aiCurrentWeek(nextWeek, startedSnap.docs.map(d => d.data()), seasonType, now);
+        } catch (e) {
+            // Not fatal: the member still gets an answer, from the fallback below.
+            console.warn(`[AI] Could not read the current week for pool ${poolId}; sending a season sample.`, e);
+        }
+        const gamesQuery = db.collection('nfl_games')
             .where('season', '==', poolRaw.season)
-            .where('seasonType', '==', Number(poolRaw.seasonType || 2))
-            .limit(32)
-            .get();
+            .where('seasonType', '==', seasonType);
+        // No current week (season over, or the schedule is not loaded): the old
+        // sample, and it is LABELLED as one so the model does not read it as a week.
+        const gamesSnap = currentWeek !== null
+            ? await gamesQuery.where('week', '==', currentWeek).get()
+            : await gamesQuery.limit(32).get();
         // `frozen ?? working` (PLAN-NFL-SPREAD-FREEZE R1). These game documents are
         // handed to the model as FACTS and quoted back to a member, spread included,
         // so an unresolved read lets the assistant state a line the pool is not
         // graded on.
-        const recentGames = await resolveGameSpreads(
+        const resolvedGames = await resolveGameSpreads(
             db,
             gamesSnap.docs.map(d => ({ ...(d.data() as Record<string, unknown>), id: d.id })),
         );
+
+        // Real lock times for Pick'em, Survivor and Margin, from the rules the
+        // server enforces picks with (`lib/aiLockFacts.ts`). The Playoff
+        // Challenge has one lock for the whole pool, read as before.
+        const weekFacts = currentWeek !== null && isNFLSeasonPoolType(poolType)
+            ? nflSeasonWeekFacts(poolType, poolRaw, currentWeek, resolvedGames, now)
+            : null;
 
         facts = {
             context: "NFL_POOL_INSIGHT",
@@ -322,9 +364,14 @@ export const onAIRequest = onDocumentCreated({
                 season: poolRaw.season,
                 settings: poolRaw.settings
             },
+            lock: weekFacts ? weekFacts.lock : poolLockFacts(poolType, poolRaw, now),
             standings: allEntries.slice(0, 20),
             userEntries: allEntries.filter(e => e.ownerUid === requestData.userId),
-            recentGames
+            currentWeek,
+            gamesScope: currentWeek !== null
+                ? `Every game of week ${currentWeek}. It is the current week: the earliest week that has a game still to start or a game that has started and is not final.`
+                : "No week still has a game to start. These are up to 32 games of the season in no order, NOT one week.",
+            games: weekFacts ? weekFacts.games : resolvedGames
         };
     } else if (poolType === 'PROPS') {
         // ── PROPS POOL: Context ────────────────────────────────────
@@ -338,6 +385,7 @@ export const onAIRequest = onDocumentCreated({
                 name: poolRaw.name,
                 props: poolRaw.props
             },
+            lock: poolLockFacts(poolType, poolRaw, Date.now()),
             standings: allCards.sort((a: any, b: any) => b.score - a.score).slice(0, 20),
             userCards: allCards.filter(c => c.userId === requestData.userId)
         };
@@ -360,11 +408,16 @@ export const onAIRequest = onDocumentCreated({
             context: "DISPUTE_RESOLUTION",
             userQuestion: requestData.question,
             poolConfig: {
+                name: pool.name,
+                costPerSquare: pool.costPerSquare,
                 homeTeam: pool.homeTeam,
                 awayTeam: pool.awayTeam,
                 payouts: pool.payouts,
                 rules: pool.ruleVariations
             },
+            // When the grid locks. Without it the AI told a member there was
+            // no lock time while the page showed one (`lib/aiLockFacts.ts`).
+            lock: poolLockFacts(poolType, pool, Date.now()),
             currentScore: pool.scores,
             digits: {
                 current: pool.axisNumbers,

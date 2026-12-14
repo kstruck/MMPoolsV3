@@ -60,7 +60,7 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
       className="sticky bottom-0 z-30 -mx-1 px-1 pt-2"
       style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
-      {/* OPAQUE, not `bg-card/95 backdrop-blur` (Kevin, 2026-08-27: "make the
+      {/* OPAQUE, not `bg-card backdrop-blur` (Kevin, 2026-08-27: "make the
           modal itself a bit less transparent so it sticks out more"). At 95% the
           matchup cards scrolling underneath showed through the bar, and on a
           sixteen-game sheet there is always something under it. A solid panel
@@ -89,7 +89,7 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
           className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-display font-bold uppercase text-[12px] tracking-[0.08em] transition-ui duration-150 ${
             disabled
               ? 'bg-page border border-line text-faint cursor-not-allowed'
-              : 'bg-brandred-600 text-white border border-brandred-600 hover:brightness-110 shadow-card'
+              : 'bg-gold-500 text-navy-900 border border-gold-500 hover:brightness-110 shadow-card'
           }`}
         >
           {submitting

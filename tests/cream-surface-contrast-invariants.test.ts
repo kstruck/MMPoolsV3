@@ -1,10 +1,10 @@
 /**
- * Text on the fixed cream surface (`bg-[#FBF3E0]`) must not follow the theme.
+ * Text on the fixed cream surface (`bg-[#ffe1cc]`) must not follow the theme.
  *
  * Kevin, 2026-11-19: on the squares pool page the "In The Money:" banner was
  * unreadable in dark mode. The pill's background is a hard-coded light cream,
  * but the winner's name used `text-[color:var(--text)]`, which turns near-white
- * (#EDF1F8) in the dark theme: white text on cream.
+ * (#f6f0e2) in the dark theme: white text on cream.
  *
  * The cream does not change with the theme, so neither may its text. This
  * scans every string literal in `src/**\/*.tsx` — double-quoted, single-quoted
@@ -32,7 +32,7 @@ function walk(dir: string): string[] {
     });
 }
 
-const CREAM = 'bg-[#FBF3E0]';
+const CREAM = 'bg-[#ffe1cc]';
 const THEMED = /var\(--text\)|dark:text-/;
 /** Every "…", '…' or `…` literal, multi-line included. */
 const STRING = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
@@ -56,11 +56,11 @@ describe('cream surface keeps fixed, dark text', () => {
     });
 
     it('the scan sees every class-string form (qodo on #797)', () => {
-        expect(themedCreamStrings('<b className="bg-[#FBF3E0] text-[color:var(--text)]" />')).toHaveLength(1);
-        expect(themedCreamStrings("<b className={'bg-[#FBF3E0] dark:text-gold-400'} />")).toHaveLength(1);
-        expect(themedCreamStrings('<b className={`px-2\n  bg-[#FBF3E0]\n  ${x} dark:text-white`} />')).toHaveLength(1);
-        expect(themedCreamStrings('<b className={cn("bg-[#FBF3E0]", "text-gold-700")} />')).toHaveLength(0);
-        expect(themedCreamStrings('<b className="bg-[#FBF3E0] text-ink" />')).toHaveLength(0);
+        expect(themedCreamStrings('<b className="bg-[#ffe1cc] text-[color:var(--text)]" />')).toHaveLength(1);
+        expect(themedCreamStrings("<b className={'bg-[#ffe1cc] dark:text-gold-400'} />")).toHaveLength(1);
+        expect(themedCreamStrings('<b className={`px-2\n  bg-[#ffe1cc]\n  ${x} dark:text-white`} />')).toHaveLength(1);
+        expect(themedCreamStrings('<b className={cn("bg-[#ffe1cc]", "text-gold-700")} />')).toHaveLength(0);
+        expect(themedCreamStrings('<b className="bg-[#ffe1cc] text-ink" />')).toHaveLength(0);
     });
 
     it('no cream-surface string uses a theme-following text color', () => {

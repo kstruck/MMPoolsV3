@@ -137,7 +137,7 @@ export const PaymentsPanel: React.FC<PaymentsPanelProps> = ({ pool, user, entrie
                         </div>
                     </div>
                     {onManagePayments && (
-                        <button onClick={onManagePayments} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-colors">
+                        <button onClick={onManagePayments} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-colors">
                             <Receipt size={14} /> Open Payment Ledger
                         </button>
                     )}

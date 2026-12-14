@@ -37,24 +37,24 @@ export const AdminAuditViewer: React.FC = () => {
   }, []);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+    <div className="bg-card border border-line rounded-xl p-6">
       <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 bg-indigo-500/20 rounded-lg text-indigo-400"><ShieldAlert size={22} /></div>
+        <div className="p-2 bg-indigo-500/20 rounded-lg text-[#a33a04] dark:text-indigo-400"><ShieldAlert size={22} /></div>
         <div>
-          <h3 className="text-lg font-bold text-white">Admin Audit Log</h3>
-          <p className="text-xs text-slate-500">Every administrative action, most recent first.</p>
+          <h3 className="text-lg font-bold text-[color:var(--text)]">Admin Audit Log</h3>
+          <p className="text-xs text-faint">Every administrative action, most recent first.</p>
         </div>
       </div>
 
-      {error && <p className="text-sm text-rose-400 mb-3">{error}</p>}
+      {error && <p className="text-sm text-rose-600 dark:text-rose-400 mb-3">{error}</p>}
 
       {entries.length === 0 ? (
-        <p className="text-sm text-slate-500">No admin actions recorded yet.</p>
+        <p className="text-sm text-faint">No admin actions recorded yet.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-800">
+              <tr className="text-left text-[10px] uppercase tracking-wider text-faint border-b border-line">
                 <th className="py-2 pr-4">When</th>
                 <th className="py-2 pr-4">Actor</th>
                 <th className="py-2 pr-4">Action</th>
@@ -64,16 +64,16 @@ export const AdminAuditViewer: React.FC = () => {
             </thead>
             <tbody>
               {entries.map((e) => (
-                <tr key={e.id} className="border-b border-slate-800/50 text-slate-300">
-                  <td className="py-2 pr-4 whitespace-nowrap text-slate-400">{toTime(e.at)}</td>
+                <tr key={e.id} className="border-b border-line text-[color:var(--text)]">
+                  <td className="py-2 pr-4 whitespace-nowrap text-muted">{toTime(e.at)}</td>
                   <td className="py-2 pr-4 font-mono text-xs">{e.actorEmail || e.actorUid || '—'}</td>
-                  <td className="py-2 pr-4 font-bold text-white">{e.action}</td>
+                  <td className="py-2 pr-4 font-bold text-[color:var(--text)]">{e.action}</td>
                   <td className="py-2 pr-4 font-mono text-xs">{e.targetType}{e.targetId ? `:${e.targetId}` : ''}</td>
                   <td className="py-2">
                     {e.status === 'error' ? (
-                      <span className="inline-flex items-center gap-1 text-rose-400"><XCircle size={13} /> error</span>
+                      <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400"><XCircle size={13} /> error</span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-emerald-400"><CheckCircle2 size={13} /> ok</span>
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><CheckCircle2 size={13} /> ok</span>
                     )}
                   </td>
                 </tr>

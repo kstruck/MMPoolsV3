@@ -311,19 +311,18 @@ Sent via March Melee Pools Central FAQ Support Form
             <Header {...props} />
 
             {/* Title / Hero — navy chrome (always dark) */}
-            <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(230,206,150,0.16)]">
-                <div className={`absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-600/10 to-transparent pointer-events-none`} />
+            <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(250,245,233,0.16)]">
                 <div className="max-w-7xl mx-auto px-6 py-12 md:py-16 relative z-10">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full font-display font-bold uppercase text-xs tracking-[0.16em] bg-gold-500/10 border border-gold-500/25 text-gold-400 mb-4">
                         <BookOpen size={12} /> Help Center & Knowledge Base
                     </div>
-                    <h1 className="font-display font-extrabold uppercase text-3xl md:text-5xl text-white leading-[0.95]">
+                    <h1 className="font-poster font-extrabold uppercase text-3xl md:text-5xl text-white leading-[0.95]">
                         Pool Guides &{' '}
                         <span className="text-gold-400">
                             Knowledge Hub
                         </span>
                     </h1>
-                    <p className="text-base md:text-lg font-body text-[#9FB0CC] max-w-2xl mt-4">
+                    <p className="text-base md:text-lg font-body text-[#c9c4b5] max-w-2xl mt-4">
                         Everything you need to know about setting up, running, and winning your office or social pools. Check out rules, strategies, FAQs, or contact our support team.
                     </p>
                 </div>
@@ -376,7 +375,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                         onClick={() => handleViewChange(tab.id)}
                                         className={`flex-grow md:flex-grow-0 inline-flex items-center justify-center gap-1.5 px-4 md:px-6 py-3 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-xs md:text-sm text-center transition-ui ${
                                             isViewSelected
-                                                ? 'bg-gold-foil text-navy-900 shadow-[0_6px_16px_rgba(140,109,51,0.28)]'
+                                                ? 'bg-gold-foil text-navy-900 shadow-[0_6px_16px_rgba(25,25,21,0.28)]'
                                                 : 'text-muted hover:text-[color:var(--text)] hover:bg-surface'
                                         }`}
                                     >
@@ -390,7 +389,7 @@ Sent via March Melee Pools Central FAQ Support Form
                         {activeView === 'overview' && (
                             <div className="space-y-12">
                                 <div className="border-b border-line pb-6">
-                                    <h2 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">{activeData.title} Overview</h2>
+                                    <h2 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">{activeData.title} Overview</h2>
                                     <p className="font-body text-muted text-base leading-relaxed">{activeData.description}</p>
                                 </div>
 
@@ -425,7 +424,7 @@ Sent via March Melee Pools Central FAQ Support Form
                         {activeView === 'strategy' && (
                             <div className="space-y-8">
                                 <div className="border-b border-line pb-6">
-                                    <h2 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">{activeData.strategyTitle}</h2>
+                                    <h2 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">{activeData.strategyTitle}</h2>
                                     <p className="font-body text-muted text-sm italic">Master optimal game theory and secure seasonal or tournament leverage.</p>
                                 </div>
 
@@ -460,7 +459,7 @@ Sent via March Melee Pools Central FAQ Support Form
                         {activeView === 'faq' && (
                             <div className="space-y-8">
                                 <div className="border-b border-line pb-6">
-                                    <h2 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">Frequently Asked Questions</h2>
+                                    <h2 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">Frequently Asked Questions</h2>
                                     <p className="font-body text-muted text-sm">Have rules questions? Review the comprehensive answers below.</p>
                                 </div>
 
@@ -485,7 +484,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                     </div>
                                     <button
                                         onClick={() => handleViewChange('contact')}
-                                        className="font-display font-bold uppercase tracking-[0.05em] text-xs text-white bg-brandred-600 hover:bg-brandred-500 px-4 py-2.5 rounded-md transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta"
+                                        className="font-display font-bold uppercase tracking-[0.05em] text-xs text-navy-900 bg-gold-500 hover:bg-gold-400 px-4 py-2.5 rounded-md transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta"
                                     >
                                         Open Support Ticket
                                     </button>
@@ -497,7 +496,7 @@ Sent via March Melee Pools Central FAQ Support Form
                         {activeView === 'contact' && (
                             <div className="space-y-8">
                                 <div className="border-b border-line pb-6">
-                                    <h2 className="font-display font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">Contact Technical Support</h2>
+                                    <h2 className="font-poster font-extrabold uppercase text-2xl md:text-3xl leading-[0.95] text-[color:var(--text)] mb-3">Contact Technical Support</h2>
                                     <p className="font-body text-muted text-sm">Send us a ticket, and our support representatives will respond within 48 hours.</p>
                                 </div>
 
@@ -612,9 +611,8 @@ Sent via March Melee Pools Central FAQ Support Form
                         {/* CTA Box (Active for overview/strategy/faq views) */}
                         {activeView !== 'contact' && (
                             <div className={`mt-16 ${contentCard} rounded-3xl p-8 text-center relative overflow-hidden group`}>
-                                <div className="absolute inset-0 bg-gold-500/5 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                                 <div className="relative z-10">
-                                    <h3 className="font-display font-extrabold uppercase text-2xl leading-[0.95] text-[color:var(--text)] mb-2">Ready to kick off your pool?</h3>
+                                    <h3 className="font-poster font-extrabold uppercase text-2xl leading-[0.95] text-[color:var(--text)] mb-2">Ready to kick off your pool?</h3>
                                     <p className="text-sm font-body text-muted mb-8 max-w-lg mx-auto">
                                         Create a free {activeData.title} now. Live score boards, automatic payouts, and automated standings. Zero spreadsheet headaches.
                                     </p>
@@ -622,7 +620,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                         <button
                                             onClick={canCreate ? props.onCreatePool : undefined}
                                             disabled={!canCreate}
-                                            className="inline-flex items-center justify-center gap-2 bg-brandred-600 text-white hover:bg-brandred-500 px-8 py-3.5 rounded-md font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                                            className="inline-flex items-center justify-center gap-2 bg-gold-500 text-navy-900 hover:bg-gold-400 px-8 py-3.5 rounded-md font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                                             title={canCreate ? `Create a ${activeData.title}` : "Pool creation is coming soon"}
                                         >
                                             {canCreate ? activeData.ctaText : 'Pool Creation Coming Soon'}

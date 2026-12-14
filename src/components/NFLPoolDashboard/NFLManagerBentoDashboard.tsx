@@ -407,8 +407,8 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
   // Submission Health PieChart Data (Recharts)
   const submissionPieData = useMemo(() => {
     return [
-      { name: 'Submitted', value: submissionStats.submitted, color: '#B78F4A' },
-      { name: 'Pending', value: submissionStats.pendingCount, color: '#142A4C' }
+      { name: 'Submitted', value: submissionStats.submitted, color: '#c24208' },
+      { name: 'Pending', value: submissionStats.pendingCount, color: '#23231e' }
     ];
   }, [submissionStats]);
 
@@ -423,7 +423,7 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
       {
         name: 'Outstanding',
         Amount: outstandingDue(pot),
-        fill: '#C9A867'
+        fill: '#ff510e'
       }
     ];
   }, [pot]);
@@ -627,9 +627,9 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
                     needs an explicit width or recharts falls back to its 60px
                     default and re-crops the same labels. */}
                 <BarChart data={financialBarData} layout="vertical" margin={{ top: 2, right: 12, left: 4, bottom: 2 }}>
-                  <XAxis type="number" stroke="#24507F" fontSize={8} tickFormatter={(v) => `$${v}`} />
-                  <YAxis type="category" dataKey="name" stroke="#24507F" fontSize={8} width={68} />
-                  <Tooltip cursor={{ fill: 'rgba(19,27,43,0.04)' }} contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--line)', color: 'var(--text)', borderRadius: '10px', fontSize: '9px' }} />
+                  <XAxis type="number" stroke="#4a4a41" fontSize={8} tickFormatter={(v) => `$${v}`} />
+                  <YAxis type="category" dataKey="name" stroke="#4a4a41" fontSize={8} width={68} />
+                  <Tooltip cursor={{ fill: 'rgba(25,25,21,0.04)' }} contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--line)', color: 'var(--text)', borderRadius: '10px', fontSize: '9px' }} />
                   <Bar dataKey="Amount" radius={[0, 4, 4, 0]}>
                     {financialBarData.map((d, index) => (
                       <Cell key={`cell-${index}`} fill={d.fill} />
@@ -674,7 +674,7 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
                     className="flex justify-between items-center p-3 rounded-lg border border-line bg-page hover:bg-surface transition-ui duration-150"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-md font-display font-bold text-xs flex items-center justify-center bg-navy-800 text-white">
+                      <div className="w-8 h-8 rounded-md font-display font-bold text-xs flex items-center justify-center bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]">
                         {player.displayName.substring(0, 2).toUpperCase()}
                       </div>
                       <div>
@@ -695,7 +695,7 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
                       <button
                         onClick={() => togglePayment(player.uid, false, player.hasMember)}
                         disabled={togglingId === player.uid}
-                        className="flex items-center gap-2 bg-navy-800 hover:bg-navy-700 text-white px-3.5 py-1.5 rounded-md text-[10px] font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px"
+                        className="flex items-center gap-2 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3.5 py-1.5 rounded-md text-[10px] font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px"
                       >
                         {togglingId === player.uid ? 'Saving...' : 'Mark Paid'}
                       </button>
@@ -791,7 +791,7 @@ export const NFLManagerBentoDashboard: React.FC<NFLManagerBentoDashboardProps> =
               <button
                 type="submit"
                 disabled={!banterText.trim() || banterBusy !== null}
-                className="flex items-center justify-center gap-1.5 bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2.5 rounded-md font-display font-bold uppercase text-[10px] tracking-[0.08em] transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center justify-center gap-1.5 bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2.5 rounded-md font-display font-bold uppercase text-[10px] tracking-[0.08em] transition-ui duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Send size={13} aria-hidden="true" /> {banterBusy === 'post' ? 'Posting...' : 'Post as me'}
               </button>

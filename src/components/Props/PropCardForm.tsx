@@ -218,7 +218,7 @@ export const PropCardForm: React.FC<PropCardFormProps> = ({ gameState, currentUs
                 is gone has no banner and no buttons (codex r9). */}
             {guide?.(propCardFormMode({ viewingCardId: viewingCard ? viewingCardId : null, editingCardId, showNewCardForm: formOpen }))}
             <div className="text-center mb-8">
-                <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] flex items-center justify-center gap-2">
+                <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] flex items-center justify-center gap-2">
                     <Trophy className="text-gold-500" />
                     Side Hustle Props
                 </h2>

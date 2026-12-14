@@ -2,6 +2,8 @@ import React from 'react';
 import type { User } from '../types';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { LandingActions } from './landing/LandingActions';
+import { canAccessPoolCreation } from '../utils/auth';
 
 interface CharityPageProps {
     user?: User | null;
@@ -27,12 +29,12 @@ export const CharityPage: React.FC<CharityPageProps> = ({ user, isManager = fals
             />
 
             {/* Hero band — navy chrome (always dark) */}
-            <section className="relative overflow-hidden pt-12 md:pt-20 pb-16 md:pb-20 bg-navy-950 text-white border-b border-[rgba(230,206,150,0.16)]">
+            <section className="relative overflow-hidden pt-12 md:pt-20 pb-16 md:pb-20 bg-navy-950 text-white border-b border-[rgba(250,245,233,0.16)]">
                 <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9]">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-6xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9]">
                         Charity & Fundraising
                     </h1>
-                    <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+                    <p className="font-body text-[#c9c4b5] text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
                         Our platform makes it easy to run charity sports pools and fundraising campaigns.
                     </p>
                 </div>
@@ -45,6 +47,15 @@ export const CharityPage: React.FC<CharityPageProps> = ({ user, isManager = fals
                         <p className="mb-4">You can optionally deduct a percentage of the total prize pot to be directed to a charitable cause of your choosing.</p>
                         <p>We provide full transparency to pool entrants regarding the charity percentage, keeping your fundraiser honest and clear.</p>
                     </div>
+
+                    <LandingActions
+                        tone="page"
+                        className="mt-10"
+                        createLabel="Create a Pool"
+                        closedLabel="Pool Creation Coming Soon"
+                        canCreate={canAccessPoolCreation(user)}
+                        onCreate={onCreatePool}
+                    />
                 </div>
             </section>
             <Footer />

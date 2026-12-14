@@ -261,7 +261,7 @@ export const NFLStandings: React.FC<NFLStandingsProps> = ({
                     aria-expanded={seasonOnly ? undefined : isOpen}
                     title={seasonOnly ? undefined : isOpen ? 'Hide picks' : `Show ${nflWeekLabel(poolSeasonType(pool), week)} picks`}
                     className={`transition-colors hover:bg-[color:var(--page)] ${seasonOnly ? '' : 'cursor-pointer'} ${
-                      isMyEntry ? 'bg-brandred-600/[0.07] hover:bg-brandred-600/10' : ''
+                      isMyEntry ? 'bg-gold-500/[0.12] hover:bg-gold-500/[0.18]' : ''
                     }`}
                   >
                     {/* Rank */}
@@ -285,7 +285,7 @@ export const NFLStandings: React.FC<NFLStandingsProps> = ({
                         rowDisplayName(entry)
                       )}
                       {isMyEntry && (
-                        <span className="ml-1.5 inline-flex items-center rounded-full bg-brandred-600 px-2 py-0.5 leading-none font-display font-bold uppercase text-[11px] tracking-[0.08em] text-white">
+                        <span className="ml-1.5 inline-flex items-center rounded-full bg-gold-500 px-2 py-0.5 leading-none font-display font-bold uppercase text-[11px] tracking-[0.08em] text-navy-900">
                           Me
                         </span>
                       )}

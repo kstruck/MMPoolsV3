@@ -289,7 +289,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
         <div className="min-h-screen bg-page flex items-center justify-center p-4">
             <div className="bg-card border border-line rounded-xl p-8 max-w-md w-full text-center shadow-card">
                 <div className="w-16 h-16 bg-page rounded-full flex items-center justify-center mx-auto mb-6 border border-line"><Lock size={32} className="text-gold-500" /></div>
-                <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-2">Password Protected</h2>
+                <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-2">Password Protected</h2>
                 <p className="text-muted mb-6 font-body">This pool is private. Please enter the password to view it.</p>
                 {passwordError && <div role="alert" className="bg-brandred-600/10 border border-brandred-600/30 text-brandred-500 p-3 rounded-lg text-sm mb-4 font-body">{passwordError}</div>}
                 <div className="flex gap-2">
@@ -554,7 +554,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                             <img src={squaresPool.branding.logoUrl} className="h-10 sm:h-16 w-auto object-contain drop-shadow-lg" alt="Pool Logo" />
                         )}
                         <div className="min-w-0">
-                            <h1 className="text-xl sm:text-3xl font-display font-extrabold uppercase tracking-[0.02em] leading-tight text-[color:var(--text)] text-balance">{squaresPool.name}</h1>
+                            <h1 className="text-xl sm:text-3xl font-poster font-extrabold uppercase tracking-[0.02em] leading-tight text-[color:var(--text)] text-balance">{squaresPool.name}</h1>
                             <button onClick={() => setShowAudit(true)} className="mt-1 bg-gold-500/10 hover:bg-gold-500/20 text-gold-600 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors duration-150">
                                 <Shield size={10} className="fill-gold-400/20" /> Fully Auditable
                             </button>
@@ -578,7 +578,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 {/* Latest Winner Banner */}
                 {latestWinner && (
                     <div className="flex justify-center">
-                        <div className="bg-[#FBF3E0] border border-[#EAD9A8] rounded-full px-4 sm:px-8 py-2 text-gold-700 font-display font-bold tracking-[0.12em] uppercase shadow-card flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                        <div className="bg-[#ffe1cc] border border-[#ffc7a5] rounded-full px-4 sm:px-8 py-2 text-gold-700 font-display font-bold tracking-[0.12em] uppercase shadow-card flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
                             <DollarSign size={16} /> In The Money: <span className="text-ink text-base sm:text-lg">{latestWinner}</span> <DollarSign size={16} />
                         </div>
                     </div>
@@ -653,7 +653,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                     <div className="flex justify-between items-center text-sm border-b border-line pb-2 mb-2 mt-2"><span className="text-[color:var(--text)] font-bold font-body">Net Prize Pool</span><span className="text-gold-600 font-display font-bold text-lg num" data-testid="net-prize-pool">{formatPrize(pot.net)}</span></div>
                                     <div className="space-y-1 mt-2">
                                         {quarterlyPayouts.map((card) => (
-                                            <div key={card.period} className="flex justify-between items-center text-sm border-b border-line/50 pb-2 last:border-0">
+                                            <div key={card.period} className="flex justify-between items-center text-sm border-b border-line pb-2 last:border-0">
                                                 <span className="text-muted font-bold font-body">{card.label} <span className="text-faint font-normal num">({(squaresPool as GameState).payouts[card.period as keyof typeof squaresPool.payouts]}%)</span></span>
                                                 <span className="text-[color:var(--text)] font-bold num">{formatPrize(card.prize)}</span>
                                             </div>
@@ -721,7 +721,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                         <div className="absolute top-0 right-0 p-4 opacity-10"><Heart size={80} className="text-gold-500" /></div>
                         <div className="relative z-10">
                             <div className="flex items-center gap-2 mb-2"><div className="bg-gold-500/20 p-1.5 rounded-lg"><Heart size={18} className="text-gold-600" /></div><h3 className="text-sm font-display font-bold text-[color:var(--text)] uppercase tracking-[0.08em]">Proudly Supporting</h3></div>
-                            <h2 className="text-2xl font-display font-bold uppercase text-gold-600 mb-1 leading-tight">{squaresPool.charity.name}</h2>
+                            <h2 className="text-2xl font-poster font-bold uppercase text-gold-600 mb-1 leading-tight">{squaresPool.charity.name}</h2>
                             <span className="text-2xl font-display font-bold text-[color:var(--text)] num" data-testid="charity-amount">{formatPrize(pot.charity)}</span>
                         </div>
                     </div>
@@ -732,11 +732,11 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             <div className="max-w-[1600px] mx-auto px-4 grid grid-cols-1 xl:grid-cols-2 gap-8 items-start mb-8">
                 <div className="border border-gold-500/30 rounded-xl p-0 overflow-hidden">
                     <div className="bg-page p-4 border-b border-line flex items-center gap-2"><h3 className="text-gold-600 font-display font-bold uppercase tracking-[0.05em] text-sm">If {squaresPool.awayTeam} scores next...</h3></div>
-                    <div className="bg-card p-4 space-y-4">{awayPredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line/50 pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
+                    <div className="bg-card p-4 space-y-4">{awayPredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
                 </div>
                 <div className="border border-gold-500/30 rounded-xl p-0 overflow-hidden">
                     <div className="bg-page p-4 border-b border-line flex items-center gap-2"><h3 className="text-gold-600 font-display font-bold uppercase tracking-[0.05em] text-sm">If {squaresPool.homeTeam} scores next...</h3></div>
-                    <div className="bg-card p-4 space-y-4">{homePredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line/50 pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
+                    <div className="bg-card p-4 space-y-4">{homePredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
                 </div>
             </div>
 
@@ -960,7 +960,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                         <div className="flex gap-3">
                                             <div className="shrink-0 w-1 bg-navy-700 rounded-full"></div>
                                             <div>
-                                                <p className="font-display font-bold uppercase text-navy-700 dark:text-[#9FB0CC] text-sm">4 Number Sets</p>
+                                                <p className="font-display font-bold uppercase text-navy-700 dark:text-[#c9c4b5] text-sm">4 Number Sets</p>
                                                 <p className="text-muted text-xs font-body">New numbers are generated for each quarter (Q1, Half, Q3, Final). This increases randomness and fairness.</p>
                                             </div>
                                         </div>

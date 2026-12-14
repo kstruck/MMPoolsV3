@@ -81,19 +81,19 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className={CARD}>
                     <div className={LABEL}>Net revenue</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">{fmtUSD(totals.net)}</div>
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">{fmtUSD(totals.net)}</div>
                     <div className="text-[10px] text-faint mt-1">{totals.chargeCount} charge rows</div>
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Gross (pool + bundle)</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">{fmtUSD(totals.gross)}</div>
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">{fmtUSD(totals.gross)}</div>
                     <div className="text-[10px] text-faint mt-1">
                         pool {fmtUSD(totals.byKind.pool)} · bundle {fmtUSD(totals.byKind.bundle)}
                     </div>
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Refunds + disputes</div>
-                    <div className="text-2xl font-display font-bold text-red-500">
+                    <div className="text-2xl font-poster font-bold text-red-500">
                         {fmtUSD(totals.refunds + totals.disputes)}
                     </div>
                     <div className="text-[10px] text-faint mt-1">
@@ -102,7 +102,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                 </div>
                 <div className={CARD}>
                     <div className={LABEL}>Coupon redemptions</div>
-                    <div className="text-2xl font-display font-bold text-[color:var(--text)]">{totals.couponRedemptions}</div>
+                    <div className="text-2xl font-poster font-bold text-[color:var(--text)]">{totals.couponRedemptions}</div>
                     <div className="text-[10px] text-faint mt-1">charge rows carrying a code</div>
                 </div>
             </div>
@@ -118,7 +118,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 onClick={() => setPeriod(p)}
                                 className={`px-2.5 py-1 rounded-md text-[10px] font-display font-bold uppercase tracking-[0.08em] ${
                                     period === p
-                                        ? 'bg-navy-800 text-white'
+                                        ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                         : 'text-muted hover:text-[color:var(--text)]'
                                 }`}
                             >
@@ -150,7 +150,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 </tr>
                             ) : (
                                 buckets.map((b) => (
-                                    <tr key={b.key} className="border-t border-line/50">
+                                    <tr key={b.key} className="border-t border-line">
                                         <td className="py-1.5 pr-3 font-mono text-[color:var(--text)]">{b.key}</td>
                                         <td className="py-1.5 pr-3 text-right font-bold">{fmtUSD(b.net)}</td>
                                         <td className="py-1.5 pr-3 text-right">{fmtUSD(b.pool)}</td>
@@ -187,7 +187,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 </tr>
                             ) : (
                                 formats.map((f) => (
-                                    <tr key={f.label} className="border-t border-line/50">
+                                    <tr key={f.label} className="border-t border-line">
                                         <td className="py-1.5 pr-3 font-mono text-[color:var(--text)]">{f.label}</td>
                                         <td className="py-1.5 pr-3 text-right font-bold">{fmtUSD(f.net)}</td>
                                         <td className="py-1.5 text-right text-faint">{f.count}</td>
@@ -223,7 +223,7 @@ export const AccountingView: React.FC<Props> = ({ charges, locked }) => {
                                 </tr>
                             ) : (
                                 recent.map((c) => (
-                                    <tr key={c.id} className="border-t border-line/50">
+                                    <tr key={c.id} className="border-t border-line">
                                         <td className="py-1.5 pr-3 whitespace-nowrap">{fmtDateTime(c.at)}</td>
                                         <td className="py-1.5 pr-3">
                                             <span

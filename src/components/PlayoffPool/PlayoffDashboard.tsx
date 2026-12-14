@@ -164,7 +164,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                             <img src={pool.branding.logoUrl} alt="Pool Logo" className="w-16 h-16 md:w-20 md:h-20 object-contain drop-shadow-lg" />
                         </div>
                     )}    <div>
-                            <h1 className={`text-3xl font-display font-extrabold uppercase leading-[0.95] mb-2 ${brand.themed ? '' : 'text-[color:var(--text)]'}`}>{pool.name}</h1>
+                            <h1 className={`text-3xl font-poster font-extrabold uppercase leading-[0.95] mb-2 ${brand.themed ? '' : 'text-[color:var(--text)]'}`}>{pool.name}</h1>
                             <div className={`flex items-center gap-3 text-sm flex-wrap ${brand.themed ? '' : 'text-muted'}`} style={brand.headerBandMuted}>
                                 <Tag sport="nfl">
                                     {pool.type === 'NFL_PLAYOFFS' ? 'Playoff Challenge' : 'Pool'}
@@ -250,7 +250,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                             {/* Render Form if Adding or Editing, OR if no entries exist yet (force first entry) */}
                             {(!user) ? (
                                 <div className="text-center py-12">
-                                    <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">Login Required</h3>
+                                    <h3 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">Login Required</h3>
                                     <p className="text-muted mb-8 max-w-md mx-auto">
                                         You must be logged in to create an entry for the <span className="text-gold-600 dark:text-gold-400 font-bold">{pool.name}</span>.
                                     </p>
@@ -265,7 +265,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 /* Closed, and this player has no entry: there is nothing to
                                    fill in. A read-only form with no way out is not shown (codex). */
                                 <div className="text-center py-12">
-                                    <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">Picks are closed</h3>
+                                    <h3 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">Picks are closed</h3>
                                     <p className="text-muted max-w-md mx-auto">
                                         This pool no longer takes new entries. You can still follow the Leaderboard.
                                     </p>
@@ -419,7 +419,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                 .map((entry) => {
                                                     const isMe = user?.id === entry.userId;
                                                     return (
-                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'}`}>
+                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-gold-500/[0.12]' : 'hover:bg-[color:var(--page)]'}`}>
                                                             <td className="p-4 sticky left-0 bg-inherit border-r border-line">
                                                                 <RankChip rank={entry.rank} />
                                                             </td>
@@ -616,7 +616,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                     {/* [NEW] Commissioner Tab */}
                     {activeTab === 'commissioner' && isManager && user && (
                         <div className="bg-card rounded-xl border border-line shadow-card p-8 space-y-8">
-                            <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-6 flex items-center gap-2">
+                            <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-6 flex items-center gap-2">
                                 <Settings className="text-gold-500" /> Commissioner Tools
                             </h2>
 

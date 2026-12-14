@@ -1,0 +1,44 @@
+/* Extend the public Squares print layout with writable team lines. */
+.teams {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  align-items: end;
+  gap: 2%;
+  font-size: clamp(12px, 1.2vw, 16px);
+  margin-bottom: 12px;
+}
+.teams span { border-bottom: 1px solid currentColor; }
+@media screen {
+  .sheet-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px 6%;
+  }
+  #printable-grid { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .sheet-layout .hint { font-size: 15px; }
+  .sheet-layout .p01-grid { max-width: none; }
+  .sheet-layout .p01-grid .axis { background: var(--cream); border-color: currentColor; }
+  .sheet-layout .corner { background: var(--hot); }
+}
+@media screen and (max-width: 800px) {
+  .sheet-layout { display: block; }
+  #printable-grid { margin: 24px auto; max-width: 480px; }
+}
+@media print {
+  body { background: white; }
+  .p01 .sheet-layout { padding: 0; border: 0; }
+  #printable-grid .teams {
+    width: 7.08in;
+    height: .3in;
+    font-size: 11pt;
+    margin: 0 auto .1in;
+  }
+  #printable-grid .grid-cols-11 > div { border-color: #555 !important; }
+  #printable-grid .grid-cols-11 > .axis {
+    background: #eee !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #printable-grid .grid-cols-11 > .corner { border: 3px double #555 !important; }
+}

@@ -17,7 +17,7 @@ interface AdminStatsDashboardProps {
 }
 
 // COLORS (brand palette: gold / navy / success / deep navy)
-const COLORS = ['#C9A867', '#24507F', '#0F7B4A', '#1A3B62', '#C9A867', '#24507F', '#0F7B4A', '#1A3B62'];
+const COLORS = ['#ff510e', '#4a4a41', '#0F7B4A', '#33332c', '#ff510e', '#4a4a41', '#0F7B4A', '#33332c'];
 
 const getTimestamp = (createdAt: any): number => {
     if (!createdAt) return 0;
@@ -239,24 +239,24 @@ export const AdminStatsDashboard: React.FC<AdminStatsDashboardProps> = ({ pools,
                             <AreaChart data={growthLast30Days}>
                                 <defs>
                                     <linearGradient id="colorPools" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#24507F" stopOpacity={0.8} />
-                                        <stop offset="95%" stopColor="#24507F" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#4a4a41" stopOpacity={0.8} />
+                                        <stop offset="95%" stopColor="#4a4a41" stopOpacity={0} />
                                     </linearGradient>
                                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#C9A867" stopOpacity={0.8} />
-                                        <stop offset="95%" stopColor="#C9A867" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#ff510e" stopOpacity={0.8} />
+                                        <stop offset="95%" stopColor="#ff510e" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(159,176,204,0.25)" />
-                                <XAxis dataKey="date" stroke="#9FB0CC" tick={{ fontSize: 12 }} />
-                                <YAxis stroke="#9FB0CC" tick={{ fontSize: 12 }} />
+                                <XAxis dataKey="date" stroke="#c9c4b5" tick={{ fontSize: 12 }} />
+                                <YAxis stroke="#c9c4b5" tick={{ fontSize: 12 }} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#1A3B62', borderColor: 'rgba(230,206,150,0.16)', color: '#EDF1F8' }}
-                                    itemStyle={{ color: '#EDF1F8' }}
+                                    contentStyle={{ backgroundColor: '#33332c', borderColor: 'rgba(250,245,233,0.16)', color: '#f6f0e2' }}
+                                    itemStyle={{ color: '#f6f0e2' }}
                                 />
                                 <Legend />
-                                <Area type="monotone" dataKey="pools" stroke="#24507F" fillOpacity={1} fill="url(#colorPools)" name="New Pools" />
-                                <Area type="monotone" dataKey="users" stroke="#C9A867" fillOpacity={1} fill="url(#colorUsers)" name="New Users" />
+                                <Area type="monotone" dataKey="pools" stroke="#4a4a41" fillOpacity={1} fill="url(#colorPools)" name="New Pools" />
+                                <Area type="monotone" dataKey="users" stroke="#ff510e" fillOpacity={1} fill="url(#colorUsers)" name="New Users" />
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
@@ -270,15 +270,15 @@ export const AdminStatsDashboard: React.FC<AdminStatsDashboardProps> = ({ pools,
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={activityByHour}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(159,176,204,0.25)" />
-                                <XAxis dataKey="label" stroke="#9FB0CC" tick={{ fontSize: 10 }} interval={2} />
-                                <YAxis stroke="#9FB0CC" tick={{ fontSize: 12 }} />
+                                <XAxis dataKey="label" stroke="#c9c4b5" tick={{ fontSize: 10 }} interval={2} />
+                                <YAxis stroke="#c9c4b5" tick={{ fontSize: 12 }} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#1A3B62', borderColor: 'rgba(230,206,150,0.16)', color: '#EDF1F8' }}
-                                    cursor={{ fill: '#9FB0CC', opacity: 0.2 }}
+                                    contentStyle={{ backgroundColor: '#33332c', borderColor: 'rgba(250,245,233,0.16)', color: '#f6f0e2' }}
+                                    cursor={{ fill: '#c9c4b5', opacity: 0.2 }}
                                 />
                                 <Legend />
-                                <Bar dataKey="pools" stackId="a" fill="#24507F" name="Pools Created" />
-                                <Bar dataKey="users" stackId="a" fill="#C9A867" name="Users Joined" />
+                                <Bar dataKey="pools" stackId="a" fill="#4a4a41" name="Pools Created" />
+                                <Bar dataKey="users" stackId="a" fill="#ff510e" name="Users Joined" />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -294,14 +294,14 @@ export const AdminStatsDashboard: React.FC<AdminStatsDashboardProps> = ({ pools,
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={monthlyTrends}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(159,176,204,0.25)" />
-                                <XAxis dataKey="month" stroke="#9FB0CC" tick={{ fontSize: 12 }} />
-                                <YAxis stroke="#9FB0CC" tick={{ fontSize: 12 }} />
+                                <XAxis dataKey="month" stroke="#c9c4b5" tick={{ fontSize: 12 }} />
+                                <YAxis stroke="#c9c4b5" tick={{ fontSize: 12 }} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#1A3B62', borderColor: 'rgba(230,206,150,0.16)', color: '#EDF1F8' }}
+                                    contentStyle={{ backgroundColor: '#33332c', borderColor: 'rgba(250,245,233,0.16)', color: '#f6f0e2' }}
                                 />
                                 <Legend />
-                                <Bar dataKey="pools" fill="#24507F" name="Pools" />
-                                <Bar dataKey="users" fill="#C9A867" name="Users" />
+                                <Bar dataKey="pools" fill="#4a4a41" name="Pools" />
+                                <Bar dataKey="users" fill="#ff510e" name="Users" />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -319,7 +319,7 @@ export const AdminStatsDashboard: React.FC<AdminStatsDashboardProps> = ({ pools,
                                     cy="50%"
                                     labelLine={false}
                                     outerRadius={80}
-                                    fill="#24507F"
+                                    fill="#4a4a41"
                                     dataKey="value"
                                     label={({ name, percent }: any) => `${name} ${(percent * 100).toFixed(0)}%`}
                                 >
@@ -328,7 +328,7 @@ export const AdminStatsDashboard: React.FC<AdminStatsDashboardProps> = ({ pools,
                                     ))}
                                 </Pie>
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#1A3B62', borderColor: 'rgba(230,206,150,0.16)', color: '#EDF1F8' }}
+                                    contentStyle={{ backgroundColor: '#33332c', borderColor: 'rgba(250,245,233,0.16)', color: '#f6f0e2' }}
                                 />
                             </PieChart>
                         </ResponsiveContainer>

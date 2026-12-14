@@ -51,17 +51,17 @@ describe('buildPoolTypeSplit', () => {
             { type: 'PROPS' }
         ]);
         expect(split).toEqual([
-            { name: 'Squares', value: 2, color: '#C9A867' },
-            { name: 'Brackets', value: 1, color: '#24507F' },
-            { name: 'NFL Playoffs', value: 1, color: '#8C6D33' },
-            { name: 'NFL Pickem/Margin', value: 2, color: '#1A3B62' },
+            { name: 'Squares', value: 2, color: '#ff510e' },
+            { name: 'Brackets', value: 1, color: '#2763cf' },
+            { name: 'NFL Playoffs', value: 1, color: '#a33a04' },
+            { name: 'NFL Pickem/Margin', value: 2, color: '#8a8577' },
             { name: 'Props', value: 1, color: '#0F7B4A' }
         ]);
     });
 
     it('NFL_PLAYOFFS is its own category, not lumped into the NFL_ season bucket', () => {
         const split = buildPoolTypeSplit([{ type: 'NFL_PLAYOFFS' }]);
-        expect(split).toEqual([{ name: 'NFL Playoffs', value: 1, color: '#8C6D33' }]);
+        expect(split).toEqual([{ name: 'NFL Playoffs', value: 1, color: '#a33a04' }]);
     });
 
     it('drops zero-value categories so the pie has no invisible slices', () => {

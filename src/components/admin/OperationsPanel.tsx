@@ -811,18 +811,18 @@ const PoolPasswordMigrationCard: React.FC = () => {
     : `LIVE. Moves password material off pools/{id} into pools/{id}/private/access and DELETES the public copies. There is no rollback for the deletions. The server still refuses to write unless system/config.poolPasswordMigration.dryRun is also false.`;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6" data-testid="pool-password-migration">
-      <h3 className="text-xl font-bold text-white mb-1 flex items-center gap-2">
-        <KeyRound size={20} className="text-amber-400" /> Pool Password Migration
+    <div className="bg-card border border-line rounded-xl p-6" data-testid="pool-password-migration">
+      <h3 className="text-xl font-bold text-[color:var(--text)] mb-1 flex items-center gap-2">
+        <KeyRound size={20} className="text-amber-800 dark:text-amber-400" /> Pool Password Migration
       </h3>
-      <p className="text-sm text-slate-400 mb-4">
+      <p className="text-sm text-muted mb-4">
         Evacuates legacy <span className="font-mono">gridPassword</span> / <span className="font-mono">accessControl.password</span> /{' '}
         <span className="font-mono">passwordHash</span> off the world-readable <span className="font-mono">pools/{'{id}'}</span> document
         into <span className="font-mono">pools/{'{id}'}/private/access</span>. Follow PLAN-AUDIT-AUTH-HARDENING-SWEEPS.md §S1 —
         run it dry, read <span className="font-mono">plannedWrites</span> in full, then arm and run it live.
       </p>
 
-      <p className="text-xs text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2 mb-4">
+      <p className="text-xs text-amber-800 dark:text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2 mb-4">
         <span className="font-bold uppercase tracking-wider">Two switches, both server-side.</span>{' '}
         Nothing here runs at all until <span className="font-mono">system/config.poolPasswordMigration.enabled = true</span>, and
         nothing WRITES until that same config has <span className="font-mono">dryRun = false</span> <em>and</em> the box below is
@@ -830,7 +830,7 @@ const PoolPasswordMigrationCard: React.FC = () => {
       </p>
 
       <div className="flex flex-wrap items-end gap-4 mb-4">
-        <label htmlFor="ppm-dry-run" className="flex items-center gap-2 text-sm text-slate-200">
+        <label htmlFor="ppm-dry-run" className="flex items-center gap-2 text-sm text-[color:var(--text)]">
           <input
             id="ppm-dry-run"
             type="checkbox"
@@ -842,7 +842,7 @@ const PoolPasswordMigrationCard: React.FC = () => {
           Dry run (writes nothing)
         </label>
 
-        <label htmlFor="ppm-limit" className="flex flex-col gap-1 text-xs text-slate-400">
+        <label htmlFor="ppm-limit" className="flex flex-col gap-1 text-xs text-muted">
           Pools per page (1–{MIGRATION_MAX_LIMIT}, the report&apos;s own cap)
           <input
             id="ppm-limit"
@@ -852,13 +852,13 @@ const PoolPasswordMigrationCard: React.FC = () => {
             value={limitInput}
             onChange={(e) => setLimitInput(e.target.value)}
             disabled={running}
-            className={`w-28 bg-slate-950 border rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-indigo-500 ${limitValid ? 'border-slate-700' : 'border-rose-500'}`}
+            className={`w-28 bg-surface border rounded-lg px-3 py-2 text-[color:var(--text)] font-mono text-sm focus:outline-none focus:border-indigo-500 ${limitValid ? 'border-line' : 'border-rose-500'}`}
           />
         </label>
       </div>
 
       {!dryRun && (
-        <p className="text-xs font-bold uppercase tracking-wider text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 mb-4 flex items-center gap-2">
+        <p className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 mb-4 flex items-center gap-2">
           <ShieldAlert size={14} className="shrink-0" />
           Live mode requested — deletions are irreversible. The dry run is your only rollback.
         </p>
@@ -868,21 +868,21 @@ const PoolPasswordMigrationCard: React.FC = () => {
         <button
           onClick={() => setPending('start')}
           disabled={running || !limitValid}
-          className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 border ${dryRun ? 'bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border-indigo-500/30' : 'bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border-rose-500/30'}`}
+          className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 border ${dryRun ? 'bg-indigo-600/20 hover:bg-indigo-600/30 text-[#a33a04] dark:text-indigo-300 border-indigo-500/30' : 'bg-rose-600/20 hover:bg-rose-600/30 text-rose-700 dark:text-rose-300 border-rose-500/30'}`}
         >
           {running ? 'Running…' : dryRun ? 'Run sweep (dry run)' : 'Run sweep (LIVE)'}
         </button>
         <button
           onClick={() => setPending('continue')}
           disabled={running || !nextCursor || !limitValid}
-          className="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+          className="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-cream hover:bg-cream text-[color:var(--text)] border border-line disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
         >
           <ArrowRight size={14} /> Continue from cursor
         </button>
       </div>
 
       {error && (
-        <p className="mt-4 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 break-all">
+        <p className="mt-4 text-xs text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 break-all">
           {error}
         </p>
       )}
@@ -892,9 +892,9 @@ const PoolPasswordMigrationCard: React.FC = () => {
         // generic error toast. This exact string is what step 1 of the arming
         // procedure is looking for.
         <div className="mt-4 rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3" data-testid="migration-skipped">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Refused by the kill-switch</p>
-          <p className="text-sm text-amber-100 font-mono break-all">{report.skipped}</p>
-          <p className="text-xs text-slate-400 mt-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-1">Refused by the kill-switch</p>
+          <p className="text-sm text-amber-900 dark:text-amber-100 font-mono break-all">{report.skipped}</p>
+          <p className="text-xs text-muted mt-2">
             Nothing was read and nothing was written. This is the expected result of step 1 — the gate proving itself. To
             proceed, set <span className="font-mono">poolPasswordMigration = {'{ enabled: true, dryRun: true }'}</span> on{' '}
             <span className="font-mono">system/config</span> in the Firebase console and run it again.
@@ -908,24 +908,24 @@ const PoolPasswordMigrationCard: React.FC = () => {
             className={`rounded-lg border px-4 py-3 ${cursorFromReport ? (cursorUsable ? 'border-amber-400/30 bg-amber-400/10' : 'border-rose-500/30 bg-rose-500/10') : 'border-emerald-500/30 bg-emerald-500/10'}`}
             data-testid="migration-cursor-status"
           >
-            <p className="text-sm font-bold text-white">
+            <p className="text-sm font-bold text-[color:var(--text)]">
               Page {page} — {report.dryRun ? 'dry run (nothing written)' : 'LIVE (writes applied)'} · scanned {report.poolsScanned} ·
               changed {report.poolsChanged}
             </p>
             {cursorFromReport && cursorUsable && (
-              <p className="text-xs text-amber-200 mt-1 break-all">
+              <p className="text-xs text-amber-900 dark:text-amber-200 mt-1 break-all">
                 More pools remain. Click <span className="font-bold">Continue from cursor</span> to run the next page from{' '}
                 <span className="font-mono">{cursorFromReport}</span>.
               </p>
             )}
             {cursorFromReport && !cursorUsable && (
-              <p className="text-xs text-rose-200 mt-1 break-all" data-testid="migration-cursor-stale">
+              <p className="text-xs text-rose-800 dark:text-rose-200 mt-1 break-all" data-testid="migration-cursor-stale">
                 More pools remain (<span className="font-mono">{cursorFromReport}</span>) but this cursor can no longer be
                 resumed: {cursorStaleReason} Start the pass again from the beginning.
               </p>
             )}
             {!cursorFromReport && (
-              <p className="text-xs text-emerald-200 mt-1">
+              <p className="text-xs text-emerald-800 dark:text-emerald-200 mt-1">
                 <span className="font-mono">nextCursor</span> is null — this pass has reached the end of the pool collection.
               </p>
             )}
@@ -933,10 +933,10 @@ const PoolPasswordMigrationCard: React.FC = () => {
 
           {hasFailures && (
             <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3" data-testid="migration-failures">
-              <p className="text-xs font-bold uppercase tracking-wider text-rose-300 mb-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 mb-1">
                 {failures.length} pool(s) not processed on this page
               </p>
-              <p className="text-xs text-rose-100">
+              <p className="text-xs text-rose-900 dark:text-rose-100">
                 The callable keeps going past a pool it cannot process, so this page has a cursor that is already PAST them.
                 Paging on would step over these pools for the rest of the pass — so Continue is disabled. Fix the cause and
                 run the pass again from the beginning; the sweep is idempotent, so a pool already done costs a no-op. The
@@ -951,16 +951,16 @@ const PoolPasswordMigrationCard: React.FC = () => {
               keep every report, so nothing here is summarised away, truncated,
               or replaced when the next page arrives. */}
           <div className="space-y-2" data-testid="migration-reports">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">
+            <p className="text-[10px] uppercase tracking-widest text-faint font-bold">
               Full reports — {pages.length} page{pages.length === 1 ? '' : 's'} of this pass, newest first
             </p>
             {[...pages].reverse().map((entry) => (
               <div key={entry.page}>
-                <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-1">
+                <p className="text-[10px] uppercase tracking-widest text-faint font-bold mb-1">
                   Page {entry.page} — requested {entry.requestedDryRun ? 'dry run' : 'LIVE'}, server ran{' '}
                   {entry.report.dryRun ? 'dry' : 'LIVE'}
                 </p>
-                <pre className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[11px] text-slate-300 font-mono overflow-auto max-h-96 whitespace-pre-wrap break-all">
+                <pre className="bg-surface border border-line rounded-lg p-3 text-[11px] text-[color:var(--text)] font-mono overflow-auto max-h-96 whitespace-pre-wrap break-all">
                   {JSON.stringify(entry.report, null, 2)}
                 </pre>
               </div>
@@ -1026,22 +1026,22 @@ export const OperationsPanel: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full">
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <h3 className="text-xl font-bold text-white mb-1 flex items-center gap-2"><Wrench size={20} className="text-indigo-400" /> Global Operations</h3>
-        <p className="text-sm text-slate-400 mb-6">Every action here is confirmed before it runs and recorded in the Admin Audit Log. Destructive actions require typing <span className="font-mono">RUN</span> to confirm.</p>
+      <div className="bg-card border border-line rounded-xl p-6">
+        <h3 className="text-xl font-bold text-[color:var(--text)] mb-1 flex items-center gap-2"><Wrench size={20} className="text-[#a33a04] dark:text-indigo-400" /> Global Operations</h3>
+        <p className="text-sm text-muted mb-6">Every action here is confirmed before it runs and recorded in the Admin Audit Log. Destructive actions require typing <span className="font-mono">RUN</span> to confirm.</p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {ACTIONS.map((a) => (
-            <div key={a.id} className={`bg-slate-800/60 border rounded-xl p-4 ${a.destructive ? 'border-rose-500/20' : 'border-slate-700'}`}>
+            <div key={a.id} className={`bg-cream border rounded-xl p-4 ${a.destructive ? 'border-rose-500/20' : 'border-line'}`}>
               <div className="flex items-center gap-2 mb-1">
-                <span className={a.destructive ? 'text-rose-400' : 'text-indigo-400'}><a.icon size={16} /></span>
-                <span className="font-bold text-white text-sm">{a.label}</span>
+                <span className={a.destructive ? 'text-rose-600 dark:text-rose-400' : 'text-[#a33a04] dark:text-indigo-400'}><a.icon size={16} /></span>
+                <span className="font-bold text-[color:var(--text)] text-sm">{a.label}</span>
               </div>
-              <p className="text-xs text-slate-400 mb-3">{a.description}</p>
+              <p className="text-xs text-muted mb-3">{a.description}</p>
               <button
                 onClick={() => setPending(a)}
                 disabled={running === a.id}
-                className={`w-full py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 ${a.destructive ? 'bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30' : 'bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30'}`}
+                className={`w-full py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 ${a.destructive ? 'bg-rose-600/20 hover:bg-rose-600/30 text-rose-700 dark:text-rose-300 border border-rose-500/30' : 'bg-indigo-600/20 hover:bg-indigo-600/30 text-[#a33a04] dark:text-indigo-300 border border-indigo-500/30'}`}
               >
                 {running === a.id ? 'Running…' : 'Run'}
               </button>
@@ -1049,11 +1049,11 @@ export const OperationsPanel: React.FC = () => {
           ))}
         </div>
 
-        <p className="text-xs text-slate-500 mt-4 border-t border-slate-800 pt-3">
-          <span className="text-slate-400 font-semibold">March Madness / men&apos;s tournament re-init</span> is
+        <p className="text-xs text-faint mt-4 border-t border-line pt-3">
+          <span className="text-muted font-semibold">March Madness / men&apos;s tournament re-init</span> is
           tournament-scoped (it depends on which season&apos;s bracket you mean), so it lives on the
-          <span className="text-indigo-300"> Tournament</span> tab → Tournament Manager → select the tournament →
-          <span className="text-indigo-300"> Re-initialize Skeleton</span>. The Big 12 / Big East cards above are
+          <span className="text-[#a33a04] dark:text-indigo-300"> Tournament</span> tab → Tournament Manager → select the tournament →
+          <span className="text-[#a33a04] dark:text-indigo-300"> Re-initialize Skeleton</span>. The Big 12 / Big East cards above are
           fixed conference skeletons, which is why they can run param-lessly from here.
         </p>
       </div>
@@ -1061,11 +1061,11 @@ export const OperationsPanel: React.FC = () => {
       <PoolPasswordMigrationCard />
 
       {log.length > 0 && (
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-4">
-          <h4 className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-2">Run Log</h4>
+        <div className="bg-surface border border-line rounded-xl p-4">
+          <h4 className="text-[10px] uppercase tracking-widest text-faint font-bold mb-2">Run Log</h4>
           <div className="space-y-1 font-mono text-[11px]">
             {log.map((entry, i) => (
-              <div key={i} className={`flex items-start gap-2 ${entry.ok ? 'text-slate-300' : 'text-rose-400'}`}>
+              <div key={i} className={`flex items-start gap-2 ${entry.ok ? 'text-[color:var(--text)]' : 'text-rose-600 dark:text-rose-400'}`}>
                 {entry.ok ? <CheckCircle2 size={12} className="mt-0.5 shrink-0" /> : <XCircle size={12} className="mt-0.5 shrink-0" />}
                 <span className="break-all">{entry.text}</span>
               </div>

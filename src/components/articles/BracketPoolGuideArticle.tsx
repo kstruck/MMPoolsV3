@@ -22,18 +22,18 @@ export const BracketPoolGuideArticle: React.FC = () => {
     }, []);
 
     return (
-        <div className="bg-navy-950 min-h-screen text-[#9FB0CC] font-body selection:bg-gold-500/30">
+        <div className="bg-page min-h-screen text-muted font-body selection:bg-gold-500/30">
             {/* Hero Section */}
-            <div className="relative overflow-hidden bg-navy-900 border-b border-[rgba(230,206,150,0.16)]">
+            <div className="relative overflow-hidden bg-surface border-b border-line">
                 <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-800/40 to-transparent pointer-events-none" />
                 <div className="max-w-4xl mx-auto px-6 py-20 relative z-10">
-                    <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
+                    <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-600 dark:text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
                         Pool Hosting Guide
                     </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-extrabold uppercase text-[#EDF1F8] mb-6 leading-[0.95]">
-                        March Madness Bracket Pool 2026: <span className="text-gold-400">How To Set Up, Run, And Win</span> Your Office Brackets
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-6 leading-[0.95]">
+                        March Madness Bracket Pool 2026: <span className="text-gold-600 dark:text-gold-400">How To Set Up, Run, And Win</span> Your Office Brackets
                     </h1>
-                    <p className="text-xl text-[#9FB0CC] max-w-2xl leading-relaxed">
+                    <p className="text-xl text-muted max-w-2xl leading-relaxed">
                         Everything you need to host a smooth, fair bracket pool — from Selection Sunday through the championship game.
                     </p>
                 </div>
@@ -51,24 +51,24 @@ export const BracketPoolGuideArticle: React.FC = () => {
                         margin-bottom: 1.5rem !important;
                     }
                 `}</style>
-                <article className="article-spaced prose prose-invert prose-lg md:prose-xl max-w-none prose-headings:font-display prose-headings:font-bold prose-headings:uppercase prose-headings:text-[#EDF1F8] prose-p:text-[#9FB0CC] prose-a:text-gold-400 hover:prose-a:text-gold-300 prose-strong:text-[#EDF1F8] prose-img:rounded-xl prose-img:border prose-img:border-[rgba(230,206,150,0.16)] prose-img:shadow-2xl">
+                <article className="article-spaced prose prose-invert prose-lg md:prose-xl max-w-none prose-headings:font-display prose-headings:font-bold prose-headings:uppercase prose-headings:text-[#f6f0e2] prose-p:text-[#c9c4b5] prose-a:text-gold-400 hover:prose-a:text-gold-300 prose-strong:text-[#f6f0e2] prose-img:rounded-xl prose-img:border prose-img:border-[rgba(250,245,233,0.16)] prose-img:shadow-2xl">
 
-                    <p className="lead text-lg md:text-xl text-[#9FB0CC] mb-8">
+                    <p className="lead text-lg md:text-xl text-muted mb-8">
                         In 2026, March Madness bracket pools are bigger than ever, with more than 34 million brackets submitted across major platforms in the most recent tournament season, and your group expects a smooth, fair pool experience. We will walk you through exactly how to host a March Madness Bracket Pool, keep it legal for your group, and make scoring and payouts easy from Selection Sunday through the championship game.
                     </p>
 
                     {/* Key Takeaways Table */}
-                    <div className="my-12 p-8 bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl">
-                        <h2 className="text-2xl font-display font-bold uppercase text-[#EDF1F8] mb-6 mt-0">Key Takeaways</h2>
+                    <div className="my-12 p-8 bg-surface border border-line rounded-2xl">
+                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-6 mt-0">Key Takeaways</h2>
                         <div className="not-prose space-y-4">
                             {[
                                 {
                                     q: "What is a March Madness Bracket Pool?",
-                                    a: <>A shared contest where everyone fills out NCAA tournament brackets and earns points for correct picks. You can host it online with real-time scoring using platforms like <Link to="/" className="text-gold-400 hover:text-gold-300">March Melee Pools</Link>.</>
+                                    a: <>A shared contest where everyone fills out NCAA tournament brackets and earns points for correct picks. You can host it online with real-time scoring using platforms like <Link to="/" className="text-gold-600 dark:text-gold-400 hover:text-gold-300">March Melee Pools</Link>.</>
                                 },
                                 {
                                     q: "How do I set up a bracket pool in 2026?",
-                                    a: <>Choose a hosting platform, define entry rules, scoring, and payouts, then invite participants. Our how-to section aligns with tools explained on our <Link to="/how-it-works?sport=brackets" className="text-gold-400 hover:text-gold-300">How It Works page</Link>.</>
+                                    a: <>Choose a hosting platform, define entry rules, scoring, and payouts, then invite participants. Our how-to section aligns with tools explained on our <Link to="/how-it-works?sport=brackets" className="text-gold-600 dark:text-gold-400 hover:text-gold-300">How It Works page</Link>.</>
                                 },
                                 {
                                     q: "Is a March Madness Bracket Pool Legal?",
@@ -91,9 +91,9 @@ export const BracketPoolGuideArticle: React.FC = () => {
                                     a: "Use an online platform with automatic score updates and standings. This removes manual math and disputes in busy 2026 brackets."
                                 }
                             ].map((item, i) => (
-                                <div key={i} className="bg-navy-800/50 rounded-xl p-4 border border-[rgba(230,206,150,0.16)]">
-                                    <p className="text-[#EDF1F8] font-display font-bold uppercase tracking-[0.03em] text-sm mb-1">{item.q}</p>
-                                    <p className="text-[#9FB0CC] text-sm mb-0">{item.a}</p>
+                                <div key={i} className="bg-cream rounded-xl p-4 border border-line">
+                                    <p className="text-[color:var(--text)] font-display font-bold uppercase tracking-[0.03em] text-sm mb-1">{item.q}</p>
+                                    <p className="text-muted text-sm mb-0">{item.a}</p>
                                 </div>
                             ))}
                         </div>
@@ -111,7 +111,7 @@ export const BracketPoolGuideArticle: React.FC = () => {
                         Once the games start, participants earn points for each correct pick, usually with later rounds worth more. The host or platform tracks points, ranks everyone in a leaderboard, and pays out based on the pool's prize structure when the tournament ends.
                     </p>
                     <p>
-                        Online tools such as <Link to="/" className="text-gold-400 hover:text-gold-300">March Melee Pools</Link> make the process easy by handling bracket collection, live scoring, and tiebreakers automatically so you can focus on building office or friend rivalries instead of updating spreadsheets.
+                        Online tools such as <Link to="/" className="text-gold-600 dark:text-gold-400 hover:text-gold-300">March Melee Pools</Link> make the process easy by handling bracket collection, live scoring, and tiebreakers automatically so you can focus on building office or friend rivalries instead of updating spreadsheets.
                     </p>
 
 
@@ -143,7 +143,7 @@ export const BracketPoolGuideArticle: React.FC = () => {
                         <strong>March Melee Pools</strong> is designed specifically as an online sports pool host, described on its homepage as the professional choice for office pools with real-time scoring, "Who to Root For" analytics, and commission-free charity fundraising. You can create and join March Madness brackets online with a free-to-start model, then scale up to bigger groups without adding tech overhead.
                     </p>
                     <p>
-                        The platform's <Link to="/how-it-works?sport=brackets" className="text-gold-400 hover:text-gold-300">How It Works</Link> content emphasizes secure and auditable transactions, which is important if you are handling money. In a 2026 environment where more pools involve cash or charity contributions, traceable transactions add credibility for your group.
+                        The platform's <Link to="/how-it-works?sport=brackets" className="text-gold-600 dark:text-gold-400 hover:text-gold-300">How It Works</Link> content emphasizes secure and auditable transactions, which is important if you are handling money. In a 2026 environment where more pools involve cash or charity contributions, traceable transactions add credibility for your group.
                     </p>
 
                     <figure className="my-12">
@@ -153,9 +153,9 @@ export const BracketPoolGuideArticle: React.FC = () => {
                             width={896}
                             height={1200}
                             alt="Infographic visualizing 5 key features of a March Madness Bracket Pool."
-                            className="w-full h-auto rounded-xl border border-[rgba(230,206,150,0.16)] shadow-lg"
+                            className="w-full h-auto rounded-xl border border-line shadow-lg"
                         />
-                        <figcaption className="text-center text-sm text-[#9FB0CC]/70 mt-2 italic">
+                        <figcaption className="text-center text-sm text-muted/70 mt-2 italic">
                             This infographic highlights the five essential features of a March Madness Bracket Pool. Use it to quickly understand setup, scoring, and participation.
                         </figcaption>
                     </figure>
@@ -176,8 +176,8 @@ export const BracketPoolGuideArticle: React.FC = () => {
                     </p>
 
                     <div className="my-8 p-6 bg-gold-500/5 border border-gold-500/25 rounded-xl not-prose">
-                        <p className="text-gold-400 font-display font-bold text-sm uppercase tracking-[0.08em] mb-2">Did You Know?</p>
-                        <p className="text-[#EDF1F8] font-bold text-lg num">
+                        <p className="text-gold-600 dark:text-gold-400 font-display font-bold text-sm uppercase tracking-[0.08em] mb-2">Did You Know?</p>
+                        <p className="text-[color:var(--text)] font-bold text-lg num">
                             ESPN Men's Tournament Challenge set a record with 24.4 million completed brackets in 2025, with a peak of more than 709 brackets submitted per second and over 1.1 billion total picks.
                         </p>
                     </div>
@@ -228,8 +228,8 @@ export const BracketPoolGuideArticle: React.FC = () => {
                     </p>
 
                     <div className="my-8 p-6 bg-gold-500/5 border border-gold-500/25 rounded-xl not-prose">
-                        <p className="text-gold-400 font-display font-bold text-sm uppercase tracking-[0.08em] mb-2">Did You Know?</p>
-                        <p className="text-[#EDF1F8] font-bold text-lg num">
+                        <p className="text-gold-600 dark:text-gold-400 font-display font-bold text-sm uppercase tracking-[0.08em] mb-2">Did You Know?</p>
+                        <p className="text-[color:var(--text)] font-bold text-lg num">
                             By March 23 of the 2025 tournament, only 2 brackets remained perfect out of more than 34 million submitted across major platforms.
                         </p>
                     </div>
@@ -294,7 +294,7 @@ export const BracketPoolGuideArticle: React.FC = () => {
                         Finally, note what worked and what did not for your group in 2026. You can adjust entry fees, scoring, or communication next year, and with an online platform the setup will be even faster because most of your choices can be reused for the next March Madness run.
                     </p>
 
-                    <hr className="border-[rgba(230,206,150,0.16)] my-12" />
+                    <hr className="border-line my-12" />
 
                     {/* Conclusion */}
                     <h2>Conclusion</h2>
@@ -308,15 +308,14 @@ export const BracketPoolGuideArticle: React.FC = () => {
                 </article>
 
                 {/* Call to Action Box */}
-                <div className="mt-16 bg-navy-900 border border-[rgba(230,206,150,0.16)] rounded-2xl p-8 text-center relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gold-500/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <h3 className="text-2xl font-display font-extrabold uppercase text-[#EDF1F8] mb-4 relative z-10">Start Your 2026 Bracket Pool</h3>
-                    <p className="text-[#9FB0CC] mb-8 max-w-lg mx-auto relative z-10">
+                <div className="mt-16 bg-surface border border-line rounded-2xl p-8 text-center relative overflow-hidden group">
+                    <h3 className="text-2xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-4 relative z-10">Start Your 2026 Bracket Pool</h3>
+                    <p className="text-muted mb-8 max-w-lg mx-auto relative z-10">
                         Create a free bracket pool for your office, friends, or charity in minutes. Real-time scoring, automatic standings, zero spreadsheets.
                     </p>
                     <Link
                         to="/create-pool"
-                        className="relative z-10 inline-flex items-center gap-2 bg-gold-foil text-navy-900 hover:brightness-105 px-8 py-4 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui transform fine:hover:scale-105 shadow-[0_6px_16px_rgba(140,109,51,0.28)]"
+                        className="relative z-10 inline-flex items-center gap-2 bg-gold-foil text-navy-900 hover:brightness-105 px-8 py-4 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-lg transition-ui transform fine:hover:scale-105 shadow-[0_6px_16px_rgba(25,25,21,0.28)]"
                     >
                         Create Your Bracket Pool Now
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-right"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
