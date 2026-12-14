@@ -2,13 +2,22 @@ import React from 'react';
 import { Link } from 'react-router';
 import { Logo } from './Logo';
 
-/* Footer is navy chrome — always dark in both themes. */
-const linkCls = 'text-[#9FB0CC] hover:text-gold-300 transition-colors text-sm font-body';
-const headCls = 'text-white font-display font-bold uppercase text-[13px] tracking-[0.16em] mb-4';
+/* The footer is an ink band in both themes (Melee Kit).
+
+   NO SOCIAL LINKS (Kevin, 2026-12-13: "Remove the Twitter and Facebook links
+   from the footer"). Both pointed at accounts that do not exist: X answered
+   404 and Facebook "This content isn't available". Add one back only with an
+   address that was opened and seen to load.
+
+   "Strategy Guides" was "Blog & Guides". There is no blog yet, and the link
+   opens the strategy tab of the guide, so the label says that. A separate Blog
+   page is planned; give it its own link then. */
+const linkCls = 'text-[#c9c4b5] hover:text-gold-400 transition-colors text-sm font-body';
+const headCls = 'text-[#faf5e9] font-display font-extrabold uppercase text-[12px] tracking-[0.14em] mb-4';
 
 export const Footer: React.FC = () => {
     return (
-        <footer className="bg-navy-950 border-t border-[rgba(230,206,150,0.16)] py-16">
+        <footer className="bg-navy-900 text-[#faf5e9] border-t border-white/10 py-14">
             <div className="max-w-7xl mx-auto px-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
                     <div>
@@ -28,7 +37,7 @@ export const Footer: React.FC = () => {
                         <div className="flex flex-col gap-2">
                             <Link to="/how-it-works" className={linkCls}>How It Works</Link>
                             <Link to="/pricing" className={linkCls}>Pricing & Hosting</Link>
-                            <Link to="/how-it-works?view=strategy" className={linkCls}>Blog & Guides</Link>
+                            <Link to="/how-it-works?view=strategy" className={linkCls}>Strategy Guides</Link>
                             <Link to="/how-it-works?view=faq" className={linkCls}>Help Center & FAQ</Link>
                         </div>
                     </div>
@@ -49,16 +58,12 @@ export const Footer: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="border-t border-[rgba(230,206,150,0.16)] pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
                     <div className="flex items-center gap-2">
-                        <a href="/" aria-label="March Melee Pools home"><Logo height="h-10" /></a>
+                        <a href="/" aria-label="March Melee Pools home"><Logo height="h-9" /></a>
                     </div>
-                    <div className="text-sm text-[#7C8BA6] font-body">
+                    <div className="text-sm text-[#a5a193] font-body">
                         © 2026 March Melee Pools. All rights reserved.
-                    </div>
-                    <div className="flex gap-4">
-                        <a href="https://twitter.com/marchmeleepools" target="_blank" rel="noopener noreferrer" className="text-[#9FB0CC] hover:text-gold-300 transition-colors text-sm font-display font-bold uppercase tracking-[0.06em]">Twitter</a>
-                        <a href="https://facebook.com/marchmeleepools" target="_blank" rel="noopener noreferrer" className="text-[#9FB0CC] hover:text-gold-300 transition-colors text-sm font-display font-bold uppercase tracking-[0.06em]">Facebook</a>
                     </div>
                 </div>
             </div>

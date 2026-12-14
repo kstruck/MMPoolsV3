@@ -82,18 +82,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
             <main className="flex-1">
                 {/* Hero band — navy chrome (always dark) */}
-                <div className="relative overflow-hidden bg-gradient-to-b from-navy-900 to-navy-950 border-b border-[rgba(230,206,150,0.16)]">
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(230,206,150,0.10),transparent)]" />
+                <div className="relative overflow-hidden bg-navy-950 border-b border-[rgba(250,245,233,0.16)]">
                     <div className="relative max-w-4xl mx-auto px-6 py-20 text-center">
                         <div className="inline-flex items-center gap-2 bg-gold-500/10 border border-gold-500/25 rounded-full px-4 py-1.5 mb-6">
                             <MessageSquare size={14} className="text-gold-400" />
                             <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">Get In Touch</span>
                         </div>
-                        <h1 className="font-display font-extrabold uppercase text-5xl md:text-6xl text-white mb-4 leading-[0.9]">
+                        <h1 className="font-poster font-extrabold uppercase text-5xl md:text-6xl text-white mb-4 leading-[0.9]">
                             We'd love to<br />
                             <span className="text-gold-400">hear from you.</span>
                         </h1>
-                        <p className="text-lg font-body text-[#9FB0CC] max-w-xl mx-auto">
+                        <p className="text-lg font-body text-[#c9c4b5] max-w-xl mx-auto">
                             Questions, feedback, or partnership inquiries — we're real people who read every message.
                         </p>
                     </div>
@@ -116,7 +115,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                 </a>
                                 <div className="flex items-start gap-3">
                                     <div className="w-9 h-9 bg-navy-600/15 border border-line rounded-lg flex items-center justify-center shrink-0">
-                                        <Clock size={16} className="text-navy-700 dark:text-[#9FB0CC]" />
+                                        <Clock size={16} className="text-navy-700 dark:text-[#c9c4b5]" />
                                     </div>
                                     <div>
                                         <p className="font-display font-bold uppercase text-xs tracking-[0.08em] text-faint">Response Time</p>
@@ -134,7 +133,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                 </div>
                                 <div className="flex items-start gap-3">
                                     <div className="w-9 h-9 bg-navy-600/15 border border-line rounded-lg flex items-center justify-center shrink-0">
-                                        <Phone size={16} className="text-navy-700 dark:text-[#9FB0CC]" />
+                                        <Phone size={16} className="text-navy-700 dark:text-[#c9c4b5]" />
                                     </div>
                                     <div>
                                         <p className="font-display font-bold uppercase text-xs tracking-[0.08em] text-faint">SMS / Text</p>

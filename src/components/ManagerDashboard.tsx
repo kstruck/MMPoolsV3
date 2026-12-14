@@ -165,10 +165,10 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         });
 
         return [
-            { name: 'Squares', value: squares, color: '#C9A867' },
-            { name: 'Props', value: props, color: '#8C6D33' },
-            { name: 'MM Brackets', value: bracket, color: '#24507F' },
-            { name: 'Playoffs', value: playoff, color: '#1A3B62' }
+            { name: 'Squares', value: squares, color: '#ff510e' },
+            { name: 'Props', value: props, color: '#a33a04' },
+            { name: 'MM Brackets', value: bracket, color: '#4a4a41' },
+            { name: 'Playoffs', value: playoff, color: '#33332c' }
         ].filter(item => item.value > 0);
     }, [pools]);
 
@@ -316,7 +316,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
             <main className="max-w-7xl mx-auto p-4 md:p-8 mt-6">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-6 border-b border-line pb-8">
                     <div>
-                        <h2 className="text-3xl font-display font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
+                        <h2 className="text-3xl font-poster font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
                             <LayoutDashboard className="text-gold-600 dark:text-gold-400" /> League Empire Manager
                         </h2>
                         <p className="text-muted text-sm mt-1 font-body">Configure, audit, and coordinate your complete pool portfolio.</p>
@@ -325,7 +325,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                         onClick={isSuperAdmin(user) ? onCreatePool : undefined}
                         disabled={!isSuperAdmin(user)}
                         className={`px-6 py-3.5 rounded-md font-display font-bold text-xs uppercase tracking-[0.08em] flex items-center gap-2 transition-ui duration-150 ${isSuperAdmin(user)
-                            ? "bg-brandred-600 hover:bg-brandred-500 text-white shadow-red-cta fine:hover:-translate-y-px"
+                            ? "bg-gold-500 hover:bg-gold-400 text-navy-900 shadow-red-cta fine:hover:-translate-y-px"
                             : "bg-surface text-faint border border-line cursor-not-allowed opacity-80"
                             }`}
                         title={isSuperAdmin(user) ? "Create a new pool" : "Pool creation is coming soon"}
@@ -364,7 +364,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                                     {[
                                         { title: 'Total Collected Buy-Ins', value: `$${empireStats.collected.toLocaleString()}`, icon: DollarSign, color: 'text-[#0F7B4A]' },
                                         { title: 'Outstanding Dues', value: `$${empireStats.outstanding.toLocaleString()}`, icon: AlertTriangle, color: 'text-[#B4530A]' },
-                                        { title: 'Total Registrations', value: `${empireStats.totalEntries} Players`, icon: Users, color: 'text-navy-700 dark:text-[#9FB0CC]' },
+                                        { title: 'Total Registrations', value: `${empireStats.totalEntries} Players`, icon: Users, color: 'text-navy-700 dark:text-[#c9c4b5]' },
                                         { title: 'Potential Prize Pools', value: `$${empireStats.totalPot.toLocaleString()}`, icon: Trophy, color: 'text-gold-700 dark:text-gold-400' }
                                     ].map((stat, i) => (
                                         <div key={i} className="bg-surface border border-line p-4 rounded-2xl flex items-center gap-4">
@@ -389,7 +389,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                                                 <BarChart data={revenueChartData} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
                                                     <XAxis dataKey="name" stroke="#7C8698" fontSize={8} fontWeight="bold" />
                                                     <YAxis stroke="#7C8698" fontSize={8} fontWeight="bold" />
-                                                    <Tooltip contentStyle={{ backgroundColor: '#0E1C34', borderColor: 'rgba(230,206,150,0.16)', borderRadius: '12px', fontSize: '9px' }} />
+                                                    <Tooltip contentStyle={{ backgroundColor: '#191915', borderColor: 'rgba(250,245,233,0.16)', borderRadius: '12px', fontSize: '9px' }} />
                                                     <Bar dataKey="Collected" fill="#0F7B4A" radius={[3, 3, 0, 0]} />
                                                     <Bar dataKey="Outstanding" fill="#B4530A" radius={[3, 3, 0, 0]} />
                                                 </BarChart>
@@ -418,7 +418,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                                                                     <Cell key={`cell-${index}`} fill={entry.color} />
                                                                 ))}
                                                             </Pie>
-                                                            <Tooltip contentStyle={{ backgroundColor: '#0E1C34', borderColor: 'rgba(230,206,150,0.16)', borderRadius: '12px', fontSize: '9px' }} />
+                                                            <Tooltip contentStyle={{ backgroundColor: '#191915', borderColor: 'rgba(250,245,233,0.16)', borderRadius: '12px', fontSize: '9px' }} />
                                                         </PieChart>
                                                     </ResponsiveContainer>
                                                     <div className="absolute inset-0 flex flex-col justify-center items-center pointer-events-none">
@@ -463,7 +463,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                             onClick={isSuperAdmin(user) ? onCreatePool : undefined}
                             disabled={!isSuperAdmin(user)}
                             className={`px-6 py-2 rounded-md font-display font-bold uppercase tracking-[0.05em] transition-colors ${isSuperAdmin(user)
-                                ? "bg-navy-800 hover:bg-navy-700 text-white"
+                                ? "bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white"
                                 : "bg-surface text-faint border border-line cursor-not-allowed opacity-80"
                                 }`}
                             title={isSuperAdmin(user) ? "Create a pool" : "Pool creation is coming soon"}
@@ -616,7 +616,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                             <div className="flex gap-2 mb-6">
                                 <button
                                     onClick={() => setArchiveTab('active')}
-                                    className={`px-4 py-2.5 rounded-md font-display font-bold text-xs uppercase tracking-[0.08em] transition-ui flex items-center gap-2 ${archiveTab === 'active' ? 'bg-navy-800 text-white' : 'bg-surface border border-line text-muted hover:bg-card hover:text-[color:var(--text)]'}`}
+                                    className={`px-4 py-2.5 rounded-md font-display font-bold text-xs uppercase tracking-[0.08em] transition-ui flex items-center gap-2 ${archiveTab === 'active' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface border border-line text-muted hover:bg-card hover:text-[color:var(--text)]'}`}
                                 >
                                     <Globe size={14} /> Active Pools
                                 </button>
@@ -714,7 +714,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                                                 <div className="cursor-pointer flex-1" onClick={() => window.location.href = `/admin/${pool.id}`}>
                                                     <div className="flex justify-between items-start mb-4 relative z-10">
                                                         <div className="flex items-center gap-3">
-                                                            <div className="w-12 h-12 rounded-xl bg-surface border border-line flex items-center justify-center text-sm font-display font-bold text-navy-700 dark:text-[#9FB0CC] fine:group-hover:scale-105 transition-transform uppercase">
+                                                            <div className="w-12 h-12 rounded-xl bg-surface border border-line flex items-center justify-center text-sm font-display font-bold text-navy-700 dark:text-[#c9c4b5] fine:group-hover:scale-105 transition-transform uppercase">
                                                                 {pool.name.substring(0, 2)}
                                                             </div>
                                                             <div>
@@ -783,7 +783,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                                                 </div>
 
                                                 <div className="grid grid-cols-12 gap-2 relative z-20 pt-4 border-t border-line mt-auto">
-                                                    <button onClick={(e) => { e.stopPropagation(); window.location.href = `/admin/${pool.id}`; }} className="col-span-4 bg-navy-800 hover:bg-navy-700 text-white py-2 rounded-md font-display font-bold text-[10px] uppercase tracking-[0.08em] transition-colors">Manage</button>
+                                                    <button onClick={(e) => { e.stopPropagation(); window.location.href = `/admin/${pool.id}`; }} className="col-span-4 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white py-2 rounded-md font-display font-bold text-[10px] uppercase tracking-[0.08em] transition-colors">Manage</button>
                                                     <button onClick={(e) => { e.stopPropagation(); window.location.href = `/pool/${pool.id}`; }} className="col-span-3 bg-surface hover:bg-card text-muted hover:text-[color:var(--text)] py-2 rounded-md font-display font-bold text-[10px] uppercase tracking-[0.08em] transition-colors border border-line">View</button>
                                                     {onDuplicatePool && (
                                                         <button
@@ -975,7 +975,7 @@ export const MyBundlesCard: React.FC<{ user: User | null }> = ({ user }) => {
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <div className="font-display font-bold text-[color:var(--text)] text-sm flex items-center gap-1.5">
-                                        {isPass ? <Zap size={14} className="text-navy-700 dark:text-[#9FB0CC]" /> : <Ticket size={14} className="text-gold-600 dark:text-gold-400" />}
+                                        {isPass ? <Zap size={14} className="text-navy-700 dark:text-[#c9c4b5]" /> : <Ticket size={14} className="text-gold-600 dark:text-gold-400" />}
                                         <span className="truncate">{snap.name || (isPass ? 'Unlimited Pass' : 'Credit Bundle')}</span>
                                     </div>
                                     <div className="text-[10px] text-faint font-body mt-0.5">

@@ -428,8 +428,8 @@ export function LaunchStep(props: LaunchStepProps) {
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Review &amp; launch</h3>
-      <p className="mb-5 text-sm text-slate-400">
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Review &amp; launch</h3>
+      <p className="mb-5 text-sm text-muted">
         Tell us how big you expect this pool to get — pricing is calculated on our server, never guessed here.
       </p>
 
@@ -451,12 +451,12 @@ export function LaunchStep(props: LaunchStepProps) {
           hardcoding a fifth copy — so the number on screen is the number the
           server will enforce, not a copy of it. Falls back to the old
           unnumbered sentence when the quote has not loaded. */}
-      <p className="-mt-3 mb-4 text-xs text-slate-400">
+      <p className="-mt-3 mb-4 text-xs text-muted">
         Small pools launch free; above that limit, hosting is priced by size. This is the number we price —
         estimate high rather than low, because growing past it later means upgrading.
       </p>
       {!estimateSet && (
-        <p className="-mt-2 mb-4 text-xs font-semibold text-amber-300">
+        <p className="-mt-2 mb-4 text-xs font-semibold text-amber-800 dark:text-amber-300">
           Enter how many players you expect before launching.
         </p>
       )}
@@ -464,7 +464,7 @@ export function LaunchStep(props: LaunchStepProps) {
           how the commissioner clears it. Shown whenever the pool would launch
           free, which is exactly when the ceiling applies. */}
       {freeCapNotice !== null && (
-        <div className="-mt-2 mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+        <div className="-mt-2 mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
           <p className="font-semibold">
             A free pool holds {freeCapNotice} {capUnit}. {capUnit === 'players' ? 'Player' : 'Entry'} {freeCapNotice + 1} cannot join.
           </p>
@@ -483,8 +483,8 @@ export function LaunchStep(props: LaunchStepProps) {
       )}
 
       {/* Premium add-ons — priced server-side; any paid add-on starts a trial. */}
-      <p className="mb-2 mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Premium add-ons (optional)</p>
-      <div className="mb-2 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+      <p className="mb-2 mt-2 text-xs font-semibold uppercase tracking-wide text-muted">Premium add-ons (optional)</p>
+      <div className="mb-2 rounded-lg border border-line bg-surface p-4">
         {SELLABLE_ADDON_KEYS.filter((key) => {
           // SMS notifications disabled for now (product decision 2026-07-07).
           if (key === 'smsNotifications') return false;
@@ -500,7 +500,7 @@ export function LaunchStep(props: LaunchStepProps) {
       <Field label="Coupon code (optional)" htmlFor="launch-coupon" helpId="launch.coupon">
         <input
           id="launch-coupon"
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white uppercase outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] uppercase outline-none focus:ring-2 focus:ring-indigo-500"
           placeholder="SAVE10"
           value={couponInput}
           onChange={(e) => setCouponInput(e.target.value)}
@@ -508,17 +508,17 @@ export function LaunchStep(props: LaunchStepProps) {
       </Field>
 
       {/* Itemized SERVER quote (verbatim — no client math). */}
-      <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950/50 p-4 text-sm">
-        {quoteLoading && <p className="text-slate-400">Fetching your quote…</p>}
+      <div className="mb-5 rounded-lg border border-line bg-surface p-4 text-sm">
+        {quoteLoading && <p className="text-muted">Fetching your quote…</p>}
         {!quoteLoading && quoteError && (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-amber-300">{quoteError}</p>
+            <p className="text-amber-800 dark:text-amber-300">{quoteError}</p>
             {/* An enabled control, not a disabled button promising an action —
                 same split BillingInvoiceCard uses for its quote retry. */}
             <button
               type="button"
               onClick={() => setQuoteReloadKey((k) => k + 1)}
-              className="rounded-md border border-amber-400/60 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-400/10"
+              className="rounded-md border border-amber-400/60 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-400/10"
             >
               Try again
             </button>
@@ -527,44 +527,44 @@ export function LaunchStep(props: LaunchStepProps) {
         {!quoteLoading && !quoteError && quote && (
           <dl className="space-y-2">
             <div className="flex justify-between">
-              <dt className="text-slate-400">Base ({quote.pricingKey})</dt>
-              <dd className="text-white">{money(quote.basePrice)}</dd>
+              <dt className="text-muted">Base ({quote.pricingKey})</dt>
+              <dd className="text-[color:var(--text)]">{money(quote.basePrice)}</dd>
             </div>
             {quote.addonLines.map((line) => (
               <div key={line.key} className="flex justify-between">
-                <dt className="text-slate-400">{line.label}</dt>
-                <dd className="text-white">{money(line.amount)}</dd>
+                <dt className="text-muted">{line.label}</dt>
+                <dd className="text-[color:var(--text)]">{money(line.amount)}</dd>
               </div>
             ))}
-            <div className="flex justify-between border-t border-slate-800 pt-2">
-              <dt className="text-slate-400">Subtotal</dt>
-              <dd className="text-white">{money(quote.subtotal)}</dd>
+            <div className="flex justify-between border-t border-line pt-2">
+              <dt className="text-muted">Subtotal</dt>
+              <dd className="text-[color:var(--text)]">{money(quote.subtotal)}</dd>
             </div>
             {quote.couponState && (
               <div className="flex justify-between">
-                <dt className={quote.couponState.valid ? 'text-emerald-400' : 'text-rose-400'}>
+                <dt className={quote.couponState.valid ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                   {quote.couponState.valid
                     ? `Coupon ${quote.couponState.code}${quote.couponState.discountLabel ? ` — ${quote.couponState.discountLabel}` : ''}`
                     : `Coupon ${quote.couponState.code} — ${quote.couponState.reason || 'invalid'}`}
                 </dt>
-                <dd className="text-emerald-400">{quote.discount > 0 ? `− ${money(quote.discount)}` : ''}</dd>
+                <dd className="text-emerald-700 dark:text-emerald-400">{quote.discount > 0 ? `− ${money(quote.discount)}` : ''}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-slate-800 pt-2 text-base font-bold">
-              <dt className="text-white">Total today</dt>
-              <dd className="text-white">{money(quote.total)}</dd>
+            <div className="flex justify-between border-t border-line pt-2 text-base font-bold">
+              <dt className="text-[color:var(--text)]">Total today</dt>
+              <dd className="text-[color:var(--text)]">{money(quote.total)}</dd>
             </div>
             {fee !== undefined && fee > 0 && (
-              <p className="pt-1 text-xs text-slate-500">
+              <p className="pt-1 text-xs text-faint">
                 {/* What the fee is charged FOR: a square, a card, or a seat in the pool. */}
                 Entry fee ({money(fee)}/{poolType === 'SQUARES' ? 'square' : poolType === 'PROPS' ? 'card' : 'player'}) is collected peer-to-peer and is not part of this total.
               </p>
             )}
             <p className="pt-1 text-xs font-semibold">
               {freeEligible ? (
-                <span className="text-emerald-400">This pool qualifies for the free plan — launch at no charge.</span>
+                <span className="text-emerald-700 dark:text-emerald-400">This pool qualifies for the free plan — launch at no charge.</span>
               ) : (
-                <span className="text-indigo-300">
+                <span className="text-[#a33a04] dark:text-indigo-300">
                   {/* T7 — the trial line said what it COST and nothing about what
                       it does. Three facts a commissioner needs before they
                       commit a pool of real people to it, and all three were
@@ -582,7 +582,7 @@ export function LaunchStep(props: LaunchStepProps) {
       </div>
 
       {/* Terms gate (this step owns it; the shell suppresses its own submit). */}
-      <div className="mb-4 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+      <div className="mb-4 rounded-lg border border-line bg-surface p-4">
         <CheckboxField
           name="_tosAccepted"
           label={
@@ -598,7 +598,7 @@ export function LaunchStep(props: LaunchStepProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
+                className="font-semibold text-[#a33a04] dark:text-indigo-400 underline underline-offset-2 hover:text-[#7a2b03] dark:hover:text-indigo-300"
               >
                 Terms of Service
               </a>{' '}
@@ -609,13 +609,13 @@ export function LaunchStep(props: LaunchStepProps) {
       </div>
 
       {actionError && (
-        <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">
+        <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
           {actionError}
           {createdPoolId && (
             <button
               type="button"
               onClick={() => onCreated(createdPoolId)}
-              className="ml-2 font-semibold underline hover:text-rose-200"
+              className="ml-2 font-semibold underline hover:text-rose-800 dark:hover:text-rose-200"
             >
               Continue to your pool
             </button>
@@ -624,7 +624,7 @@ export function LaunchStep(props: LaunchStepProps) {
       )}
 
       {feeWarning && (
-        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
           {feeWarning}
         </div>
       )}
@@ -648,7 +648,7 @@ export function LaunchStep(props: LaunchStepProps) {
             type="button"
             onClick={() => startTrialOrFree('trial')}
             disabled={busy !== null || !tosAccepted || !estimateSet}
-            className="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-bold text-navy-900 shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === 'trial' ? 'Launching…' : `Start ${quote?.trialDays ?? 14}-day trial`}
           </button>
@@ -662,7 +662,7 @@ export function LaunchStep(props: LaunchStepProps) {
             type="button"
             onClick={activateNow}
             disabled={busy !== null || !tosAccepted || !estimateSet || buttons.activateDisabled}
-            className="rounded-md border border-indigo-500/60 bg-indigo-500/10 px-6 py-2.5 text-sm font-bold text-indigo-100 hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md border border-indigo-500/60 bg-indigo-500/10 px-6 py-2.5 text-sm font-bold text-[#a33a04] dark:text-indigo-100 hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === 'activate'
               ? 'Starting checkout…'
@@ -677,7 +677,7 @@ export function LaunchStep(props: LaunchStepProps) {
         {/* Redeem — only when the user owns a matching Pool Credit / Unlimited Pass. */}
         {redeemables.length > 0 && (
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-300">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
               Use an entitlement you already own
             </p>
             <div className="flex flex-col gap-2">

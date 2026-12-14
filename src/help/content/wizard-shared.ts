@@ -284,7 +284,7 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
   {
     id: 'branding.primaryColor',
     title: 'Primary colour',
-    short: 'The main colour of your pool page — headings, buttons and highlights. Use a hex value such as #4f46e5.',
+    short: 'The main colour of your pool page — headings, buttons and highlights. Use a hex value such as #ff510e.',
     long: [
       'This is the colour members notice first. A dark, saturated colour reads best behind white text.',
       'You can change it whenever you like; members see the new colour the next time they open the pool.',

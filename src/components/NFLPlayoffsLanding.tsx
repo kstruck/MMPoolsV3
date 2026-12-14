@@ -3,6 +3,8 @@ import type { User } from '../types';
 import { Trophy, Shield, CheckCircle2, Heart } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { LandingActions } from './landing/LandingActions';
+import { canAccessPlayoffCreation } from '../utils/auth';
 
 interface NFLPlayoffsLandingProps {
     user?: User | null;
@@ -15,7 +17,18 @@ interface NFLPlayoffsLandingProps {
 }
 
 /* Nav / hero / footer stay navy chrome in both themes; the content sections
-   between them flip cream <-> navy via CSS-var surfaces (bg-page/surface/card). */
+   between them flip cream <-> navy via CSS-var surfaces (bg-page/surface/card).
+
+   THIS PAGE DESCRIBES THE PLAYOFF CHALLENGE, THE ONE PLAYOFF FORMAT THE APP HAS
+   (Kevin, 2026-12-13). It used to promise "payout calculations for every
+   quarter or half", which is how Squares pays, and its title sold "bracket and
+   confidence pools", which do not exist here. The wording now follows the
+   guide (`HowItWorksPage`, sport `playoffs`): rank all 14 teams once, points
+   per win, round multipliers the commissioner sets.
+
+   The create button reads `canAccessPlayoffCreation`, the same function the
+   `/create-pool` card and the `/create/playoff` route read, so it opens and
+   closes with `PLAYOFF_CREATION_OPEN` and never offers a closed format. */
 
 export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, isManager = false, onLogin, onSignup, onLogout, onCreatePool }) => {
     return (
@@ -31,24 +44,29 @@ export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, is
             {/* Hero Section — navy chrome (always dark) */}
             <section className="relative overflow-hidden bg-navy-950 text-white pt-12 md:pt-20 pb-20 md:pb-32">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-                    <div className="absolute top-20 right-0 w-[500px] h-[500px] rounded-full blur-[120px] bg-brandred-600/15"></div>
-                    <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full blur-[120px] bg-navy-600/25"></div>
                 </div>
 
                 <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
                     <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6 md:mb-8 bg-gold-500/10 border border-gold-500/25 animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <span className="flex h-2 w-2 rounded-full bg-gold-400 animate-live-pulse"></span>
-                        <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">NFL Playoffs & Super Bowl</span>
+                        <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">NFL Playoff Challenge</span>
                     </div>
 
-                    <h1 className="font-display font-extrabold uppercase text-4xl md:text-7xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
+                    <h1 className="font-poster font-extrabold uppercase text-4xl md:text-7xl text-white tracking-tight mb-6 md:mb-8 leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-500">
                         The Road to <br />
                         <span className="text-gold-400">The Championship</span>
                     </h1>
 
-                    <p className="font-body text-[#9FB0CC] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
-                        Whether it's the wildcard round, divisionals, conference championships, or the big game itself, our platform handles all your NFL playoff pool needs. Take your office pool to the next level.
+                    <p className="font-body text-[#c9c4b5] text-lg md:text-xl max-w-2xl mx-auto mb-8 md:mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-12 duration-500 delay-50">
+                        Rank all 14 playoff teams before Wild Card weekend. Every win earns points from your ranking and the round, from the Wild Card games to the Super Bowl.
                     </p>
+
+                    <LandingActions
+                        createLabel="Create a Playoff Challenge"
+                        closedLabel="Playoff Challenge: Coming Soon"
+                        canCreate={canAccessPlayoffCreation(user)}
+                        onCreate={onCreatePool}
+                    />
                 </div>
             </section>
 
@@ -56,14 +74,14 @@ export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, is
             <section id="features" className="py-24 border-y border-line bg-surface">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="font-display font-extrabold uppercase text-3xl md:text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Why Host With Us?</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-3xl md:text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Why Host With Us?</h2>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
                         {[
-                            { icon: Trophy, title: "Automated Scoring", desc: "Live score updates and automatic payout calucations for every quarter or half." },
+                            { icon: Trophy, title: "Automated Scoring", desc: "Standings update on their own after every playoff game. No spreadsheet to keep." },
                             { icon: Shield, title: "Secure Platform", desc: "Private groups with shareable links and secure entry management." },
-                            { icon: CheckCircle2, title: "Custom Rules", desc: "Set your own scoring system, payouts, and rules for every playoff game." },
+                            { icon: CheckCircle2, title: "Custom Rules", desc: "Set the round multipliers and the lock time when you make the pool." },
                             { icon: Heart, title: "Charity Focus", desc: "Built-in tools to allocate a portion of the pot directly to a chosen charity." }
                         ].map((feature, i) => (
                             <div key={i} className="p-8 rounded-2xl bg-card border border-line transition-colors group flex flex-col h-full hover:border-gold-500/50">

@@ -76,7 +76,7 @@ export const PropsRepairPanel: React.FC = () => {
                     type="button"
                     onClick={() => run(true)}
                     disabled={!canApply}
-                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em]"
+                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em]"
                 >
                     Apply
                 </button>

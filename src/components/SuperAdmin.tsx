@@ -1158,7 +1158,7 @@ export const SuperAdmin: React.FC = () => {
                 summaries themselves are T14. */}
             <HelpRoutePublisher tab={activeTab} audience="admin" />
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-3xl font-display font-extrabold uppercase leading-none flex items-center gap-3">
+                <h1 className="text-3xl font-poster font-extrabold uppercase leading-none flex items-center gap-3">
                     <Shield className="text-gold-500" /> Super Admin Dashboard
                 </h1>
                 {/* Tournament Simulator lives in the Test Suite tab now (CONTEXT.md:
@@ -1179,7 +1179,7 @@ export const SuperAdmin: React.FC = () => {
                                 setActiveTab(navStructure[group][0].id as typeof activeTab);
                             }}
                             className={`px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui ${activeGroup === group
-                                ? 'bg-navy-800 text-white shadow-card'
+                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-card'
                                 : 'text-muted hover:text-[color:var(--text)] hover:bg-card'
                                 }`}
                         >
@@ -1216,7 +1216,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="bg-card p-8 rounded-xl border border-brandred-600/30 text-center">
                         <h3 className="text-lg font-display font-bold uppercase text-brandred-500 mb-2">This panel hit an error</h3>
                         <p className="text-sm text-muted font-body mb-4">The rest of the dashboard is fine — switch tabs and come back, or reload.</p>
-                        <button onClick={() => window.location.reload()} className="px-4 py-2 bg-navy-800 hover:bg-navy-700 text-white rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em]">Reload</button>
+                        <button onClick={() => window.location.reload()} className="px-4 py-2 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em]">Reload</button>
                     </div>
                 }
             >
@@ -1284,7 +1284,7 @@ export const SuperAdmin: React.FC = () => {
                         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                             <button
                                 onClick={() => setSportFilter('ALL')}
-                                className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === 'ALL' ? 'bg-navy-800 text-white' : 'bg-surface text-muted hover:bg-card border border-line'} `}
+                                className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === 'ALL' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted hover:bg-card border border-line'} `}
                             >
                                 ALL SPORTS
                             </button>
@@ -1292,7 +1292,7 @@ export const SuperAdmin: React.FC = () => {
                                 <button
                                     key={sport}
                                     onClick={() => setSportFilter(sport)}
-                                    className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-navy-800 text-white' : 'bg-surface text-muted hover:bg-card border border-line'} `}
+                                    className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted hover:bg-card border border-line'} `}
                                 >
                                     {sport.toUpperCase()}
                                 </button>
@@ -1316,7 +1316,7 @@ export const SuperAdmin: React.FC = () => {
                                         key={status.id}
                                         onClick={() => setStatusFilter(status.id as 'all' | 'open' | 'locked' | 'live' | 'final' | 'closed')}
                                         className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors ${statusFilter === status.id
-                                            ? status.id === 'live' ? 'bg-brandred-600 text-white' : 'bg-navy-800 text-white'
+                                            ? status.id === 'live' ? 'bg-brandred-600 text-white' : 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'bg-surface text-muted hover:bg-card border border-line'
                                             } `}
                                     >
@@ -1338,7 +1338,7 @@ export const SuperAdmin: React.FC = () => {
                                         key={price.id}
                                         onClick={() => setPriceFilter(price.id as 'all' | 'low' | 'mid' | 'high')}
                                         className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] num transition-colors ${priceFilter === price.id
-                                            ? 'bg-navy-800 text-white'
+                                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'bg-surface text-muted hover:bg-card border border-line'
                                             } `}
                                     >
@@ -1435,7 +1435,7 @@ export const SuperAdmin: React.FC = () => {
                                                                         locked: 'bg-navy-700/40 text-[color:var(--text)]',
                                                                         live: 'bg-brandred-600 text-white',
                                                                         final: 'bg-surface text-muted border border-line',
-                                                                        closed: 'bg-[#3B4A66]/30 text-[#9FB0CC] border border-[#3B4A66]/50',
+                                                                        closed: 'bg-[#3B4A66]/30 text-[#c9c4b5] border border-[#3B4A66]/50',
                                                                     };
                                                                     return (
                                                                         <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-display font-bold uppercase tracking-[0.08em] ${styles[lc]}`}>
@@ -1702,7 +1702,7 @@ export const SuperAdmin: React.FC = () => {
                                     setShowThemeBuilder(true);
                                 });
                             }}
-                            className="flex items-center gap-2 bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-red-cta"
+                            className="flex items-center gap-2 bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-red-cta"
                         >
                             <Plus size={18} /> Create Theme
                         </button>
@@ -1798,7 +1798,7 @@ export const SuperAdmin: React.FC = () => {
                                     <div className="flex gap-2 flex-wrap">
                                         <button
                                             onClick={() => { setEditingTheme(theme); setShowThemeBuilder(true); }}
-                                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em]"
+                                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em]"
                                         >
                                             Edit
                                         </button>
@@ -1877,7 +1877,7 @@ export const SuperAdmin: React.FC = () => {
                                         setShowThemeBuilder(false);
                                         setEditingTheme(null);
                                     }}
-                                    className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
+                                    className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
                                 >
                                     Save Theme
                                 </button>
@@ -2086,7 +2086,7 @@ export const SuperAdmin: React.FC = () => {
                         </div>
                         <button
                             onClick={() => setShowSimDashboard(true)}
-                            className="shrink-0 bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-card whitespace-nowrap flex items-center gap-2"
+                            className="shrink-0 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-card whitespace-nowrap flex items-center gap-2"
                         >
                             <PlayCircle size={16} /> Open Simulation Dashboard
                         </button>
@@ -2103,7 +2103,7 @@ export const SuperAdmin: React.FC = () => {
                         </div>
                         <button
                             onClick={() => navigate('/tournament-sim')}
-                            className="shrink-0 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta whitespace-nowrap flex items-center gap-2"
+                            className="shrink-0 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta whitespace-nowrap flex items-center gap-2"
                         >
                             <Trophy size={16} /> Open Tournament Simulator
                         </button>
@@ -2397,20 +2397,20 @@ export const SuperAdmin: React.FC = () => {
 
                             {/* Per-pool-type creation flags (T5). Server-enforced: disabling a
                                 type blocks its create callable end-to-end, not just the UI. */}
-                            <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
-                                <h4 className="font-bold text-white mb-1">Pool Type Availability</h4>
-                                <p className="text-sm text-slate-400 mb-4">Disabling a type hides its card on <span className="font-mono">/create-pool</span> and rejects new creation server-side.</p>
+                            <div className="p-4 bg-cream rounded-lg border border-line">
+                                <h4 className="font-bold text-[color:var(--text)] mb-1">Pool Type Availability</h4>
+                                <p className="text-sm text-muted mb-4">Disabling a type hides its card on <span className="font-mono">/create-pool</span> and rejects new creation server-side.</p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {POOL_TYPES.map((pt) => {
                                         const flags = resolvePoolTypeFlags(settings);
                                         const on = flags[pt];
                                         return (
-                                            <div key={pt} className="flex items-center justify-between px-3 py-2 bg-slate-900/60 rounded-lg border border-slate-700/60">
-                                                <span className="text-sm font-mono text-slate-200">{pt}</span>
+                                            <div key={pt} className="flex items-center justify-between px-3 py-2 bg-card rounded-lg border border-line">
+                                                <span className="text-sm font-mono text-[color:var(--text)]">{pt}</span>
                                                 <button
                                                     aria-label={`Toggle ${pt} pool creation`}
                                                     onClick={() => settingsService.update({ poolTypeFlags: { ...flags, [pt]: !on } })}
-                                                    className={on ? 'text-emerald-400' : 'text-slate-500'}
+                                                    className={on ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}
                                                 >
                                                     {on ? <ToggleRight size={32} className="fill-emerald-500/20" /> : <ToggleLeft size={32} />}
                                                 </button>
@@ -2444,7 +2444,7 @@ export const SuperAdmin: React.FC = () => {
                             {/* Modal Header */}
                             <div className="p-6 border-b border-line flex justify-between items-start bg-surface">
                                 <div>
-                                    <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1 flex items-center gap-2">
+                                    <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1 flex items-center gap-2">
                                         {viewingPool.name}
                                         {viewingPool.type !== 'BRACKET' && (viewingPool as GameState).charity?.enabled && <Heart size={20} className="text-brandred-500 fill-brandred-500 animate-pulse" />}
                                     </h2>
@@ -2498,7 +2498,7 @@ export const SuperAdmin: React.FC = () => {
                                         onClick={() => setModalTab(tab.id as any)}
                                         className={`px-4 py-2 text-xs font-display font-bold uppercase tracking-[0.08em] rounded-lg transition-ui ${
                                             modalTab === tab.id
-                                                ? 'bg-navy-800 text-white shadow-card'
+                                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-card'
                                                 : 'text-muted hover:text-[color:var(--text)] hover:bg-card'
                                         }`}
                                     >
@@ -2641,7 +2641,7 @@ export const SuperAdmin: React.FC = () => {
                                             <div className="pt-2">
                                                 <button
                                                     onClick={handleSavePoolSettingsAdmin}
-                                                    className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-3 rounded-xl transition-ui shadow-red-cta flex items-center justify-center gap-2"
+                                                    className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3 rounded-xl transition-ui shadow-red-cta flex items-center justify-center gap-2"
                                                 >
                                                     <CheckCircle size={18} />
                                                     Save Settings Override
@@ -2819,7 +2819,7 @@ export const SuperAdmin: React.FC = () => {
                                                 </div>
                                                 <button
                                                     onClick={() => handleFixScores(viewingPool as GameState)}
-                                                    className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
+                                                    className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
                                                 >
                                                     <RefreshCw size={14} />
                                                     Process ESPN Sync
@@ -2834,7 +2834,7 @@ export const SuperAdmin: React.FC = () => {
                                                     </div>
                                                     <button
                                                         onClick={() => handleForceReopenPool(viewingPool)}
-                                                        className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
+                                                        className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
                                                     >
                                                         <Lock size={14} />
                                                         Force Re-Open
@@ -2959,7 +2959,7 @@ export const SuperAdmin: React.FC = () => {
                                 <button
                                     onClick={handleAddCategory}
                                     disabled={!newCategoryName}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2 rounded text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2 rounded text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
                                 >
                                     <Plus size={16} /> Add
                                 </button>
@@ -2995,7 +2995,7 @@ export const SuperAdmin: React.FC = () => {
                                 <div className="flex gap-2 text-xs overflow-x-auto max-w-full pb-2 md:pb-0">
                                     <button
                                         onClick={() => setSeedCategoryFilter('All')}
-                                        className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === 'All' ? 'bg-navy-800 text-white' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
+                                        className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === 'All' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
                                     >
                                         All
                                     </button>
@@ -3003,7 +3003,7 @@ export const SuperAdmin: React.FC = () => {
                                         <button
                                             key={cat}
                                             onClick={() => setSeedCategoryFilter(cat)}
-                                            className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === cat ? 'bg-navy-800 text-white' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
+                                            className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === cat ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
                                         >
                                             {cat}
                                         </button>
@@ -3056,7 +3056,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="bg-card p-6 rounded-xl border border-line shadow-card">
                         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                             <div>
-                                <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2">
+                                <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2">
                                     <Trophy className="text-gold-500" /> Playoff Challenge Configuration
                                 </h2>
                                 <p className="text-muted font-body">Global configuration for teams, seeds, and elimination status.</p>
@@ -3064,14 +3064,14 @@ export const SuperAdmin: React.FC = () => {
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setShowResultsManager(true)}
-                                    className="bg-navy-800 hover:bg-navy-700 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
+                                    className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
                                 >
                                     <Trophy size={16} /> Manage Results / Score
                                 </button>
                                 <button
                                     onClick={handleSavePlayoffs}
                                     disabled={isSavingPlayoffs}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
                                 >
                                     {isSavingPlayoffs ? 'Saving...' : 'Save Global Config'}
                                 </button>
@@ -3091,7 +3091,7 @@ export const SuperAdmin: React.FC = () => {
                                             }
                                         }
                                     }}
-                                    className="bg-navy-800 hover:bg-navy-700 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
+                                    className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
                                 >
                                     <Bot size={16} /> Force Sync
                                 </button>

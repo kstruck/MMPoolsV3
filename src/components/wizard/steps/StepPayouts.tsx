@@ -33,12 +33,12 @@ function PlacesEditor(props: { payoutsField: string; title?: string; blurb?: str
   // controls build a list the create schema refuses (codex r3 on T2).
   const nextRank = ranked.reduce((max, p) => Math.max(max, p.rank), 0) + 1;
 
-  const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-500';
+  const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
 
   return (
     <div>
-      {title && <p className="mb-1 text-sm font-bold text-white">{title}</p>}
-      {blurb && <p className="mb-4 text-xs text-slate-400">{blurb}</p>}
+      {title && <p className="mb-1 text-sm font-bold text-[color:var(--text)]">{title}</p>}
+      {blurb && <p className="mb-4 text-xs text-muted">{blurb}</p>}
 
       <div className="space-y-3">
         {fields.map((f, i) => (
@@ -58,7 +58,7 @@ function PlacesEditor(props: { payoutsField: string; title?: string; blurb?: str
                   a 33.3 invalid. Same as the manager editor (qodo #2). */}
               <input id={`${payoutsField}.places.${i}.percentage`} type="number" min={0} max={100} step="any" className={inputCls} {...register(`${payoutsField}.places.${i}.percentage`, { valueAsNumber: true })} />
             </Field>
-            <button type="button" onClick={() => remove(i)} className="mb-4 rounded-md px-3 py-2 text-sm font-semibold text-rose-400 hover:text-rose-300">
+            <button type="button" onClick={() => remove(i)} className="mb-4 rounded-md px-3 py-2 text-sm font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300">
               Remove
             </button>
           </div>
@@ -68,16 +68,16 @@ function PlacesEditor(props: { payoutsField: string; title?: string; blurb?: str
       <button
         type="button"
         onClick={() => append({ rank: nextRank, percentage: 0 })}
-        className="mt-2 rounded-md border border-slate-700 px-4 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+        className="mt-2 rounded-md border border-line px-4 py-1.5 text-sm font-semibold text-[color:var(--text)] hover:bg-cream"
       >
         + Add place
       </button>
 
-      <p className={`mt-4 text-sm font-semibold ${over ? 'text-rose-400' : 'text-slate-300'}`}>
+      <p className={`mt-4 text-sm font-semibold ${over ? 'text-rose-600 dark:text-rose-400' : 'text-[color:var(--text)]'}`}>
         Total: {total}% {over && '— exceeds 100%'}
       </p>
       {duplicateRank && (
-        <p role="alert" className="mt-1 text-sm font-semibold text-rose-400">
+        <p role="alert" className="mt-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
           {DUPLICATE_RANK_MESSAGE.split(': ').slice(1).join(': ')}
         </p>
       )}
@@ -94,8 +94,8 @@ export function StepPayouts(props: { payoutsField?: string }) {
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Payouts</h3>
-      <p className="mb-5 text-sm text-slate-400">
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Payouts</h3>
+      <p className="mb-5 text-sm text-muted">
         {hybrid
           ? 'This pool pays weekly AND on the final season standings, so each pot gets its own places. Percentages must total 100% or less within each list.'
           : 'How the pot is split. Percentages must total 100% or less.'}

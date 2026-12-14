@@ -126,7 +126,7 @@ export const ReferralSharePanel: React.FC<ReferralSharePanelProps> = ({ userId, 
             className={`px-4 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui flex items-center gap-2 ${
               copied
                 ? 'bg-[#0F7B4A] text-white'
-                : 'bg-brandred-600 hover:bg-brandred-500 text-white shadow-[0_6px_16px_rgba(196,52,46,0.28)]'
+                : 'bg-gold-500 hover:bg-gold-400 text-navy-900'
             }`}
           >
             {copied ? (

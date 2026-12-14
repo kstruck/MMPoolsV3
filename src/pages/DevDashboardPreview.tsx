@@ -163,7 +163,7 @@ export const DevDashboardPreview: React.FC = () => {
       <div className="max-w-7xl mx-auto">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-display font-bold uppercase tracking-[0.05em]">Dashboard redesign — preview</h1>
+            <h1 className="text-2xl font-poster font-bold uppercase tracking-[0.05em]">Dashboard redesign — preview</h1>
             <p className="text-muted text-sm font-body">Mock data. Route: <code>/dev/dashboards</code>. Not linked in nav.</p>
           </div>
           <div className="flex gap-2">

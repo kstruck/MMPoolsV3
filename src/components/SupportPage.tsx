@@ -83,7 +83,7 @@ Sent via March Melee Pools Support Form
                     <div className="inline-flex items-center justify-center w-16 h-16 bg-gold-500/15 border border-gold-500/25 rounded-full mb-4">
                         <Mail className="text-gold-600 dark:text-gold-400" size={32} />
                     </div>
-                    <h1 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Contact Support</h1>
+                    <h1 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Contact Support</h1>
                     <p className="text-lg font-body text-muted">
                         We're here to help! Send us a message and we'll respond within 48 hours.
                     </p>

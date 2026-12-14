@@ -176,7 +176,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ entries, pool, t
                             <div
                                 key={entry.id}
                                 onClick={() => onEntryClick?.(entry)}
-                                className={`grid grid-cols-12 gap-4 p-4 items-center transition-colors ${onEntryClick ? 'cursor-pointer hover:bg-[color:var(--page)]' : ''} ${currentUserId && entry.ownerUid === currentUserId ? 'bg-brandred-600/[0.07] border-l-2 border-brandred-600' : ''}`}
+                                className={`grid grid-cols-12 gap-4 p-4 items-center transition-colors ${onEntryClick ? 'cursor-pointer hover:bg-[color:var(--page)]' : ''} ${currentUserId && entry.ownerUid === currentUserId ? 'bg-gold-500/[0.12] border-l-2 border-brandred-600' : ''}`}
                             >
                                 <div className="col-span-2 md:col-span-1 flex flex-col items-center justify-center">
                                     <div className="flex items-center gap-1">

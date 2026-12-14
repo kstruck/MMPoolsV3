@@ -57,6 +57,7 @@ export type SetPoolCoCommissionerInput =
     | { poolId: string; uid: string; op: 'remove' };
 import { stripEmptyCallableFields } from "./callableParams";
 import { splitPoolPassword } from "./poolPasswordPayload";
+import { prepareUpdatePayload } from "./firestoreUpdatePayload";
 export { db };
 import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap } from "../types";
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
@@ -469,8 +470,10 @@ export const dbService = {
         // pool every time its commissioner saved an unrelated setting. Clearing
         // is an explicit act: `setPoolPassword(poolId, null)`.
         const { payload, password } = splitPoolPassword(updates as Record<string, unknown>);
+        // `undefined` means "clear this" to the admin controls and is refused
+        // by `updateDoc()`: see firestoreUpdatePayload.ts.
         const success = await poolRepository.update(poolId, {
-            ...payload,
+            ...prepareUpdatePayload(payload),
             updatedAt: Timestamp.now()
         } as Partial<Pool>);
         if (!success) {
@@ -890,7 +893,7 @@ export const dbService = {
         // settings save into a permission-denied.
         const { payload, password } = splitPoolPassword(updates);
         const poolRef = doc(db, 'pools', poolId);
-        await updateDoc(poolRef, { ...payload, updatedAt: Date.now() });
+        await updateDoc(poolRef, { ...prepareUpdatePayload(payload), updatedAt: Date.now() });
         if (password) await dbService.setPoolPassword(poolId, password);
     },
 

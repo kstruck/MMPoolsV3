@@ -100,7 +100,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-end mb-10 gap-6 border-b border-line pb-8">
                     <div>
-                        <h2 className="font-display font-extrabold uppercase text-4xl md:text-5xl leading-[0.9] text-[color:var(--text)] mb-2">Public Pools</h2>
+                        <h2 className="font-poster font-extrabold uppercase text-4xl md:text-5xl leading-[0.9] text-[color:var(--text)] mb-2">Public Pools</h2>
                         <p className="text-muted max-w-xl font-body">
                             Join public pools — NFL survivor, pick'em, squares, March Madness brackets, and more.
                         </p>
@@ -134,7 +134,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                                         key={type.id}
                                         onClick={() => setFilterType(type.id)}
                                         className={`w-full text-left px-3 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex justify-between items-center ${filterType === type.id
-                                            ? 'bg-navy-800 text-white'
+                                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'text-muted hover:bg-surface hover:text-[color:var(--text)]'
                                             }`}
                                     >
@@ -160,7 +160,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                                         key={status.id}
                                         onClick={() => setFilterStatus(status.id as any)}
                                         className={`w-full text-left px-3 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex items-center gap-2 ${filterStatus === status.id
-                                            ? 'bg-navy-800 text-white'
+                                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'text-muted hover:bg-surface hover:text-[color:var(--text)]'
                                             }`}
                                     >
@@ -192,7 +192,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
                                         className={`w-full text-left px-3 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 flex justify-between items-center ${!sport.active
                                             ? 'opacity-40 cursor-not-allowed text-faint hover:bg-transparent'
                                             : selectedLeague === sport.id
-                                                ? 'bg-navy-800 text-white'
+                                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                                 : 'text-muted hover:bg-surface hover:text-[color:var(--text)]'
                                             }`}
                                     >
@@ -261,7 +261,7 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
 
                                         <div className="flex justify-between items-start mb-4 relative z-10">
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-lg font-display font-bold fine:group-hover:scale-105 transition-transform ${isBracket ? 'bg-gold-500/15 border-gold-500/40 text-gold-700 dark:text-gold-400' : 'bg-surface border-line text-navy-700 dark:text-[#9FB0CC]'}`}>
+                                                <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-lg font-display font-bold fine:group-hover:scale-105 transition-transform ${isBracket ? 'bg-gold-500/15 border-gold-500/40 text-gold-700 dark:text-gold-400' : 'bg-surface border-line text-navy-700 dark:text-[#c9c4b5]'}`}>
                                                     {isBracket ? <Trophy size={20} /> : pool.name.substring(0, 2).toUpperCase()}
                                                 </div>
                                                 <div>

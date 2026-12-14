@@ -141,7 +141,7 @@ export const WhatIfSimulator: React.FC<WhatIfSimulatorProps> = ({ entries, tourn
                         <div
                             key={s.entry.id}
                             className={`flex items-center justify-between p-2.5 rounded-lg text-sm font-body ${s.isCurrentUser
-                                ? 'bg-brandred-600/[0.07] border border-brandred-600/30'
+                                ? 'bg-gold-500/[0.12] border border-gold-500/40'
                                 : i % 2 === 0 ? 'bg-surface' : ''
                                 }`}
                         >

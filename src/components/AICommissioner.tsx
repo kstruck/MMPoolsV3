@@ -117,14 +117,14 @@ export const AICommissioner: React.FC<AICommissionerProps> = ({ poolId, userId, 
     return (
         <div className="bg-card border border-line rounded-xl overflow-hidden shadow-panel w-full max-w-2xl mx-auto my-8">
             {/* Header */}
-            <div className="bg-navy-900 p-4 border-b border-[rgba(230,206,150,0.16)] flex items-center justify-between">
+            <div className="bg-navy-900 p-4 border-b border-[rgba(250,245,233,0.16)] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-gold-500/15 rounded-full flex items-center justify-center border border-gold-400/50">
                         <Bot size={24} className="text-gold-400" />
                     </div>
                     <div>
                         <h2 className="text-white font-display font-bold uppercase tracking-[0.05em] text-lg">AI Commissioner</h2>
-                        <p className="text-[10px] font-display font-bold uppercase tracking-[0.16em] text-[#9FB0CC]">POWERED BY CLAUDE • VERIFIED FACTS ONLY</p>
+                        <p className="text-[10px] font-display font-bold uppercase tracking-[0.16em] text-[#c9c4b5]">POWERED BY CLAUDE • VERIFIED FACTS ONLY</p>
                     </div>
                 </div>
             </div>
@@ -323,7 +323,7 @@ const ArtifactCard: React.FC<{ artifact: AIArtifact, poolId: string, userId?: st
         <div className="bg-card border border-line rounded-lg overflow-hidden transition-ui duration-150 hover:border-gold-500/40">
             <div className="p-4">
                 <div className="flex justify-between items-start mb-2">
-                    <span className={`text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded ${isExplanation ? 'bg-[#E4F5EC] text-[#0F7B4A] border border-[#BEE7D0]' : 'bg-[#E5EDF6] text-[#142A4C] border border-[#CBDCEC]'}`}>
+                    <span className={`text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded ${isExplanation ? 'bg-[#E4F5EC] text-[#0F7B4A] border border-[#BEE7D0]' : 'bg-[#ffe1cc] text-[#23231e] border border-[#ffc7a5]'}`}>
                         {artifact.type.replace('_', ' ')}
                     </span>
                     <span className="text-[10px] text-faint num">

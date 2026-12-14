@@ -35,7 +35,7 @@ const ordinal = (n: number): string => {
 /** Tailwind classes for the rank badge — gold/silver/bronze for the podium. */
 const rankBadgeClasses = (rank: number): string => {
     if (rank === 1) return 'bg-gold-foil text-navy-900 border-transparent';
-    if (rank === 2) return 'bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC] border-line';
+    if (rank === 2) return 'bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border-line';
     if (rank === 3) return 'bg-gold-700/15 text-gold-700 dark:text-gold-400 border-gold-700/30';
     return 'bg-surface text-muted border-line';
 };
@@ -235,7 +235,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         <UserIcon size={40} className="text-faint" />
                     </div>
                     <div>
-                        <h1 className="text-3xl font-display font-extrabold uppercase leading-none text-[color:var(--text)] mb-1">Your Profile</h1>
+                        <h1 className="text-3xl font-poster font-extrabold uppercase leading-none text-[color:var(--text)] mb-1">Your Profile</h1>
                         <p className="text-muted">Manage your account details and public links.</p>
                     </div>
                 </div>
@@ -265,7 +265,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                             </code>
                             <button
                                 onClick={() => { navigator.clipboard.writeText(fullReferralLink); toast.success('Link copied to clipboard!'); }}
-                                className="bg-navy-800 hover:bg-navy-700 text-white p-3 rounded-lg transition-colors duration-150"
+                                className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white p-3 rounded-lg transition-colors duration-150"
                             >
                                 <Copy size={18} />
                             </button>
@@ -303,7 +303,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                                     toast.error(getUserMessage(err, 'Error syncing claims.'));
                                 }
                             }}
-                            className="bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-2.5 rounded-lg text-sm transition-ui duration-150 shadow-[0_6px_16px_rgba(140,109,51,0.28)]"
+                            className="bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-2.5 rounded-lg text-sm transition-ui duration-150 shadow-[0_6px_16px_rgba(25,25,21,0.28)]"
                         >
                             Sync Admin Token Claims
                         </button>
@@ -317,7 +317,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         <h3 className="font-display font-bold uppercase text-[color:var(--text)] text-lg">My Entries</h3>
                         <p className="text-muted text-sm">View all pools you have joined.</p>
                     </div>
-                    <button onClick={() => navigate('/participant')} className="bg-navy-800 hover:bg-navy-700 text-white px-5 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors duration-150">
+                    <button onClick={() => navigate('/participant')} className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-5 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors duration-150">
                         View Entries
                     </button>
                 </div>
@@ -654,7 +654,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                             <button
                                 type="submit"
                                 disabled={isSaving}
-                                className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-8 py-2.5 rounded-md font-display font-bold uppercase tracking-[0.05em] shadow-[0_6px_16px_rgba(196,52,46,0.28)] transition-ui duration-150 fine:hover:-translate-y-px flex items-center gap-2"
+                                className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-8 py-2.5 rounded-md font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px flex items-center gap-2"
                             >
                                 {isSaving ? <Loader size={20} className="animate-spin" /> : <Save size={20} />}
                                 Save Changes
@@ -720,7 +720,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                                 <button
                                     type="submit"
                                     disabled={emailUpdateLoading}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-6 py-2 rounded-md font-display font-bold uppercase tracking-[0.05em] shadow-[0_6px_16px_rgba(196,52,46,0.28)] flex items-center gap-2 transition-ui duration-150"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-6 py-2 rounded-md font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-ui duration-150"
                                 >
                                     {emailUpdateLoading && <Loader size={16} className="animate-spin" />}
                                     Send Verification

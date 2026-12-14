@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderSquaresShell } from './squares-shell';
 import { SEO_CONFIG, SITE_URL, DEFAULT_OG_IMAGE } from '../src/seoConfig';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -79,3 +80,4 @@ for (const path of Object.keys(SEO_CONFIG)) {
 }
 
 console.log(`[prerender] Wrote ${count} route HTML files to dist/.`);
+await renderSquaresShell(distDir, template);

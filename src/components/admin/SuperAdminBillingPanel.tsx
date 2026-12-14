@@ -450,7 +450,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
             <HelpRoutePublisher subTab={subTab} />
             <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center border-b border-line pb-4 gap-4">
                 <div className="space-y-1">
-                    <h2 className="text-2xl font-display font-extrabold uppercase tracking-[0.03em] text-[color:var(--text)] flex items-center gap-2">
+                    <h2 className="text-2xl font-poster font-extrabold uppercase tracking-[0.03em] text-[color:var(--text)] flex items-center gap-2">
                         <Shield className="text-gold-500" size={24} /> Monetization Dashboard
                     </h2>
                     <p className="text-xs text-muted">Configure core product tiers, feature matrix toggles, coupon configurations, and customer billing overrides.</p>
@@ -461,7 +461,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('tiers')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'tiers' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'tiers' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Trophy size={13} /> Base Tiers
@@ -469,7 +469,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('features')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'features' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'features' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Settings size={13} /> Feature Matrix
@@ -477,7 +477,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('coupons')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'coupons' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'coupons' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Ticket size={13} /> Coupon Codes
@@ -485,7 +485,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('packages')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'packages' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'packages' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Gift size={13} /> Packages
@@ -493,7 +493,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('referrals')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'referrals' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'referrals' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <Award size={13} /> Referral Policy
@@ -501,7 +501,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('pools')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'pools' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'pools' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <KeyRound size={13} /> Pool Overrides
@@ -509,7 +509,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={() => setSubTab('monetization')}
                         className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-lg transition-ui flex items-center gap-1.5 ${
-                            subTab === 'monetization' ? 'bg-navy-800 text-white' : 'text-muted hover:text-[color:var(--text)]'
+                            subTab === 'monetization' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'text-muted hover:text-[color:var(--text)]'
                         }`}
                     >
                         <BarChart3 size={13} /> Accounting
@@ -1068,7 +1068,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={isCreatingCoupon}
-                                className="w-full py-2 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="w-full py-2 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1"
                             >
                                 <Plus size={14} /> Create Coupon
                             </button>
@@ -1304,7 +1304,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={handleAddBundle}
-                                className="w-full py-2.5 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="w-full py-2.5 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5"
                             >
                                 <Plus size={14} /> Add Bundle to Ledger
                             </button>
@@ -1331,7 +1331,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                 <td className="p-3 max-w-[200px] truncate">
                                                     <div className="font-bold text-[color:var(--text)] text-xs font-body flex items-center gap-1.5">
                                                         {b.name}
-                                                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-display font-bold uppercase tracking-[0.05em] ${b.kind === 'UNLIMITED_PASS' ? 'bg-navy-800/15 text-navy-700 dark:text-[#9FB0CC]' : 'bg-gold-500/15 text-gold-700 dark:text-gold-400'}`}>
+                                                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-display font-bold uppercase tracking-[0.05em] ${b.kind === 'UNLIMITED_PASS' ? 'bg-navy-800/15 text-navy-700 dark:text-[#c9c4b5]' : 'bg-gold-500/15 text-gold-700 dark:text-gold-400'}`}>
                                                             {b.kind === 'UNLIMITED_PASS' ? 'Pass' : 'Credits'}
                                                         </span>
                                                     </div>
@@ -1446,7 +1446,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                             <button
                                 onClick={handleSaveReferralConfig}
                                 disabled={isSaving}
-                                className="w-full py-2.5 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="w-full py-2.5 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-xl text-xs flex items-center justify-center gap-1.5"
                             >
                                 <Save size={14} /> Update Reward Policy
                             </button>
@@ -1524,7 +1524,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                                     </button>
                                                                     <button
                                                                         onClick={() => setEditingUserId('')}
-                                                                        className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white rounded font-display font-bold uppercase tracking-[0.05em]"
+                                                                        className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded font-display font-bold uppercase tracking-[0.05em]"
                                                                     >
                                                                         Cancel
                                                                     </button>
@@ -1536,7 +1536,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                                         setEditReferralCredits(u.referralCredits || 0);
                                                                         setEditFreePools(u.freePoolsAvailable || 0);
                                                                     }}
-                                                                    className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white rounded font-display font-bold uppercase tracking-[0.05em]"
+                                                                    className="px-2 py-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded font-display font-bold uppercase tracking-[0.05em]"
                                                                 >
                                                                     Modify Credits
                                                                 </button>
@@ -1651,7 +1651,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                         </button>
                                                         <button
                                                             onClick={() => setEditingPoolId('')}
-                                                            className="px-2.5 py-1 bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] rounded"
+                                                            className="px-2.5 py-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] rounded"
                                                         >
                                                             Cancel
                                                         </button>
@@ -1680,7 +1680,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                                                         {(pool.billing?.status === 'trial' || pool.billing?.status === 'grace_period' || pool.billing?.status === 'locked') && (
                                                             <button
                                                                 onClick={() => handleExtendTrial(pool)}
-                                                                className="px-2 py-1 bg-navy-700/20 hover:bg-navy-700/40 text-[10px] font-display font-bold uppercase tracking-[0.05em] text-navy-700 dark:text-[#9FB0CC] rounded border border-line transition-colors"
+                                                                className="px-2 py-1 bg-navy-700/20 hover:bg-navy-700/40 text-[10px] font-display font-bold uppercase tracking-[0.05em] text-navy-700 dark:text-[#c9c4b5] rounded border border-line transition-colors"
                                                             >
                                                                 +14d Trial
                                                             </button>
@@ -1711,7 +1711,7 @@ export const SuperAdminBillingPanel: React.FC = () => {
                     <button
                         onClick={handleSaveConfig}
                         disabled={isSaving}
-                        className="bg-brandred-600 hover:bg-brandred-500 text-white px-8 py-3.5 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-sm shadow-[0_6px_16px_rgba(196,52,46,0.28)] flex items-center gap-2 disabled:opacity-50"
+                        className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-8 py-3.5 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-sm flex items-center gap-2 disabled:opacity-50"
                     >
                         {isSaving ? (
                             <Loader2Icon />
