@@ -1,0 +1,423 @@
+{
+  "1": {
+    "url": "https://www.marchmeleepools.com/gameday-squares",
+    "status": "Existing",
+    "title": "Host Super Bowl Squares Online | March Melee Pools",
+    "heading": "Run a football squares pool with friends",
+    "description": "See a sample 100-square board, learn how winning digits work and compare online hosting with a paper grid.",
+    "query": "Super Bowl squares hosting",
+    "related": "online football squares, office football grid",
+    "question": "Can I run Super Bowl squares without collecting payments online?",
+    "links": [
+      2,
+      3,
+      4,
+      5,
+      7
+    ]
+  },
+  "2": {
+    "url": "https://www.marchmeleepools.com/printable-football-squares",
+    "status": "Proposed",
+    "title": "Free Printable Football Squares Grid | March Melee Pools",
+    "heading": "Print a blank 100-square football sheet",
+    "description": "Print a blank football squares sheet on one page or save it as a PDF. No account or pool required.",
+    "query": "free printable football squares",
+    "related": "blank Super Bowl squares PDF, 10 by 10 grid",
+    "question": "Where can I print a blank football squares grid without signing up?",
+    "links": [
+      3,
+      1,
+      4
+    ]
+  },
+  "3": {
+    "url": "https://www.marchmeleepools.com/football-squares-generator",
+    "status": "Proposed",
+    "title": "Free Football Squares Generator | March Melee Pools",
+    "heading": "Make a custom football squares grid",
+    "description": "Add team labels and a title, preview all 100 squares and print a custom sheet without creating a pool.",
+    "query": "football squares generator",
+    "related": "custom Super Bowl grid, football squares template maker",
+    "question": "How do I put my team names on a printable grid?",
+    "links": [
+      2,
+      1,
+      4
+    ]
+  },
+  "4": {
+    "url": "https://www.marchmeleepools.com/football-squares-payout-calculator",
+    "status": "Proposed",
+    "title": "Football Squares Payout Calculator | March Melee Pools",
+    "heading": "Calculate football squares prizes",
+    "description": "Estimate quarter prizes from squares sold, cost per square and your chosen payout split. See how an incomplete board changes the estimate.",
+    "query": "football squares payout calculator",
+    "related": "quarter payouts, unsold squares math",
+    "question": "What is each quarter worth if only 34 squares sell?",
+    "links": [
+      1,
+      2,
+      16
+    ]
+  },
+  "5": {
+    "url": "https://www.marchmeleepools.com/odds/super-bowl-squares",
+    "status": "Existing",
+    "title": "Super Bowl Squares Odds by Quarter | March Melee Pools",
+    "heading": "Which football squares have won most often?",
+    "description": "Explore historical football score digits by quarter, inspect the data and see how random number assignment affects your chances.",
+    "query": "Super Bowl squares odds",
+    "related": "best squares numbers, score digit probabilities",
+    "question": "Does choosing a square before the digits are drawn change my odds?",
+    "links": [
+      1,
+      2,
+      4
+    ]
+  },
+  "6": {
+    "url": "https://www.marchmeleepools.com/",
+    "status": "Existing",
+    "title": "Office Pools, Football Squares & Brackets | March Melee Pools",
+    "heading": "Host a sports pool or join your group",
+    "description": "Choose a game, compare hosting costs or find a public pool. See how March Melee Pools supports players and commissioners.",
+    "query": "office pool hosting",
+    "related": "sports pool platform, March Melee Pools",
+    "question": "Which office pool should I start for a mixed group?",
+    "links": [
+      1,
+      7,
+      8,
+      9,
+      12,
+      14,
+      15,
+      21,
+      22
+    ]
+  },
+  "7": {
+    "url": "https://www.marchmeleepools.com/pricing",
+    "status": "Existing",
+    "title": "Sports Pool Hosting Fees & Estimator | March Melee Pools",
+    "heading": "What will it cost to host your pool?",
+    "description": "Compare hosting fees by format and group size, check what counts as an entry and estimate extras before you create a pool.",
+    "query": "sports pool hosting fees",
+    "related": "March Melee pricing, office pool cost per player",
+    "question": "What changes when the 51st person joins my pool?",
+    "links": [
+      1,
+      8,
+      9,
+      14,
+      17,
+      21
+    ]
+  },
+  "8": {
+    "url": "https://www.marchmeleepools.com/nfl-survivor",
+    "status": "Proposed",
+    "title": "NFL Survivor Pool Hosting | March Melee Pools",
+    "heading": "Run a weekly NFL Survivor pool",
+    "description": "See a Survivor pick sheet, track used teams and compare elimination and tie rules before setting up your pool.",
+    "query": "NFL survivor pool hosting",
+    "related": "elimination pool, NFL knockout pool",
+    "question": "What happens if my Survivor team ties or I forget to pick?",
+    "links": [
+      9,
+      11,
+      7,
+      15
+    ]
+  },
+  "9": {
+    "url": "https://www.marchmeleepools.com/nfl-pickem",
+    "status": "Proposed",
+    "title": "NFL Pick’em Pool Hosting | March Melee Pools",
+    "heading": "Run a weekly football Pick’em pool",
+    "description": "Preview a weekly pick sheet, compare straight picks with confidence scoring and see when picks lock.",
+    "query": "NFL Pick’em pool hosting",
+    "related": "weekly NFL picks, office football pick sheet",
+    "question": "Can players change a later game after the first kickoff?",
+    "links": [
+      10,
+      8,
+      11,
+      7,
+      15
+    ]
+  },
+  "10": {
+    "url": "https://www.marchmeleepools.com/football-confidence-pools",
+    "status": "Proposed",
+    "title": "Football Confidence Pool Scoring & Hosting | March Melee Pools",
+    "heading": "How to run a football confidence pool",
+    "description": "Rank games by confidence and see how two correct picks can earn different point totals in the same week.",
+    "query": "football confidence pools",
+    "related": "NFL confidence picks, weighted Pick’em scoring",
+    "question": "How are confidence points different from one point per win?",
+    "links": [
+      9,
+      11,
+      7,
+      15
+    ]
+  },
+  "11": {
+    "url": "https://www.marchmeleepools.com/nfl-margin-pools",
+    "status": "Proposed",
+    "title": "NFL Margin of Victory Pools | March Melee Pools",
+    "heading": "Run a margin of victory pool",
+    "description": "Follow a sample team through a win and a loss to see how point differentials affect season standings.",
+    "query": "NFL margin pool hosting",
+    "related": "margin of victory rules, point differential pool",
+    "question": "Does a loss subtract points in a margin pool?",
+    "links": [
+      8,
+      9,
+      10,
+      7,
+      15
+    ]
+  },
+  "12": {
+    "url": "https://www.marchmeleepools.com/nfl-playoffs",
+    "status": "Existing",
+    "title": "NFL Playoff Challenge Pool Hosting | March Melee Pools",
+    "heading": "Rank the NFL playoff field",
+    "description": "See how ranked teams and round multipliers determine points, when the field opens and how to follow the standings.",
+    "query": "NFL playoff pool hosting",
+    "related": "playoff ranking pool, NFL postseason challenge",
+    "question": "How do I score a ranked team that wins in two rounds?",
+    "links": [
+      1,
+      8,
+      9,
+      7
+    ]
+  },
+  "13": {
+    "url": "https://www.marchmeleepools.com/football-prop-pools",
+    "status": "Proposed",
+    "title": "Football Prop Pool Hosting | March Melee Pools",
+    "heading": "Create a football party question sheet",
+    "description": "Write a question sheet, choose a tiebreaker and see how a commissioner grades answers and shares results.",
+    "query": "Super Bowl prop pool hosting",
+    "related": "football party questions, printable prop sheet ideas",
+    "question": "Can I write and grade my own football party questions?",
+    "links": [
+      1,
+      12,
+      7,
+      15
+    ]
+  },
+  "14": {
+    "url": "https://www.marchmeleepools.com/march-madness",
+    "status": "Existing",
+    "title": "March Madness Bracket Pool Manager | March Melee Pools",
+    "heading": "Manage a college basketball bracket pool",
+    "description": "Compare scoring options, try a sample bracket and learn how to invite players before the tournament starts.",
+    "query": "March Madness pool manager",
+    "related": "NCAA bracket hosting, office bracket challenge",
+    "question": "When is my bracket complete and what happens at tipoff?",
+    "links": [
+      7,
+      15,
+      17,
+      21
+    ]
+  },
+  "15": {
+    "url": "https://www.marchmeleepools.com/how-it-works",
+    "status": "Existing",
+    "title": "Sports Pool Rules & Help Center | March Melee Pools",
+    "heading": "How to join, play or run a pool",
+    "description": "Find the next step for your role, check the rules for your format and troubleshoot invitations or missing picks.",
+    "query": "how to run an office pool",
+    "related": "join March Melee Pools, sports pool rules",
+    "question": "How do I find a pool I already joined?",
+    "links": [
+      1,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      22,
+      24
+    ]
+  },
+  "16": {
+    "url": "https://www.marchmeleepools.com/charity",
+    "status": "Existing",
+    "title": "Charity Sports Pool Hosting | March Melee Pools",
+    "heading": "Plan a sports pool fundraiser",
+    "description": "See a fundraiser budget, separate the charity share from prizes and learn what the organizer needs to track.",
+    "query": "charity sports pool hosting",
+    "related": "football squares fundraiser, office pool charity percentage",
+    "question": "How much goes to charity if my board only partially fills?",
+    "links": [
+      4,
+      1,
+      7,
+      24
+    ]
+  },
+  "17": {
+    "url": "https://www.marchmeleepools.com/compare/office-pool-hosting",
+    "status": "Proposed",
+    "title": "Office Pool Hosting Comparison | March Melee Pools",
+    "heading": "Compare office pool websites by group size",
+    "description": "Compare formats, pricing units and commissioner tools for a 50-person or 100-person office pool.",
+    "query": "office pool hosting comparison",
+    "related": "office pool websites, sports pool hosting fees compared",
+    "question": "Which providers fit a 50-person office pool and what would we pay?",
+    "links": [
+      18,
+      19,
+      7,
+      21
+    ]
+  },
+  "18": {
+    "url": "https://www.marchmeleepools.com/compare/runyourpool-alternative",
+    "status": "Proposed",
+    "title": "RunYourPool Alternative for Office Pools | March Melee Pools",
+    "heading": "Compare RunYourPool and March Melee Pools",
+    "description": "Compare bracket setup, scenario reports, player entry and pricing evidence before moving your group next season.",
+    "query": "RunYourPool alternatives",
+    "related": "Run Your Pool comparison, alternative for bracket commissioners",
+    "question": "Can I recreate my group next season without interrupting this bracket?",
+    "links": [
+      14,
+      17,
+      7,
+      21
+    ]
+  },
+  "19": {
+    "url": "https://www.marchmeleepools.com/compare/officefootballpool-alternative",
+    "status": "Proposed",
+    "title": "OfficeFootballPool Alternative for NFL Groups | March Melee Pools",
+    "heading": "Compare OfficeFootballPool and March Melee Pools",
+    "description": "Compare weekly football rules, deadline settings and costs for one entry per player and multiple entries.",
+    "query": "OfficeFootballPool alternatives",
+    "related": "Office Football Pool comparison, NFL Pick’em hosting costs",
+    "question": "How does a second entry per person change my football hosting cost?",
+    "links": [
+      9,
+      10,
+      1,
+      17,
+      7
+    ]
+  },
+  "20": {
+    "url": "https://www.marchmeleepools.com/about",
+    "status": "Existing",
+    "title": "About March Melee Pools",
+    "heading": "Who runs March Melee Pools?",
+    "description": "Learn what March Melee Pools provides, who runs each pool and where to get help.",
+    "query": "March Melee Pools company",
+    "related": "March Melee support team",
+    "question": "Who can help with a question about my pool?",
+    "links": [
+      24,
+      21,
+      25,
+      26
+    ]
+  },
+  "21": {
+    "url": "https://www.marchmeleepools.com/features",
+    "status": "Existing",
+    "title": "Sports Pool Commissioner Tools | March Melee Pools",
+    "heading": "See the tools for running a pool",
+    "description": "Follow a commissioner from invitations to results with examples of entry tracking and winner explanations.",
+    "query": "sports pool commissioner tools",
+    "related": "pick tracking, pool manager dashboard",
+    "question": "Which tools help me follow up on missing picks?",
+    "links": [
+      1,
+      7,
+      15,
+      17
+    ]
+  },
+  "22": {
+    "url": "https://www.marchmeleepools.com/browse",
+    "status": "Existing",
+    "title": "Browse Public Sports Pools | March Melee Pools",
+    "heading": "Find an open public pool",
+    "description": "Search public listings by game and availability, or learn how to reopen a private invitation.",
+    "query": "March Melee public pools",
+    "related": "find a sports pool, join a public pool",
+    "question": "Why can’t I find a private pool in the directory?",
+    "links": [
+      15,
+      24,
+      6
+    ]
+  },
+  "23": {
+    "url": "https://www.marchmeleepools.com/scoreboard",
+    "status": "Existing",
+    "title": "March Melee Live Scores",
+    "heading": "Game scores and schedules",
+    "description": "Find completed and upcoming games and learn where to check your pool’s official result.",
+    "query": "March Melee live scores",
+    "related": "football scoreboard help",
+    "question": "Where can I check the result that counts in my pool?",
+    "links": [
+      15,
+      24
+    ]
+  },
+  "24": {
+    "url": "https://www.marchmeleepools.com/contact",
+    "status": "Existing",
+    "title": "Contact March Melee Pools Support",
+    "heading": "Get help with your pool",
+    "description": "Find out when to contact your commissioner and how to report an account or site issue.",
+    "query": "March Melee Pools support",
+    "related": "contact pool commissioner",
+    "question": "Who handles a payment question or a missing pick?",
+    "links": [
+      15,
+      20,
+      25
+    ]
+  },
+  "25": {
+    "url": "https://www.marchmeleepools.com/privacy",
+    "status": "Existing",
+    "title": "March Melee Pools Privacy Policy",
+    "heading": "Privacy policy",
+    "description": "Read the current privacy policy and find the contact listed for privacy questions.",
+    "query": "March Melee Pools privacy policy",
+    "related": "Branded navigation only. Do not expand into generic queries.",
+    "question": "Where is the current privacy policy?",
+    "links": [
+      24,
+      26
+    ]
+  },
+  "26": {
+    "url": "https://www.marchmeleepools.com/terms",
+    "status": "Existing",
+    "title": "March Melee Pools Terms of Service",
+    "heading": "Terms of service",
+    "description": "Read the current terms governing use of March Melee Pools.",
+    "query": "March Melee Pools terms of service",
+    "related": "Branded navigation only. Do not expand into generic queries.",
+    "question": "Where can I read the terms before signing up?",
+    "links": [
+      24,
+      25
+    ]
+  }
+}

@@ -162,7 +162,6 @@ export const WizardStepSummary: React.FC<WizardStepSummaryProps> = ({
                 {/* Branding */}
                 <SummaryCard title="Branding" icon={Palette} step={6} color="pink" onEditStep={onEditStep}>
                     <InfoRow label="Theme" value={gameState.theme || 'Default'} />
-                    <InfoRow label="Custom Theme" value={gameState.themeId ? 'Custom' : 'Preset'} />
                 </SummaryCard>
 
                 {/* Reminders & Lock */}
