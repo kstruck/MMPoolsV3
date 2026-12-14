@@ -237,6 +237,9 @@
 >
 > **codex:** from 2026-12-03 the Windows box is logged in with an API key and
 > reviews run on `-m gpt-6.2-sol` (CLAUDE.md §2c). Rounds are API-billed.
+> **SUPERSEDED 2026-12-13:** the box is on the ChatGPT login and reviews run on
+> `-m gpt-5.6-terra`; `gpt-6.2-sol` cannot run there (CLAUDE.md §2c has both
+> error messages). Rounds are not API-billed.
 > **qodo is cancelled** (Kevin, 2026-12-02): §2b and the qodo parts of §2c in
 > CLAUDE.md are stale and still owe a docs PR.
 

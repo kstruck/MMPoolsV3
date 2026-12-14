@@ -189,22 +189,68 @@ the actual fault:
 
 ```bash
 printenv OPENAI_API_KEY | codex login --with-api-key   # the --api-key FLAG is no longer supported
-codex exec review --base origin/main -m gpt-6.2-sol    # the model the API allows (Kevin, 2026-12-03)
+codex exec review --base origin/main -m <model>        # PROBE the model first — see below
 ```
 
-**The model follows the LOGIN, so run `codex login status` first.** On an API
-key it is `gpt-6.2-sol` (Kevin's ruling, 2026-12-03); this line said
-`gpt-5.6-terra` until then. Measured that day on the Windows box, codex-cli
-0.154.0: on a ChatGPT-account login `-m gpt-6.2-sol` fails with `400 The
-'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account`
-while `-m gpt-5.6-terra` answers; after Kevin logged the box in with an API key,
-`-m gpt-6.2-sol` answers. So the Windows box is on an API key from 2026-12-03
-and its rounds are API-billed. Not measured: the cloud container. Probe before a
-paid round, on either login:
+**The model follows the LOGIN, so run `codex login status` first, then probe:**
 
 ```bash
 codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null
 ```
+
+🛑 **ON THE WINDOWS BOX IT IS `-m gpt-5.6-terra` ON THE ChatGPT LOGIN. `gpt-6.2-sol`
+CANNOT RUN THERE — BOTH ROUTES TO IT ARE CLOSED (measured 2026-12-13, codex-cli
+0.154.0).**
+
+```bash
+codex login status                                        # expect: Logged in using ChatGPT
+codex exec review --base origin/main -m gpt-5.6-terra </dev/null
+```
+
+- **ChatGPT login:** `-m gpt-6.2-sol` fails with `400 The 'gpt-6.2-sol' model is
+  not supported when using Codex with a ChatGPT account`; `-m gpt-5.6-terra`
+  answers. Rounds run on the ChatGPT plan and are not API-billed.
+- **API-key login, key from Kevin's OpenAI organization:** the key is accepted
+  and every call then fails with `400 This organization cannot be used for Codex
+  usage because it is enrolled in the monthly API Credits benefit with ChatGPT
+  subscriptions` (`codex_byok_restricted_by_api_credit_promo`). The organization
+  gets a monthly API credit from the ChatGPT subscription, and OpenAI does not
+  allow Codex on a key from an organization that has it. **Kevin keeps the
+  credit (2026-12-13) — do not propose cancelling it to get the model.**
+
+This section said the box "is on an API key from 2026-12-03 and its rounds are
+API-billed", on `gpt-6.2-sol` (Kevin's ruling that day). That was true when
+measured and had stopped being true by 2026-12-13: the box was back on the
+ChatGPT login, and the first review of #874 was refused on the model the doc
+named. The ruling's model is unreachable from this box; Kevin chose
+`gpt-5.6-terra` for #874 and one round ran clean on it.
+
+⚠️ **Never `codex logout` the default login to try a key.** The CLI's login
+lives in `~/.codex`; whether the Codex desktop app shares it was not measured,
+and Kevin uses that app. Point a second folder at the key instead — it leaves
+the default login alone:
+
+```bash
+export CODEX_HOME="C:/Users/kevin/.codex-api"   # this shell only; unset it to go back
+codex login status
+```
+
+⚠️ **Two more ways a codex invocation is not a round**, both seen on #874. A run
+whose every command dies with `CreateProcessAsUserW failed: 5 (Access is
+denied.)` ends with "the requested diff could not be inspected" and still exits
+0. A second run of the same review, started from PowerShell
+(`cmd /c "codex exec review ... < NUL > out.txt 2>&1"`), read the diff and gave
+a verdict, though two of its commands were denied the same way — so the cause is
+not established and the shell may be a coincidence. Read the final verdict and
+count the `git diff` commands that succeeded; retry once before giving up. And codex's
+sandbox could not spawn esbuild, so it could not run Vitest: a clean codex round
+is a read of the diff plus `tsc` and eslint, never proof the tests pass.
+
+**Not measured: the cloud container.** Its `OPENAI_API_KEY` may belong to the
+same organization, in which case the login above succeeds and the review is then
+refused with `codex_byok_restricted_by_api_credit_promo`. If that is what you
+see, it is a real outage of the API-key route, not a stale belief: write the
+round up as OWED with that error code.
 
 Measured 2026-11-18 on #699: three rounds ran in the cloud this way, and rounds
 1 and 2 each found a real defect.
