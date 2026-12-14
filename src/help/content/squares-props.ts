@@ -129,10 +129,14 @@ export const SQUARES_PROPS_TOPICS: readonly HelpTopic[] = [
     long: [
       // The create contract refuses a split that does not total 100
       // (`squaresCreateInputSchema`), and the step validates it before Next.
-      'It starts at 25% each. The four must add up to exactly 100%, and you cannot move past this step until they do.',
+      // The wizard form checks quarters + charity (`squaresWizardSplit.ts`); the
+      // create contract and the settings page check the stored four alone.
+      'It starts at 25% each. When you set up the pool, the four quarters plus any charity share must add up to exactly 100%, and you cannot move past this step until they do. With no charity share, the four add up to 100% by themselves.',
       // `periodBase`: net pot × percent. The example under the boxes calls the
       // same function.
-      'Each prize is that share of the pot, after any charity share has come off. The example under the boxes works it out for a full grid at your price per square. A quarter set to 0 pays nothing.',
+      'The charity share comes off the pot first, and the prizes are paid from the rest. The example under the boxes works it out for a full grid at your price per square. A quarter set to 0 pays nothing.',
+      // `storedPayoutSplit`: wizard share of the whole pot → share of the prize pot.
+      'After the pool is made, the settings page shows each quarter as a share of the prize pot, the part left after charity. Those four add up to 100%, and the dollar amounts are the same.',
       'Change it when you want the final score to be worth more than the early quarters. The final prize goes on the score at the end of the game, overtime included.',
       // Voice rule 8.
       'Players see each prize on the pool page. Prizes move between you and your winners directly — this site never holds the pot and never pays anyone for you.',
