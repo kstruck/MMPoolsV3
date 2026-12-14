@@ -129,11 +129,18 @@ try {
   }
   await p.emulateMedia({media:'screen'});
   assert.equal(await p.locator('.hit').innerText(), 'JD');
-  const sheetUrl = origin + '/printable-football-squares/preview/';
+  const sheetUrl = origin + '/printable-football-squares/';
+  const canonical = 'https://www.marchmeleepools.com/printable-football-squares/';
+  assert.equal(sitemap.split('<loc>' + canonical + '</loc>').length, 2);
+  assert.equal(await p.locator('main a[href="/printable-football-squares/"]').count(), 1);
+  await plain.goto(sheetUrl + 'preview/');
+  await plain.waitForURL(sheetUrl);
   const sheet = await page(true, sheetUrl);
   const noScript = await page(false, sheetUrl);
   for (const view of [sheet, noScript]) {
-    assert.match(await view.locator('meta[name=robots]').getAttribute('content'), /noindex/);
+    assert.equal(await view.locator('meta[name=robots]').getAttribute('content'), 'index,follow');
+    assert.equal(await view.locator('link[rel=canonical]').getAttribute('href'), canonical);
+    assert.equal(await view.locator('meta[property="og:url"]').getAttribute('content'), canonical);
     assert.equal(await view.locator('h1').count(), 1);
     assert.equal(await view.locator('.grid-cols-11 > div:not([class])').count(), 100);
     assert.equal(await view.locator('.axis').count(), 20);
