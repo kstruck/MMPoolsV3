@@ -31,7 +31,7 @@ for(const {id,review} of reviewList){
  await page.waitForSelector('header button[aria-label="Open menu"]',{state:'attached'})
  assert.equal(await page.locator('header').count(),1)
  assert.equal(await page.locator('h1').count(),1)
- assert.equal(await page.locator('footer a').count(),19)
+ assert.equal(await page.locator('footer a').count(),17)
  assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow')
  const chrome=await page.locator('header a,footer a').evaluateAll(a=>a.map(e=>[e.textContent,e.getAttribute('href')]))
  baseline??=chrome
