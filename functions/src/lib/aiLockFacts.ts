@@ -317,6 +317,54 @@ export function nflSeasonWeekFacts<G extends NFLWeekGame>(
     }
 }
 
+/**
+ * How far back `onAIRequest` looks for a game that has kicked off and is not
+ * FINAL. A game is final a few hours after kickoff, so a game older than this
+ * that is still not final is a stale document (a postponed game left
+ * SCHEDULED), and it must not hold the AI on an old week for ever.
+ */
+export const AI_WEEK_HOLD_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The week the AI Commissioner talks about.
+ *
+ * The reminders' rule (`loadWeekContext`) is "the earliest week that still has
+ * a game to START". That is right for a reminder, which is about the next
+ * lock. It is wrong for a question such as "who won this week": from the last
+ * kickoff of a week until that game ends, no game of the week is still to
+ * start, so the rule already says NEXT week (the limit recorded on #871).
+ *
+ * So a week is HELD while one of its games has kicked off and is not over:
+ * `startTime <= now` and a status that is neither FINAL nor CANCELLED. A game
+ * that the feed still calls SCHEDULED a minute after kickoff counts as not
+ * over, which is the safe reading. When no game is held, the answer is
+ * `nextWeek`, the reminders' week, unchanged.
+ *
+ * Pure. `recentGames` is the season's games that kicked off inside
+ * `AI_WEEK_HOLD_LOOKBACK_MS`; games of a different season type are ignored.
+ */
+export function aiCurrentWeek(
+    nextWeek: number | null,
+    recentGames: readonly NFLWeekGame[],
+    seasonType: number,
+    nowMs: number,
+): number | null {
+    let held: number | null = null;
+    for (const g of recentGames) {
+        if (Number(g.seasonType) !== seasonType) continue;
+        const start = kickoffOf(g);
+        if (start === null || start > nowMs || start <= nowMs - AI_WEEK_HOLD_LOOKBACK_MS) continue;
+        if (g.status === "FINAL" || g.status === "CANCELLED") continue;
+        const week = Number(g.week);
+        if (!Number.isInteger(week) || week <= 0) continue;
+        if (held === null || week < held) held = week;
+    }
+    if (held === null) return nextWeek;
+    // Never LATER than the reminders' week: a held game can only keep an
+    // earlier week open, it cannot skip one.
+    return nextWeek === null ? held : Math.min(held, nextWeek);
+}
+
 /** True for the three pool types that lock off the NFL schedule, week by week. */
 export function isNFLSeasonPoolType(poolType: string | undefined | null): boolean {
     return poolType === "NFL_PICKEM" || poolType === "NFL_SURVIVOR" || poolType === "NFL_MARGIN";
