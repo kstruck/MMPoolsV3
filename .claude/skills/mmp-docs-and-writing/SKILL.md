@@ -29,7 +29,7 @@ Repo: `D:\march-melee-pools` (March Melee Pools / Gridiron Gamble). This skill t
 
 ### Repo root — product + change-control artifacts
 
-> **Layout since 2026-09-09:** only `README.md`, `CLAUDE.md`, `HANDOFF.md` and `CONTEXT.md` stay at the repo root. Open plans (+ their review logs and sweeps) live in `docs/plans/`, operator runbooks in `docs/runbooks/`, backlogs and open security notes in `docs/backlog/`, decision records in `docs/decisions/`, and everything shipped or consumed in `docs/archive/`. `docs/README.md` is the map. The rows below predate that move — resolve a bare filename against those folders.
+> **Layout since 2026-09-09:** only `README.md`, `CLAUDE.md`, `HANDOFF.md` and `CONTEXT.md` stay at the repo root — plus `AGENTS.md` since 2026-12-10, which now holds the rules (`CLAUDE.md` is the one line `@AGENTS.md`, and "CLAUDE.md §N" means `AGENTS.md` §N; the reasoning behind each rule is in `docs/agent/`). Open plans (+ their review logs and sweeps) live in `docs/plans/`, operator runbooks in `docs/runbooks/`, backlogs and open security notes in `docs/backlog/`, decision records in `docs/decisions/`, and everything shipped or consumed in `docs/archive/`. `docs/README.md` is the map. The rows below predate that move — resolve a bare filename against those folders.
 
 | File | Type | Role |
 |---|---|---|
