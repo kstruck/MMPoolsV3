@@ -1,5 +1,40 @@
 # HANDOFF — Session entry point
 
+> ## 🟡 2026-12-14 — **CATCH-UP: EVERYTHING MERGED 2026-12-09 → 2026-12-14 IS LISTED HERE. FUNCTIONS AND RULES ARE DEPLOYED BY KEVIN'S REPORT. THE `www` REDEPLOY AFTER #861 IS NOT CONFIRMED.**
+>
+> None of these pull requests was recorded in this file by number before this
+> box. Merge state is read from `git log origin/main` on 2026-12-14. Deploy
+> state is **Kevin's report in chat, 2026-12-14** ("merged and deployed"),
+> given for the rules fix and for the three AI fixes; nothing was measured
+> against production from the session that wrote this, which cannot reach
+> Firebase or `www`.
+>
+> | PR | What | Ships as | Deploy state |
+> |---|---|---|---|
+> | #844 | `firestore.rules`: a user cannot set entitlement fields on their own `users/{uid}` at create (payment bypass) | rules | **deployed — Kevin's report** |
+> | #863, #871, #873 | AI Commissioner: knows when a pool locks; gets the current week's games and real lock times; keeps the current NFL week until its last game is FINAL | functions (#863 also `src/`) | functions **deployed — Kevin's report**; the `src/` half of #863 is with the `www` rows below |
+> | #858 | A pool save never hands `undefined` to `updateDoc()` | `www` | merged 2026-12-10, before the #860 and #861 redeploys the box below records; inferred live from that, not measured |
+> | #859 | Removes the Pool Theme picker, which changed nothing | `www` | not confirmed |
+> | #862, #865, #867, #869 | Football Squares pilot route, the Squares guide, shared navigation and footer on both Squares pages, the printable squares sheet | `www` | not confirmed |
+> | #864, #866, #872 | Melee Kit cleanup (the "cleanup PR" the 2026-12-13 box below calls not merged — it merged as #864), the full homepage footer, honest footer link targets | `www` | not confirmed |
+> | #874 | Squares create wizard counts the charity share in the payout total | `www` | not confirmed |
+> | #851, #853 | Aikido first-scan findings (dependencies, `joinPreview` SSRF, gitleaks pin); the `www` container runs as the non-root nginx user | functions and the `www` image | not recorded |
+> | #749, #870, #875, #857 | The `mmp-pool-admin` skill; private P03–P26 reviews; codex on the Windows box runs `gpt-5.6-terra`; the `AGENTS.md` restructure (box below) | docs only | nothing to deploy |
+>
+> **What "not confirmed" means here.** The 2026-12-13 box records the `www`
+> redeploy through #861 only. Ten later merges changed `src/` or `public/`.
+> Whether Coolify has been rebuilt since the last of them (#869) is not
+> recorded anywhere. A needle to check with: the live site serves
+> `/printable-football-squares/` (added by #869) only after that rebuild.
+>
+> **No second reviewer saw any pull request in this table.** Greptile has been
+> out of review credits since 2026-12-10 (`Greptile Security` returns
+> `neutral`; `Greptile Review` does not appear).
+>
+> **Open pull requests, 2026-12-14:** #856 (cost-controls Phase 1, ready),
+> #832 (open Playoff Challenge creation, draft), #635 and #521 (older
+> drafts), and ten dependabot PRs from #751 through #825.
+
 > ## 🟢 2026-12-13 — **THE MELEE KIT REDESIGN IS LIVE ON `www`. FRONTEND ONLY.**
 >
 > Kevin approved a full visual redesign ("Melee Kit") and merged and deployed
