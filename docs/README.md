@@ -15,15 +15,15 @@ git ls-files '*.md' | grep -v /
 ```
 
 Expected output: `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `HANDOFF.md`,
-`README.md`. Measured 2026-12-10, a sixth line prints: `listmonk-email.md`, a
-stray that predates this section's rewrite and has not been filed. Any other
-line means something was dropped at the root instead of filed below.
+`README.md`. A sixth line means something was dropped at the root instead of
+filed below. (`listmonk-email.md` was such a stray until 2026-12-14; it is now
+`runbooks/listmonk-email.md`.)
 
 | Folder | What goes here | Lifecycle |
 |---|---|---|
 | `plans/` | `PLAN-*.md` whose work is still **open** — unsigned, awaiting a deploy decision, or with phases not started — plus their `-REVIEW-LOG.md` and `-SWEEPS.md` companions. **New plans go here.** | Moves to `archive/` when the plan is shipped, closed, or superseded. Companions move with it. |
 | `agent/` | The reasoning behind the rules in `AGENTS.md`: one file per section (`second-reviewer.md` §2b, `codex-review.md` §2c, `gates.md` §2e, `deploy.md` §3). The rule lives in `AGENTS.md`; the measurements and incidents live here. | Living; changed in the same PR as the rule it explains. |
-| `runbooks/` | Operator procedures someone follows step by step: `RUNBOOK-*.md`, the annual/season runbooks, and `PICKUP-PRESEASON-PILOT.md` (an authoritative deploy-state doc — `tests/docs-state-invariants.test.ts` reads it by this path). | Living until superseded. |
+| `runbooks/` | Operator procedures someone follows step by step: `RUNBOOK-*.md`, `listmonk-email.md` (sending pool emails), the annual/season runbooks, and `PICKUP-PRESEASON-PILOT.md` (an authoritative deploy-state doc — `tests/docs-state-invariants.test.ts` reads it by this path). | Living until superseded. |
 | `backlog/` | Open lists of work and unfixed findings: `TOMORROW-TASKS.md`, `SQUARES-BACKLOG.md`, the two `SECURITY-*.md` notes, and `MORNING-2026-08-22-FIXES.md` (§7 holds the open help-system T9 defects). | Each entry dies when its list empties. |
 | `decisions/` | `DECISION-LOG.md` and the standalone `DECISION-*.md` records. | Append-only. |
 | `adr/` | Architecture decision records, numbered. | Append-only; mark superseded, never delete. |
