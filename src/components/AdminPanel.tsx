@@ -2,7 +2,7 @@ import { OverlayRoot } from './ui/OverlayRoot';
 import { logger } from '../utils/logger';
 import React, { useState, useEffect } from 'react';
 import { dbService } from '../services/dbService';
-import type { PoolTheme, GameState, Scores, Square, User, PropCard, WaitlistEntry, PlayerDetails, Winner } from '../types';
+import type { GameState,Scores, Square, User, PropCard, WaitlistEntry, PlayerDetails, Winner } from '../types';
 import { isPlayerOwner, ROLLOVER, usesCurrentWinnerRules, type PayoutPool } from '@shared/squaresPayouts';
 import { describeWinnerDrift, finalScoresOf, planWinnerWrites, type StoredWinner } from '@shared/squaresWinnerPlan';
 import { formatPrize, payoutTotals } from '../utils/payouts';
@@ -130,22 +130,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Email Broadcast State removed (replaced by AnnouncementManager)
 
 
-  // Theme State
-  const [availableThemes, setAvailableThemes] = useState<PoolTheme[]>([]);
-
-  useEffect(() => {
-    const fetchThemes = async () => {
-      const themes = await dbService.getActiveThemes();
-      if (themes && themes.length > 0) {
-        setAvailableThemes(themes as PoolTheme[]);
-      } else {
-        // Fallback to presets if DB is empty
-        const { PRESET_THEMES } = await import('../constants/presetThemes');
-        setAvailableThemes(PRESET_THEMES as unknown as PoolTheme[]);
-      }
-    };
-    fetchThemes();
-  }, []);
+  // The theme list and `handleThemeSelect` that lived here are removed with the
+  // "Pool Theme" picker (2026-12-11): the picker saved `themeId` and no page
+  // ever drew it. See the note in `admin/WizardStepBrandingAdmin.tsx`.
 
   // Prop Player Management
   const [propCards, setPropCards] = useState<PropCard[]>([]);
@@ -309,19 +296,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       toast.error(e instanceof Error && e.message ? e.message : 'Could not record the winners. Please try again.');
     } finally {
       setIsRecording(false);
-    }
-  };
-
-  const handleThemeSelect = async (theme: PoolTheme) => {
-    if (!theme.id) {
-      // Must be a preset. Save it to DB to make it real.
-      const newId = await dbService.saveTheme(theme);
-      // Update user config
-      updateConfig({ themeId: newId });
-      // Update local list to reflect reality
-      setAvailableThemes(prev => prev.map(t => t.name === theme.name ? { ...t, id: newId } : t));
-    } else {
-      updateConfig({ themeId: theme.id });
     }
   };
 
@@ -717,8 +691,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <WizardStepBrandingAdmin
                 gameState={gameState}
                 updateConfig={updateConfig}
-                availableThemes={availableThemes}
-                handleThemeSelect={handleThemeSelect}
                 handleLogoUpload={handleLogoUpload}
               />
             )}

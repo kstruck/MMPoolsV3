@@ -39,7 +39,12 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => readFileSync(path.join(REPO_ROOT, p), 'utf8');
 
 const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-const claudeMd = read('CLAUDE.md');
+// The rules moved from CLAUDE.md to AGENTS.md on 2026-12-10; CLAUDE.md is now the
+// one-line import `@AGENTS.md`. "CLAUDE.md §2e" in the comments below means
+// AGENTS.md §2e. docs/agent/gates.md is the verbatim record behind §2e and
+// quotes the same numbers, so it is held to the same baseline.
+const claudeMd = read('AGENTS.md');
+const gatesDetail = read('docs/agent/gates.md');
 
 /** The last cell of a markdown ledger row: the authoritative State column. */
 export function ledgerStateCell(row: string): string {
@@ -188,6 +193,15 @@ describe('lint ratchet', () => {
         const quoted = [...claudeMd.matchAll(/--max-warnings\s+(\d+)/g)].map((m) => Number(m[1]));
         expect(quoted.length, 'CLAUDE.md should quote the ratchet command').toBeGreaterThan(0);
         for (const n of quoted) expect(n).toBe(baseline);
+
+        // The detail file is a second place the number is written down. A copy
+        // nothing checks is exactly how §2e drifted the first time.
+        const detailDocumented = gatesDetail.match(/lint baseline is (\d+) warnings/);
+        expect(detailDocumented, 'docs/agent/gates.md must state the lint baseline').not.toBeNull();
+        expect(Number(detailDocumented![1])).toBe(baseline);
+        const detailQuoted = [...gatesDetail.matchAll(/--max-warnings\s+(\d+)/g)].map((m) => Number(m[1]));
+        expect(detailQuoted.length).toBeGreaterThan(0);
+        for (const n of detailQuoted) expect(n).toBe(baseline);
     });
 
     /**
@@ -339,6 +353,30 @@ describe('loop charter', () => {
         expect(saysActive ? 'ACTIVE' : 'PARKED', `${skill} contradicts the charter ledger`).toBe(
             charterState(skill),
         );
+    });
+});
+
+describe('agent entry file', () => {
+    /**
+     * Tests, scripts, CI comments, skills and ~70 documents cite the rules as
+     * "CLAUDE.md §2b / §2c / §2e / §3". Those citations resolve only while
+     * CLAUDE.md imports AGENTS.md and AGENTS.md keeps the same section numbers.
+     */
+    it('CLAUDE.md is the one-line import of AGENTS.md', () => {
+        expect(read('CLAUDE.md').trim()).toBe('@AGENTS.md');
+    });
+
+    it('AGENTS.md keeps every section number the repo cites', () => {
+        for (const n of ['1', '2', '2b', '2c', '2d', '2e', '3', '4', '5']) {
+            const heading = new RegExp(`^## ${n}\\. `, 'm');
+            expect(heading.test(claudeMd), `AGENTS.md must keep a "## ${n}." heading`).toBe(true);
+        }
+    });
+
+    it('every detail file AGENTS.md links exists', () => {
+        const links = [...claudeMd.matchAll(/\]\((docs\/agent\/[a-z-]+\.md)\)/g)].map((m) => m[1]);
+        expect(links.length).toBeGreaterThanOrEqual(4);
+        for (const link of links) expect(() => read(link), link).not.toThrow();
     });
 });
 
