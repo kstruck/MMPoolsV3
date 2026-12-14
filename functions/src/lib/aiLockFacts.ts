@@ -14,15 +14,20 @@
  *   - squares:        `squaresPicksCloseMs`   (the pool page reads it too)
  *   - bracket:        root `lockAt`           (`autoLock.ts` locks on it)
  *   - props, playoff: `lockDate`              (`propPicksClosed`, `playoffPicksClosed`)
- *   - NFL season:     no single moment. The rule is given, not a time: these
- *     pools lock each game or each week off the NFL schedule, and the games in
- *     the AI's facts are not a full week, so a time worked out from them could
- *     be wrong. A wrong deadline is worse than none.
+ *   - NFL season:     `weekLockAtFor`, `nextLockAtFor`, `gameLockAtFor`,
+ *     `isGameLockedFor`, `isWeekLockedFor` from `shared/nflLockMode.ts` — the
+ *     module the server imports to enforce picks — over the FULL current week
+ *     (`nflSeasonWeekFacts`). With no week to read (season over, schedule not
+ *     loaded) only the rule is given, never a time: a wrong deadline is worse
+ *     than none.
  */
 import { squaresPicksCloseMs } from "../shared/squaresDefaults";
 import { playoffMillis, playoffPicksClosed } from "../shared/playoffRules";
 import { propPicksClosed } from "../shared/propsRules";
-import { nflLockMode, lockBufferMinutesFor } from "../shared/nflLockMode";
+import {
+    nflLockMode, lockBufferMinutesFor, weekLockAtFor, nextLockAtFor, gameLockAtFor, isGameLockedFor, isWeekLockedFor,
+    type NFLLockPool,
+} from "../shared/nflLockMode";
 import { squaresGameHasStarted } from "./squaresGame";
 
 export interface PoolLockFacts {
@@ -42,6 +47,16 @@ export interface PoolLockFacts {
     gameStartEastern: string | null;
     /** NFL season pools only: minutes before kickoff that a pick locks. */
     lockBufferMinutes: number | null;
+    /** NFL season pools only: the week these times are for. `null` when no week could be read. */
+    week: number | null;
+    /**
+     * NFL season pools only: when the whole week is closed, ISO 8601 in UTC.
+     * On a PER_WEEK pool it equals `picksCloseAtUtc`. On a PER_GAME pool it is
+     * when the LAST game locks, and `picksCloseAtUtc` is the NEXT game to lock.
+     */
+    weekClosesAtUtc: string | null;
+    /** The same moment in US Eastern time, written for a person. */
+    weekClosesAtEastern: string | null;
     /** How to read the fields above. The model quotes from this. */
     note: string;
 }
@@ -89,6 +104,9 @@ function facts(part: Partial<PoolLockFacts> & Pick<PoolLockFacts, "isLocked" | "
         gameStartUtc: null,
         gameStartEastern: null,
         lockBufferMinutes: null,
+        week: null,
+        weekClosesAtUtc: null,
+        weekClosesAtEastern: null,
         ...part,
     };
 }
@@ -164,16 +182,192 @@ function nflSeasonLockFacts(poolType: string, pool: unknown): PoolLockFacts {
     const minutes = lockBufferMinutesFor({ ...p, type: poolType });
     const note = weekly
         ? `This pool has no single lock time. Each week locks as a whole, ${minutes} minutes before that week's first kickoff. `
-          + "After that no pick for that week can be made or changed. The exact time for the current week is on the picks page; "
-          + "do not work one out from the games in these facts, which are not a full week."
+          + "After that no pick for that week can be made or changed. No current week could be read, so no exact time is given here; "
+          + "it is on the picks page. Do not work one out from the games in these facts, which are not a full week."
         : `This pool has no single lock time. Each game locks by itself, ${minutes} minutes before its own kickoff. `
-          + "A pick for a game that has not locked can still be changed. The exact times are on the picks page; "
-          + "the commissioner can extend a week's deadline, so do not work a time out from the games in these facts.";
+          + "A pick for a game that has not locked can still be changed. No current week could be read, so no exact times are given here; "
+          + "they are on the picks page. The commissioner can extend a week's deadline, so do not work a time out from the games in these facts.";
     return {
         ...facts({ isLocked: false, note }, null),
         rule: weekly ? "PER_WEEK" : "PER_GAME",
         lockBufferMinutes: minutes,
     };
+}
+
+/** A game as `nfl_games` stores it, as far as the lock rules read it. */
+export interface NFLWeekGame {
+    id?: unknown;
+    startTime?: unknown;
+    status?: unknown;
+    [key: string]: unknown;
+}
+
+/** A game as the model gets it: the stored game plus when its pick locks in THIS pool. */
+export type NFLWeekGameFacts<G> = G & {
+    kickoffUtc: string | null;
+    kickoffEastern: string | null;
+    /** `null` only when the game has no usable kickoff. */
+    pickLocksAtUtc: string | null;
+    pickLocksAtEastern: string | null;
+    pickIsLocked: boolean | null;
+};
+
+export interface NFLSeasonWeekFacts<G> {
+    lock: PoolLockFacts;
+    games: NFLWeekGameFacts<G>[];
+}
+
+const kickoffOf = (g: NFLWeekGame): number | null =>
+    typeof g.startTime === "number" && Number.isFinite(g.startTime) && g.startTime > 0 ? g.startTime : null;
+
+/**
+ * The lock facts and the games of ONE week of a Pick'em, Survivor or Margin
+ * pool, with real times.
+ *
+ * `weekGames` MUST be the full week. The week deadline is measured from the
+ * week's first kickoff (weekly pools) or its last (per-game pools), so a part
+ * of a week gives a wrong time. That is why `onAIRequest` used to send only
+ * the rule: it held `limit(32)` games of the season, not a week.
+ *
+ * Every time comes from `shared/nflLockMode.ts`, which the server imports to
+ * enforce picks, so buffer presets, a commissioner's extension, the confidence
+ * kickoff ceiling and a hard-lock pool's frozen deadline are all folded in.
+ *
+ * Never throws. With no usable game it returns the rule-only facts.
+ */
+export function nflSeasonWeekFacts<G extends NFLWeekGame>(
+    poolType: string,
+    pool: unknown,
+    week: number,
+    weekGames: readonly G[],
+    nowMs: number,
+): NFLSeasonWeekFacts<G> {
+    const bare = (g: G): NFLWeekGameFacts<G> => {
+        const k = stamp(kickoffOf(g));
+        return { ...g, kickoffUtc: k.utc, kickoffEastern: k.eastern, pickLocksAtUtc: null, pickLocksAtEastern: null, pickIsLocked: null };
+    };
+    try {
+        const p = { ...asRecord(pool), type: poolType } as NFLLockPool;
+        // The lock rules take a numeric kickoff. A game without one cannot be
+        // placed in the week, so it is sent to the model with no lock time.
+        const timed = weekGames.filter((g) => kickoffOf(g) !== null);
+        if (!Number.isFinite(week) || timed.length === 0) {
+            return { lock: nflSeasonLockFacts(poolType, pool), games: weekGames.map(bare) };
+        }
+        const lockGames = timed.map((g) => ({
+            startTime: kickoffOf(g) as number,
+            status: typeof g.status === "string" ? g.status : null,
+        }));
+        const starts = lockGames.map((g) => g.startTime);
+        const weekly = nflLockMode(poolType, p.settings) === "WEEKLY";
+        const minutes = lockBufferMinutesFor(p);
+
+        const weekCloseMs = weekLockAtFor(p, week, starts);
+        const weekLocked = isWeekLockedFor(p, week, lockGames, nowMs);
+        // The next lock still ahead. On a weekly pool that is the week deadline.
+        const nextMs = weekLocked ? null : nextLockAtFor(p, week, starts, nowMs);
+        const next = stamp(nextMs);
+        const weekClose = stamp(weekCloseMs);
+
+        const games = weekGames.map((g): NFLWeekGameFacts<G> => {
+            const start = kickoffOf(g);
+            if (start === null) return bare(g);
+            const lg = { startTime: start, status: typeof g.status === "string" ? g.status : null };
+            // Weekly: every game of the week closes at the week deadline.
+            const at = stamp(weekly ? weekCloseMs : gameLockAtFor(p, week, lg));
+            const k = stamp(start);
+            return {
+                ...g,
+                kickoffUtc: k.utc,
+                kickoffEastern: k.eastern,
+                pickLocksAtUtc: at.utc,
+                pickLocksAtEastern: at.eastern,
+                pickIsLocked: isGameLockedFor(p, week, lg, lockGames, nowMs),
+            };
+        });
+
+        const note = weekLocked
+            ? `Week ${week} is locked. No pick for week ${week} can be made or changed.`
+            : weekly
+                ? `Week ${week} locks as a whole at picksCloseAt, ${minutes} minutes before the week's first kickoff. `
+                  + `After that no pick for week ${week} can be made or changed. ` + SAY_EASTERN
+                : `Each game of week ${week} locks by itself, ${minutes} minutes before its own kickoff; each game in the facts has its own pickLocksAt. `
+                  + "picksCloseAt is the NEXT game to lock. weekClosesAt is when the last game locks. "
+                  + "A pick for a game that has not locked can still be changed. " + SAY_EASTERN;
+
+        return {
+            lock: {
+                rule: weekly ? "PER_WEEK" : "PER_GAME",
+                isLocked: weekLocked,
+                locksAutomatically: !weekLocked && nextMs !== null,
+                picksCloseAtUtc: next.utc,
+                picksCloseAtEastern: next.eastern,
+                gameStartUtc: null,
+                gameStartEastern: null,
+                lockBufferMinutes: minutes,
+                week,
+                weekClosesAtUtc: weekClose.utc,
+                weekClosesAtEastern: weekClose.eastern,
+                note,
+            },
+            games,
+        };
+    } catch {
+        return { lock: poolLockFacts(poolType, pool, nowMs), games: weekGames.map(bare) };
+    }
+}
+
+/**
+ * How far back `onAIRequest` looks for a game that has kicked off and is not
+ * FINAL. A game is final a few hours after kickoff, so a game older than this
+ * that is still not final is a stale document (a postponed game left
+ * SCHEDULED), and it must not hold the AI on an old week for ever.
+ */
+export const AI_WEEK_HOLD_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The week the AI Commissioner talks about.
+ *
+ * The reminders' rule (`loadWeekContext`) is "the earliest week that still has
+ * a game to START". That is right for a reminder, which is about the next
+ * lock. It is wrong for a question such as "who won this week": from the last
+ * kickoff of a week until that game ends, no game of the week is still to
+ * start, so the rule already says NEXT week (the limit recorded on #871).
+ *
+ * So a week is HELD while one of its games has kicked off and is not over:
+ * `startTime <= now` and a status that is neither FINAL nor CANCELLED. A game
+ * that the feed still calls SCHEDULED a minute after kickoff counts as not
+ * over, which is the safe reading. When no game is held, the answer is
+ * `nextWeek`, the reminders' week, unchanged.
+ *
+ * Pure. `recentGames` is the season's games that kicked off inside
+ * `AI_WEEK_HOLD_LOOKBACK_MS`; games of a different season type are ignored.
+ */
+export function aiCurrentWeek(
+    nextWeek: number | null,
+    recentGames: readonly NFLWeekGame[],
+    seasonType: number,
+    nowMs: number,
+): number | null {
+    let held: number | null = null;
+    for (const g of recentGames) {
+        if (Number(g.seasonType) !== seasonType) continue;
+        const start = kickoffOf(g);
+        if (start === null || start > nowMs || start <= nowMs - AI_WEEK_HOLD_LOOKBACK_MS) continue;
+        if (g.status === "FINAL" || g.status === "CANCELLED") continue;
+        const week = Number(g.week);
+        if (!Number.isInteger(week) || week <= 0) continue;
+        if (held === null || week < held) held = week;
+    }
+    if (held === null) return nextWeek;
+    // Never LATER than the reminders' week: a held game can only keep an
+    // earlier week open, it cannot skip one.
+    return nextWeek === null ? held : Math.min(held, nextWeek);
+}
+
+/** True for the three pool types that lock off the NFL schedule, week by week. */
+export function isNFLSeasonPoolType(poolType: string | undefined | null): boolean {
+    return poolType === "NFL_PICKEM" || poolType === "NFL_SURVIVOR" || poolType === "NFL_MARGIN";
 }
 
 /**

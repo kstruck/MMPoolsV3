@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { poolLockFacts, squaresLockFacts } from "../lib/aiLockFacts";
+import {
+    poolLockFacts, squaresLockFacts, nflSeasonWeekFacts, isNFLSeasonPoolType, aiCurrentWeek, AI_WEEK_HOLD_LOOKBACK_MS,
+} from "../lib/aiLockFacts";
+import { weekLockAtFor, nextLockAtFor, gameLockAtFor } from "../shared/nflLockMode";
 import { squaresPicksCloseMs, SQUARES_LOCK_LEAD_MS } from "../shared/squaresDefaults";
 
 // Kickoff of the pool in Kevin's report (2026-12-13): the page read
@@ -160,6 +163,206 @@ describe("poolLockFacts", () => {
     });
 });
 
+describe("nflSeasonWeekFacts", () => {
+    const MIN = 60_000;
+    const THU = Date.parse("2026-12-18T01:15:00.000Z"); // Thu 8:15 PM ET
+    const SUN1 = Date.parse("2026-12-20T18:00:00.000Z"); // Sun 1:00 PM ET
+    const SUN2 = Date.parse("2026-12-20T21:25:00.000Z"); // Sun 4:25 PM ET
+    const MON = Date.parse("2026-12-22T01:15:00.000Z"); // Mon 8:15 PM ET
+    const WEEK = 16;
+    const games = [
+        { id: "sun1", startTime: SUN1, status: "SCHEDULED", spread: -3 },
+        { id: "thu", startTime: THU, status: "SCHEDULED", spread: 1.5 },
+        { id: "mon", startTime: MON, status: "SCHEDULED" },
+        { id: "sun2", startTime: SUN2, status: "SCHEDULED" },
+    ];
+    const starts = games.map((g) => g.startTime);
+    const EARLY = THU - 86_400_000;
+
+    it("Survivor: the week locks once, 5 minutes before the first kickoff", () => {
+        const pool = { settings: {} };
+        const { lock, games: out } = nflSeasonWeekFacts("NFL_SURVIVOR", pool, WEEK, games, EARLY);
+        const at = new Date(THU - 5 * MIN).toISOString();
+        expect(lock.rule).toBe("PER_WEEK");
+        expect(lock.week).toBe(WEEK);
+        expect(lock.isLocked).toBe(false);
+        expect(lock.picksCloseAtUtc).toBe(at);
+        expect(lock.weekClosesAtUtc).toBe(at);
+        expect(lock.picksCloseAtEastern).toContain("8:10");
+        expect(lock.picksCloseAtEastern).toMatch(/EST|ET/);
+        // Every game closes at the week deadline, the Monday game included.
+        for (const g of out) {
+            expect(g.pickLocksAtUtc, String(g.id)).toBe(at);
+            expect(g.pickIsLocked, String(g.id)).toBe(false);
+        }
+        // It is the server's own number, not a second calculation.
+        expect(lock.picksCloseAtUtc).toBe(new Date(weekLockAtFor({ type: "NFL_SURVIVOR", ...pool }, WEEK, starts)!).toISOString());
+    });
+
+    it("Survivor: a 60-minute buffer moves the deadline, and a frozen earlier one wins", () => {
+        const sixty = nflSeasonWeekFacts("NFL_SURVIVOR", { settings: { lockBufferMinutes: 60 } }, WEEK, games, EARLY);
+        expect(sixty.lock.picksCloseAtUtc).toBe(new Date(THU - 60 * MIN).toISOString());
+        expect(sixty.lock.lockBufferMinutes).toBe(60);
+
+        // The week was frozen at the 60-minute deadline; the buffer was then set to 5.
+        const frozenAt = THU - 60 * MIN;
+        const frozen = nflSeasonWeekFacts(
+            "NFL_MARGIN", { settings: { lockBufferMinutes: 5 }, hardLockByWeek: { [WEEK]: frozenAt } }, WEEK, games, EARLY,
+        );
+        expect(frozen.lock.picksCloseAtUtc).toBe(new Date(frozenAt).toISOString());
+    });
+
+    it("Survivor: after the deadline the week is locked and every game says so", () => {
+        const { lock, games: out } = nflSeasonWeekFacts("NFL_SURVIVOR", { settings: {} }, WEEK, games, THU - 4 * MIN);
+        expect(lock.isLocked).toBe(true);
+        expect(lock.locksAutomatically).toBe(false);
+        expect(lock.picksCloseAtUtc).toBeNull();
+        expect(lock.weekClosesAtUtc).toBe(new Date(THU - 5 * MIN).toISOString());
+        expect(lock.note).toMatch(/Week 16 is locked/);
+        expect(out.every((g) => g.pickIsLocked === true)).toBe(true);
+    });
+
+    const perGame = { settings: { lockMode: "PER_GAME", lockRuleVersion: 2 } };
+
+    it("Pick'em per game: each game has its own lock, and picksCloseAt is the NEXT one", () => {
+        const { lock, games: out } = nflSeasonWeekFacts("NFL_PICKEM", perGame, WEEK, games, EARLY);
+        expect(lock.rule).toBe("PER_GAME");
+        expect(lock.picksCloseAtUtc).toBe(new Date(THU - 5 * MIN).toISOString());
+        // The week is not over until the LAST game locks.
+        expect(lock.weekClosesAtUtc).toBe(new Date(MON - 5 * MIN).toISOString());
+        const byId = Object.fromEntries(out.map((g) => [g.id, g]));
+        expect(byId.thu.pickLocksAtUtc).toBe(new Date(THU - 5 * MIN).toISOString());
+        expect(byId.sun1.pickLocksAtUtc).toBe(new Date(SUN1 - 5 * MIN).toISOString());
+        expect(byId.mon.pickLocksAtUtc).toBe(new Date(MON - 5 * MIN).toISOString());
+        expect(byId.mon.kickoffEastern).toContain("8:15");
+        // The stored fields are kept, and the input order.
+        expect(byId.sun1.spread).toBe(-3);
+        expect(out.map((g) => g.id)).toEqual(["sun1", "thu", "mon", "sun2"]);
+    });
+
+    it("Pick'em per game: after Thursday locks, the next lock is Sunday's first game", () => {
+        const now = THU + 60 * MIN;
+        const { lock, games: out } = nflSeasonWeekFacts("NFL_PICKEM", perGame, WEEK, games, now);
+        expect(lock.isLocked).toBe(false);
+        expect(lock.picksCloseAtUtc).toBe(new Date(SUN1 - 5 * MIN).toISOString());
+        expect(lock.picksCloseAtUtc).toBe(new Date(nextLockAtFor({ type: "NFL_PICKEM", ...perGame }, WEEK, starts, now)!).toISOString());
+        const byId = Object.fromEntries(out.map((g) => [g.id, g]));
+        expect(byId.thu.pickIsLocked).toBe(true);
+        expect(byId.sun1.pickIsLocked).toBe(false);
+    });
+
+    it("Pick'em per game: a commissioner's extension moves each earlier lock later", () => {
+        const override = SUN1; // extended to Sunday 1 PM
+        const pool = { settings: { ...perGame.settings, weekLockOverrides: { [WEEK]: override } } };
+        const { games: out } = nflSeasonWeekFacts("NFL_PICKEM", pool, WEEK, games, EARLY);
+        const byId = Object.fromEntries(out.map((g) => [g.id, g]));
+        expect(byId.thu.pickLocksAtUtc).toBe(new Date(override).toISOString());
+        expect(byId.thu.pickLocksAtUtc).toBe(
+            new Date(gameLockAtFor({ type: "NFL_PICKEM", ...pool }, WEEK, { startTime: THU, status: "SCHEDULED" })).toISOString(),
+        );
+        // A later game keeps its own lock: an extension only ever moves a lock later.
+        expect(byId.mon.pickLocksAtUtc).toBe(new Date(MON - 5 * MIN).toISOString());
+    });
+
+    it("Pick'em weekly: one deadline for the whole week", () => {
+        const pool = { settings: { lockMode: "WEEKLY", lockRuleVersion: 2 } };
+        const { lock, games: out } = nflSeasonWeekFacts("NFL_PICKEM", pool, WEEK, games, EARLY);
+        expect(lock.rule).toBe("PER_WEEK");
+        expect(lock.picksCloseAtUtc).toBe(new Date(THU - 5 * MIN).toISOString());
+        expect(new Set(out.map((g) => g.pickLocksAtUtc)).size).toBe(1);
+    });
+
+    it("gives the rule and no time when there is no usable game", () => {
+        for (const none of [[], [{ id: "x" }], [{ id: "x", startTime: "soon" }], [{ id: "x", startTime: 0 }]]) {
+            const { lock, games: out } = nflSeasonWeekFacts("NFL_SURVIVOR", { settings: {} }, WEEK, none, EARLY);
+            expect(lock.picksCloseAtUtc).toBeNull();
+            expect(lock.week).toBeNull();
+            expect(lock.rule).toBe("PER_WEEK");
+            expect(out.length).toBe(none.length);
+            expect(out.every((g) => g.pickLocksAtUtc === null && g.pickIsLocked === null)).toBe(true);
+        }
+    });
+
+    it("a game with no kickoff is sent with no lock time, and does not move the week's", () => {
+        const { lock, games: out } = nflSeasonWeekFacts("NFL_SURVIVOR", { settings: {} }, WEEK, [...games, { id: "tbd" }], EARLY);
+        expect(lock.picksCloseAtUtc).toBe(new Date(THU - 5 * MIN).toISOString());
+        const tbd = out.find((g) => g.id === "tbd")!;
+        expect(tbd.pickLocksAtUtc).toBeNull();
+        expect(tbd.kickoffUtc).toBeNull();
+    });
+
+    it("never throws on an odd pool document", () => {
+        for (const odd of [null, undefined, 7, "x", { settings: null }, { settings: { weekLockOverrides: "x" }, hardLockByWeek: 3 }]) {
+            for (const type of ["NFL_PICKEM", "NFL_SURVIVOR", "NFL_MARGIN"]) {
+                const { lock } = nflSeasonWeekFacts(type, odd, WEEK, games, EARLY);
+                expect(typeof lock.note).toBe("string");
+            }
+        }
+    });
+
+    it("isNFLSeasonPoolType: the three season types, not the Playoff Challenge", () => {
+        expect(["NFL_PICKEM", "NFL_SURVIVOR", "NFL_MARGIN"].every(isNFLSeasonPoolType)).toBe(true);
+        expect(["NFL_PLAYOFFS", "SQUARES", "BRACKET", "PROPS", undefined, null].some(isNFLSeasonPoolType)).toBe(false);
+    });
+});
+
+// The limit recorded on #871: from the last kickoff of a week until that game
+// ends, "the earliest week with a game still to start" is already NEXT week.
+describe("aiCurrentWeek", () => {
+    const HOUR = 3_600_000;
+    const MNF = Date.parse("2026-12-22T01:15:00.000Z"); // week 16's last kickoff
+    const g = (over: Record<string, unknown>) => ({ seasonType: 2, week: 16, startTime: MNF, status: "IN_PROGRESS", ...over });
+
+    it("holds the week while its last game is in progress", () => {
+        expect(aiCurrentWeek(17, [g({})], 2, MNF + HOUR)).toBe(16);
+    });
+
+    it("moves to the next week when that game is FINAL", () => {
+        expect(aiCurrentWeek(17, [g({ status: "FINAL" })], 2, MNF + 4 * HOUR)).toBe(17);
+    });
+
+    it("a game the feed still calls SCHEDULED after kickoff holds the week", () => {
+        expect(aiCurrentWeek(17, [g({ status: "SCHEDULED" })], 2, MNF + 60_000)).toBe(16);
+        expect(aiCurrentWeek(17, [g({ status: undefined })], 2, MNF + 60_000)).toBe(16);
+    });
+
+    it("a CANCELLED game does not hold the week", () => {
+        expect(aiCurrentWeek(17, [g({ status: "CANCELLED" })], 2, MNF + HOUR)).toBe(17);
+    });
+
+    it("no game held: the reminders' week, unchanged", () => {
+        expect(aiCurrentWeek(16, [], 2, MNF - HOUR)).toBe(16);
+        expect(aiCurrentWeek(null, [], 2, MNF)).toBeNull();
+        // Mid-week: Thursday is final, Sunday is still to start.
+        expect(aiCurrentWeek(16, [g({ status: "FINAL", startTime: MNF - 96 * HOUR })], 2, MNF - 72 * HOUR)).toBe(16);
+    });
+
+    it("the last game of the season: held with no next week, then null", () => {
+        expect(aiCurrentWeek(null, [g({ week: 18 })], 2, MNF + HOUR)).toBe(18);
+        expect(aiCurrentWeek(null, [g({ week: 18, status: "FINAL" })], 2, MNF + 4 * HOUR)).toBeNull();
+    });
+
+    it("ignores a different season type, a future game and a stale game", () => {
+        expect(aiCurrentWeek(17, [g({ seasonType: 3 })], 2, MNF + HOUR)).toBe(17);
+        expect(aiCurrentWeek(17, [g({})], 2, MNF - 1)).toBe(17);
+        // A postponed game left SCHEDULED must not hold an old week for ever.
+        expect(aiCurrentWeek(17, [g({ status: "SCHEDULED" })], 2, MNF + AI_WEEK_HOLD_LOOKBACK_MS)).toBe(17);
+        expect(aiCurrentWeek(17, [g({ status: "SCHEDULED" })], 2, MNF + AI_WEEK_HOLD_LOOKBACK_MS - 1)).toBe(16);
+    });
+
+    it("takes the earliest held week and never a week later than the reminders'", () => {
+        expect(aiCurrentWeek(17, [g({ week: 16 }), g({ week: 15 })], 2, MNF + HOUR)).toBe(15);
+        expect(aiCurrentWeek(16, [g({ week: 17 })], 2, MNF + HOUR)).toBe(16);
+    });
+
+    it("skips a game with no usable week or kickoff, and never throws", () => {
+        for (const bad of [{ week: "x" }, { week: 0 }, { week: 1.5 }, { startTime: "soon" }, { startTime: 0 }]) {
+            expect(aiCurrentWeek(17, [g(bad)], 2, MNF + HOUR), JSON.stringify(bad)).toBe(17);
+        }
+        expect(aiCurrentWeek(17, [{}], 2, MNF)).toBe(17);
+    });
+});
+
 describe("onAIRequest facts", () => {
     // The helper is of no use if the trigger does not send it. The trigger
     // needs firebase-admin, so its source is read: each of the four branches
@@ -174,7 +377,33 @@ describe("onAIRequest facts", () => {
             expect(at, context).toBeGreaterThan(-1);
             // Up to the end of that `facts = { ... };` literal.
             const literal = trigger.slice(at, trigger.indexOf("\n        };", at));
-            expect(literal, context).toMatch(/\n {12}lock: poolLockFacts\(poolType, (pool|poolRaw), Date\.now\(\)\),/);
+            const want = context === "NFL_POOL_INSIGHT"
+                ? /\n {12}lock: weekFacts \? weekFacts\.lock : poolLockFacts\(poolType, poolRaw, now\),/
+                : /\n {12}lock: poolLockFacts\(poolType, (pool|poolRaw), Date\.now\(\)\),/;
+            expect(literal, context).toMatch(want);
         }
+    });
+
+    // 2026-12-13: the NFL branch sent `limit(32)` games of the season in no
+    // order, so no lock time could be worked out and the AI got the rule alone.
+    it("NFL pools: the games are the reminders job's current week, in full", () => {
+        const src = fs.readFileSync(path.join(__dirname, "..", "aiCommissioner.ts"), "utf8");
+        const start = src.indexOf("} else if (poolType.startsWith('NFL_')) {");
+        const branch = src.slice(start, src.indexOf("} else if (poolType === 'PROPS') {"));
+        expect(start).toBeGreaterThan(-1);
+        // The week comes from the one loader the reminders use.
+        expect(branch).toContain("await loadWeekContext(db, poolRaw.season, seasonType, now)");
+        // The week query has no limit; only the no-week fallback keeps one.
+        expect(branch).toMatch(/currentWeek !== null\s*\?\s*await gamesQuery\.where\('week', '==', currentWeek\)\.get\(\)\s*:\s*await gamesQuery\.limit\(32\)\.get\(\)/);
+        expect(branch.match(/\.limit\(32\)/g)?.length).toBe(1);
+        // The week is held until its last game is FINAL, off the (season, startTime) index.
+        expect(branch).toContain("currentWeek = aiCurrentWeek(nextWeek, startedSnap.docs.map(d => d.data()), seasonType, now);");
+        expect(branch).toMatch(/\.where\('season', '==', poolRaw\.season\)\s*\.where\('startTime', '>', now - AI_WEEK_HOLD_LOOKBACK_MS\)\s*\.where\('startTime', '<=', now\)\s*\.get\(\)/);
+        // Spreads are still resolved before the model sees a game.
+        expect(branch).toContain("await resolveGameSpreads(");
+        expect(branch).toContain("nflSeasonWeekFacts(poolType, poolRaw, currentWeek, resolvedGames, now)");
+        expect(branch).toContain("games: weekFacts ? weekFacts.games : resolvedGames");
+        const reminders = fs.readFileSync(path.join(__dirname, "..", "reminders.ts"), "utf8");
+        expect(reminders).toContain("export async function loadWeekContext(");
     });
 });

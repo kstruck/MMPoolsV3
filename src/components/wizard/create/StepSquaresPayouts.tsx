@@ -2,6 +2,7 @@ import { useFormContext } from 'react-hook-form';
 import { CheckboxField, NumberField, SelectField, TextField } from '../fields';
 import { PERIODS, PERIOD_SHORT_LABEL, periodBase, squaresPot, type PayoutPool } from '@shared/squaresPayouts';
 import { formatPrize } from '../../../utils/payouts';
+import { charityShare, isWizardSplitBalanced, quartersTotal, storedPayoutSplit, wizardSplitTotal } from './squaresWizardSplit';
 
 /**
  * The squares wizard's payouts step (PLAN-SQUARES-REOPEN C2).
@@ -28,15 +29,21 @@ export function StepSquaresPayouts() {
   const reverse = watch('ruleVariations.reverseWinners') === true;
   const cost = num(watch('costPerSquare'));
 
-  const total = PERIODS.reduce((sum, p) => sum + num(split[p]), 0);
-  const balanced = Math.abs(total - 100) < 1e-9;
+  // Quarters and charity are all shares of the WHOLE pot here, so the check is
+  // on the five together (`squaresWizardSplit.ts`).
+  const charityForm = { enabled: charityOn, percentage: charityPct };
+  const quarters = quartersTotal(split);
+  const charityPart = charityShare(charityForm);
+  const total = wizardSplitTotal(split, charityForm);
+  const balanced = isWizardSplitBalanced(split, charityForm);
 
-  // A full grid, as the payout math sees it.
+  // A full grid, as the payout math sees it — so with the split converted to
+  // the stored form, exactly as the payload builder sends it.
   const example: PayoutPool = {
     costPerSquare: cost,
     squares: Array.from({ length: 100 }, () => ({ owner: 'x' })),
-    payouts: { q1: num(split.q1), half: num(split.half), q3: num(split.q3), final: num(split.final) },
-    charity: { enabled: charityOn, percentage: charityPct },
+    payouts: storedPayoutSplit(split, charityForm),
+    charity: charityForm,
   };
   const pot = squaresPot(example);
 
@@ -52,7 +59,9 @@ export function StepSquaresPayouts() {
         <NumberField name="squaresPayouts.final" label="Final %" min={0} max={100} helpId="squaresPayouts" />
       </div>
       <p role={balanced ? undefined : 'alert'} className={`mb-5 text-sm font-semibold ${balanced ? 'text-[color:var(--text)]' : 'text-rose-600 dark:text-rose-400'}`}>
-        Total: {total}%{balanced ? '' : ' — the four must add up to exactly 100%'}
+        {charityOn
+          ? <>Total: {quarters}% prizes + {charityPart}% charity = {total}%{balanced ? '' : ' — the four quarters plus the charity share must add up to exactly 100%'}</>
+          : <>Total: {total}%{balanced ? '' : ' — the four must add up to exactly 100%'}</>}
       </p>
 
       <div className="mb-5 rounded-lg border border-line bg-surface p-4">

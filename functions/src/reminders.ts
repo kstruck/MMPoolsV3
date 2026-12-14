@@ -895,7 +895,9 @@ export function getWeekContext(
     return inflight;
 }
 
-async function loadWeekContext(
+// Exported for `aiCommissioner.ts` (onAIRequest), so the AI Commissioner's
+// "current week" is this one and cannot drift from the reminders'.
+export async function loadWeekContext(
     db: admin.firestore.Firestore,
     season: string | number,
     seasonType: number,

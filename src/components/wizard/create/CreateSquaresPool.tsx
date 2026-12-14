@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { User } from '../../../types';
 import { dbService } from '../../../services/dbService';
-import { squaresCreateInputSchema } from '@shared/schemas';
+import { squaresWizardSchema } from './squaresWizardSplit';
 import { WizardShell, StepBasics, StepFeeAndPayment, StepBranding, LaunchStep } from '../index';
 import type { WizardStepDef } from '../types';
 import { StepSquaresGame } from './StepSquaresGame';
@@ -58,7 +58,7 @@ export function CreateSquaresPool(props: { user: User; onComplete: (poolId: stri
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
     { id: 'grid', title: 'Matchup & grid', Component: StepSquaresGame },
     { id: 'fee', title: 'Fee & Payment', Component: () => <StepFeeAndPayment feeField="costPerSquare" feeLabel="Cost per square ($)" /> },
-    { id: 'payouts', title: 'Payouts', fields: ['squaresPayouts'], Component: StepSquaresPayouts },
+    { id: 'payouts', title: 'Payouts', fields: ['squaresPayouts', 'charity'], Component: StepSquaresPayouts },
     { id: 'branding', title: 'Branding', Component: StepBranding },
     {
       id: 'launch', title: 'Launch', ownsSubmit: true,
@@ -87,7 +87,9 @@ export function CreateSquaresPool(props: { user: User; onComplete: (poolId: stri
       <WizardShell
         poolType="SQUARES"
         steps={steps}
-        schema={squaresCreateInputSchema}
+        // The wizard's own schema: quarters + charity = 100. The payload
+        // builder converts to what the create contract checks.
+        schema={squaresWizardSchema}
         defaultValues={seededDefaults}
         userId={user.id}
         submitLabel="Launch pool"

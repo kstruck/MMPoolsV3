@@ -2,6 +2,8 @@ import React from 'react';
 import type { User } from '../types';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { LandingActions } from './landing/LandingActions';
+import { canAccessPoolCreation } from '../utils/auth';
 
 interface CharityPageProps {
     user?: User | null;
@@ -45,6 +47,15 @@ export const CharityPage: React.FC<CharityPageProps> = ({ user, isManager = fals
                         <p className="mb-4">You can optionally deduct a percentage of the total prize pot to be directed to a charitable cause of your choosing.</p>
                         <p>We provide full transparency to pool entrants regarding the charity percentage, keeping your fundraiser honest and clear.</p>
                     </div>
+
+                    <LandingActions
+                        tone="page"
+                        className="mt-10"
+                        createLabel="Create a Pool"
+                        closedLabel="Pool Creation Coming Soon"
+                        canCreate={canAccessPoolCreation(user)}
+                        onCreate={onCreatePool}
+                    />
                 </div>
             </section>
             <Footer />

@@ -82,9 +82,9 @@ export const SEO_CONFIG: Record<string, RouteSeo> = {
         keywords: 'March Madness bracket pool, NCAA bracket challenge, bracket pool host, office bracket pool',
     },
     '/nfl-playoffs': {
-        title: 'NFL Playoff Pools - Playoff Bracket & Confidence Pools',
-        description: 'Run NFL playoff bracket and confidence ranking pools online with live scoring and automated standings. Free to create and share with your group.',
-        keywords: 'NFL playoff pool, playoff bracket pool, NFL confidence pool, playoff pick pool',
+        title: 'NFL Playoff Challenge - Rank All 14 Playoff Teams',
+        description: 'Host an NFL Playoff Challenge online. Rank all 14 playoff teams, earn points for every win with round multipliers, and follow live scoring and automated standings.',
+        keywords: 'NFL playoff pool, NFL Playoff Challenge, playoff ranking pool, playoff pick pool',
     },
     '/pricing': {
         title: 'Pricing - March Melee Pools',
