@@ -191,13 +191,19 @@ try {
     assert(await sheet.locator('#print').isVisible());
   }
   assert.equal(await sheet.evaluate(() => window.calls),2);
-  const generatorUrl = origin + '/football-squares-generator/preview/';
-  assert(!sitemap.includes('/football-squares-generator/'));
+  const generatorUrl = origin + '/football-squares-generator/';
+  const generatorCanonical = 'https://www.marchmeleepools.com/football-squares-generator/';
+  assert.equal(sitemap.split('<loc>' + generatorCanonical + '</loc>').length, 2);
+  assert.equal(await sheet.locator('main a[href="/football-squares-generator/"]').count(), 1);
+  await plain.goto(generatorUrl + 'preview/');
+  await plain.waitForURL(generatorUrl);
   const generator = await page(true, generatorUrl);
   const blank = await page(false, generatorUrl);
   for (const view of [generator, blank]) {
     await checkChrome(view);
-    assert.equal(await view.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow');
+    assert.equal(await view.locator('meta[name=robots]').getAttribute('content'), 'index,follow');
+    assert.equal(await view.locator('link[rel=canonical]').getAttribute('href'), generatorCanonical);
+    assert.equal(await view.locator('meta[property="og:url"]').getAttribute('content'), generatorCanonical);
     assert.equal(await view.locator('.grid-cols-11').innerHTML(), await sheet.locator('.grid-cols-11').innerHTML());
     assert.equal(await view.locator('#print').isVisible(), view === generator);
   }
