@@ -1,5 +1,72 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-13 — **FIVE OPEN PRs MERGED, `www` REDEPLOYED. #856 IS PARKED UNTIL AFTER THE SUPER BOWL. NO FUNCTIONS OR RULES DEPLOY.**
+>
+> Six pull requests were open and behind `main`. Kevin merged five of them on
+> the evening of 2026-12-13 (GitHub stamps the merges 2026-12-14 UTC), each
+> with `--squash --admin`, in the order below. ACP board: one activity-log
+> entry for the session, and to-do #132 for #856.
+>
+> | Order | PR | What | Commit on `main` |
+> |---|---|---|---|
+> | 1 | #859 | Removes the Pool Theme picker, which changed nothing | `74d8537a` |
+> | 2 | #869 | Publishes `/printable-football-squares/`, with a sitemap entry | `45fa281f` |
+> | 3 | #870 | Private P03–P26 SEO review files under `docs/seo-release/` | `a2106592` |
+> | 4 | #875 | codex on the Windows box runs `gpt-5.6-terra` on the ChatGPT login | `3b94db37` |
+> | 5 | #857 | `AGENTS.md` is the entry file; `CLAUDE.md` is one line; reasoning in `docs/agent/` | `5a6f0f23` |
+>
+> **Why that order.** #859, #869 and #870 share no file with any other PR.
+> #875 and #857 both changed `CLAUDE.md`: #875 edited the codex text that #857
+> moves out. #875 went first because it is small. #857 then took a merge of
+> `main`, and the #875 text was moved word for word into
+> `docs/agent/codex-review.md`, with `AGENTS.md` §2c updated to match.
+>
+> **Evidence.**
+> - `main` at `5a6f0f23`: 9 of 9 checks `success`, `e2e-playwright` included.
+>   All five merge commits are ancestors of `origin/main`.
+> - **`www` was redeployed by Kevin in Coolify after the fifth merge.** Measured
+>   after it: `/printable-football-squares/` returned 200, the old
+>   `/printable-football-squares/preview/` returned 200, the live `sitemap.xml`
+>   listed the page, and the live page served `assets/index-CodkSzh1.js` (it
+>   was `index-Iz8rP99N.js` in the box below).
+> - **No functions deploy and no rules deploy was needed or done.** None of the
+>   five PRs changes a file under `functions/` or a line of `firestore.rules`.
+>
+> **What was NOT checked.**
+> - **No second reviewer saw any of the five.** `Greptile Security` returned
+>   `neutral` (out of credits) and `Greptile Review` never appeared. Every
+>   merge used `--admin`, because branch protection asks for a review.
+> - **No codex round ran on the `AGENTS.md` §2c lines written while resolving
+>   #857.** They are a short copy of the #875 text.
+> - **#869 was merged before its checks finished** on the updated branch.
+>   `main` was read green afterwards, at `5a6f0f23`.
+> - Nobody looked at the admin screens on `www` to confirm the Pool Theme
+>   picker is gone. The new bundle name is the only evidence #859 is live.
+>
+> **STILL OPEN.**
+> - 🟡 **#856 (cost controls Phase 1, rebuilt for Claude) is OPEN and PARKED
+>   until after the Super Bowl** (Kevin, 2026-12-09, confirmed 2026-12-13).
+>   Raise it again from 2027-02-09. State when parked: head `68f99f75`, 0
+>   commits behind `main`, no conflicts, 10 checks pass. **It is not ready to
+>   merge:** codex ran 10 rounds and none was clean (the cap in `AGENTS.md` §2c
+>   is 10); two fixes have no codex round (the round 10 fix in
+>   `functions/src/lib/usageEvents.ts` and the Aikido fix `381f97cb` in
+>   `functions/src/aiCommissioner.ts`); no second reviewer saw it. Those rounds
+>   ran on `gpt-6.2-sol`, which this box can no longer reach; a new round uses
+>   `gpt-5.6-terra` and needs Kevin's OK to pass the cap. Before a merge: update
+>   the branch and re-check the Claude Haiku prices in
+>   `functions/src/lib/priceCatalog.ts`. After a merge, in this order:
+>   functions deploy, rules deploy, then two TTL policies (collection groups
+>   `provider_usage_events` and `provider_usage_daily`, field `expiresAt`). It
+>   changes every paid AI call and every SMS send.
+> - **The Melee Kit cleanup PR named in the box below is #864, and it is
+>   merged** (`9f991b0c`). That box was written before the merge.
+>
+> **Cleanup done.** Remote and local branch `fix/hide-theme-picker` (#859)
+> deleted. Worktree `pool-update-undefined` removed; it had no uncommitted file
+> and no unpushed commit. Its empty folder may still be on the Windows box: a
+> program held it open.
+
 > ## 🟢 2026-12-13 — **THE MELEE KIT REDESIGN IS LIVE ON `www`. FRONTEND ONLY.**
 >
 > Kevin approved a full visual redesign ("Melee Kit") and merged and deployed
