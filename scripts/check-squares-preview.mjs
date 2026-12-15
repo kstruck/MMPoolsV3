@@ -231,6 +231,58 @@ try {
   await generator.getByText('Clear labels',{exact:true}).click();
   await generator.waitForFunction(() => document.querySelector('#title-text').textContent === 'Football Squares');
   console.log('P03 passed shared layout, no-JS, grid parity, custom labels, reset and four PDF checks.');
+  const payoutPath = '/football-squares-payout-calculator/preview/';
+  assert(!sitemap.includes('/football-squares-payout-calculator'));
+  const noTool = await page(false,origin+payoutPath);
+  await checkChrome(noTool);
+  assert(await noTool.locator('#fallback').isVisible());
+  assert(await noTool.locator('#pot').isHidden());
+  assert.match(await noTool.locator('.lead').innerText(),/\$42\.50/);
+  const calc = await page(true,origin+payoutPath);
+  await checkChrome(calc);
+  assert.equal(await calc.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+  for (const path of await calc.locator('main a').evaluateAll(a=>a.map(e=>e.getAttribute('href')))) {
+    assert(path.startsWith('/') && existsSync(resolve(root,'.'+path,'index.html')),path);
+  }
+  const output = calc.locator('#breakdown');
+  const prizes = calc.locator('[data-prize]');
+  const edit = async (id, value) => calc.fill('#'+id,String(value));
+  await calc.evaluate(()=>document.fonts.ready);
+  const requests = [];
+  calc.on('request',r=>requests.push(r.url()));
+  assert.deepEqual(await prizes.allInnerTexts(),['$17.00','$42.50','$25.50','$85.00']);
+  await edit('sold',100);
+  await edit('price',1);
+  for (const pct of [29,57,58]) {
+    await edit('share',pct);
+    const message = await output.innerText();
+    assert(message.includes('Charity $'+pct+'.00') && message.includes('Prize pool $'+(100-pct)+'.00'));
+    assert.match(message,/estimate differs/);
+  }
+  await edit('share',0);
+  await edit('sold',1);
+  await edit('price',0.05);
+  assert.match(await output.innerText(),/Over budget after rounding \$0\.01/);
+  for (const [key,v] of [['sold',''],['sold',101],['price',0.001],['share',-1],['q1',11]]) {
+    await edit(key,v);
+    assert.deepEqual(await prizes.allInnerTexts(),['—','—','—','—']);
+    await calc.getByRole('button',{name:'Reset example'}).press('Enter');
+    await calc.waitForFunction(()=>document.querySelector('#breakdown').textContent.includes('Prize pool $170.00'));
+  }
+  assert.deepEqual(requests,[]);
+  await calc.evaluate(readFileSync('node_modules/axe-core/axe.min.js','utf8'));
+  for (const theme of ['light','dark']) {
+    await setTheme(calc,theme);
+    for (const width of [320,390,768,1440]) {
+      await calc.setViewportSize({width,height:900});
+      assert.equal(await calc.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    }
+    const issues = await calc.evaluate(async () => (await window.axe.run(document,{
+      runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}
+    })).violations.map(v=>[v.id,v.nodes[0].target]));
+    assert.deepEqual(issues,[]);
+  }
+  console.log('P04 passed preview, controls, no-JS, rounding, keyboard, isolation, mobile and accessibility checks.');
   // A click must load a new document. BrowserRouter history alone would
   // leave the Squares document on screen at the destination's URL.
   for (const view of [p, sheet]) {

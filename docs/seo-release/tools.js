@@ -1,4 +1,5 @@
 import {squaresPot,periodBase,PERIODS} from '../../shared/squaresPayouts.ts'
+import {estimate} from './estimate.mjs'
 // All examples live only in this document. No network, storage or authentication.
 const byId=id=>document.getElementById(id)
 const value=id=>byId(id).valueAsNumber
@@ -34,13 +35,13 @@ onForm('pot',()=>{
     payouts:Object.fromEntries(PERIODS.map((period,i)=>[period,split[i]]))}
   const pot=squaresPot(pool)
   const cents=n=>Math.round(n*100)
-  const [gross,cut,net]=[pot.gross,pot.charity,pot.net].map(cents)
-  const prizes=PERIODS.map(period=>cents(periodBase(pool,period)))
-  const remainder=net-prizes.reduce((a,b)=>a+b,0)
+  const {gross,cut,net,prizes,remainder}=estimate(value('sold'),value('price'),value('share'),split)
+  const differs=cut!==cents(pot.charity)||PERIODS.some((period,i)=>prizes[i]!==cents(periodBase(pool,period)))
   const parts=document.querySelectorAll('[data-prize]')
   parts.forEach((cell,i)=>cell.textContent=dollars(prizes[i]))
   out.textContent='Gross '+dollars(gross)+' · Charity '+dollars(cut)+' · Prize pool '+dollars(net)
     +' · '+(remainder<0?'Over budget after rounding ':'Remaining after rounding ')+dollars(Math.abs(remainder))
+    +(differs?' — This estimate differs from the current pool calculation. Check your pool’s recorded amounts before paying prizes.':'')
 })
 onForm('frequency',()=>{
   const key=byId('period').value,rows=JSON.parse(byId('scores').textContent)
