@@ -43,3 +43,10 @@ Google's own words. Firestore release notes, 2023-03-29
 limits the number of writes that can be passed to a `Commit` operation". The
 source is now cited beside the code. Comments elsewhere in `functions/src` still
 name the old limit; their chunking is harmless and is not changed here.
+
+### Code round 3: codex (`gpt-5.6-terra`), `--base origin/main`, 2026-12-16
+
+Clean, no findings. It could not run the tests itself (`esbuild` `EPERM` in its
+sandbox). After this round only the arithmetic in the 501-award test changed: it
+used 100 places of 1%, and each place drops its cents first, so the right award
+was $9 and not the $10 the test expected. It now uses one place of 100%.

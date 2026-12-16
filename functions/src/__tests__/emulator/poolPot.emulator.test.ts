@@ -559,7 +559,7 @@ describe('finalizeTournamentPayouts: only paid entries can win', () => {
     const ref = db.collection('pools').doc('big-tie');
     await ref.set({
       name: 'big-tie', type: 'BRACKET', tournamentId: tid, status: 'COMPLETED',
-      settings: { entryFee: 10, payouts: { places: Array.from({ length: 100 }, (_, i) => ({ rank: i + 1, percentage: 1 })), bonuses: [] } },
+      settings: { entryFee: 10, payouts: { places: [{ rank: 1, percentage: 100 }], bonuses: [] } },
     });
     const seed = db.bulkWriter();
     for (let i = 0; i < 501; i++) void seed.set(ref.collection('entries').doc(`e${i}`), { rank: 1, paidStatus: 'PAID' });
