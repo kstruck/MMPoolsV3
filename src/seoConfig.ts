@@ -121,8 +121,8 @@ export const SEO_CONFIG: Record<string, RouteSeo> = {
         keywords: 'live NFL scoreboard, NFL scores',
     },
     '/odds/super-bowl-squares': {
-        title: 'Super Bowl Squares Odds - Best & Worst Numbers Explained',
-        description: 'A data-backed look at Super Bowl squares odds: which number combinations win most often, why 0 and 7 dominate, and how payouts break down by quarter.',
+        title: 'Super Bowl Squares Odds by Quarter | March Melee Pools',
+        description: 'Compare the winning digits at five scoring checkpoints in Super Bowls 50–59. Explore each game, check overtime scores and download the data.',
         keywords: 'Super Bowl squares odds, best squares numbers, squares payout odds',
     },
     '/contact': {
