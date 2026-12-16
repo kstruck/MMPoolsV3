@@ -1416,8 +1416,12 @@ export async function executeSurvivorRebuyInternal(
 
   const settings = pool.settings;
   
-  // 1. Verify Deadline cutoff, against the week the season is really in. A
-  // simulated pool has no real calendar, so only the requested week counts there.
+  // 1. Verify Deadline cutoff
+  if (week > settings.rebuyDeadlineWeek) {
+    throw new HttpsError('failed-precondition', `PAST_DEADLINE: Rebuys are blocked after week ${settings.rebuyDeadlineWeek}.`);
+  }
+  // ...and against the week the season is really in, because `week` is the
+  // caller's. A simulated pool has no real calendar, so it skips this half.
   const startedWeek = isSimPool(pool)
     ? null
     : await latestStartedWeek(db, pool.season, Number((pool as { seasonType?: number }).seasonType ?? 2), Date.now());

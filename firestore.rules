@@ -840,6 +840,20 @@ service cloud.firestore {
         allow write: if false;
       }
       
+      // `question` goes into a paid prompt, and every extra key would be stored
+      // for the pool to read.
+      function aiRequestShapeValid(d) {
+        return d.keys().hasOnly(
+          ['userId', 'poolId', 'question', 'category', 'mood', 'status', 'createdAt'])
+          && d.question is string
+          && d.question.size() > 0
+          && d.question.size() <= 2000
+          && d.get('poolId', poolId) == poolId
+          && d.get('category', 'INSIGHT') in ['DISPUTE', 'INSIGHT', 'BANTER']
+          && d.get('mood', 'analyst') in ['savage', 'professional', 'analyst']
+          && d.get('status', 'PENDING') == 'PENDING'
+          && d.get('createdAt', 0) is number;
+      }
       match /ai_requests/{docId} {
          // Scoped to pool participants — requests can contain prompt/user context (audit M2).
          allow read: if isPoolParticipant();
@@ -858,20 +872,9 @@ service cloud.firestore {
          // deliberate: a pool with no billing map denies EXPLICITLY rather than
          // by raising an evaluation error, so the deny-by-default is readable
          // here and does not depend on error semantics.
-         // The payload is bounded too: `question` goes into a paid prompt, and
-         // every extra key would be stored for the pool to read.
          allow create: if request.auth != null
                        && request.resource.data.userId == request.auth.uid
-                       && request.resource.data.keys().hasOnly(
-                            ['userId', 'poolId', 'question', 'category', 'mood', 'status', 'createdAt'])
-                       && request.resource.data.question is string
-                       && request.resource.data.question.size() > 0
-                       && request.resource.data.question.size() <= 2000
-                       && request.resource.data.get('poolId', poolId) == poolId
-                       && request.resource.data.get('category', 'INSIGHT') in ['DISPUTE', 'INSIGHT', 'BANTER']
-                       && request.resource.data.get('mood', 'analyst') in ['savage', 'professional', 'analyst']
-                       && request.resource.data.get('status', 'PENDING') == 'PENDING'
-                       && request.resource.data.get('createdAt', 0) is number
+                       && aiRequestShapeValid(request.resource.data)
                        && isPoolParticipant()
                        && get(/databases/$(database)/documents/pools/$(poolId)).data
                             .get('billing', {})

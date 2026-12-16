@@ -253,7 +253,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
             );
         });
 
-        it('should succeed and increment usesCount when coupon is valid and active', async () => {
+        it('should succeed WITHOUT using the coupon up when it is valid and active', async () => {
             const req = {
                 auth: standardAuth,
                 data: { couponCode: 'VALID10', poolId: 'pool-123' }
@@ -289,10 +289,9 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
                 discountType: 'percentage',
                 discountValue: 10
             });
-            expect(mockTransactionUpdate).toHaveBeenCalledWith(mockRef, expect.objectContaining({
-                usesCount: expect.any(Object), // admin.firestore.FieldValue.increment
-                usageLog: expect.any(Object)  // admin.firestore.FieldValue.arrayUnion
-            }));
+            // Checking a code is not a purchase. Counting it here let one pool owner
+            // spend a limited coupon by asking about it; checkout reserves the use.
+            expect(mockTransactionUpdate).not.toHaveBeenCalled();
         });
     });
 
@@ -457,7 +456,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
             mockGet.mockResolvedValueOnce({
                 exists: true,
                 data: () => ({
-                    status: 'OPEN',
+                    type: 'BRACKET', participantIds: ['user-123'], status: 'OPEN',
                     settings: { maxEntriesPerUser: 1 },
                     billing: { status: 'free' },
                     entryCount: 5
@@ -468,7 +467,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
             mockTransactionGet.mockResolvedValueOnce({
                 exists: true,
                 data: () => ({
-                    status: 'OPEN',
+                    type: 'BRACKET', participantIds: ['user-123'], status: 'OPEN',
                     settings: { maxEntriesPerUser: 1 },
                     billing: { status: 'free' },
                     entryCount: 5
@@ -490,7 +489,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
             mockGet.mockResolvedValueOnce({
                 exists: true,
                 data: () => ({
-                    status: 'OPEN',
+                    type: 'BRACKET', participantIds: ['user-123'], status: 'OPEN',
                     settings: { maxEntriesPerUser: 1 },
                     billing: { status: 'free' },
                     entryCount: 10 // already at 10 players!
@@ -500,7 +499,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
             mockTransactionGet.mockResolvedValueOnce({
                 exists: true,
                 data: () => ({
-                    status: 'OPEN',
+                    type: 'BRACKET', participantIds: ['user-123'], status: 'OPEN',
                     settings: { maxEntriesPerUser: 1 },
                     billing: { status: 'free' },
                     entryCount: 10

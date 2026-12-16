@@ -10,18 +10,6 @@
   <!-- Viewport for Mobile (CRITICAL) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <!-- <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self';
-    script-src  'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://*.firebaseapp.com;
-    style-src   'self' 'unsafe-inline' https://fonts.googleapis.com;
-    font-src    'self' https://fonts.gstatic.com;
-    img-src     'self' data: blob: https://*.espncdn.com https://*.espn.com https://a.espncdn.com https:;
-    connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.firebase.com https://*.firebaseapp.com https://www.google-analytics.com https://site.api.espn.com https://generativelanguage.googleapis.com wss://*.firebaseio.com https://us-central1-gridiron-gamble-uzuqo.cloudfunctions.net;
-    frame-src   'self' https://*.firebaseapp.com https://accounts.google.com;
-    object-src  'none';
-    base-uri    'self';
-  " /> -->
-
   <!-- Theme Color (Mobile) -->
   <meta name="theme-color" content="#faf5e9" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#141411" media="(prefers-color-scheme: dark)" />
@@ -111,14 +99,9 @@
 
   <script type="module" src="/src/main.tsx"></script>
 
-  <!-- Deferred Google Analytics (moved to end of body to avoid render-blocking) -->
+  <!-- Deferred Google Analytics (end of body so it never blocks render).
+       Started from src/analytics.ts. Do not add inline scripts: the next CSP blocks them. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-V051BTG0JZ"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-V051BTG0JZ');
-  </script>
 
 </body>
 
