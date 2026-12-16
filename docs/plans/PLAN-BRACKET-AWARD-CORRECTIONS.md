@@ -1,6 +1,7 @@
 # PLAN: correct bracket winners that are already saved
 
-> **STATUS: DRAFT, waiting for Kevin's decisions D1 to D4. No code is written.**
+> **STATUS: SIGNED 2026-12-16. Kevin approved option A for D1, D2, D3 and D4
+> ("Approve all four"). Not merged, not deployed.**
 > Finding 2 of the 2026-12-15 code audit. Tracker:
 > `docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`.
 > Companions: `PLAN-BRACKET-AWARD-CORRECTIONS-SWEEPS.md`,

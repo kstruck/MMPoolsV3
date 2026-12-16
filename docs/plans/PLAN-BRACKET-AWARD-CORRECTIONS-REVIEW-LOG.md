@@ -22,4 +22,4 @@ VERDICT: REVISE, three findings.
 | 2.2 P1 | A pool too large for one commit can never be corrected. | **Rejected.** Only changed winners are written, not every entry. At an estimated 1 KB for each change, the 18 MiB limit is above 10,000 changed winners in one pool. A resumable protocol for that is needless, and the failure saves nothing. |
 | 2.3 P2 | `recordPoolPayouts` refuses a pool that is not settled, so a conflict might not be clearable. | **Accepted in part.** The same gate applied when the record was made, so such a pool was settled. The test now clears the conflict through the real callable. No second way to write the ledger is added. |
 
-Round 3 runs after Kevin answers D1 to D4.
+Kevin approved option A for D1 to D4 on 2026-12-16.
