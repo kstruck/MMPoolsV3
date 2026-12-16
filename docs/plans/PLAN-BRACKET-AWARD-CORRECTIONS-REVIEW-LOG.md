@@ -23,3 +23,12 @@ VERDICT: REVISE, three findings.
 | 2.3 P2 | `recordPoolPayouts` refuses a pool that is not settled, so a conflict might not be clearable. | **Accepted in part.** The same gate applied when the record was made, so such a pool was settled. The test now clears the conflict through the real callable. No second way to write the ledger is added. |
 
 Kevin approved option A for D1 to D4 on 2026-12-16.
+
+### Round 3: codex (`gpt-5.6-terra`), on the signed plan, 2026-12-16
+
+VERDICT: REVISE, two findings.
+
+| # | Finding | Response |
+|---|---|---|
+| 3.1 P1 | An unrelated `ADJUSTMENT` could cancel out an old prize in the ledger comparison and hide it. | **Accepted.** Only `PLACE` records are compared. Any live adjustment that is not 0 blocks the pool until a person replaces it. |
+| 3.2 P2 | It was not said that a conflict comes before `unchanged`. | **Accepted.** Stated, with a test. |

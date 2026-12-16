@@ -78,9 +78,10 @@ replaces it. Its result `none` means "nobody wins", so old awards show as
 removals. Its result `skipped` still means "do not touch this pool".
 
 **Ledger rule (D2).** Payout Records are per person, and some carry no entry id,
-so the comparison is per person: the live `PLACE` and `ADJUSTMENT` amounts
-against the total of that person's intended awards. `BONUS` is ignored. A person
-with no live `PLACE` or `ADJUSTMENT` record is not a conflict. When the ledger
+so the comparison is per person: the live `PLACE` amounts against the total of
+that person's intended awards. A live `ADJUSTMENT` that is not 0 is always a
+conflict, because nothing says what it was for. `BONUS` is ignored. A person
+with neither is not a conflict. A conflict comes before every other result. When the ledger
 is corrected to the new amounts (including to 0), the conflict is gone and the
 correction can run.
 
@@ -108,7 +109,7 @@ Per pool, in one transaction that reads the tournament, pool, entries and ledger
 | Found | Result |
 |---|---|
 | no saved awards, no conflict | save the awards |
-| saved awards equal the intended ones | write nothing, report `unchanged` |
+| saved awards equal the intended ones, no conflict | write nothing, report `unchanged` |
 | saved awards differ | write nothing, report `NEEDS_CORRECTION` |
 | the ledger disagrees | write nothing, report `LEDGER_CONFLICT` |
 
@@ -153,7 +154,7 @@ Unit (`bracketPayouts.test.ts`):
 
 - no difference; changed leader; changed amount; removed winner; nobody wins now;
   an old award with cents; `isWinner` with no amount;
-- ledger: agrees; disagrees; corrected to 0; replaced records ignored; `BONUS`
+- ledger: agrees; disagrees; an adjustment that hides an old prize; corrected to 0; replaced records ignored; `BONUS`
   ignored; a record with no entry id; a person with two entries.
 
 Unit (`rankBracketEntries`): the existing scoring tests pass unchanged, plus a
@@ -168,7 +169,7 @@ Emulator:
   writes nothing. Preview writes nothing. Confirm leaves only B with $20;
 - zero pot and empty places clear the old award after confirm;
 - an entry marked paid between preview and confirm gives `PREVIEW_STALE`;
-- a ledger conflict blocks, and clears after the ledger is corrected through the
+- a ledger conflict blocks, also when the saved awards are already right, and clears after the ledger is corrected through the
   real `recordPoolPayouts` callable;
 - unfinished final, a final with no winner, and a finished final with an
   unfinished earlier game, are refused;
