@@ -26,3 +26,11 @@ VERDICT: REVISE, two findings.
 |---|---|---|
 | 2.1 High | A fee with cents gives a pot with cents; skip such pools. | **Rejected, with a test.** Prizes stay whole dollars, and cents in the remainder are what `splitPrizes` defines it for ("whole-dollar rounding"). Skipping would leave a valid $10.50 pool with no winners. |
 | 2.2 Medium | A stored rank of 0, a fraction or NaN could be turned into place 1 by the re-ranking. | **Accepted.** Ranks are checked before re-ranking. Tests for missing, 0, negative, fraction and NaN. |
+
+### Code round 1: codex (`gpt-5.6-terra`), `--base origin/main`, 2026-12-16
+
+One finding.
+
+| # | Finding | Response |
+|---|---|---|
+| C1.1 P1 | A pool with more than 500 winners exceeds Firestore's 500-write batch limit; split the writes. | **Rejected.** The current limits page (<https://firebase.google.com/docs/firestore/quotas>, "Writes and transactions", read 2026-12-16) lists a request size of 18 MiB and a time limit, and no limit on the number of writes. Its only 500 is field transformations on one document; these updates use none. Splitting would also bring back the half-awarded pool that the `ALREADY_AWARDED` guard could not recover from. A test commits 501 awards, but the emulator is not proof of the production limit; the limits page is the evidence. |

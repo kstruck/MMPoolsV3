@@ -423,7 +423,9 @@ export const finalizeTournamentPayouts = validated(
         }
         logger.info(`finalizeTournamentPayouts: pool ${pool.id}`, { pot: plan.pot, remainder: plan.remainder, winners: plan.awards.length });
 
-        // One batch per pool, so a pool is never left with only some of its awards.
+        // One batch per pool, so a pool is never left with only some of its awards:
+        // the next run would refuse it as ALREADY_AWARDED. Firestore limits a
+        // commit by size (18 MiB), no longer by 500 writes.
         const batch = db.batch();
         for (const { id, amount } of plan.awards) {
             batch.update(poolDoc.ref.collection('entries').doc(id), { amountWon: amount, isWinner: true, updatedAt: Date.now() });

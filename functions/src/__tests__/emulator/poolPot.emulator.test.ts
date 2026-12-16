@@ -552,4 +552,22 @@ describe('finalizeTournamentPayouts: only paid entries can win', () => {
     expect((await readOld('freeloader')).amountWon).toBe(20);
     expect((await readNew('winner')).amountWon).toBe(10);
   }, 30000);
+
+  it('records more than 500 awards in one commit', async () => {
+    // 500 was once Firestore's write limit per commit. Awards stay in ONE batch
+    // because a half-awarded pool would then be refused as ALREADY_AWARDED.
+    const ref = db.collection('pools').doc('big-tie');
+    await ref.set({
+      name: 'big-tie', type: 'BRACKET', tournamentId: tid, status: 'COMPLETED',
+      settings: { entryFee: 10, payouts: { places: Array.from({ length: 100 }, (_, i) => ({ rank: i + 1, percentage: 1 })), bonuses: [] } },
+    });
+    const seed = db.bulkWriter();
+    for (let i = 0; i < 501; i++) void seed.set(ref.collection('entries').doc(`e${i}`), { rank: 1, paidStatus: 'PAID' });
+    await seed.close();
+
+    const result = await finalize();
+
+    expect(result).toMatchObject({ payoutCount: 501, skippedPools: [] });
+    expect((await ref.collection('entries').where('amountWon', '==', 10).get()).size).toBe(501);
+  }, 30000);
 });
