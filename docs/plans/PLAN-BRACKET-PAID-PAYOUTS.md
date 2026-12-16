@@ -43,7 +43,7 @@ bracket entry may win. That is why D1 goes to Kevin and is not assumed.
 | # | Decision | Recommendation |
 |---|---|---|
 | **D1** | Can an unpaid bracket entry win prize money? | **No (option A).** Standings do not change. Prizes go down the standings to paid entries only. |
-| **D2** | How is the prize pool worked out? | **Use the shared, signed prize maths**: `potBreakdown` (`shared/prizePot.ts`) and `splitPrizes` (`shared/prizeSplit.ts`). Charity comes off first, and prizes are whole dollars. The pool pages already print it this way. Dollars nobody can be given are logged as a remainder, never added to first place. |
+| **D2** | How is the prize pool worked out? | **Use the shared, signed prize maths**: `potBreakdown` (`shared/prizePot.ts`) and `splitPrizes` (`shared/prizeSplit.ts`). Charity comes off first, and prizes are whole dollars. Only these rounding and charity rules are shared with the rules panel on the pool page; the page counts every entry, so its pot can be larger (§6). Dollars nobody can be given are logged as a remainder, never added to first place. |
 
 Options for D1:
 
@@ -66,14 +66,22 @@ One pure function, `planBracketPayouts(settings, entries)`, in
    strictly better stored `rank`. Equal ranks stay tied. Gaps left by unpaid
    entries close.
 3. Pot = `potBreakdown(settings, paidCount).net`.
-4. Awards = `splitPrizes({ places, pot, ranked })`.
+4. Awards = `splitPrizes({ places, pot, ranked })`. A prize goes to the paid
+   entry that finished in the place the prize names. Today the code ignores the
+   named place and hands prizes out in list order. If the list names places 1
+   and 3, the third paid entry wins the second prize; with only two paid
+   entries that prize stays in the remainder.
 5. It returns awards, pot and remainder, or a named reason for no award.
 
 The callable calls it and writes the positive awards as it does now.
 
 **A pool is skipped, with a logged reason and a count in the response, when:**
 - a paid entry has no valid rank (scoring is incomplete, so any award could be wrong);
-- the payout places are invalid (`splitPrizes` refuses repeated places or more than 100%).
+- the stored payout settings fail `payoutsSchema` (repeated places, or places
+  plus bonuses above 100%), or `splitPrizes` refuses the pot or the ranks;
+- any entry in the pool already has `amountWon` or `isWinner`. Writing new
+  awards over old ones would leave two winners. This guard stays until finding 2
+  replaces it with a safe correction.
 
 One bad pool does not stop the others.
 
@@ -82,6 +90,7 @@ champion. An unpaid entry can still be champion of the standings.
 
 ## 5. Tests
 
+- Emulator: a pool that already has an old unpaid winner is skipped and left as it was.
 - Emulator: the `it.fails()` case becomes a normal `it()`, and also asserts that
   the first paid entry gets the $20.
 - Unit, on the pure function:
@@ -90,13 +99,17 @@ champion. An unpaid entry can still be champion of the standings.
   - a tie between paid entries across two prize places, and across the last one;
   - nobody paid; fewer paid entries than prize places;
   - a paid entry with no rank, so the pool is skipped;
-  - charity on; whole-dollar remainder;
+  - charity on; whole-dollar remainder; charity above 100%;
+  - places 1 and 3 with no place 2, with two and with three paid entries;
+  - places plus bonuses above 100%, so the pool is skipped;
   - the awards plus the remainder equal the pot in every case.
 
 ## 6. Out of scope, recorded in the tracker
 
-- Clearing old winners on a second run is finding 2, the next PR. **Until it
-  ships, do not run the finalizer again on a pool that already has awards.**
+- Correcting a pool that already has awards is finding 2, the next PR. Until it
+  ships, such a pool is skipped (§4).
+- Refusing an unfinished tournament is also finding 2. Today it only logs a
+  warning, and this plan does not change that.
 - The bracket pages print a pot from every entry. Under option A that can be
   more than the prizes recorded. That is a separate frontend PR.
 - Configured bonus prizes are never awarded by this finalizer. They stay in the remainder.

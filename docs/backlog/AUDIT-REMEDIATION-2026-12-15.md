@@ -14,7 +14,7 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 
 | # | Severity | Finding | Verdict | Plan | Status | PR |
 |---|---|---|---|---|---|---|
-| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | plan drafted; D1 waits for Kevin | none |
+| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | plan drafted, codex round 1 absorbed; D1 waits for Kevin | none |
 | 2 | High | A second finalization leaves old winners | CONFIRMED | yes | next after 1 | none |
 | 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | not started | none |
 | 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
@@ -28,7 +28,22 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 | 12 | Medium | Winner listeners pile up | CONFIRMED | no | not started | none |
 | 13 | Medium | Accessibility gaps | CONFIRMED (the two named examples) | no | not started | none |
 
-Review status is "none" for every row until its PR opens.
+Review status: finding 1 has one codex round on its plan and none on code. Every other row has none.
+
+## Baseline, measured 2026-12-15 at `b462efce` (Windows, Node 24.18.0, npm 11.16.0)
+
+| Check | Result |
+|---|---|
+| Root tests | 4,902 passed, 5 skipped |
+| Functions unit tests | 2,739 passed |
+| Emulator tests | 1,127 passed, 2 expected failures, 10 skipped |
+| Firestore rules | 20 of 20 test files passed |
+| Both typechecks, both builds, all three audit gates | exit 0 |
+| Lint | 972 warnings, 0 errors (cap 993) |
+
+The two expected failures are findings 1 and 6. Emulators ran on separate
+ports, because another session had the default ones open. Prerender and
+Playwright were not run.
 
 ## Detail
 
@@ -37,13 +52,14 @@ Review status is "none" for every row until its PR opens.
 - **Files:** `functions/src/bracketScoring.ts`, `poolPot.emulator.test.ts`.
 - **Solution, tests, decisions:** `docs/plans/PLAN-BRACKET-PAID-PAYOUTS.md`.
 - **Exposure is smaller than "High" suggests:** no screen or schedule calls the function, and nothing reads the saved figure.
-- **Remaining risk:** until 2 ships, a second run leaves old winners in place.
+- **Remaining risk:** until 2 ships, a pool that already has awards is skipped, not corrected.
 
 ### 2. A second finalization leaves old winners
 - **Root cause:** it only writes positive awards. It never clears `amountWon` / `isWinner`, skips a pool with a zero pot or no places, only warns on an unfinished tournament, and commits in separate batches of 400.
 - **Files:** `functions/src/bracketScoring.ts`.
 - **Solution:** compute the full intended set, write only differences, clear entries that no longer win, refuse an unfinished tournament.
 - **Decision needed:** may an admin finalize an unfinished tournament on purpose?
+- **Trap:** nothing in the application sets `tournament.isFinalized` to true, so it cannot be the test for "finished". Use the championship game's `FINAL` status, as `BracketAwards.tsx` and the scorer do.
 - **Tests:** unchanged second run; changed leader; removed place; zero pot; failure between batches.
 - **Note:** `amountWon` has no settled marker. Settled history is in Payout Records, which this function never touches. A changed award that already has a Payout Record should be reported, not overwritten.
 
