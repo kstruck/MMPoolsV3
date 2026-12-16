@@ -92,8 +92,9 @@ in §4.5 must include this step. Until then a conflict stays blocked on purpose.
 
 Both callables share them:
 
-- **Finished:** exactly one game in the highest round, it is `FINAL`, and it has
-  a winner. Otherwise refuse with `TOURNAMENT_NOT_FINISHED`.
+- **Finished:** exactly one game in the highest round, and every game from round 1
+  up is `FINAL` with a winner. Otherwise refuse with `TOURNAMENT_NOT_FINISHED`.
+  First Four games (round 0) are not checked.
 - **Standings are current:** the ranking code in `scoreTournamentEntries` moves,
   unchanged, into a pure `rankBracketEntries`. If a stored score or rank differs
   from a fresh calculation, the pool is refused with `STANDINGS_OUT_OF_DATE`.
@@ -166,8 +167,10 @@ Emulator:
   writes nothing. Preview writes nothing. Confirm leaves only B with $20;
 - zero pot and empty places clear the old award after confirm;
 - an entry marked paid between preview and confirm gives `PREVIEW_STALE`;
-- a ledger conflict blocks, and clears after the ledger is corrected;
-- unfinished final, and a final with no winner, are refused;
+- a ledger conflict blocks, and clears after the ledger is corrected through the
+  real `recordPoolPayouts` callable;
+- unfinished final, a final with no winner, and a finished final with an
+  unfinished earlier game, are refused;
 - old standings are refused;
 - the audit event holds the old and new amounts; a failed write saves nothing;
 - a normal user and a commissioner are refused.
