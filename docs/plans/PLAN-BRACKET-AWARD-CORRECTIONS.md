@@ -19,7 +19,7 @@ writes no production data. Running the correction does, one pool at a time.
    or the commissioner marks an entry paid or unpaid later (`bracketOps.ts`).
 2. **An unfinished tournament only logs a warning.** Prizes can be saved on
    half-time standings. `tournament.isFinalized` cannot be the test, because
-   nothing in the application sets it to true.
+   only test and simulator code sets it to true.
 3. **The saved rank can be old.** The finalizer trusts the stored `rank`. If a
    result was corrected and scoring has not run since, the wrong entry wins.
 4. **Every run emails everybody again.** The "Final results" email goes to every
@@ -83,6 +83,11 @@ with no live `PLACE` or `ADJUSTMENT` record is not a conflict. When the ledger
 is corrected to the new amounts (including to 0), the conflict is gone and the
 correction can run.
 
+**How a ledger conflict is cleared.** `recordPoolPayouts` with `supersedes`. No
+screen does this for a bracket pool today, and no screen can create such a
+record there either, so a conflict can only come from a direct call. The screen
+in §4.5 must include this step. Until then a conflict stays blocked on purpose.
+
 ### 4.2 Checks before any award is saved
 
 Both callables share them:
@@ -105,10 +110,13 @@ Per pool, in one transaction that reads the tournament, pool, entries and ledger
 | saved awards differ | write nothing, report `NEEDS_CORRECTION` |
 | the ledger disagrees | write nothing, report `LEDGER_CONFLICT` |
 
-The "Final results" email is sent once per pool. A pool field
-`recapEmailsClaimedAt` is set in a transaction before sending, so two runs cannot
-both send. A pool that already had awards counts as already emailed. A pool with
-old standings gets no email and no season history.
+The "Final results" email is sent once per person per pool, with the
+`idempotencyKey` that `sendEmail` already supports
+(`bracket-recap:{poolId}:{uid}`). A second run sends nothing twice, and an email
+that failed is tried again. No new pool field is needed. Email and season history
+run only for a pool that was awarded, was `unchanged`, or has nobody to award. A
+pool finalized by the old code has no key, so one more run could email it once
+more; nothing in the app calls the finalizer, so this is accepted.
 
 ### 4.4 New callable `correctBracketAwards` (SUPER_ADMIN, one pool per call)
 
@@ -119,7 +127,10 @@ old standings gets no email and no season history.
   refuses with `PREVIEW_STALE`. If there is a conflict, it refuses with
   `LEDGER_CONFLICT`. Otherwise it writes the changes and one audit event with
   the old and new amount of every changed entry, the reason and the actor. All
-  of it is saved, or none of it.
+  of it is saved, or none of it. A large change is split over several audit
+  events of at most 500 entries each, in the same transaction, because one
+  document holds at most 1 MiB. If Firestore refuses the size of the whole
+  commit, nothing is saved and the error is returned.
 - Running the same confirm twice is safe: the second one is `PREVIEW_STALE`.
 - After a correction, season history for that pool is written again, because the
   champion may have changed. It keeps its original `completedAt`. No email (D3).
@@ -130,7 +141,8 @@ pool per call. There is no separate kill switch, because no schedule runs it.
 ### 4.5 No button in this change
 
 Neither callable has a screen today. A Super Admin button with the preview table
-is its own pull request after this one. It is needed before the 2027 bracket
+is its own pull request after this one, and it includes clearing a ledger
+conflict. It is needed before the 2027 bracket
 pools finish. Until then this code can be deployed but not used from the site.
 
 ## 5. Tests
@@ -148,6 +160,8 @@ fixture that compares the moved code with the standings the old code wrote.
 Emulator:
 
 - second run with no change writes nothing and sends no second email;
+- an email that failed on the first run is sent on the second;
+- more than 500 changes are saved together, with every change in the audit log;
 - the audit's case: A holds $20, B is now first. The finalizer reports it and
   writes nothing. Preview writes nothing. Confirm leaves only B with $20;
 - zero pot and empty places clear the old award after confirm;

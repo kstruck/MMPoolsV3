@@ -44,4 +44,6 @@ today only through a direct call to the callable.
 git grep -n "isFinalized" -- functions/src src
 ```
 
-Every creator writes `false`. No application code writes `true`.
+Every tournament import and creator writes `false`. Only test and simulator code
+writes `true` (`src/utils/testing/`). `updateTournamentData` accepts the field
+from a super admin, but no screen sends `true`.
