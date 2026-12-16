@@ -32,3 +32,11 @@ VERDICT: REVISE, two findings.
 |---|---|---|
 | 3.1 P1 | An unrelated `ADJUSTMENT` could cancel out an old prize in the ledger comparison and hide it. | **Accepted.** Only `PLACE` records are compared. Any live adjustment that is not 0 blocks the pool until a person replaces it. |
 | 3.2 P2 | It was not said that a conflict comes before `unchanged`. | **Accepted.** Stated, with a test. |
+
+### Code round 1: codex (`gpt-5.6-terra`), `--base origin/main`, 2026-12-16
+
+One finding.
+
+| # | Finding | Response |
+|---|---|---|
+| C1.1 P1 | More than 500 writes in one transaction fail. | **Rejected**, as for finding 1. The Firestore release note of 2023-03-29 removes the limit for a `Commit` operation and for a transaction. The source is cited beside the code. |

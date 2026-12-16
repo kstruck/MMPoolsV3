@@ -452,7 +452,14 @@ async function evaluateBracketAwards(
     return { pool, tournament, entries, pot, remainder, ...reconcileBracketAwards(awards, entries, ledger) };
 }
 
-/** Save the changes. An entry that no longer wins loses both fields, as if it never won. */
+/**
+ * Save the changes. An entry that no longer wins loses both fields, as if it never won.
+ *
+ * All of a pool's changes go in one transaction, so it is never left half
+ * corrected. Firestore removed the 500-write limit for commits and transactions
+ * on 2023-03-29; the limit is now the request size, 18 MiB
+ * (https://cloud.google.com/firestore/docs/release-notes).
+ */
 function writeAwardChanges(
     tx: admin.firestore.Transaction,
     poolRef: admin.firestore.DocumentReference,
