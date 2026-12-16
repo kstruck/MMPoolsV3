@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { checkpoints, gamesByYear, pairCounts, scoresCsv } from './superBowlScores';
 
@@ -6,11 +6,30 @@ const heading = 'font-poster uppercase text-3xl text-[color:var(--text)]';
 const link = 'underline underline-offset-4 font-semibold text-[color:var(--text)]';
 const csvHref = 'data:text/csv;charset=utf-8,' + encodeURIComponent(scoresCsv);
 
-export function SuperBowlOddsArticle() {
-    const [period, setPeriod] = useState(0);
+function PairResults({ period }: { period: number }) {
     const pairs = pairCounts(period);
     const total = gamesByYear.length;
-    useEffect(() => { window.scrollTo(0, 0); }, []);
+    return (
+        <div className="p-5 bg-surface rounded-2xl border border-line">
+            <p aria-live="polite" className="mb-4 font-bold">{checkpoints[period]} · {pairs.length} distinct pairs in {total} games</p>
+            <ul className="space-y-3">
+                {pairs.map(([digits, count]) => (
+                    <li key={digits} className="flex gap-3 items-center">
+                        <strong className="w-12 text-xl tabular-nums text-[color:var(--text)]">{digits}</strong>
+                        <div aria-hidden="true" className="flex-1 bg-page rounded-full overflow-hidden h-3">
+                            <div className="h-full bg-gold-500 rounded-full" style={{width: count / total * 100 + '%'}} />
+                        </div>
+                        <span className="text-sm tabular-nums">{count} of {total} · {count / total * 100}%</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+export function SuperBowlOddsArticle({ staticView = false }: { staticView?: boolean } = {}) {
+    const [period, setPeriod] = useState(0);
+    React.useEffect(() => { window.scrollTo(0, 0); }, []);
 
     return (
         <main className="bg-page text-muted font-body">
@@ -32,25 +51,19 @@ export function SuperBowlOddsArticle() {
                         <h2 id="pair-heading" className={heading}>Which pairs came up most often?</h2>
                         <p className="my-3">At the end of the first quarter, 0–0 won four times in these ten games.
                             That includes 2016, when Carolina trailed Denver 0–10. Only the last digit of each score counts.</p>
-                        <label className="block font-display font-bold mb-2" htmlFor="checkpoint">Compare scores at</label>
-                        <select id="checkpoint" className="w-full sm:w-auto rounded-lg border border-line bg-surface text-[color:var(--text)] px-3 py-3 mb-4"
-                            value={period} onChange={event => setPeriod(Number(event.target.value))}>
-                            {checkpoints.map((label, i) => <option key={label} value={i}>{label}</option>)}
-                        </select>
-                        <div className="p-5 bg-surface rounded-2xl border border-line">
-                            <p aria-live="polite" className="mb-4 font-bold">{checkpoints[period]} · {pairs.length} distinct pairs in {total} games</p>
-                            <ul className="space-y-3">
-                                {pairs.map(([digits, count]) => (
-                                    <li key={digits} className="flex gap-3 items-center">
-                                        <strong className="w-12 text-xl tabular-nums text-[color:var(--text)]">{digits}</strong>
-                                        <div aria-hidden="true" className="flex-1 bg-page rounded-full overflow-hidden h-3">
-                                            <div className="h-full bg-gold-500 rounded-full" style={{width: count / total * 100 + '%'}} />
-                                        </div>
-                                        <span className="text-sm tabular-nums">{count} of {total} · {count / total * 100}%</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                        {staticView ? checkpoints.map((label, index) => (
+                            <details key={label} open={index === 0} className="mb-3">
+                                <summary className="cursor-pointer font-bold py-2">{label}</summary>
+                                <PairResults period={index} />
+                            </details>
+                        )) : <>
+                            <label className="block font-display font-bold mb-2" htmlFor="checkpoint">Compare scores at</label>
+                            <select id="checkpoint" className="w-full sm:w-auto rounded-lg border border-line bg-surface text-[color:var(--text)] px-3 py-3 mb-4"
+                                value={period} onChange={event => setPeriod(Number(event.target.value))}>
+                                {checkpoints.map((label, i) => <option key={label} value={i}>{label}</option>)}
+                            </select>
+                            <PairResults period={period} />
+                        </>}
                         <p className="mt-3">Read each pair in away / home order. At halftime in 2025, Kansas City trailed Philadelphia
                             0–24, giving 0–4. If your board puts Philadelphia first, look for 4–0.</p>
                     </section>
