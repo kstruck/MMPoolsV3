@@ -173,7 +173,7 @@ Emulator:
   real `recordPoolPayouts` callable;
 - unfinished final, a final with no winner, and a finished final with an
   unfinished earlier game, are refused;
-- old standings are refused;
+- old standings are refused, with no email;
 - the audit event holds the old and new amounts; a failed write saves nothing;
 - a normal user and a commissioner are refused.
 

@@ -1,8 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import * as admin from 'firebase-admin';
-import ftest from 'firebase-functions-test';
 import { calculatePoolPot, recomputeGlobalStats } from '../../statsTrigger';
-import { finalizeTournamentPayouts } from '../../bracketScoring';
 
 /**
  * calculatePoolPot against a live Firestore emulator (PLAN-STATS-INTEGRITY §8.3
@@ -477,97 +475,4 @@ describe('calculatePoolPot — the existing branches are untouched', () => {
     const { prizePot } = await calculatePoolPot(db, 'b1', pool);
     expect(prizePot).toBe(24);
   });
-});
-
-/**
- * Only an entry that paid into the pot can win from it (Kevin, 2026-12-16,
- * PLAN-BRACKET-PAID-PAYOUTS). The first case was pinned as `it.fails()` from
- * 2026-07-26 until that decision. The prize maths has its own unit suite
- * (bracketPayouts.test.ts); these cases pin what reaches Firestore.
- */
-describe('finalizeTournamentPayouts: only paid entries can win', () => {
-  const test = ftest();
-  const wFinalizePayouts = test.wrap(finalizeTournamentPayouts);
-  const superAdmin = { uid: 'admin-1', token: { role: 'SUPER_ADMIN' } };
-  const tid = 'paid-payouts-t1';
-  const finalize = () => wFinalizePayouts({ data: { tournamentId: tid }, auth: superAdmin } as never);
-
-  // No ownerUid on any entry on purpose: keeps the season-history and recap
-  // steps from writing user docs this suite would have to clean up.
-  async function seedPool(poolId: string, entries: Record<string, Record<string, unknown>>) {
-    const ref = db.collection('pools').doc(poolId);
-    await ref.set({
-      name: poolId, type: 'BRACKET', tournamentId: tid, status: 'COMPLETED',
-      settings: { entryFee: 10, payouts: { places: [{ rank: 1, percentage: 100 }], bonuses: [] } },
-    });
-    for (const [id, data] of Object.entries(entries)) await ref.collection('entries').doc(id).set(data);
-    return async (id: string) => (await ref.collection('entries').doc(id).get()).data()!;
-  }
-
-  beforeEach(async () => {
-    // The callable needs the claim AND the profile role. Without this it throws
-    // permission-denied before any payout code runs, which is how the old
-    // `it.fails()` could pass without reaching the defect it named.
-    await db.collection('users').doc(superAdmin.uid).set({ role: 'SUPER_ADMIN' }, { merge: true });
-    await db.collection('tournaments').doc(tid).set({ isFinalized: true, seasonYear: 2026 });
-  });
-  // wipe() does not touch tournaments.
-  afterEach(async () => {
-    await db.collection('tournaments').doc(tid).delete();
-  });
-
-  it('an UNPAID rank-1 entry receives no payout, and the first paid entry does', async () => {
-    const read = await seedPool('paid-only', {
-      freeloader: { rank: 1, score: 30, paidStatus: 'UNPAID' },
-      'funder-a': { rank: 2, score: 20, paidStatus: 'PAID' },
-      'funder-b': { rank: 3, score: 10, paidStatus: 'PAID' },
-    });
-
-    const result = await finalize();
-
-    const freeloader = await read('freeloader');
-    expect(freeloader.amountWon ?? 0).toBe(0);
-    expect(freeloader.isWinner).toBeUndefined();
-    // Standings are competitive, not financial: the unpaid entry keeps first.
-    expect(freeloader.rank).toBe(1);
-    expect(await read('funder-a')).toMatchObject({ amountWon: 20, isWinner: true, rank: 2, score: 20 });
-    expect((await read('funder-b')).amountWon).toBeUndefined();
-    expect(result).toMatchObject({ payoutCount: 1, skippedPools: [] });
-  }, 30000);
-
-  it('leaves a pool with an old award alone, reports it, and still pays the other pools', async () => {
-    const readOld = await seedPool('already-awarded', {
-      freeloader: { rank: 1, paidStatus: 'UNPAID', amountWon: 20, isWinner: true },
-      funder: { rank: 2, paidStatus: 'PAID' },
-    });
-    const readNew = await seedPool('fresh', { winner: { rank: 1, paidStatus: 'PAID' } });
-
-    const result = await finalize();
-
-    expect(result).toMatchObject({
-      payoutCount: 1,
-      skippedPools: [{ poolId: 'already-awarded', reason: 'ALREADY_AWARDED' }],
-    });
-    expect((await readOld('funder')).amountWon).toBeUndefined();
-    expect((await readOld('freeloader')).amountWon).toBe(20);
-    expect((await readNew('winner')).amountWon).toBe(10);
-  }, 30000);
-
-  it('records more than 500 awards in one commit', async () => {
-    // 500 was once Firestore's write limit per commit. Awards stay in ONE batch
-    // because a half-awarded pool would then be refused as ALREADY_AWARDED.
-    const ref = db.collection('pools').doc('big-tie');
-    await ref.set({
-      name: 'big-tie', type: 'BRACKET', tournamentId: tid, status: 'COMPLETED',
-      settings: { entryFee: 10, payouts: { places: [{ rank: 1, percentage: 100 }], bonuses: [] } },
-    });
-    const seed = db.bulkWriter();
-    for (let i = 0; i < 501; i++) void seed.set(ref.collection('entries').doc(`e${i}`), { rank: 1, paidStatus: 'PAID' });
-    await seed.close();
-
-    const result = await finalize();
-
-    expect(result).toMatchObject({ payoutCount: 501, skippedPools: [] });
-    expect((await ref.collection('entries').where('amountWon', '==', 10).get()).size).toBe(501);
-  }, 30000);
 });

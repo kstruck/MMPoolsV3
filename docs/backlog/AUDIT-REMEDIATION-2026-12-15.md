@@ -15,7 +15,7 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 | # | Severity | Finding | Verdict | Plan | Status | PR |
 |---|---|---|---|---|---|---|
 | 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | merged 2026-12-16, not deployed; Kevin chose "only paid entries win" | [PR 886](https://github.com/kstruck/MMPoolsV3/pull/886) |
-| 2 | High | A second finalization leaves old winners | CONFIRMED | yes | plan drafted (`docs/plans/PLAN-BRACKET-AWARD-CORRECTIONS.md`), waiting for decisions | none |
+| 2 | High | A second finalization leaves old winners | CONFIRMED | yes | built; plan signed 2026-12-16 (`docs/plans/PLAN-BRACKET-AWARD-CORRECTIONS.md`). Needs a Super Admin screen next | PR_LINK |
 | 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | not started | none |
 | 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
 | 5 | High | Two free activations at the same time | CONFIRMED | yes | not started | none |
@@ -28,7 +28,7 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 | 12 | Medium | Winner listeners pile up | CONFIRMED | no | not started | none |
 | 13 | Medium | Accessibility gaps | CONFIRMED (the two named examples) | no | not started | none |
 
-Review status: finding 1 is in its PR and its plan review log. Every other row has none.
+Review status: findings 1 and 2 are in their PRs and plan review logs. Every other row has none.
 
 ## Baseline, measured 2026-12-15 at `b462efce` (Windows, Node 24.18.0, npm 11.16.0)
 
@@ -52,13 +52,12 @@ Playwright were not run.
 - **Files:** `functions/src/bracketScoring.ts`, `poolPot.emulator.test.ts`.
 - **Solution, tests, decisions:** `docs/plans/PLAN-BRACKET-PAID-PAYOUTS.md`.
 - **Exposure is smaller than "High" suggests:** no screen or schedule calls the function, and nothing reads the saved figure.
-- **Remaining risk:** until 2 ships, a pool that already has awards is skipped, not corrected.
 
 ### 2. A second finalization leaves old winners
 - **Root cause:** it only writes positive awards. It never clears `amountWon` / `isWinner`, skips a pool with a zero pot or no places, only warns on an unfinished tournament, and commits in separate batches of 400.
 - **Files:** `functions/src/bracketScoring.ts`.
 - **Solution:** compute the full intended set, write only differences, clear entries that no longer win, refuse an unfinished tournament.
-- **Decision needed:** may an admin finalize an unfinished tournament on purpose?
+- **Decided 2026-12-16:** preview then confirm; a ledger conflict stops the pool; no email after a correction; an unfinished tournament is always refused.
 - **Trap:** nothing in the application sets `tournament.isFinalized` to true, so it cannot be the test for "finished". Use the championship game's `FINAL` status, as `BracketAwards.tsx` and the scorer do.
 - **Tests:** unchanged second run; changed leader; removed place; zero pot; failure between batches.
 - **Note:** `amountWon` has no settled marker. Settled history is in Payout Records, which this function never touches. A changed award that already has a Payout Record should be reported, not overwritten.
