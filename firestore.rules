@@ -683,19 +683,28 @@ service cloud.firestore {
       function poolTextFieldsValid() {
         let d = request.resource.data;
         let changed = d.diff(resource.data).affectedKeys();
-        return (!('name' in changed) || (textWithin(d.get('name', null), 200) && d.name.matches('[^[:cntrl:]]*')))
+        return changedTextWithin(d, changed, 'name', 200)
+          && (!('name' in changed) || d.name.matches('[^[:cntrl:]]*'))
           && (!('id' in changed) || d.get('id', poolId) == poolId)
-          && (!changed.hasAny(['slug', 'urlSlug']) || (slugValid(d.get('slug', '')) && slugValid(d.get('urlSlug', ''))))
-          && (!changed.hasAny(['contactEmail', 'contactPhone', 'managerName', 'venmo', 'zelle', 'cashapp', 'paypal']) || (
-                textWithin(d.get('contactEmail', null), 254) && textWithin(d.get('contactPhone', null), 60)
-                && textWithin(d.get('managerName', null), 200)
-                && textWithin(d.get('venmo', null), 200) && textWithin(d.get('zelle', null), 200)
-                && textWithin(d.get('cashapp', null), 200) && textWithin(d.get('paypal', null), 200)))
-          && (!changed.hasAny(['paymentInstructions', 'description']) || (
-                textWithin(d.get('paymentInstructions', null), 5000) && textWithin(d.get('description', null), 5000)))
-          && (!('charity' in changed) || charityValid(d.get('charity', null)))
+          && (!('slug' in changed) || slugValid(d.get('slug', '')))
+          && (!('urlSlug' in changed) || slugValid(d.get('urlSlug', '')))
+          && changedTextWithin(d, changed, 'contactEmail', 254)
+          && changedTextWithin(d, changed, 'contactPhone', 60)
+          && changedTextWithin(d, changed, 'managerName', 200)
+          && changedTextWithin(d, changed, 'venmo', 200)
+          && changedTextWithin(d, changed, 'zelle', 200)
+          && changedTextWithin(d, changed, 'cashapp', 200)
+          && changedTextWithin(d, changed, 'paypal', 200)
+          && changedTextWithin(d, changed, 'paymentInstructions', 5000)
+          && changedTextWithin(d, changed, 'description', 5000)
+          && (!('charity' in changed) || charityValid(d.get('charity', null), resource.data.get('charity', null)))
           && (!('waitlist' in changed) || (d.get('waitlist', []) is list
                 && resource.data.get('waitlist', []).hasAll(d.get('waitlist', []))));
+      }
+
+      // Each key by its OWN change: one old odd value must not block a sibling.
+      function changedTextWithin(d, changed, key, max) {
+        return !(key in changed) || textWithin(d.get(key, null), max);
       }
 
       function textWithin(v, max) {
@@ -706,13 +715,17 @@ service cloud.firestore {
         return v == null || (v is string && v.matches('[A-Za-z0-9_-]{0,120}'));
       }
 
-      function charityValid(c) {
+      function charityValid(c, was) {
         return c == null || (c is map
-          && textWithin(c.get('name', null), 200)
-          && (c.get('url', null) == null || c.get('url', '') == ''
-              || (c.url is string && c.url.size() <= 2048
-                  // A scheme other than http(s) is refused; a bare domain is fine.
-                  && (c.url.matches('(?i)https?://.*') || !c.url.matches('(?i)[[:space:][:cntrl:]]*[a-z][a-z0-9+.-]*:.*')))));
+          && (textWithin(c.get('name', null), 200) || (was is map && c.name == was.get('name', null)))
+          && (charityUrlValid(c.get('url', null)) || (was is map && c.url == was.get('url', null))));
+      }
+
+      // A scheme other than http(s) is refused; a bare domain is fine. No control
+      // characters: browsers drop them, so `java<newline>script:` is a scheme too.
+      function charityUrlValid(u) {
+        return u == null || (u is string && u.size() <= 2048 && u.matches('[^[:cntrl:]]*')
+          && (u.matches('(?i)https?://.*') || !u.matches('(?i)[[:space:]]*[a-z][a-z0-9+.-]*:.*')));
       }
 
       function poolIsEditable() {

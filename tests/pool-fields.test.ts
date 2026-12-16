@@ -58,7 +58,7 @@ describe('poolFieldProblem', () => {
         }
         const rules = readFileSync('firestore.rules', 'utf8');
         for (const key of ['contactEmail', 'contactPhone', 'managerName', 'venmo', 'zelle', 'cashapp', 'paypal', 'paymentInstructions', 'description', 'name']) {
-            expect(rules, key).toContain(`textWithin(d.get('${key}', null), ${POOL_TEXT_LIMITS[key]})`);
+            expect(rules, key).toContain(`changedTextWithin(d, changed, '${key}', ${POOL_TEXT_LIMITS[key]})`);
         }
     });
 });

@@ -102,6 +102,8 @@ console.log('POOL TEXT');
         'very long instructions': { paymentInstructions: 'x'.repeat(5001) }, 'an email that is not text': { contactEmail: { a: 1 } },
         'a javascript: charity link': { charity: { name: 'x', url: 'javascript:alert(1)' } },
         'a javascript: link behind a space': { charity: { name: 'x', url: ' JavaScript:alert(1)' } },
+        'a javascript: link split by a line break': { charity: { name: 'x', url: 'java\nscript:alert(1)' } },
+        'a javascript: link followed by a line break': { charity: { name: 'x', url: 'javascript:alert(1)\n' } },
         'a data: charity link': { charity: { name: 'x', url: 'data:text/html,x' } },
         'a slug that breaks out of a link': { urlSlug: 'x" onclick="' }, "another pool's id": { id: 'pool-2' },
         'adding an address to the waitlist': { waitlist: arrayUnion({ name: 'V', email: 'victim@example.com', timestamp: 3 }) },
@@ -109,6 +111,14 @@ console.log('POOL TEXT');
     })) { await reseed(); await check(`refuses ${why}`, assertFails(update(data))); }
     await reseed({ name: 'x'.repeat(400) });
     await check('an older pool with a long name can still change something else', assertSucceeds(update({ costPerSquare: 5 })));
+    // codex r1: one old odd value must not block the fields beside it.
+    const old = { contactPhone: 'x'.repeat(90), description: 'x'.repeat(6000), urlSlug: 'old slug!', charity: { enabled: false, name: 'C', url: 'javascript:1' } };
+    for (const [why, data] of Object.entries({
+        'its contact email': { contactEmail: 'new@example.com' }, 'its instructions': { paymentInstructions: 'new' }, 'its slug': { slug: 'new-slug' },
+        'its charity switch': { charity: { ...old.charity, enabled: true } }, 'the odd value itself': { contactPhone: '555 123 4567' },
+    })) { await reseed(old); await check(`an older pool with odd values can change ${why}`, assertSucceeds(update(data))); }
+    await reseed(old);
+    await check('but not swap one odd value for another', assertFails(update({ contactPhone: 'y'.repeat(90) })));
 }
 
 console.log('REFERRALS AND QUOTAS');
