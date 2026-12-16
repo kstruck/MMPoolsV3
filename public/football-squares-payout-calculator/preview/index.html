@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Football Squares Payout Calculator | March Melee Pools</title><meta name="description" content="Estimate quarter prizes from squares sold, cost per square and your chosen payout split. See how an incomplete board changes the estimate.">
+  <link rel="icon" href="/brand/captain.svg">
+  <link rel="stylesheet" href="/src/index.css">
+  <link rel="stylesheet" href="/gameday-squares/guide-v2.css">
+  <script type="module" src="/scripts/squares-dev.ts"></script>
+<link rel="stylesheet" href="./article-f929ce9d55.css">
+<script defer src="./payout-b62dd97bc0.js"></script>
+</head><body>
+<div id="site-header" class="contents">
+  <header class="squares-fallback">
+    <a href="/"><img src="/brand/captain.svg" width="42" height="42" alt="">March Melee Pools</a>
+    <nav aria-label="Main">
+      <a href="/how-it-works/">How it Works</a>
+      <a href="/browse/">Public Pools</a>
+      <a href="/pricing/">Pricing</a>
+      <a href="/scoreboard/">Live Scores</a>
+    </nav>
+  </header>
+</div>
+
+<main class="release">
+
+<div class="eyebrow">Payout calculator</div><h1>Calculate football squares prizes</h1><p class="lead"><strong>What is each quarter worth if only 34 squares sell?</strong><br>For example, with 34 squares sold at $5, the gross pot is $170. A 10%, 25%, 15%, 50% split pays $17, $42.50, $25.50 and $85 before deductions.</p>
+<section><h2>Estimate the quarter prizes</h2><p id="fallback">Enable JavaScript to change the example. The sample payouts above work without it.</p>
+<form id="pot" hidden>
+<div class="fields">
+<label>Squares sold<input id="sold" type="number" min="0" max="100" step="1" value="34" required></label>
+<label>Price per square ($)<input id="price" type="number" min="0" max="10000" step="0.01" value="5" required></label>
+<label>Charity (%)<input id="share" type="number" min="0" max="100" step="1" value="0" required></label></div>
+ <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead>
+<tr><th scope="col">Scoring break</th><th scope="col">Share (%)</th><th scope="col">Prize</th></tr></thead><tbody>
+<tr><td>First quarter</td><td><input aria-label="First quarter percent" id="q1" type="number" min="0" max="100" step="1" value="10" required></td><td><span data-prize>—</span></td></tr>
+<tr><td>Halftime</td><td><input aria-label="Halftime percent" id="q2" type="number" min="0" max="100" step="1" value="25" required></td><td><span data-prize>—</span></td></tr>
+<tr><td>Third quarter</td><td><input aria-label="Third quarter percent" id="q3" type="number" min="0" max="100" step="1" value="15" required></td><td><span data-prize>—</span></td></tr>
+<tr><td>Final</td><td><input aria-label="Final percent" id="q4" type="number" min="0" max="100" step="1" value="50" required></td><td><span data-prize>—</span></td></tr></tbody></table></div>
+ <output id="breakdown"></output><button class="alt" type="reset">Reset example</button></form></section>
+<section><h2>If a winning square is empty</h2><p>Unsold squares add nothing to this estimate. If your written rules roll an empty first-quarter prize into halftime, the $17 in the opening example joins $42.50 for $59.50. A different policy changes the result. Decide before lock. No payments are issued here.</p></section>
+<section><h2>How the estimate works</h2><p>Multiply the sold count by the price. This example rounds the charity deduction down to a whole dollar, then rounds each period to the nearest cent. Check for any shortfall or surplus before setting prizes. With 100 squares at $5 and 20% for charity, $400 remains. Your commissioner’s actual rules govern.</p></section>
+<h2>Explore next</h2>
+<div class="cols"><a href="/gameday-squares/how-to-play/" class="tile">Run a football squares pool with friends<b aria-hidden="true">↗</b></a><a href="/printable-football-squares/" class="tile">Print a blank 100-square football sheet<b aria-hidden="true">↗</b></a><a href="/charity/" class="tile">Plan a sports pool fundraiser<b aria-hidden="true">↗</b></a></div>
+</main>
+<div id="site-footer"></div></body></html>
