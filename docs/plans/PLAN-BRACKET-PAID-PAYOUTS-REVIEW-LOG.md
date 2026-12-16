@@ -34,3 +34,12 @@ One finding.
 | # | Finding | Response |
 |---|---|---|
 | C1.1 P1 | A pool with more than 500 winners exceeds Firestore's 500-write batch limit; split the writes. | **Rejected.** The current limits page (<https://firebase.google.com/docs/firestore/quotas>, "Writes and transactions", read 2026-12-16) lists a request size of 18 MiB and a time limit, and no limit on the number of writes. Its only 500 is field transformations on one document; these updates use none. Splitting would also bring back the half-awarded pool that the `ALREADY_AWARDED` guard could not recover from. A test commits 501 awards, but the emulator is not proof of the production limit; the limits page is the evidence. |
+
+### Code round 2: codex (`gpt-5.6-terra`), `--base origin/main`, 2026-12-16
+
+One finding, the same as C1.1, with no new evidence. **Rejected again**, now on
+Google's own words. Firestore release notes, 2023-03-29
+(<https://cloud.google.com/firestore/docs/release-notes>): Firestore "no longer
+limits the number of writes that can be passed to a `Commit` operation". The
+source is now cited beside the code. Comments elsewhere in `functions/src` still
+name the old limit; their chunking is harmless and is not changed here.

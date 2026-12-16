@@ -425,7 +425,8 @@ export const finalizeTournamentPayouts = validated(
 
         // One batch per pool, so a pool is never left with only some of its awards:
         // the next run would refuse it as ALREADY_AWARDED. Firestore limits a
-        // commit by size (18 MiB), no longer by 500 writes.
+        // commit by size (18 MiB); it removed the 500-write limit on 2023-03-29
+        // (https://cloud.google.com/firestore/docs/release-notes).
         const batch = db.batch();
         for (const { id, amount } of plan.awards) {
             batch.update(poolDoc.ref.collection('entries').doc(id), { amountWon: amount, isWinner: true, updatedAt: Date.now() });
