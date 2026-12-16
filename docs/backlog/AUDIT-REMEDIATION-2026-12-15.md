@@ -14,7 +14,7 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 
 | # | Severity | Finding | Verdict | Plan | Status | PR |
 |---|---|---|---|---|---|---|
-| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | built; Kevin chose "only paid entries win" on 2026-12-16 | PR_LINK |
+| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | built; Kevin chose "only paid entries win" on 2026-12-16 | [PR 886](https://github.com/kstruck/MMPoolsV3/pull/886), not merged |
 | 2 | High | A second finalization leaves old winners | CONFIRMED | yes | next after 1 | none |
 | 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | not started | none |
 | 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
