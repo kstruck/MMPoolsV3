@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
 import { calculatePoolPot, recomputeGlobalStats } from '../../statsTrigger';
@@ -480,50 +480,76 @@ describe('calculatePoolPot — the existing branches are untouched', () => {
 });
 
 /**
- * OPEN DEFECT, REPORT ONLY (Kevin 2026-07-26, MORNING-2026-07-26-OVERNIGHT §7):
- * `finalizeTournamentPayouts` sizes the pot from PAID entries
- * (functions/src/bracketScoring.ts:410-411) but ranks payouts over ALL entries
- * (:414-421) — so an UNPAID rank-1 entry is paid out of a pot it did not fund,
- * and the members who DID fund it get nothing.
- *
- * it.fails() pins the defect without fixing it: the body asserts the natural
- * product rule — an entry that did not fund the pot cannot win money from it —
- * which is exactly what does not hold today. Whichever way the fix goes
- * (exclude UNPAID entries from ranking, or size the pot over every ranked
- * entry), this flips to "expected failure passed"; promote it to a plain it()
- * pinning the chosen semantics then.
+ * Only an entry that paid into the pot can win from it (Kevin, 2026-12-16,
+ * PLAN-BRACKET-PAID-PAYOUTS). The first case was pinned as `it.fails()` from
+ * 2026-07-26 until that decision. The prize maths has its own unit suite
+ * (bracketPayouts.test.ts); these cases pin what reaches Firestore.
  */
-describe('finalizeTournamentPayouts — unpaid winner paid from a pot they did not fund (bracketScoring.ts:410)', () => {
+describe('finalizeTournamentPayouts: only paid entries can win', () => {
   const test = ftest();
   const wFinalizePayouts = test.wrap(finalizeTournamentPayouts);
   const superAdmin = { uid: 'admin-1', token: { role: 'SUPER_ADMIN' } };
+  const tid = 'paid-payouts-t1';
+  const finalize = () => wFinalizePayouts({ data: { tournamentId: tid }, auth: superAdmin } as never);
 
-  it.fails('an UNPAID rank-1 entry receives no payout', async () => {
-    const tid = 'potdefect-t1';
-    await db.collection('tournaments').doc(tid).set({ isFinalized: true, seasonYear: 2026 });
-    await db.collection('pools').doc('potdefect-pool').set({
-      name: 'Pot defect', type: 'BRACKET', tournamentId: tid, status: 'COMPLETED',
-      // rank 1 wins 100% of the pot
+  // No ownerUid on any entry on purpose: keeps the season-history and recap
+  // steps from writing user docs this suite would have to clean up.
+  async function seedPool(poolId: string, entries: Record<string, Record<string, unknown>>) {
+    const ref = db.collection('pools').doc(poolId);
+    await ref.set({
+      name: poolId, type: 'BRACKET', tournamentId: tid, status: 'COMPLETED',
       settings: { entryFee: 10, payouts: { places: [{ rank: 1, percentage: 100 }], bonuses: [] } },
     });
-    const entries = db.collection('pools').doc('potdefect-pool').collection('entries');
-    // No ownerUid on purpose: keeps the post-finalization season-history and
-    // recap steps from writing user docs this suite would have to clean up.
-    await entries.doc('freeloader').set({ rank: 1, score: 30, paidStatus: 'UNPAID' });
-    await entries.doc('funder-a').set({ rank: 2, score: 20, paidStatus: 'PAID' });
-    await entries.doc('funder-b').set({ rank: 3, score: 10, paidStatus: 'PAID' });
+    for (const [id, data] of Object.entries(entries)) await ref.collection('entries').doc(id).set(data);
+    return async (id: string) => (await ref.collection('entries').doc(id).get()).data()!;
+  }
 
-    await wFinalizePayouts({ data: { tournamentId: tid }, auth: superAdmin } as never);
-
-    // Cleanup BEFORE the assertion: in an it.fails() the assertion throwing is
-    // the expected path, so anything after it would never run. (The pool and
-    // its entries are wiped by the next test's beforeEach; the tournament doc
-    // is the one thing wipe() does not touch.)
+  beforeEach(async () => {
+    // The callable needs the claim AND the profile role. Without this it throws
+    // permission-denied before any payout code runs, which is how the old
+    // `it.fails()` could pass without reaching the defect it named.
+    await db.collection('users').doc(superAdmin.uid).set({ role: 'SUPER_ADMIN' }, { merge: true });
+    await db.collection('tournaments').doc(tid).set({ isFinalized: true, seasonYear: 2026 });
+  });
+  // wipe() does not touch tournaments.
+  afterEach(async () => {
     await db.collection('tournaments').doc(tid).delete();
+  });
 
-    // Pot today: 2 paid × $10 = $20 — and 100% of it lands on the UNPAID
-    // rank-1 entry. DESIRED: no payout to an entry that put nothing in.
-    const freeloader = (await entries.doc('freeloader').get()).data()!;
+  it('an UNPAID rank-1 entry receives no payout, and the first paid entry does', async () => {
+    const read = await seedPool('paid-only', {
+      freeloader: { rank: 1, score: 30, paidStatus: 'UNPAID' },
+      'funder-a': { rank: 2, score: 20, paidStatus: 'PAID' },
+      'funder-b': { rank: 3, score: 10, paidStatus: 'PAID' },
+    });
+
+    const result = await finalize();
+
+    const freeloader = await read('freeloader');
     expect(freeloader.amountWon ?? 0).toBe(0);
+    expect(freeloader.isWinner).toBeUndefined();
+    // Standings are competitive, not financial: the unpaid entry keeps first.
+    expect(freeloader.rank).toBe(1);
+    expect(await read('funder-a')).toMatchObject({ amountWon: 20, isWinner: true, rank: 2, score: 20 });
+    expect((await read('funder-b')).amountWon).toBeUndefined();
+    expect(result).toMatchObject({ payoutCount: 1, skippedPools: [] });
+  }, 30000);
+
+  it('leaves a pool with an old award alone, reports it, and still pays the other pools', async () => {
+    const readOld = await seedPool('already-awarded', {
+      freeloader: { rank: 1, paidStatus: 'UNPAID', amountWon: 20, isWinner: true },
+      funder: { rank: 2, paidStatus: 'PAID' },
+    });
+    const readNew = await seedPool('fresh', { winner: { rank: 1, paidStatus: 'PAID' } });
+
+    const result = await finalize();
+
+    expect(result).toMatchObject({
+      payoutCount: 1,
+      skippedPools: [{ poolId: 'already-awarded', reason: 'ALREADY_AWARDED' }],
+    });
+    expect((await readOld('funder')).amountWon).toBeUndefined();
+    expect((await readOld('freeloader')).amountWon).toBe(20);
+    expect((await readNew('winner')).amountWon).toBe(10);
   }, 30000);
 });

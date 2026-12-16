@@ -20,7 +20,10 @@ different groups of entries for one prize:
 - the awards go to every ranked entry, `PAID` or not.
 
 So an unpaid entry in first place is recorded as winning money that the paid
-entries put in. `poolPot.emulator.test.ts` pins this as `it.fails()`.
+entries put in. `poolPot.emulator.test.ts` pinned this as `it.fails()`. Run alone, that test
+failed on a missing admin profile and never reached the payout code, so it
+proved nothing then. The replacement sets the profile, and fails on the old code
+with $20 recorded for the unpaid entry.
 
 **Exposure, measured.** The callable is SUPER_ADMIN only. Nothing in `src/`
 calls it and no schedule calls it. Nothing reads `amountWon` or `isWinner` off a
@@ -74,10 +77,11 @@ One pure function, `planBracketPayouts(settings, entries)`, in
    entries that prize stays in the remainder.
 5. It returns awards, pot and remainder, or a named reason for no award.
 
-The callable calls it and writes the positive awards as it does now.
+The callable calls it and writes the positive awards, in one batch per pool, so
+a failure cannot leave a pool with only some of its awards.
 
 **A pool is skipped, with a logged reason and a count in the response, when:**
-- a paid entry has no valid rank (scoring is incomplete, so any award could be wrong);
+- a paid entry has no valid rank, meaning a whole number from 1 up (scoring is incomplete, so any award could be wrong);
 - the stored payout settings fail `payoutsSchema` (repeated places, or places
   plus bonuses above 100%), or `splitPrizes` refuses the pot or the ranks;
 - any entry in the pool already has `amountWon` or `isWinner`. Writing new
@@ -99,7 +103,8 @@ champion. An unpaid entry can still be champion of the standings.
   - a tie between a paid and an unpaid entry;
   - a tie between paid entries across two prize places, and across the last one;
   - nobody paid; fewer paid entries than prize places;
-  - a paid entry with no rank, so the pool is skipped;
+  - a paid entry with no rank, 0, a fraction or NaN, so the pool is skipped;
+  - an entry fee with cents;
   - charity on; whole-dollar remainder; charity above 100%;
   - places 1 and 3 with no place 2, with two and with three paid entries;
   - places plus bonuses above 100%, so the pool is skipped;

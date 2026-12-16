@@ -14,7 +14,7 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 
 | # | Severity | Finding | Verdict | Plan | Status | PR |
 |---|---|---|---|---|---|---|
-| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | plan drafted, codex round 1 absorbed; D1 waits for Kevin | none |
+| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | built; Kevin chose "only paid entries win" on 2026-12-16 | PR_LINK |
 | 2 | High | A second finalization leaves old winners | CONFIRMED | yes | next after 1 | none |
 | 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | not started | none |
 | 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
@@ -28,7 +28,7 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 | 12 | Medium | Winner listeners pile up | CONFIRMED | no | not started | none |
 | 13 | Medium | Accessibility gaps | CONFIRMED (the two named examples) | no | not started | none |
 
-Review status: finding 1 has one codex round on its plan and none on code. Every other row has none.
+Review status: finding 1 is in its PR and its plan review log. Every other row has none.
 
 ## Baseline, measured 2026-12-15 at `b462efce` (Windows, Node 24.18.0, npm 11.16.0)
 
@@ -41,7 +41,7 @@ Review status: finding 1 has one codex round on its plan and none on code. Every
 | Both typechecks, both builds, all three audit gates | exit 0 |
 | Lint | 972 warnings, 0 errors (cap 993) |
 
-The two expected failures are findings 1 and 6. Emulators ran on separate
+The two expected failures are findings 1 and 6. The finding 1 fix turns the first into a normal test. Emulators ran on separate
 ports, because another session had the default ones open. Prerender and
 Playwright were not run.
 

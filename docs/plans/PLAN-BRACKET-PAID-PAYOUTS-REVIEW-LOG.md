@@ -17,3 +17,12 @@ VERDICT: REVISE. It found nothing wrong in how the three D1 options are describe
 | 1.5 Medium | "The pool pages already print it this way" is false: they count every entry. | **Accepted.** D2 now says only the charity and rounding rules are shared, and points to §6. |
 
 Kevin chose option A on 2026-12-16, so §4 stands as written.
+
+### Round 2: codex (`gpt-5.6-terra`), on the signed plan, 2026-12-16
+
+VERDICT: REVISE, two findings.
+
+| # | Finding | Response |
+|---|---|---|
+| 2.1 High | A fee with cents gives a pot with cents; skip such pools. | **Rejected, with a test.** Prizes stay whole dollars, and cents in the remainder are what `splitPrizes` defines it for ("whole-dollar rounding"). Skipping would leave a valid $10.50 pool with no winners. |
+| 2.2 Medium | A stored rank of 0, a fraction or NaN could be turned into place 1 by the re-ranking. | **Accepted.** Ranks are checked before re-ranking. Tests for missing, 0, negative, fraction and NaN. |

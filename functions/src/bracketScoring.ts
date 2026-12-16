@@ -7,6 +7,7 @@ import { Tournament, BracketPool, BracketEntry } from "./types";
 import { sendEmail } from "./reminders";
 import { renderEmailHtml, escapeHtml, BASE_URL } from "./emailStyles";
 import { rethrowOrInternal } from "./lib/safeError";
+import { planBracketPayouts, type PayoutSkipReason } from "./lib/bracketPayouts";
 
 
 // Scoring Constants — must match ROUND_CONFIG in BracketWizard.tsx
@@ -383,6 +384,8 @@ export const scoreBracketEntries = validated(
 
 /**
  * Cloud Function to finalize pot distribution and payouts for a completed tournament.
+ * The money rule is `planBracketPayouts`. A pool it refuses is named in
+ * `skippedPools` and gets no awards; the other pools are still paid.
  */
 export const finalizeTournamentPayouts = validated(
     { schema: finalizeTournamentPayoutsSchema, label: "finalizeTournamentPayouts", role: "SUPER_ADMIN", appCheck: "monitor" },
@@ -400,82 +403,33 @@ export const finalizeTournamentPayouts = validated(
     const pools = poolsSnap.docs.filter(p => (p.data() as BracketPool).tournamentId === tournamentId);
 
     let payoutCount = 0;
+    const skippedPools: { poolId: string; reason: PayoutSkipReason }[] = [];
 
     for (const poolDoc of pools) {
         const pool = Object.assign(poolDoc.data(), { id: poolDoc.id }) as BracketPool;
-        const entryFee = pool.settings?.entryFee || 0;
-        if (entryFee <= 0) continue; // Free pool
+        const entriesSnap = await poolDoc.ref.collection('entries').get();
 
-        const entriesSnap = await db.collection('pools').doc(pool.id).collection('entries').get();
-        if (entriesSnap.empty) continue;
-
-        // Count entries that have paidStatus === 'PAID'
-        const paidEntries = entriesSnap.docs.map(d => d.data() as BracketEntry).filter(e => e.paidStatus === 'PAID');
-        const pot = paidEntries.length * entryFee;
-        if (pot <= 0) continue;
-
-        const eligibleEntries = entriesSnap.docs.map(doc => Object.assign(doc.data(), { _ref: doc.ref }) as BracketEntry & { _ref: admin.firestore.DocumentReference });
-
-        // Group explicitly by rank (so ties are naturally array length > 1)
-        const entriesByRank: Record<number, typeof eligibleEntries> = {};
-        eligibleEntries.forEach(entry => {
-            if (!entry.rank) return;
-            if (!entriesByRank[entry.rank]) entriesByRank[entry.rank] = [];
-            entriesByRank[entry.rank].push(entry);
-        });
-
-        const payouts = pool.settings.payouts?.places || [];
-        if (payouts.length === 0) continue;
-
-        let placeIndex = 0;
-        let nextRank = 1;
-
-        const winningsUpdates: { ref: admin.firestore.DocumentReference, amountWon: number }[] = [];
-
-        while (placeIndex < payouts.length) {
-            const tiedEntries = entriesByRank[nextRank] || [];
-            if (tiedEntries.length === 0) {
-                nextRank++;
-                if (nextRank > eligibleEntries.length) break;
-                continue;
-            }
-
-            const numTied = tiedEntries.length;
-            let availablePercentage = 0;
-            const consumedPlaces = Math.min(numTied, payouts.length - placeIndex);
-
-            for (let i = 0; i < consumedPlaces; i++) {
-                availablePercentage += payouts[placeIndex + i].percentage;
-            }
-
-            const splitPayout = (pot * (availablePercentage / 100)) / numTied;
-
-            if (splitPayout > 0) {
-                for (const entry of tiedEntries) {
-                    winningsUpdates.push({ ref: entry._ref, amountWon: splitPayout });
-                    payoutCount++;
-                }
-            }
-
-            placeIndex += consumedPlaces;
-            nextRank++;
+        // Charity is read from both places, as calculatePoolPot does.
+        const stored = poolDoc.data();
+        const plan = planBracketPayouts(
+            { ...pool.settings, charity: stored.charity || stored.settings?.charity },
+            entriesSnap.docs.map(d => ({ ...(d.data() as BracketEntry), id: d.id })),
+        );
+        if (plan.kind === 'none') continue;
+        if (plan.kind === 'skipped') {
+            logger.warn(`finalizeTournamentPayouts: no awards made for pool ${pool.id}`, { reason: plan.reason, detail: plan.detail });
+            skippedPools.push({ poolId: pool.id, reason: plan.reason });
+            continue;
         }
+        logger.info(`finalizeTournamentPayouts: pool ${pool.id}`, { pot: plan.pot, remainder: plan.remainder, winners: plan.awards.length });
 
-        // Apply batch updates
-        if (winningsUpdates.length > 0) {
-            let batch = db.batch();
-            let count = 0;
-            for (const upd of winningsUpdates) {
-                batch.update(upd.ref, { amountWon: upd.amountWon, isWinner: true, updatedAt: Date.now() });
-                count++;
-                if (count >= 400) {
-                    await batch.commit();
-                    batch = db.batch();
-                    count = 0;
-                }
-            }
-            if (count > 0) await batch.commit();
+        // One batch per pool, so a pool is never left with only some of its awards.
+        const batch = db.batch();
+        for (const { id, amount } of plan.awards) {
+            batch.update(poolDoc.ref.collection('entries').doc(id), { amountWon: amount, isWinner: true, updatedAt: Date.now() });
         }
+        await batch.commit();
+        payoutCount += plan.awards.length;
     }
 
     // ------------------------------------------------------------------
@@ -610,7 +564,7 @@ export const finalizeTournamentPayouts = validated(
         }
     }
 
-    logger.info(`finalizeTournamentPayouts(${tournamentId}): ${payoutCount} payouts, ${historyWrites} season-history docs, ${recapEmails} recap emails.`);
-    return { success: true, payoutCount, historyWrites, recapEmails };
+    logger.info(`finalizeTournamentPayouts(${tournamentId}): ${payoutCount} payouts, ${skippedPools.length} pools skipped, ${historyWrites} season-history docs, ${recapEmails} recap emails.`);
+    return { success: true, payoutCount, skippedPools, historyWrites, recapEmails };
     },
 );
