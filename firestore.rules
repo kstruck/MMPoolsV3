@@ -669,42 +669,38 @@ service cloud.firestore {
           ));
       }
 
-      // TEXT A COMMISSIONER TYPES AND EVERYBODY READS (security hardening, 2026-12).
-      //
-      // A direct manager write had no size or format check, so one field could
-      // fill the 1 MiB document. Limits repeat shared/poolFields.ts, which the
-      // callables use; only CHANGED fields are checked, so an older pool holding
-      // a longer value can still be saved.
+      // WHAT A DIRECT MANAGER WRITE MAY PUT IN THE FIELDS OTHERS DEPEND ON
+      // (security hardening, 2026-12).
       //
       // `id`: the email and lock jobs used to read it back from the document, so
       // a manager who wrote another pool's id here pointed them at that pool.
       // `waitlist`: the server mails these addresses when a square is released.
       // `joinWaitlist` adds to it; a manager may only remove.
+      // `slug`, `urlSlug` and `charity.url` become links. The text limits repeat
+      // shared/poolFields.ts, which the callables apply to every field.
+      //
+      // Each key is judged by its OWN change: an older pool may hold a value
+      // these limits refuse, and that must not block the field beside it.
+      //
+      // 🛑 COUNT THE COST BEFORE ADDING A FIELD. The engine stops at 1000
+      // expressions per request and then DENIES. The update rule was already
+      // near it, so only the fields that matter most are here, behind one
+      // cheap test. clientWritePayloads.rules.test.mjs ("a full save") fails
+      // when the rule no longer fits.
       function poolTextFieldsValid() {
         let d = request.resource.data;
         let changed = d.diff(resource.data).affectedKeys();
-        return changedTextWithin(d, changed, 'name', 200)
-          && (!('name' in changed) || d.name.matches('[^[:cntrl:]]*'))
-          && (!('id' in changed) || d.get('id', poolId) == poolId)
-          && (!('slug' in changed) || slugValid(d.get('slug', '')))
-          && (!('urlSlug' in changed) || slugValid(d.get('urlSlug', '')))
-          && changedTextWithin(d, changed, 'contactEmail', 254)
-          && changedTextWithin(d, changed, 'contactPhone', 60)
-          && changedTextWithin(d, changed, 'managerName', 200)
-          && changedTextWithin(d, changed, 'venmo', 200)
-          && changedTextWithin(d, changed, 'zelle', 200)
-          && changedTextWithin(d, changed, 'cashapp', 200)
-          && changedTextWithin(d, changed, 'paypal', 200)
-          && changedTextWithin(d, changed, 'paymentInstructions', 5000)
-          && changedTextWithin(d, changed, 'description', 5000)
-          && (!('charity' in changed) || charityValid(d.get('charity', null), resource.data.get('charity', null)))
-          && (!('waitlist' in changed) || (d.get('waitlist', []) is list
-                && resource.data.get('waitlist', []).hasAll(d.get('waitlist', []))));
-      }
-
-      // Each key by its OWN change: one old odd value must not block a sibling.
-      function changedTextWithin(d, changed, key, max) {
-        return !(key in changed) || textWithin(d.get(key, null), max);
+        return !changed.hasAny(['name', 'id', 'slug', 'urlSlug', 'charity', 'waitlist', 'contactEmail', 'paymentInstructions']) || (
+          (!('id' in changed) || d.get('id', poolId) == poolId)
+          && (!('name' in changed) || (d.name is string && d.name.matches('[^[:cntrl:]]{0,200}')))
+          && (!('slug' in changed) || slugValid(d.get('slug', null)))
+          && (!('urlSlug' in changed) || slugValid(d.get('urlSlug', null)))
+          && (!('contactEmail' in changed) || textWithin(d.get('contactEmail', null), 254))
+          && (!('paymentInstructions' in changed) || textWithin(d.get('paymentInstructions', null), 5000))
+          && (!('charity' in changed) || charityUrlValid(d.charity.get('url', null))
+              || d.charity.url == resource.data.charity.url)
+          && (!('waitlist' in changed) || resource.data.get('waitlist', []).hasAll(d.get('waitlist', [])))
+        );
       }
 
       function textWithin(v, max) {
@@ -712,20 +708,13 @@ service cloud.firestore {
       }
 
       function slugValid(v) {
-        return v == null || (v is string && v.matches('[A-Za-z0-9_-]{0,120}'));
-      }
-
-      function charityValid(c, was) {
-        return c == null || (c is map
-          && (textWithin(c.get('name', null), 200) || (was is map && c.name == was.get('name', null)))
-          && (charityUrlValid(c.get('url', null)) || (was is map && c.url == was.get('url', null))));
+        return v == null || v.matches('[A-Za-z0-9_-]{0,120}');
       }
 
       // A scheme other than http(s) is refused; a bare domain is fine. No control
       // characters: browsers drop them, so `java<newline>script:` is a scheme too.
       function charityUrlValid(u) {
-        return u == null || (u is string && u.size() <= 2048 && u.matches('[^[:cntrl:]]*')
-          && (u.matches('(?i)https?://.*') || !u.matches('(?i)[[:space:]]*[a-z][a-z0-9+.-]*:.*')));
+        return u == null || (u.size() <= 2048 && u.matches('(?i)(https?://[^[:cntrl:]]*|[^:[:cntrl:]]*)'));
       }
 
       function poolIsEditable() {

@@ -1,5 +1,5 @@
 import * as functions from "firebase-functions/v2";
-import { requireQuota, callerIp, HOUR_MS, DAY_MS } from "./lib/callerQuota";
+import { requireQuota, takeQuota, callerIp, HOUR_MS, DAY_MS } from "./lib/callerQuota";
 import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 
@@ -20,10 +20,10 @@ export const joinWaitlist = validated(
 
     // PUBLIC, and it mails an address the caller typed. Without a limit it was
     // an open mailer: any script could send our confirmation to any inbox.
+    const tooMany = "Too many waitlist requests. Try again later.";
     await requireQuota(db, [
         { bucket: "waitlist:ip", key: callerIp(request), max: 10, windowMs: HOUR_MS },
-        { bucket: "waitlist:to", key: email, max: 5, windowMs: DAY_MS },
-    ], "Too many waitlist requests. Try again later.");
+    ], tooMany);
 
     const poolRef = db.collection("pools").doc(poolId);
     let poolName = "March Melee Pool"; // Default
@@ -71,6 +71,14 @@ export const joinWaitlist = validated(
                 updatedAt: FieldValue.serverTimestamp()
             });
         });
+
+        // The recipient's limit is taken HERE, for a join that really happened.
+        // Taken up front, five calls with a made-up pool id would have locked
+        // somebody else's address out of every waitlist for a day (codex r2).
+        // Over the limit the join still stands; only the email is skipped.
+        if (!(await takeQuota(db, [{ bucket: "waitlist:to", key: email, max: 5, windowMs: DAY_MS }]))) {
+            return { success: true };
+        }
 
         // Send Confirmation Email
         const subject = `You're on the Waitlist: ${poolName}`;

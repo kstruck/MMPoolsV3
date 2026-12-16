@@ -118,7 +118,7 @@ console.log('POOL TEXT');
         'its charity switch': { charity: { ...old.charity, enabled: true } }, 'the odd value itself': { contactPhone: '555 123 4567' },
     })) { await reseed(old); await check(`an older pool with odd values can change ${why}`, assertSucceeds(update(data))); }
     await reseed(old);
-    await check('but not swap one odd value for another', assertFails(update({ contactPhone: 'y'.repeat(90) })));
+    await check('but not swap one odd value for another', assertFails(update({ urlSlug: 'another bad one!' })));
 }
 
 console.log('REFERRALS AND QUOTAS');

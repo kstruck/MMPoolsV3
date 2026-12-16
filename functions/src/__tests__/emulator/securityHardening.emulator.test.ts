@@ -87,6 +87,20 @@ describe('joinWaitlist', () => {
     await join('p10@example.com', '2.2.2.2');
   });
 
+  it('mails one address five times a day at most, and a failed call does not count', async () => {
+    const at = (n: number) => `9.9.9.${n}`;
+    for (let i = 0; i < 6; i++) {
+      await expect(waitlist({ data: { poolId: 'nope', name: 'x', email: 'v@example.com' }, rawRequest: { ip: at(i) } } as never)).rejects.toThrow(/not found/);
+    }
+    for (let i = 0; i < 7; i++) {
+      await pool().set({ type: 'SQUARES', name: `P${i}` });
+      await join('v@example.com', at(i));
+      expect((await poolData()).waitlist).toHaveLength(1);
+    }
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await db.collection('mail').get()).size).toBe(5);
+  });
+
   it('refuses a full list and a pool that has no grid', async () => {
     await pool().set({ type: 'SQUARES', name: 'P', waitlist: Array.from({ length: MAX_WAITLIST }, (_, i) => ({ email: `${i}@x.co` })) });
     await expect(join('late@example.com')).rejects.toThrow(/full/);
