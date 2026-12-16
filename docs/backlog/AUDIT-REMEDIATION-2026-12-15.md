@@ -1,0 +1,131 @@
+# Code audit remediation tracker
+
+Source: the independent Codex code audit of 2026-12-15 at `b462efce`, 13
+findings, rated 3/5. Goal: fix them one PR at a time.
+
+- Numbers here follow Kevin's brief, not the audit file, which uses another order.
+- All 13 were checked on 2026-12-15 by reading `origin/main` @ `b462efce`, the
+  audited commit, so nothing was already fixed. "Confirmed" means the code path
+  was read. It does not mean it was run, unless the row says so.
+- Plan = needs a signed `PLAN-*.md` first (`mmp-change-control` §1).
+- This file dies when every row is merged or rejected.
+
+## Status
+
+| # | Severity | Finding | Verdict | Plan | Status | PR |
+|---|---|---|---|---|---|---|
+| 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | plan drafted; D1 waits for Kevin | none |
+| 2 | High | A second finalization leaves old winners | CONFIRMED | yes | next after 1 | none |
+| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | not started | none |
+| 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
+| 5 | High | Two free activations at the same time | CONFIRMED | yes | not started | none |
+| 6 | High | NFL settings can reopen a closed deadline | CONFIRMED, narrow | yes | not started | none |
+| 7 | High | A missing NFL score becomes zero | CONFIRMED, wider than reported | yes | not started | none |
+| 8 | Medium | Margin ranks disagree | CONFIRMED | yes | not started | none |
+| 9 | Medium | Finished pools counted as active | CONFIRMED | yes | not started | none |
+| 10 | High | Old sign-in callbacks update the page | CONFIRMED | no | not started | none |
+| 11 | High | Squares wizard loses recent typing | CONFIRMED | no | not started | none |
+| 12 | Medium | Winner listeners pile up | CONFIRMED | no | not started | none |
+| 13 | Medium | Accessibility gaps | CONFIRMED (the two named examples) | no | not started | none |
+
+Review status is "none" for every row until its PR opens.
+
+## Detail
+
+### 1. Unpaid bracket entries can win money
+- **Root cause:** `finalizeTournamentPayouts` sizes the pot from `PAID` entries and awards to every ranked entry.
+- **Files:** `functions/src/bracketScoring.ts`, `poolPot.emulator.test.ts`.
+- **Solution, tests, decisions:** `docs/plans/PLAN-BRACKET-PAID-PAYOUTS.md`.
+- **Exposure is smaller than "High" suggests:** no screen or schedule calls the function, and nothing reads the saved figure.
+- **Remaining risk:** until 2 ships, a second run leaves old winners in place.
+
+### 2. A second finalization leaves old winners
+- **Root cause:** it only writes positive awards. It never clears `amountWon` / `isWinner`, skips a pool with a zero pot or no places, only warns on an unfinished tournament, and commits in separate batches of 400.
+- **Files:** `functions/src/bracketScoring.ts`.
+- **Solution:** compute the full intended set, write only differences, clear entries that no longer win, refuse an unfinished tournament.
+- **Decision needed:** may an admin finalize an unfinished tournament on purpose?
+- **Tests:** unchanged second run; changed leader; removed place; zero pot; failure between batches.
+- **Note:** `amountWon` has no settled marker. Settled history is in Payout Records, which this function never touches. A changed award that already has a Payout Record should be reported, not overwritten.
+
+### 3. Unlimited Pass cannot be redeemed
+- **Root cause:** `LaunchStep.tsx` offers a live pass and calls `redeemPoolCredit`; `redeemPoolCreditForPool` skips every bundle that is not a `CREDIT_BUNDLE`. The pool is created first, so a failure leaves a trial pool.
+- **Files:** `functions/src/entitlements.ts`, `LaunchStep.tsx`, `dbService.ts`.
+- **Solution:** in the same transaction, accept an owned, active, unexpired pass that fits the pool, and use no credit. Retry on the pool already created.
+- **Tests:** valid, expired and revoked pass; two pools on one pass; repeated request; ordinary credit unchanged.
+
+### 4. Invoice and checkout amounts disagree
+- **Root cause:** `BillingInvoiceCard.tsx` sets the total to $0 for a legacy pass or a selected legacy credit. `createCheckoutSession` charges `quote.total`, which knows neither.
+- **Files:** `BillingInvoiceCard.tsx`, `checkoutButtonState.ts`, `PricingPage.tsx`, `functions/src/stripe.ts`.
+- **Solution:** the server returns one amount and one redemption result; the screen shows that and nothing it worked out itself.
+- **Decision needed:** what a legacy pass or credit is still worth.
+- **Tests:** coupon, free tier, bundle, credit and add-on combinations; shown amount equals charged amount.
+- **Also found:** no server code reads `activeBundleType`, so a legacy pass always shows FREE and never is. The server checks a custom credit only for `isUsed`; the screen also checks expiry, pool type and size.
+
+### 5. Two free activations at the same time
+- **Root cause:** in `createCheckoutSession` the one-free-pool query runs before the transaction. Inside it, a credit is spent without checking the balance or `isUsed` again.
+- **Files:** `functions/src/stripe.ts`.
+- **Solution:** one owner-level allocation document, read and written in the activation transaction; check the credit there too.
+- **Decision needed:** which pools count toward the limit (see below).
+- **Tests:** real simultaneous calls in the emulator; retry; cancellation; balance never below zero.
+- **Also found:** pools that *launch* free are stored as `billing.status: 'free'`, but the query counts only `'active'`, so they are not counted. `cancelPool` does not change `billing`, so a canceled free pool keeps its place.
+
+### 6. NFL settings can reopen a closed deadline
+- **Root cause:** `updatePoolSettings` raises `lockRevision` but does not save the old deadline. Pinned by `it.fails()` in `goldenArc.emulator.test.ts`.
+- **Files:** `functions/src/poolOps.ts`, `functions/src/lib/effectiveLock.ts`.
+- **Solution:** save elapsed deadlines inside the existing settings transaction.
+- **Why narrow:** for Survivor and Margin, any submission or the 15-minute reminder pass already saves the deadline. Pick'em deadlines have no such save, so check them in the plan.
+- **Tests:** the pinned case; race with a first submission; future week; explicit extension.
+
+### 7. A missing NFL score becomes zero
+- **Root cause:** the parser in `nflSchedule.ts` writes both scores when *either* is present, and `safeInt` turns the missing one into 0. `hasReportedScores` then accepts it.
+- **Files:** `functions/src/nflSchedule.ts`, `functions/src/nflScoringEngine.ts`.
+- **Solution:** write scores only when both are valid; otherwise keep the final pending and fetch again.
+- **Tests:** each side missing, both missing, bad text, real 0, later correction.
+- **Also found:** when a final arrives with *no* scores, the saved in-progress score is used in its place (`fresh.scores ?? existing.scores`) and the game is not marked as missing. An old in-progress score can become the final result.
+- **Note:** the scorer is live. This fix deploys into it.
+
+### 8. Margin ranks disagree
+- **Root cause:** `nflPools.ts` saves `index + 1` and `NFLStandings.tsx` shows `index + 1`; `nflFinalize.ts` shares a rank on a full tie (`cascadeRanks`).
+- **Solution:** move `cascadeRanks` to `shared/` and use it in all three. The alphabet only orders rows.
+- **Tests:** ties at first and second, negative totals, unscored rows, two entries for one member.
+
+### 9. Finished pools counted as active
+- **Root cause:** `isFinishedPool` (`lib/poolInclusion.ts`) ignores `finalizedAt` and `FINAL`, and compares case exactly. `isTerminalPool` (`lib/autoScoreDecisions.ts`) and `poolSport.ts` do not.
+- **Solution:** one shared rule for "finished"; keep admin close, settlement, cancel and simulation separate.
+- **Tests:** one table of cases run on both sides.
+- **Decision needed:** whether to run a correction, after a dry run. Nothing is run by the fix.
+
+### 10. Old sign-in callbacks update the page
+- **Root cause:** `authService.onAuthStateChanged` waits for the profile sync, then calls back and attaches a listener without checking that the user is still current.
+- **Solution:** a counter raised on each change and on teardown, checked after each wait.
+- **Tests:** late success and late failure after sign-out, account switch and unmount.
+- **Note:** the app's own sign-out reloads the page, which hides that case. Page state only; no server access problem was found.
+
+### 11. Squares wizard loses recent typing
+- **Root cause:** `DebouncedInputs.tsx` holds text for 500 ms and drops it when the step unmounts. Used by `WizardStepBasics.tsx` and `WizardStepMatchup.tsx`.
+- **Solution:** update the parent at once; delay only expensive saves.
+- **Tests:** Next, Back, step jump, submit, cancel; input and text area.
+
+### 12. Winner listeners pile up
+- **Root cause:** `ParticipantDashboard.tsx` calls `subscribeToWinners` for every pool on every feed update and drops each unsubscribe function.
+- **Solution:** a map of listeners by pool id; remove on roster change, account change and unmount.
+- **Tests:** repeated and overlapping rosters; count is zero after unmount.
+
+### 13. Accessibility gaps
+- **Root cause:** a clickable `div` as a link (`AboutPage.tsx`); labels not tied to inputs (`WizardStepBasics.tsx`, `DebouncedInputs.tsx`).
+- **Solution:** a real link; pass ids through the inputs. Do the inputs with 11.
+- **Not checked one by one:** the other lint accessibility warnings.
+
+## New defects found while checking
+
+Each is in the row it belongs to. Two more belong to no row:
+
+- **N1.** The bracket finalizer does not take charity off the pot. The pool page and `calculatePoolPot` do. Covered by D2 of the finding 1 plan.
+- **N2.** Bracket bonus prizes can be configured and are shown, but the finalizer never awards them. Needs a decision.
+
+## Later phases
+
+Simplification and documentation (phases 4 and 5 of the brief) start after the
+correctness rows. Checked so far: `README.md` still claims 1,000+ random
+combinations for a suite of 26 tests, and `eslint.config.js` still says only
+errors block CI.

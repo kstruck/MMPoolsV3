@@ -1,0 +1,108 @@
+# PLAN: only paid bracket entries can be awarded prize money
+
+> **STATUS: DRAFT, waiting for Kevin's decision on D1. No code is written.**
+> Finding 1 of the 2026-12-15 code audit. Tracker:
+> `docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`.
+> Companions: `PLAN-BRACKET-PAID-PAYOUTS-SWEEPS.md`,
+> `PLAN-BRACKET-PAID-PAYOUTS-REVIEW-LOG.md`.
+
+**Classification (`mmp-change-control` §1): PLAN-GATED, money and scoring.** It
+changes which bracket entry is recorded as winning prize money, and how much.
+No authorization change. No production data is written by shipping it.
+
+## 1. What is wrong (verified on `origin/main` @ `b462efce`)
+
+`finalizeTournamentPayouts` (`functions/src/bracketScoring.ts`) uses two
+different groups of entries for one prize:
+
+- the pot is `PAID entries x entryFee`;
+- the awards go to every ranked entry, `PAID` or not.
+
+So an unpaid entry in first place is recorded as winning money that the paid
+entries put in. `poolPot.emulator.test.ts` pins this as `it.fails()`.
+
+**Exposure, measured.** The callable is SUPER_ADMIN only. Nothing in `src/`
+calls it and no schedule calls it. Nothing reads `amountWon` or `isWinner` off a
+bracket entry (sweep S2). The platform moves no entry-fee money. So the wrong
+figure is stored but no screen shows it today. Whether production holds any
+such figure was not checked: that needs a production read.
+
+## 2. No ruling covers this case
+
+| Place | Who is in the pot |
+|---|---|
+| This finalizer, and `calculatePoolPot` for BRACKET | paid entries only |
+| Bracket pool pages (pot tile, rules panel) | every entry |
+| NFL season pools (`PLAN-WEEKLY-PRIZES` D8, `PLAN-PAYMENT-LEDGER` K6, signed 2026-08-15) | every entry, paid or not |
+
+The NFL ruling was made for NFL pools. No document says whether an unpaid
+bracket entry may win. That is why D1 goes to Kevin and is not assumed.
+
+## 3. Decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| **D1** | Can an unpaid bracket entry win prize money? | **No (option A).** Standings do not change. Prizes go down the standings to paid entries only. |
+| **D2** | How is the prize pool worked out? | **Use the shared, signed prize maths**: `potBreakdown` (`shared/prizePot.ts`) and `splitPrizes` (`shared/prizeSplit.ts`). Charity comes off first, and prizes are whole dollars. The pool pages already print it this way. Dollars nobody can be given are logged as a remainder, never added to first place. |
+
+Options for D1:
+
+- **A. Paid only.** Paid entries fund the pot and only paid entries win.
+- **B. Same as NFL.** Every entry counts in the pot and every entry can win.
+  The recorded prizes can then be more than the commissioner collected.
+- **C. Paid pot, prize held back.** An unpaid winner's prize goes to nobody and
+  the commissioner decides. Paid entries below do not move up.
+
+D2 changes a figure even when everyone has paid: today charity is not taken off
+and a split can contain part of a cent.
+
+## 4. What changes (option A)
+
+One pure function, `planBracketPayouts(settings, entries)`, in
+`functions/src/lib/bracketPayouts.ts`. It does no reads and no writes.
+
+1. Keep the entries whose `paidStatus` is `PAID`.
+2. Give them places among themselves: 1 + the number of paid entries with a
+   strictly better stored `rank`. Equal ranks stay tied. Gaps left by unpaid
+   entries close.
+3. Pot = `potBreakdown(settings, paidCount).net`.
+4. Awards = `splitPrizes({ places, pot, ranked })`.
+5. It returns awards, pot and remainder, or a named reason for no award.
+
+The callable calls it and writes the positive awards as it does now.
+
+**A pool is skipped, with a logged reason and a count in the response, when:**
+- a paid entry has no valid rank (scoring is incomplete, so any award could be wrong);
+- the payout places are invalid (`splitPrizes` refuses repeated places or more than 100%).
+
+One bad pool does not stop the others.
+
+**Does not change:** `rank`, `score`, season history, recap emails, and who is
+champion. An unpaid entry can still be champion of the standings.
+
+## 5. Tests
+
+- Emulator: the `it.fails()` case becomes a normal `it()`, and also asserts that
+  the first paid entry gets the $20.
+- Unit, on the pure function:
+  - an unpaid entry between two paid ones;
+  - a tie between a paid and an unpaid entry;
+  - a tie between paid entries across two prize places, and across the last one;
+  - nobody paid; fewer paid entries than prize places;
+  - a paid entry with no rank, so the pool is skipped;
+  - charity on; whole-dollar remainder;
+  - the awards plus the remainder equal the pot in every case.
+
+## 6. Out of scope, recorded in the tracker
+
+- Clearing old winners on a second run is finding 2, the next PR. **Until it
+  ships, do not run the finalizer again on a pool that already has awards.**
+- The bracket pages print a pot from every entry. Under option A that can be
+  more than the prizes recorded. That is a separate frontend PR.
+- Configured bonus prizes are never awarded by this finalizer. They stay in the remainder.
+- A second run sends the recap emails again.
+
+## 7. Deploy
+
+Functions only. No rules, no index, no frontend, no data change.
+Rollback: deploy the previous version of the function.
