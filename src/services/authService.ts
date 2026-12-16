@@ -18,6 +18,7 @@ import { emailService } from "./emailService";
 import { referralService } from "./referralService";
 import { logger } from '../utils/logger';
 import { pickNameOnSync } from '@shared/displayName';
+import { cleanProfileName, cleanProfilePicture } from '@shared/profileFields';
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -36,9 +37,11 @@ const mapUser = (firebaseUser: FirebaseUser | null): User | null => {
 
   return {
     id: firebaseUser.uid,
-    name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || "Unknown User",
+    // Cleaned here because firestore.rules refuses a profile write whose name or
+    // picture it cannot store, and a refused write fails the whole sign-in.
+    name: cleanProfileName(firebaseUser.displayName) || cleanProfileName(firebaseUser.email?.split('@')[0]) || "Unknown User",
     email: firebaseUser.email || "",
-    picture: firebaseUser.photoURL || null, // FIX: Use null, not undefined
+    picture: cleanProfilePicture(firebaseUser.photoURL), // FIX: Use null, not undefined
     registrationMethod: method,
     role: 'MEMBER', // Default, will be overwritten by Firestore data if exists
     provider: method === 'email' ? 'password' : 'google',

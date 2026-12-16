@@ -19,7 +19,8 @@ export const sendManualReminderSchema = z.strictObject({
 export const joinWaitlistSchema = z.strictObject({
     poolId,
     name: z.string().trim().min(1).max(200),
-    email: z.string().trim().min(3).max(320),
+    // One plain address. A comma-separated list used to pass and went to `to:`.
+    email: z.string().trim().max(254).regex(/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/, "Enter a valid email address."),
 });
 
 export type SendManualReminderInput = z.infer<typeof sendManualReminderSchema>;

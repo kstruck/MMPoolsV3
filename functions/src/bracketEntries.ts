@@ -2,10 +2,11 @@ import * as admin from "firebase-admin";
 import { HttpsError } from "firebase-functions/v2/https";
 import { BracketPool, BracketEntry } from "./types";
 import { checkBillingAccess } from "./billing";
+import { assertBracketPassword } from "./bracketPools";
 import { assertPaidParticipantCeiling } from "./poolOps";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { sendEmail } from "./reminders";
-import { renderEmailHtml, BASE_URL } from "./emailStyles";
+import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { assertNotBannedLive } from "./lib/systemGuards";
 import { validated } from "./lib/validated";
 import { hasConfirmedRole } from "./lib/confirmedRole";
@@ -28,11 +29,20 @@ import {
 export const createBracketEntry = validated(
     { schema: createBracketEntrySchema, label: "createBracketEntry", appCheck: "monitor" },
     async (data, request) => {
-    const { poolId, name } = data;
+    const { poolId, name, password } = data;
     const uid = request.auth!.uid;
 
     const db = admin.firestore();
     const poolRef = db.collection("pools").doc(poolId);
+
+    // An entry makes the caller a member, so the pool password is checked here for
+    // anybody who is not one already. Outside the transaction: a wrong guess is
+    // charged to the throttle whether or not the entry would have been created.
+    const gate = (await poolRef.get()).data() as (BracketPool & { participantIds?: string[]; ownerId?: string }) | undefined;
+    if (!gate) throw new HttpsError("not-found", "Pool not found.");
+    if (gate.type !== 'BRACKET') throw new HttpsError("failed-precondition", "This is not a bracket pool.");
+    const isInside = uid === gate.managerUid || uid === gate.ownerId || (gate.participantIds ?? []).includes(uid);
+    if (!isInside) await assertBracketPassword(db, poolId, gate, uid, password);
 
     // Check constraints in Transaction
     const entryId = await db.runTransaction(async (transaction) => {
@@ -305,15 +315,15 @@ export const submitBracketEntryInternal = async (
             if (poolData) {
                 const finalEntryName = (data.name && typeof data.name === 'string' && data.name.trim().length > 0) ? data.name.trim() : "Your Bracket";
 
-                const emailHtml = renderEmailHtml(`
-                    <p>Hi ${userRec.displayName || 'there'},</p>
-                    <p>Your bracket entry <strong>${finalEntryName}</strong> for the pool <strong>${poolData.name}</strong> has been successfully submitted!</p>
+                const emailHtml = renderEmailHtml("Bracket Submitted", `
+                    <p>Hi ${escapeHtml(userRec.displayName) || 'there'},</p>
+                    <p>Your bracket entry <strong>${escapeHtml(finalEntryName)}</strong> for the pool <strong>${escapeHtml(poolData.name)}</strong> has been successfully submitted!</p>
                     <p>You can view your picks and track your performance here:</p>
                     <div style="text-align: center; margin: 30px 0;">
                         <a href="${BASE_URL}/pool/${poolId}" style="display: inline-block; padding: 12px 24px; background-color: #fca311; color: #14213d; text-decoration: none; border-radius: 4px; font-weight: bold;">View My Bracket</a>
                     </div>
                     <p>Good luck!</p>
-                `, "Bracket Submitted");
+                `);
 
                 await sendEmail(
                     db,

@@ -10,6 +10,7 @@ import { getUserMessage } from '../utils/errorMessages';
 import { historyService } from '../services/historyService';
 import type { SeasonHistoryEntry } from '../services/historyService';
 import { formatDeadline } from '../utils/formatTime';
+import { normalizeProfileEdit } from '@shared/profileFields';
 
 import { Save, User as UserIcon, Phone, Twitter, Facebook, Linkedin, Globe, Instagram, Loader, Copy, Users, Link as LinkIcon, Edit2, Mail, ShieldAlert, Trophy, Medal, History } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -132,21 +133,18 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSaving(true);
         setMessage(null);
 
-        try {
-            const updatedUser = {
-                ...user,
-                name: formData.name || user.name,
-                phone: formData.phone || '',
-                smsOptIn: formData.smsOptIn || false,
-                socialLinks: formData.socialLinks,
-                paymentHandles: formData.paymentHandles
-            };
+        const edit = normalizeProfileEdit({ ...formData, name: formData.name || user.name }, user);
+        if (!edit.ok) {
+            setMessage({ type: 'error', text: edit.error });
+            return;
+        }
 
-            await dbService.saveUser(updatedUser);
-            onUpdate(updatedUser);
+        setIsSaving(true);
+        try {
+            await dbService.saveProfile(user.id, edit.value);
+            onUpdate({ ...user, ...edit.value });
             setMessage({ type: 'success', text: 'Profile updated successfully!' });
         } catch (error) {
             logger.error('Error saving profile:', error);
