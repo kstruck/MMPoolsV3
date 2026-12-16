@@ -1,4 +1,6 @@
 import * as admin from 'firebase-admin';
+import { isSimPool } from './shared/testPool';
+import { latestStartedWeek, rebuyWeekProblem } from './lib/survivorRebuy';
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from 'firebase-functions/v2/https';
 import { writeAuditEvent, type AuditOptions } from "./audit";
@@ -1414,10 +1416,14 @@ export async function executeSurvivorRebuyInternal(
 
   const settings = pool.settings;
   
-  // 1. Verify Deadline cutoff
-  if (week > settings.rebuyDeadlineWeek) {
-    throw new HttpsError('failed-precondition', `PAST_DEADLINE: Rebuys are blocked after week ${settings.rebuyDeadlineWeek}.`);
-  }
+  // 1. Verify Deadline cutoff, against the week the season is really in. A
+  // simulated pool has no real calendar, so only the requested week counts there.
+  const startedWeek = isSimPool(pool)
+    ? null
+    : await latestStartedWeek(db, pool.season, Number((pool as { seasonType?: number }).seasonType ?? 2), Date.now());
+  const facts = { week, rebuyDeadlineWeek: settings.rebuyDeadlineWeek, latestStartedWeek: startedWeek };
+  const closed = rebuyWeekProblem({ ...facts, eliminatedWeek: null });
+  if (closed) throw new HttpsError('failed-precondition', closed);
 
   const memberRef = membersCol(db, poolId).doc(uid);
   const rebuyAmt = settings.rebuyCost ?? settings.entryFee ?? 0;
@@ -1450,6 +1456,8 @@ export async function executeSurvivorRebuyInternal(
     if (entry.rebuysUsed >= settings.maxRebuys) {
       throw new HttpsError('failed-precondition', `MAX_REBUYS_EXCEEDED: You have reached the limit of ${settings.maxRebuys} rebuys.`);
     }
+    const wrongWeek = rebuyWeekProblem({ ...facts, eliminatedWeek: entry.eliminatedWeek });
+    if (wrongWeek) throw new HttpsError('failed-precondition', wrongWeek);
 
     // 3. Reset strikes, increment rebuysUsed, retain previously used teams.
     // strikeWeeks is the per-week strike ledger scoreNFLWeek recomputes

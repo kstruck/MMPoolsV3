@@ -1,4 +1,5 @@
 import type { User } from '../../../types';
+import { cleanProfileName, isValidPaymentHandle } from '@shared/profileFields';
 
 /**
  * The create-pool wizard remembers who you are.
@@ -85,7 +86,7 @@ export function profileUpdatesFrom(
 
   // Name: only when the profile has none. `managerName` is what they just typed.
   if (!clean(user.name)) {
-    const typed = clean(values.managerName);
+    const typed = cleanProfileName(values.managerName);
     if (typed) updates.name = typed;
   }
 
@@ -95,6 +96,9 @@ export function profileUpdatesFrom(
     // Blanks only. An existing value always wins — see the docblock.
     if (clean(stored[k])) continue;
     const typed = clean(typedHandles[k]);
+    // firestore.rules refuses the WHOLE write if one value is not storable, so a
+    // handle the profile cannot hold is skipped instead of losing the others.
+    if (!isValidPaymentHandle(typed)) continue;
     // DOT PATHS, not a rebuilt `paymentHandles` object. Firestore's updateDoc
     // REPLACES a nested map wholesale, so writing the whole map would drop any
     // handle added since this component read `user` — e.g. the commissioner

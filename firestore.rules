@@ -57,6 +57,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // USE COUNTERS behind the SMS, invitation and waitlist limits
+    // (functions/src/lib/callerQuota.ts). Server bookkeeping only.
+    match /call_quotas/{quotaId} {
+      allow read, write: if false;
+    }
+
     // SITE-WIDE CONSENSUS (ADR 0004) — server-written post-lock aggregate (counts only, never
     // individual picks), scoped by pool type. Public read; write server-only.
     match /consensus/{weekKey}/{poolType}/{gameId} {
@@ -663,6 +669,52 @@ service cloud.firestore {
           ));
       }
 
+      // TEXT A COMMISSIONER TYPES AND EVERYBODY READS (security hardening, 2026-12).
+      //
+      // A direct manager write had no size or format check, so one field could
+      // fill the 1 MiB document. Limits repeat shared/poolFields.ts, which the
+      // callables use; only CHANGED fields are checked, so an older pool holding
+      // a longer value can still be saved.
+      //
+      // `id`: the email and lock jobs used to read it back from the document, so
+      // a manager who wrote another pool's id here pointed them at that pool.
+      // `waitlist`: the server mails these addresses when a square is released.
+      // `joinWaitlist` adds to it; a manager may only remove.
+      function poolTextFieldsValid() {
+        let d = request.resource.data;
+        let changed = d.diff(resource.data).affectedKeys();
+        return (!('name' in changed) || (textWithin(d.get('name', null), 200) && d.name.matches('[^[:cntrl:]]*')))
+          && (!('id' in changed) || d.get('id', poolId) == poolId)
+          && (!changed.hasAny(['slug', 'urlSlug']) || (slugValid(d.get('slug', '')) && slugValid(d.get('urlSlug', ''))))
+          && (!changed.hasAny(['contactEmail', 'contactPhone', 'managerName', 'venmo', 'zelle', 'cashapp', 'paypal']) || (
+                textWithin(d.get('contactEmail', null), 254) && textWithin(d.get('contactPhone', null), 60)
+                && textWithin(d.get('managerName', null), 200)
+                && textWithin(d.get('venmo', null), 200) && textWithin(d.get('zelle', null), 200)
+                && textWithin(d.get('cashapp', null), 200) && textWithin(d.get('paypal', null), 200)))
+          && (!changed.hasAny(['paymentInstructions', 'description']) || (
+                textWithin(d.get('paymentInstructions', null), 5000) && textWithin(d.get('description', null), 5000)))
+          && (!('charity' in changed) || charityValid(d.get('charity', null)))
+          && (!('waitlist' in changed) || (d.get('waitlist', []) is list
+                && resource.data.get('waitlist', []).hasAll(d.get('waitlist', []))));
+      }
+
+      function textWithin(v, max) {
+        return v == null || (v is string && v.size() <= max);
+      }
+
+      function slugValid(v) {
+        return v == null || (v is string && v.matches('[A-Za-z0-9_-]{0,120}'));
+      }
+
+      function charityValid(c) {
+        return c == null || (c is map
+          && textWithin(c.get('name', null), 200)
+          && (c.get('url', null) == null || c.get('url', '') == ''
+              || (c.url is string && c.url.size() <= 2048
+                  // A scheme other than http(s) is refused; a bare domain is fine.
+                  && (c.url.matches('(?i)https?://.*') || !c.url.matches('(?i)[[:space:][:cntrl:]]*[a-z][a-z0-9+.-]*:.*')))));
+      }
+
       function poolIsEditable() {
         return resource.data.get('status', 'DRAFT') in ['DRAFT', 'OPEN'];
       }
@@ -687,7 +739,7 @@ service cloud.firestore {
       // settings protection — `nflSettingsWriteBlocked()` included — is inside
       // the manager branch and is short-circuited by `isSuperAdmin()`.
       allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && propsCountersUnchanged() && (
-        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && poolIsEditable())
+        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && poolTextFieldsValid() && poolIsEditable())
         || isSuperAdmin()
       );
                     
@@ -806,8 +858,20 @@ service cloud.firestore {
          // deliberate: a pool with no billing map denies EXPLICITLY rather than
          // by raising an evaluation error, so the deny-by-default is readable
          // here and does not depend on error semantics.
+         // The payload is bounded too: `question` goes into a paid prompt, and
+         // every extra key would be stored for the pool to read.
          allow create: if request.auth != null
                        && request.resource.data.userId == request.auth.uid
+                       && request.resource.data.keys().hasOnly(
+                            ['userId', 'poolId', 'question', 'category', 'mood', 'status', 'createdAt'])
+                       && request.resource.data.question is string
+                       && request.resource.data.question.size() > 0
+                       && request.resource.data.question.size() <= 2000
+                       && request.resource.data.get('poolId', poolId) == poolId
+                       && request.resource.data.get('category', 'INSIGHT') in ['DISPUTE', 'INSIGHT', 'BANTER']
+                       && request.resource.data.get('mood', 'analyst') in ['savage', 'professional', 'analyst']
+                       && request.resource.data.get('status', 'PENDING') == 'PENDING'
+                       && request.resource.data.get('createdAt', 0) is number
                        && isPoolParticipant()
                        && get(/databases/$(database)/documents/pools/$(poolId)).data
                             .get('billing', {})
@@ -818,13 +882,33 @@ service cloud.firestore {
 
       // ANNOUNCEMENTS
       match /announcements/{announcementId} {
+        function isAnnouncer() {
+          let pool = get(/databases/$(database)/documents/pools/$(poolId)).data;
+          return request.auth != null && (
+            pool.ownerId == request.auth.uid ||
+            pool.managerUid == request.auth.uid ||
+            isNFLCoManagerOf(pool) ||
+            isSuperAdmin()
+          );
+        }
+        // Creating one EMAILS every player (onAnnouncementCreated), so its text
+        // is bounded and its author is the caller.
+        function announcementValid(d) {
+          return d.keys().hasOnly(['id', 'poolId', 'authorId', 'subject', 'message', 'createdAt', 'readBy'])
+            && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 200
+            && d.subject.matches('[^[:cntrl:]]*')
+            && d.message is string && d.message.size() > 0 && d.message.size() <= 5000
+            && d.get('poolId', poolId) == poolId
+            && d.get('readBy', []) is list && d.get('readBy', []).size() <= 1000;
+        }
         allow read: if true;
-        allow create, update, delete: if request.auth != null && (
-          get(/databases/$(database)/documents/pools/$(poolId)).data.ownerId == request.auth.uid ||
-          get(/databases/$(database)/documents/pools/$(poolId)).data.managerUid == request.auth.uid ||
-          isNFLCoManagerOf(get(/databases/$(database)/documents/pools/$(poolId)).data) ||
-          isSuperAdmin()
-        );
+        allow create: if isAnnouncer()
+                      && announcementValid(request.resource.data)
+                      && request.resource.data.get('authorId', request.auth.uid) == request.auth.uid;
+        allow update: if isAnnouncer()
+                      && announcementValid(request.resource.data)
+                      && request.resource.data.get('authorId', '') == resource.data.get('authorId', '');
+        allow delete: if isAnnouncer();
       }
 
       // BANTER MESSAGES — the AI Commissioner feed (PLAN-WIZARD-BUYFLOW-FIXES T9).
@@ -853,6 +937,15 @@ service cloud.firestore {
                       && request.resource.data.authorUid == request.auth.uid
                       && isPoolParticipant()
                       && request.resource.data.kind != 'AI'
+                      && request.resource.data.keys().hasOnly(
+                           ['authorUid', 'authorName', 'userId', 'userName', 'kind', 'text', 'mood', 'timestamp'])
+                      && request.resource.data.get('userId', request.auth.uid) == request.auth.uid
+                      && request.resource.data.get('authorName', '') is string
+                      && request.resource.data.get('authorName', '').size() <= 200
+                      && request.resource.data.get('userName', '') is string
+                      && request.resource.data.get('userName', '').size() <= 200
+                      && request.resource.data.get('mood', '') is string
+                      && request.resource.data.get('mood', '').size() <= 40
                       // The byline may not CLAIM to be the AI either (codex r2
                       // [P1]). `kind` is already refused above, but the feed
                       // prints `authorName` for human rows, so a member could
@@ -1000,7 +1093,11 @@ service cloud.firestore {
         allow update: if request.auth != null
           && request.auth.uid == memberUid
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['memberReportedPaid', 'memberReportedAt']);
+               .hasOnly(['memberReportedPaid', 'memberReportedAt'])
+          && request.resource.data.get('memberReportedPaid', false) is bool
+          && (request.resource.data.get('memberReportedAt', null) == null
+              || request.resource.data.memberReportedAt is number
+              || request.resource.data.memberReportedAt is timestamp);
         allow create, delete: if false;
       }
 
@@ -1080,7 +1177,12 @@ service cloud.firestore {
           isNFLCoManagerOf(get(/databases/$(database)/documents/pools/$(poolId)).data) ||
           isSuperAdmin()
         );
-        allow create: if request.auth != null;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['platform', 'clickedAt', 'referrer'])
+          && request.resource.data.platform is string && request.resource.data.platform.size() <= 40
+          && request.resource.data.clickedAt is number
+          && (request.resource.data.get('referrer', null) == null
+              || (request.resource.data.referrer is string && request.resource.data.referrer.size() <= 2048));
         allow update, delete: if false;
       }
     }
@@ -1089,40 +1191,143 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isSuperAdmin());
 
-      allow write: if request.auth != null && (
-        (request.auth.uid == userId && (
-          // Self-create default role. MEMBER is canonical (T6); PARTICIPANT kept
-          // during the write-path migration + backfill so no ordering hazard.
-          //
-          // 🛑 THE ENTITLEMENT FIELDS ARE SERVER-OWNED ON CREATE TOO, NOT JUST
-          // UPDATE (PLAN-USERS-CREATE-ENTITLEMENT-GUARD). The `resource != null`
-          // branch below has always blocked role/referralCredits/
-          // freePoolsAvailable/poolCredits/activeBundleType/bundleExpiresAt, but
-          // this create branch constrained only `role` — so a fresh account
-          // could self-create its own users/{uid} doc carrying
-          // `freePoolsAvailable: 9999` (or a forged `poolCredits` entry) and
-          // self-grant free paid pools: stripe.ts reads both at checkout to
-          // activate a pool for $0 and decrement the balance. The server trigger
-          // (onUserCreated) is async and only FILLS missing index fields on its
-          // exists-path, so a client that wins the create race keeps the forged
-          // value; accounts are free, so the race is retryable. `role` is NOT in
-          // this list because create REQUIRES it (MEMBER/PARTICIPANT, above);
-          // the five credit/entitlement fields are stamped only by the Admin SDK
-          // (referral.ts, stripe.ts, adminBillingOps.ts), which bypasses rules.
-          // A legitimate signup payload carries none of them.
-          (resource == null
-            && (request.resource.data.role == 'MEMBER' || request.resource.data.role == 'PARTICIPANT')
-            && !request.resource.data.keys().hasAny([
-              'referralCredits', 'freePoolsAvailable',
-              'poolCredits', 'activeBundleType', 'bundleExpiresAt'
-            ])) ||
-          (resource != null && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'role', 'referralCredits', 'freePoolsAvailable',
-            'poolCredits', 'activeBundleType', 'bundleExpiresAt'
-          ]))
-        )) ||
-        isSuperAdmin()
+      // ── SELF-WRITE VALIDATION (security hardening, 2026-12) ────────────────
+      //
+      // The browser writes this document directly, so these rules are the only
+      // server-side validation a profile gets. Two ideas carry the whole block:
+      //
+      //  1. ALLOWLIST, NOT DENYLIST. A self-write may touch only the keys in
+      //     `profileKeys()`. The previous rule named six protected fields and
+      //     let everything else through, so a member could forge
+      //     `commissionerAggregate`, `historicalStats`, `managerStats` or any
+      //     new server-owned field nobody remembered to add to the list.
+      //     Entitlements (freePoolsAvailable, poolCredits, referralCredits,
+      //     activeBundleType, bundleExpiresAt) stay server-owned on CREATE and
+      //     UPDATE because they are not on it; stripe.ts trusts them.
+      //
+      //  2. ONLY CHANGED VALUES ARE CHECKED. A profile stored before these
+      //     rules may hold a value they would refuse. That must not lock its
+      //     owner out of editing anything else, so an unchanged value is
+      //     always accepted, per key and per nested key.
+      //
+      // The same formats live in shared/profileFields.ts for the form. Both are
+      // driven by tests/fixtures/profile-field-cases.json so they cannot drift.
+      function profileKeys() {
+        return [
+          'id', 'email', 'name', 'picture', 'registrationMethod', 'provider', 'role',
+          'referralCode', 'referralCount', 'referredBy', 'createdAt', 'updatedAt', 'lastLogin',
+          'emailVerified', 'welcomeEmailSent',
+          'phone', 'smsOptIn', 'socialLinks', 'paymentHandles'
+        ];
+      }
+
+      function validPhone(v) {
+        return v == '' || (v is string
+          && v.matches('[+]?[0-9 ()./-]{7,30}( ?(x|ext[.]?) ?[0-9]{1,6})?')
+          && v.replace('[^0-9]', '').size() >= 7);
+      }
+
+      // Google is the only sign-in provider that supplies a photo, so its image
+      // host is the only destination a picture may point at.
+      function validPicture(v) {
+        return v == null || (v is string && v.size() <= 2048
+          && v.matches('https://([a-z0-9-]+[.])*googleusercontent[.]com/[^[:space:][:cntrl:]<>]*'));
+      }
+
+      // `host` is a regex for the registrable domain; subdomains are allowed.
+      function validLink(v, host) {
+        return v == '' || (v is string && v.size() <= 300
+          && v.matches('https://([a-z0-9-]+[.])*' + host + '(/[^[:space:][:cntrl:]<>]*)?'));
+      }
+
+      function validHandle(v) {
+        return v is string && v.size() <= 100 && v.matches('[^[:cntrl:]<>"`]*');
+      }
+
+      function socialLinksValid(now, was) {
+        let changed = now.diff(was).affectedKeys();
+        return now.keys().hasOnly(['twitter', 'instagram', 'facebook', 'linkedin', 'other'])
+          && (!('twitter' in changed) || validLink(now.get('twitter', ''), '(twitter|x)[.]com'))
+          && (!('instagram' in changed) || validLink(now.get('instagram', ''), 'instagram[.]com'))
+          && (!('facebook' in changed) || validLink(now.get('facebook', ''), '(facebook[.]com|fb[.]com|fb[.]me)'))
+          && (!('linkedin' in changed) || validLink(now.get('linkedin', ''), 'linkedin[.]com'))
+          && (!('other' in changed) || validLink(now.get('other', ''), '[a-z0-9-]+[.][a-z0-9-]+(:[0-9]{1,5})?'));
+      }
+
+      function paymentHandlesValid(now, was) {
+        let changed = now.diff(was).affectedKeys();
+        return now.keys().hasOnly(['venmo', 'zelle', 'cashapp', 'paypal', 'googlePay'])
+          && (!('venmo' in changed) || validHandle(now.get('venmo', '')))
+          && (!('zelle' in changed) || validHandle(now.get('zelle', '')))
+          && (!('cashapp' in changed) || validHandle(now.get('cashapp', '')))
+          && (!('paypal' in changed) || validHandle(now.get('paypal', '')))
+          && (!('googlePay' in changed) || validHandle(now.get('googlePay', '')));
+      }
+
+      // Fields that identify the account. `email` is where the server sends
+      // pool mail, so it may only become the address Auth holds for the caller.
+      // `emailVerified` is type-checked only: the ID token lags the Auth record
+      // after verification, and nothing on the server trusts this copy.
+      function profileIdentityValid(d, o, changed) {
+        return (!('id' in changed) || d.get('id', null) == userId)
+          && (!('referralCode' in changed) || d.get('referralCode', null) == userId)
+          && (!('email' in changed) || d.get('email', null) == request.auth.token.get('email', ''))
+          && (!('emailVerified' in changed) || d.get('emailVerified', null) is bool)
+          && (!('welcomeEmailSent' in changed) || d.get('welcomeEmailSent', null) is bool)
+          && (!('registrationMethod' in changed) || d.get('registrationMethod', null) in ['google', 'email', 'unknown'])
+          && (!('provider' in changed) || d.get('provider', null) in ['google', 'password'])
+          // Set once, at sign-up. The browser's create can land after the
+          // `onUserCreated` trigger's, which makes it an UPDATE: hence "absent
+          // before" rather than "on create".
+          && (!('referralCount' in changed) || (!('referralCount' in o) && d.get('referralCount', null) == 0))
+          && (!('referredBy' in changed) || (!('referredBy' in o)
+              && d.get('referredBy', null) is string && d.get('referredBy', '').size() <= 128
+              && d.get('referredBy', '') != userId))
+          && (!('createdAt' in changed) || (d.get('createdAt', null) is number
+              && (!('createdAt' in o)
+                  || (o.get('createdAt', null) is number
+                      && request.time.toMillis() - o.get('createdAt', 0) < 600000))));
+      }
+
+      function profileDetailsValid(d, o, changed) {
+        return (!('name' in changed) || (d.get('name', null) is string
+              && d.name.size() <= 100 && d.name.trim().size() > 0
+              && d.name.matches('[^[:cntrl:]]*')))
+          && (!('picture' in changed) || validPicture(d.get('picture', null)))
+          && (!('phone' in changed) || validPhone(d.get('phone', '')))
+          && (!('smsOptIn' in changed) || d.get('smsOptIn', null) is bool)
+          && (!('lastLogin' in changed) || d.get('lastLogin', null) is number)
+          && (!('updatedAt' in changed) || d.get('updatedAt', null) is number)
+          && (!('socialLinks' in changed) || socialLinksValid(
+                d.get('socialLinks', {}),
+                o.get('socialLinks', {}) is map ? o.get('socialLinks', {}) : {}))
+          && (!('paymentHandles' in changed) || paymentHandlesValid(
+                d.get('paymentHandles', {}),
+                o.get('paymentHandles', {}) is map ? o.get('paymentHandles', {}) : {}));
+      }
+
+      function selfProfileWriteValid(d, o) {
+        let changed = d.diff(o).affectedKeys();
+        return changed.hasOnly(profileKeys())
+          && profileIdentityValid(d, o, changed)
+          && profileDetailsValid(d, o, changed);
+      }
+
+      // MEMBER is the canonical default role (T6); PARTICIPANT is kept for the
+      // write-path migration. `role` never changes on a self-update.
+      allow create: if request.auth != null && (
+        (request.auth.uid == userId
+          && request.resource.data.get('role', '') in ['MEMBER', 'PARTICIPANT']
+          && selfProfileWriteValid(request.resource.data, {}))
+        || isSuperAdmin()
       );
+      allow update: if request.auth != null && (
+        (request.auth.uid == userId
+          && request.resource.data.get('role', null) == resource.data.get('role', null)
+          && selfProfileWriteValid(request.resource.data, resource.data))
+        || isSuperAdmin()
+      );
+      allow delete: if isSuperAdmin();
 
       // PARTICIPATIONS (Dashboard Index)
       match /participations/{poolId} {
@@ -1297,7 +1502,11 @@ service cloud.firestore {
       allow create: if request.auth != null && 
                     request.resource.data.referredUserId == request.auth.uid &&
                     request.resource.data.status == 'pending' &&
-                    request.resource.data.creditAwarded == false;
+                    request.resource.data.creditAwarded == false &&
+                    request.resource.data.referrerId is string &&
+                    request.resource.data.referrerId.size() <= 128 &&
+                    request.resource.data.referrerId != request.auth.uid &&
+                    request.resource.data.keys().size() <= 10;
       allow update, delete: if false; // Only via Cloud Functions
     }
 
