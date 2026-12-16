@@ -17,6 +17,7 @@
     "preview": "vite preview",
     "test": "node functions/scripts/copy-shared.mjs && vitest run",
     "deploy:backend": "npx firebase deploy --only functions,firestore:rules,firestore:indexes --project gridiron-gamble-uzuqo",
+    "deploy:ttl": "gcloud firestore fields ttls update expiresAt --collection-group=provider_usage_events --enable-ttl --project=gridiron-gamble-uzuqo && gcloud firestore fields ttls update expiresAt --collection-group=provider_usage_daily --enable-ttl --project=gridiron-gamble-uzuqo",
     "deploy:hosting": "npm run build:static && npx firebase deploy --only hosting",
     "prepare": "husky"
   },

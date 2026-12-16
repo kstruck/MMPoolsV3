@@ -347,7 +347,7 @@ async function checkPlayoffReminders(db: admin.firestore.Firestore, pool: Playof
     // 2. Find Unpaid Entries that haven't been reminded
     const entries = pool.entries || {};
     const updates: Record<string, unknown> = {};
-    const emailsToSend: { email: string, name: string, entryName: string, phone?: string, smsOptIn?: boolean }[] = [];
+    const emailsToSend: { email: string, name: string, entryName: string, userId: string, phone?: string, smsOptIn?: boolean }[] = [];
 
     for (const [entryId, entry] of Object.entries(entries) as [string, PlayoffEntry][]) {
         if (!entry.paid && !entry.paymentReminderSent) {
@@ -368,6 +368,8 @@ async function checkPlayoffReminders(db: admin.firestore.Firestore, pool: Playof
                             email,
                             name: entry.userName,
                             entryName: entry.entryName || 'Entry',
+                            // For usage attribution only (PLAN-COST-CONTROLS 1.3).
+                            userId: entry.userId,
                             phone: userData?.phone,
                             smsOptIn: userData?.smsOptIn
                         });
@@ -405,7 +407,7 @@ async function checkPlayoffReminders(db: admin.firestore.Firestore, pool: Playof
             // Send SMS if opted in and pool enables SMS
             if (pool.reminders?.smsEnabled && recipient.smsOptIn && recipient.phone) {
                 const smsMessage = `Hi ${recipient.name}, your entry "${recipient.entryName}" in ${pool.name} is Unpaid. Pool locks in < 2 hours!`;
-                recordDelivery(tally, await sendCourierSMS(recipient.phone, smsMessage, 'member'));
+                recordDelivery(tally, await sendCourierSMS(recipient.phone, smsMessage, 'member', { poolId: pool.id, userId: recipient.userId, kind: 'paymentReminder' }));
             }
         }
 
@@ -812,7 +814,7 @@ async function checkBracketReminders(db: admin.firestore.Firestore, pool: Bracke
             }
 
             if (pool.reminders?.smsEnabled && userData.smsOptIn && userData.phone) {
-                recordDelivery(tally, await sendCourierSMS(userData.phone, smsBody, 'member'));
+                recordDelivery(tally, await sendCourierSMS(userData.phone, smsBody, 'member', { poolId: pool.id, userId: uid, kind: 'lockReminder' }));
                 smsSentCount++;
             }
         }
