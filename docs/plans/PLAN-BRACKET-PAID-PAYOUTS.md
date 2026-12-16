@@ -1,6 +1,7 @@
 # PLAN: only paid bracket entries can be awarded prize money
 
-> **STATUS: DRAFT, waiting for Kevin's decision on D1. No code is written.**
+> **STATUS: SIGNED 2026-12-16. Kevin chose option A for D1 ("Only paid entries
+> win"), and D2 was stated as part of option A. Not merged, not deployed.**
 > Finding 1 of the 2026-12-15 code audit. Tracker:
 > `docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`.
 > Companions: `PLAN-BRACKET-PAID-PAYOUTS-SWEEPS.md`,
@@ -36,7 +37,7 @@ such figure was not checked: that needs a production read.
 | NFL season pools (`PLAN-WEEKLY-PRIZES` D8, `PLAN-PAYMENT-LEDGER` K6, signed 2026-08-15) | every entry, paid or not |
 
 The NFL ruling was made for NFL pools. No document says whether an unpaid
-bracket entry may win. That is why D1 goes to Kevin and is not assumed.
+bracket entry may win. So D1 went to Kevin.
 
 ## 3. Decisions
 

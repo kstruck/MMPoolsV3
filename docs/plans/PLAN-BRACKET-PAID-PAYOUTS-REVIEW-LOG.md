@@ -16,4 +16,4 @@ VERDICT: REVISE. It found nothing wrong in how the three D1 options are describe
 | 1.4 Medium | `splitPrizes` checks places only, so places plus bonuses above 100% passes. | **Accepted.** The stored settings are checked with `payoutsSchema` first. Tests added. |
 | 1.5 Medium | "The pool pages already print it this way" is false: they count every entry. | **Accepted.** D2 now says only the charity and rounding rules are shared, and points to §6. |
 
-Round 2 runs after Kevin answers D1, because options B and C change §4.
+Kevin chose option A on 2026-12-16, so §4 stands as written.
