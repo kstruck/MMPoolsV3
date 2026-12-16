@@ -231,8 +231,13 @@ try {
   await generator.getByText('Clear labels',{exact:true}).click();
   await generator.waitForFunction(() => document.querySelector('#title-text').textContent === 'Football Squares');
   console.log('P03 passed shared layout, no-JS, grid parity, custom labels, reset and four PDF checks.');
-  const payoutPath = '/football-squares-payout-calculator/preview/';
-  assert(!sitemap.includes('/football-squares-payout-calculator'));
+  const payoutPath = '/football-squares-payout-calculator/';
+  const payoutCanonical = 'https://www.marchmeleepools.com/football-squares-payout-calculator/';
+  assert.equal(sitemap.split('<loc>'+payoutCanonical+'</loc>').length,2);
+  assert(!sitemap.includes(payoutPath+'preview/'));
+  assert.equal(await generator.locator('main a[href="/football-squares-payout-calculator/"]').count(),1);
+  await plain.goto(origin+payoutPath+'preview/');
+  await plain.waitForURL(origin+payoutPath);
   const noTool = await page(false,origin+payoutPath);
   await checkChrome(noTool);
   assert(await noTool.locator('#fallback').isVisible());
@@ -240,7 +245,11 @@ try {
   assert.match(await noTool.locator('.lead').innerText(),/\$42\.50/);
   const calc = await page(true,origin+payoutPath);
   await checkChrome(calc);
-  assert.equal(await calc.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
+  for (const view of [calc,noTool]) {
+    assert.equal(await view.locator('meta[name=robots]').getAttribute('content'),'index,follow');
+    assert.equal(await view.locator('link[rel=canonical]').getAttribute('href'),payoutCanonical);
+    assert.equal(await view.locator('meta[property="og:url"]').getAttribute('content'),payoutCanonical);
+  }
   for (const path of await calc.locator('main a').evaluateAll(a=>a.map(e=>e.getAttribute('href')))) {
     assert(path.startsWith('/') && existsSync(resolve(root,'.'+path,'index.html')),path);
   }
@@ -282,7 +291,7 @@ try {
     })).violations.map(v=>[v.id,v.nodes[0].target]));
     assert.deepEqual(issues,[]);
   }
-  console.log('P04 passed preview, controls, no-JS, rounding, keyboard, isolation, mobile and accessibility checks.');
+  console.log('P04 passed canonical, indexing, forwarding, controls, no-JS, rounding, keyboard, isolation, mobile and accessibility checks.');
   // A click must load a new document. BrowserRouter history alone would
   // leave the Squares document on screen at the destination's URL.
   for (const view of [p, sheet]) {

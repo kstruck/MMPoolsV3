@@ -28,7 +28,7 @@ export async function renderSquaresShell(dist: string, template: string) {
     if (!('output' in result)) throw new Error('Unexpected header build output');
     const entry = result.output.find(chunk => chunk.type === 'chunk' && chunk.isEntry);
     if (!entry) throw new Error('Missing built header');
-    for (const route of ['/gameday-squares/how-to-play/', '/printable-football-squares/', '/football-squares-generator/', '/football-squares-payout-calculator/preview/']) {
+    for (const route of ['/gameday-squares/how-to-play/', '/printable-football-squares/', '/football-squares-generator/', '/football-squares-payout-calculator/']) {
         const path = resolve(dist, '.' + route, 'index.html');
         const footer = renderToStaticMarkup(
             React.createElement(StaticRouter, { location: route }, React.createElement(Footer)),
