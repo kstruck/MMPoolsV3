@@ -174,16 +174,21 @@ Triggers: `scheduledBracketSync` every 10 min (ESPN sync then rescore,
 
 ## 1.6 Payouts (finalizeTournamentPayouts)
 
-`bracketScoring.ts:386-617`, SUPER_ADMIN callable:
+`bracketScoring.ts`, SUPER_ADMIN callable. The money rule is
+`planBracketPayouts` (`functions/src/lib/bracketPayouts.ts`), changed
+2026-12-16 (PLAN-BRACKET-PAID-PAYOUTS):
 
-- `pot = (# entries with paidStatus === 'PAID') × settings.entryFee` (:415-416).
-- Walks rank groups against `settings.payouts.places[]` percentages; a tie at a
-  rank consumes as many places as tied entries (capped at remaining places) and
-  splits their combined percentage evenly (:437-464).
-- Known foot-guns (as of 2026-07-06, unfixed): pot counts only PAID entries
-  but payouts iterate ALL ranked entries — an unpaid rank-1 entry still gets
-  winnings; and re-running re-sends every season-recap email (no processed
-  marker). Treat re-runs as a change-control event.
+- **Only PAID entries fund the pot and only PAID entries win.** An unpaid entry
+  keeps its rank, but the prize goes to the next paid entry. NFL season pools
+  differ: every entry counts there.
+- Pot = PAID entries × `settings.entryFee`, less charity. Prizes are whole
+  dollars; what cannot be given out is logged as a remainder.
+- Ties among paid entries share the places they cover (`shared/prizeSplit.ts`).
+- A pool is skipped and named in `skippedPools` when it already has awards, a
+  paid entry has no valid rank, or its payout settings are invalid.
+- Known foot-guns: a pool with awards cannot be corrected by a re-run yet
+  (audit finding 2), and a re-run re-sends every season-recap email. Treat
+  re-runs as a change-control event.
 
 **Worked example:** entryFee $10, 20 PAID entries → pot $200. Payout places
 50/30/20. Two entries tied at rank 1: they consume places 1+2 (50+30=80%) and

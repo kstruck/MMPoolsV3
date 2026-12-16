@@ -1,205 +1,110 @@
-import React, { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Trophy } from 'lucide-react';
+import { checkpoints, gamesByYear, pairCounts, scoresCsv } from './superBowlScores';
 
-export const SuperBowlOddsArticle: React.FC = () => {
+const heading = 'font-poster uppercase text-3xl text-[color:var(--text)]';
+const link = 'underline underline-offset-4 font-semibold text-[color:var(--text)]';
+const csvHref = 'data:text/csv;charset=utf-8,' + encodeURIComponent(scoresCsv);
 
-    // Scroll to top on mount
-    useEffect(() => {
-        window.scrollTo(0, 0);
-        document.title = "Super Bowl Squares Odds: Best & Worst Numbers According to Data";
-
-        // Update Meta Description
-        const metaDesc = document.querySelector('meta[name="description"]');
-        if (metaDesc) {
-            metaDesc.setAttribute('content', "Discover the mathematical odds behind Super Bowl squares. Learn which numbers historically win the most quarters and which digits you want to avoid based on NFL data.");
-        } else {
-            const meta = document.createElement('meta');
-            meta.name = "description";
-            meta.content = "Discover the mathematical odds behind Super Bowl squares. Learn which numbers historically win the most quarters and which digits you want to avoid based on NFL data.";
-            document.head.appendChild(meta);
-        }
-    }, []);
+export function SuperBowlOddsArticle() {
+    const [period, setPeriod] = useState(0);
+    const pairs = pairCounts(period);
+    const total = gamesByYear.length;
+    useEffect(() => { window.scrollTo(0, 0); }, []);
 
     return (
-        <div className="bg-page min-h-screen text-muted font-body selection:bg-gold-500/30">
-            {/* Hero Section */}
-            <div className="relative overflow-hidden bg-surface border-b border-line">
-                <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-navy-800/40 to-transparent pointer-events-none" />
-                <div className="max-w-4xl mx-auto px-6 py-20 relative z-10">
-                    <div className="inline-block px-3 py-1 bg-gold-500/10 border border-gold-500/25 rounded-full text-gold-600 dark:text-gold-400 text-xs font-display font-bold uppercase tracking-[0.08em] mb-6">
-                        Data & Analytics
-                    </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-6 leading-[0.95]">
-                        Super Bowl Squares Odds: <span className="text-gold-600 dark:text-gold-400">The Data-Driven Guide</span> to Winning Your Pool
+        <main className="bg-page text-muted font-body">
+            <div className="bg-surface border-b border-line">
+                <div className="max-w-4xl mx-auto px-5 py-12 md:py-16">
+                    <p className="font-display text-sm uppercase font-bold tracking-widest">Super Bowls 50–59 · 2016–2025</p>
+                    <h1 className="mt-4 mb-5 text-5xl md:text-7xl font-poster uppercase text-[color:var(--text)] leading-none">
+                        Super Bowl squares odds by quarter
                     </h1>
-                    <p className="text-xl text-muted max-w-2xl leading-relaxed">
-                        Stop relying on luck. We analyzed decades of NFL scores to uncover the "Big Six" numbers that dominate the grid.
+                    <p className="text-lg leading-relaxed max-w-2xl">
+                        Does it matter which square you pick? Before two fair, independent shuffles, every square has a
+                        1 in 100 chance of receiving any specific pair of digits. After the draw, the score decides who wins.
                     </p>
                 </div>
             </div>
-
-            {/* Content Container */}
-            <div className="max-w-3xl mx-auto px-6 py-12">
-                <article className="prose prose-invert prose-lg md:prose-xl max-w-none prose-headings:font-display prose-headings:font-bold prose-headings:uppercase prose-headings:text-[#f6f0e2] prose-p:text-[#c9c4b5] prose-a:text-gold-400 hover:prose-a:text-gold-300 prose-strong:text-[#f6f0e2] prose-img:rounded-xl prose-img:border prose-img:border-[rgba(250,245,233,0.16)] prose-img:shadow-2xl">
-
-                    <p className="lead text-lg md:text-xl text-muted mb-8">
-                        Super Bowl Sunday isn't just about the big game, the halftime show, or the commercials. For millions of fans, it’s about the 10x10 grid hanging on the wall at the party or hosted online: <strong>Super Bowl Squares</strong>.
-                    </p>
-
-                    <p>
-                        While drawing numbers out of a hat is pure luck, the results of the football game are not random. Because of the unique way football scoring works—touchdowns (6 points + 1 extra point) and field goals (3 points)—certain final digits appear far more frequently than others.
-                    </p>
-
-                    <p>
-                        By analyzing historical NFL data, we can determine the exact probabilities of winning combinations. Whether you are running a pool or just hoping your numbers hit, understanding these odds is the difference between blind hope and an informed strategy.
-                    </p>
-
-                    <p>
-                        Here is the definitive breakdown of the best and worst numbers for Super Bowl Squares, based on historical data.
-                    </p>
-
-                    <div className="my-12 p-8 bg-surface border border-line rounded-2xl">
-                        <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4 mt-0">The Science of Football Scoring</h2>
-                        <p>
-                            If NFL scores were random, every number from 0 to 9 would have a 10% chance of being the final digit of a team's score. But football isn't random.
-                        </p>
-                        <ul className="space-y-2 mb-0">
-                            <li className="flex items-start gap-3">
-                                <span className="bg-[#0F7B4A]/15 text-[#3FBF7F] font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">7</span>
-                                <span>A touchdown with an extra point is 7.</span>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="bg-[#0F7B4A]/15 text-[#3FBF7F] font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">4</span>
-                                <span>Two touchdowns are 14 (ending in 4).</span>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="bg-[#0F7B4A]/15 text-[#3FBF7F] font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">1</span>
-                                <span>Three touchdowns are 21 (ending in 1).</span>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="bg-navy-700/40 text-muted font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">3</span>
-                                <span>A field goal is 3.</span>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="bg-gold-500/10 text-gold-600 dark:text-gold-400 font-display font-bold num px-2 py-0.5 rounded text-sm mt-1">0</span>
-                                <span>A touchdown and a field goal are 10 (ending in 0).</span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <h2>The "Big Six": The Premier Numbers to Own</h2>
-                    <p>
-                        If you draw any of the following six numbers, you have a statistical advantage over the rest of the pool. Historically, these digits represent the final score count in the vast majority of NFL games.
-                    </p>
-                    <p className="font-display font-bold uppercase text-xl text-[color:var(--text)] num">
-                        The numbers, in descending order of historical frequency, are: 0, 7, 3, 4, 1, and 6.
-                    </p>
-
-                    <ul>
-                        <li><strong>The Power of Zero and Seven:</strong> The numbers 0 and 7 are the undisputed kings of Super Bowl Squares. Because games often start 0-0, and touchdowns are worth 7 points, these two numbers dominate the first quarter and remain highly relevant throughout the game.</li>
-                        <li><strong>The Field Goal Factor:</strong> The number 3 is the next most valuable asset, thanks to the commonality of field goals.</li>
-                        <li><strong>The Next Tier:</strong> The numbers 4 (often resulting from two touchdowns, 14 points) and 1 (often resulting from three touchdowns, 21 points) are solid middle-tier holders.</li>
-                    </ul>
-
-                    <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)] mt-12 mb-6">Visualizing Single-Digit Frequency</h3>
-                    <p>The chart below illustrates how frequently each individual digit (0-9) appears as a final digit in historical NFL scores. Note the dominance of the "Big Six."</p>
-
-                    <figure>
-                        <img
-                            src="/images/squares-digit-frequency.webp"
-                            loading="lazy"
-                            width={1024}
-                            height={558}
-                            alt="Bar chart showing frequency of final score digits in NFL games. 0 and 7 are the highest bars."
-                            className="w-full h-auto rounded-xl border border-line shadow-lg"
-                        />
-                        <figcaption className="text-center text-sm text-muted/70 mt-2 italic">Historical frequency of final digit scores (Data: NFL History)</figcaption>
-                    </figure>
-
-                    <h2>The Golden Combinations: Best Winning Pairs</h2>
-                    <p>
-                        While having a single good number is great, winning a square requires holding the right pair of numbers corresponding to the AFC and NFC teams at the end of a quarter.
-                    </p>
-                    <p>Based on decades of historical game results, certain combinations yield the highest probability of cashing out.</p>
-
-                    <div className="grid md:grid-cols-2 gap-6 my-8 not-prose">
-                        <div className="bg-gold-500/5 border border-gold-500/25 p-6 rounded-xl">
-                            <h4 className="text-gold-600 dark:text-gold-400 font-display font-bold text-lg mb-2 uppercase tracking-[0.05em] flex items-center gap-2"><Trophy size={18} className="text-gold-600 dark:text-gold-400" /> The Champion Pair: <span className="num">0 - 0</span></h4>
-                            <p className="text-muted text-sm">
-                                The 0-0 square is the single most valuable real estate on the entire grid. It is overwhelmingly likely to win the first quarter, as many Super Bowls start slow defensively. Even late in games, scores like 20-10 or 30-20 keep the 0-0 square alive.
-                            </p>
+            <div className="max-w-4xl mx-auto px-5 py-10">
+                <article className="space-y-10 leading-relaxed">
+                    <section aria-labelledby="pair-heading">
+                        <h2 id="pair-heading" className={heading}>Which pairs came up most often?</h2>
+                        <p className="my-3">At the end of the first quarter, 0–0 won four times in these ten games.
+                            That includes 2016, when Carolina trailed Denver 0–10. Only the last digit of each score counts.</p>
+                        <label className="block font-display font-bold mb-2" htmlFor="checkpoint">Compare scores at</label>
+                        <select id="checkpoint" className="w-full sm:w-auto rounded-lg border border-line bg-surface text-[color:var(--text)] px-3 py-3 mb-4"
+                            value={period} onChange={event => setPeriod(Number(event.target.value))}>
+                            {checkpoints.map((label, i) => <option key={label} value={i}>{label}</option>)}
+                        </select>
+                        <div className="p-5 bg-surface rounded-2xl border border-line">
+                            <p aria-live="polite" className="mb-4 font-bold">{checkpoints[period]} · {pairs.length} distinct pairs in {total} games</p>
+                            <ul className="space-y-3">
+                                {pairs.map(([digits, count]) => (
+                                    <li key={digits} className="flex gap-3 items-center">
+                                        <strong className="w-12 text-xl tabular-nums text-[color:var(--text)]">{digits}</strong>
+                                        <div aria-hidden="true" className="flex-1 bg-page rounded-full overflow-hidden h-3">
+                                            <div className="h-full bg-gold-500 rounded-full" style={{width: count / total * 100 + '%'}} />
+                                        </div>
+                                        <span className="text-sm tabular-nums">{count} of {total} · {count / total * 100}%</span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
-                        <div className="bg-surface p-6 rounded-xl border border-line">
-                            <h4 className="text-[color:var(--text)] font-display font-bold uppercase text-lg mb-2">Tier 1 Combinations</h4>
-                            <p className="text-muted text-xs mb-3">Combinations involving top three numbers (0, 7, 3)</p>
-                            <div className="flex flex-wrap gap-2">
-                                <span className="px-2 py-1 bg-cream rounded text-[color:var(--text)] text-sm font-mono num border border-line">7 - 0</span>
-                                <span className="px-2 py-1 bg-cream rounded text-[color:var(--text)] text-sm font-mono num border border-line">3 - 0</span>
-                                <span className="px-2 py-1 bg-cream rounded text-[color:var(--text)] text-sm font-mono num border border-line">7 - 3</span>
-                            </div>
+                        <p className="mt-3">Read each pair in away / home order. At halftime in 2025, Kansas City trailed Philadelphia
+                            0–24, giving 0–4. If your board puts Philadelphia first, look for 4–0.</p>
+                    </section>
+                    <section aria-labelledby="results-heading">
+                        <h2 id="results-heading" className={heading}>Check the ten games</h2>
+                        <p className="my-3">Select a year for the ESPN game summary. Each column shows the running score.
+                            The final includes overtime in 2017 and 2024. Check whether your pool pays on regulation or the final.</p>
+                        {/* Keyboard users need a focus target to scroll all columns on narrow screens. */}
+                        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+                        <div className="overflow-x-auto rounded-xl border border-line focus-visible:outline focus-visible:outline-2" tabIndex={0} role="region" aria-label="Scores by year, scroll for all periods">
+                            <table className="w-full text-sm tabular-nums whitespace-nowrap text-left">
+                                <caption className="sr-only">Super Bowl scores from 2016 to 2025, away team first</caption>
+                                <thead className="bg-surface"><tr>
+                                    {['Year','Away / home','Q1','Half','Q3','Regulation','Final'].map(name =>
+                                        <th className="px-3 py-3" key={name} scope="col">{name}</th>)}
+                                </tr></thead>
+                                <tbody>{gamesByYear.map(game => (
+                                    <tr key={game.year} className="border-t border-line">
+                                        <th className="p-3" scope="row"><a className={link} href={game.source}>{game.year}</a></th>
+                                        <td className="px-3">{game.teams}</td>
+                                        {game.scores.map((score, i) => <td className="px-3" key={checkpoints[i]}>{score.join('–')}</td>)}
+                                    </tr>
+                                ))}</tbody>
+                            </table>
                         </div>
-                    </div>
-
-                    <h3>Visualizing Top Winning Pairs</h3>
-                    <p>This heatmap highlights the most frequent final score combinations in NFL history. The "hotter" the color, the more likely that square is to win.</p>
-
-                    <figure>
-                        <img
-                            src="/images/squares-heatmap.jpg"
-                            loading="lazy"
-                            width={1024}
-                            height={1024}
-                            alt="Heatmap showing probability of Super Bowl square combinations. 0-0, 7-0, 0-7, 3-0, 7-7 are highlighted in red/orange."
-                            className="w-full h-auto rounded-xl border border-line shadow-lg"
-                        />
-                        <figcaption className="text-center text-sm text-muted/70 mt-2 italic">Probability Heatmap of Combinations</figcaption>
-                    </figure>
-
-                    <h2>The "Bad Beats": The Worst Numbers to Draw</h2>
-                    <p>
-                        Every pool has squares that seem doomed before kickoff. In football, these are the numbers that require unusual scoring events—like safeties (2 points), missed extra points, or a high volume of field goals—to hit.
-                    </p>
-                    <p>
-                        If you draw these numbers, you are facing a steep uphill statistical battle: <strong>2, 5, 8, and 9</strong>.
-                    </p>
-
-                    <div className="bg-brandred-600/5 border-l-4 border-brandred-600 pl-6 py-2 my-6">
-                        <p className="text-muted italic mb-0">
-                            The numbers 2 and 5 are notoriously difficult to hit. They often require a team to score a safety or miss an extra point after a touchdown, both of which are rare events in the modern NFL.
-                        </p>
-                    </div>
-
-                    <p>
-                        While 8 and 9 can sometimes appear in high-scoring affairs (e.g., 28 points, 49 points), they are statistically far less common than the primary numbers.
-                    </p>
-
-                    <h2>Quarter-by-Quarter Strategy Notes</h2>
-                    <p>The value of your numbers shifts as the game progresses.</p>
-
-                    <ul>
-                        <li><strong>1st Quarter:</strong> This quarter is heavily biased toward low numbers. The 0-0 square is huge here. Combinations like 7-0 and 3-0 are also very common first-quarter winners.</li>
-                        <li><strong>2nd Quarter (Halftime):</strong> Scoring often accelerates in the final two minutes before halftime. This brings numbers like 4 (14 points), 1 (21 points), and 7 (17 points) more into play.</li>
-                        <li><strong>3rd Quarter:</strong> Often a lower-scoring quarter as teams adjust coming out of the locker room. The "Big Six" numbers usually hold steady here.</li>
-                        <li><strong>4th Quarter (Final Score):</strong> The end of the game sees the most variance due to teams chasing points, two-point conversion attempts, or garbage-time touchdowns. While 0, 7, and 3 are still the best final numbers, the chaos of the 4th quarter gives a slight bump to rarer numbers like 8 or 5.</li>
-                    </ul>
-
-                    <hr className="border-line my-12" />
-
-                    <h2>Summary</h2>
-                    <p>
-                        While you can't control the numbers you draw in a standard randomized pool, understanding the odds makes the game more engaging. If you are lucky enough to land on the 0-0 intersection or hold a handful of 7s and 3s, history is on your side.
-                    </p>
-                    <p className="font-display font-bold uppercase text-[color:var(--text)] text-lg">Are you ready to test your luck against the data?</p>
-
+                        <a className={link+' inline-block mt-4'} href={csvHref} download="super-bowl-squares-2016-2025.csv">Download scores and sources (CSV)</a>
+                    </section>
+                    <section className="space-y-3">
+                        <h2 className={heading}>How to reproduce the counts</h2>
+                        <p>Add each team’s points through the selected period. Take the last digit of each total, keeping the teams
+                            in order. Count each pair once per game and divide its count by ten.</p>
+                        <p>Each game changes a pair’s share by ten percentage points. These frequencies describe a fixed sample.
+                            A pair that never appeared can still win the next game.</p>
+                        <details className="border-y border-line py-4">
+                            <summary className="cursor-pointer font-bold">Earlier illustrations of NFL scoring patterns</summary>
+                            <p className="my-4">The original charts have no documented sample period. Use the table above to check the ten-game results.</p>
+                            <img src="/images/squares-digit-frequency.webp" loading="lazy" width={1024} height={558}
+                                alt="Earlier illustration comparing NFL score digits" className="w-full h-auto rounded-xl" />
+                            <img src="/images/squares-heatmap.jpg" loading="lazy" width={1024} height={1024}
+                                alt="Earlier illustration of digit pairs on a squares grid" className="w-full h-auto rounded-xl mt-4" />
+                        </details>
+                    </section>
+                    <nav aria-label="More squares tools" className="flex flex-wrap gap-4">
+                        <a className={link} href="/gameday-squares/how-to-play/">How to play</a>
+                        <a className={link} href="/printable-football-squares/">Print a grid</a>
+                        <a className={link} href="/football-squares-generator/">Customize a grid</a>
+                        <a className={link} href="/football-squares-payout-calculator/">Estimate payouts</a>
+                    </nav>
                 </article>
-
                 {/* Call to Action Box */}
                 <div className="mt-16 bg-surface border border-line rounded-2xl p-8 text-center relative overflow-hidden group">
-                    <h3 className="text-2xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-4 relative z-10">Host Your Own Super Bowl Pool</h3>
+                    <h2 className="text-2xl font-poster font-extrabold uppercase text-[color:var(--text)] mb-4 relative z-10">Host Your Own Super Bowl Pool</h2>
                     <p className="text-muted mb-8 max-w-lg mx-auto relative z-10">
-                        Create a free Squares or Props pool for your friends, office, or party.
-                        No paper sheets, no math—just fun.
+                        Choose your game, set the rules and invite your group.
                     </p>
                     <Link
                         to="/create-pool"
@@ -210,6 +115,6 @@ export const SuperBowlOddsArticle: React.FC = () => {
                     </Link>
                 </div>
             </div>
-        </div>
+        </main>
     );
-};
+}
