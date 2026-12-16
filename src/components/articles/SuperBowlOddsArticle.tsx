@@ -97,6 +97,7 @@ export function SuperBowlOddsArticle() {
                         <a className={link} href="/gameday-squares/how-to-play/">How to play</a>
                         <a className={link} href="/printable-football-squares/">Print a grid</a>
                         <a className={link} href="/football-squares-generator/">Customize a grid</a>
+                        <a className={link} href="/football-squares-payout-calculator/">Estimate payouts</a>
                     </nav>
                 </article>
                 {/* Call to Action Box */}
