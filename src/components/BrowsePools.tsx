@@ -242,6 +242,12 @@ export const BrowsePools: React.FC<BrowsePoolsProps> = ({ user, pools, onOpenAut
 
                     {/* Results */}
                     <div className="lg:col-span-3">
+                        {filteredPools.length === 0 && (
+                            <section data-guide="P22" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                                <h2 className="font-display font-bold uppercase text-xl">No public pools match</h2>
+                                <p className="mt-3 leading-relaxed">Clear the search or broaden your filters. For a private pool, reopen the original invitation or ask the commissioner for a fresh link.</p>
+                            </section>
+                        )}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {filteredPools.map(pool => {
                                 const isBracket = pool.type === 'BRACKET';

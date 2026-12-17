@@ -41,7 +41,12 @@ export async function checkPacket(dist,pages,out){
    assert.equal(await page.locator('header').count(),1)
    assert.equal(await page.locator('footer').count(),1)
    assert.equal(await page.locator('meta[name=description]').first().getAttribute('content'),item.description)
-   if(item.headingChange)await page.locator('[data-guide]').waitFor()
+   if(!item.preview && !['P06','P25','P26'].includes(item.id)){
+    const guide=page.locator('[data-guide="'+item.id+'"]')
+    await guide.waitFor({state:'attached'})
+    item.copy=[await guide.innerText()]
+    assert(item.copy[0].trim())
+   }
    await page.evaluate(()=>document.fonts.ready)
    for(const width of [1440,390,320,768]){
     await page.setViewportSize({width,height:900})

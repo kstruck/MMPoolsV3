@@ -155,6 +155,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({ user, isManager = false, o
 
             </section>
 
+            <section data-guide="P20" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">Who can help with my pool?</h2>
+                <p className="mt-3 leading-relaxed">Ask the commissioner for your invitation, entry rules, payment arrangements or a prize explanation. Keep the pool name and the week or game handy.</p>
+                <p className="mt-3 leading-relaxed">For a sign-in or site issue, use Contact below. Include the device and the time of the problem. Keep passwords and invitation links private.</p>
+            </section>
             <Footer />
         </div>
     );

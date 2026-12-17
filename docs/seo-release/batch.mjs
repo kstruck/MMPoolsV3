@@ -22,7 +22,7 @@ const base=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
 run('node_modules/typescript/bin/tsc','-b')
 run('node_modules/vite/bin/vite.js','build')
 run('node_modules/tsx/dist/cli.mjs','scripts/prerender.ts')
-for(const step of ['build','verify-estimate','rehearse','verify','verify --candidates','packet','review-packet']){
+for(const step of ['build','verify-estimate','packet','verify','verify --candidates','review-packet']){
  const [name,...args]=step.split(' ')
  run(dir+name+'.mjs',...args)
 }
@@ -32,16 +32,16 @@ unchanged()
 const plan=JSON.parse(readFileSync(output+'plan.json'))
 const lines=['# Release review','', 'Base '+base,'',
  'Read-only rehearsal. No analytics events were sent. Confirm live offers, rules and third-party sources again before any public release.',
- 'Each patch is independent against the recorded base. Regenerate and retest on a fresh base after each merge. Do not stack patches or release them together.',
+ 'One reviewed frontend build. Eight preview routes remain unlisted and noindex.',
  'To roll back a released page, restore the previous www image and revert only its reviewed change. Never alter pool records.',
  '']
 for(const p of plan.pages){
- lines.push('## '+p.id+' · '+p.query,'',p.url,'',
-  '- [x] Independent patch applies cleanly and passes combined build, desktop and mobile review checks.',
+ lines.push('## '+p.id+' · '+p.query,'',p.preview||p.url,'',
+  '- [x] Integrated build passes desktop and mobile review checks.',
   '- [x] Review evidence in '+p.id+'-1440.png and '+p.id+'-390.png.',
   '- [ ] Confirm copy and intent — '+p.question,
   '- [ ] Recheck claims, destinations, access and seasonal terms on release day.',
-  '- [ ] Review and merge separately after gates. Verify production HTML, navigation and canonical after deployment.',
+  '- [ ] Review together after gates. Verify production HTML, navigation and canonical after deployment.',
   p.preview?'- [ ] Obtain separate approval after preview verification before linking or indexing.':'- [ ] Confirm original actions and query parameters still work.',
   '- [ ] After release compare aggregate Search Console impressions and clicks for the target query. No user or pool identifiers.',
   '')

@@ -1,5 +1,4 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 const dir='docs/seo-release/evidence/packet/'
 const {base,pages}=JSON.parse(readFileSync(dir+'plan.json'))
@@ -9,7 +8,7 @@ assert.deepEqual(checks.map(r=>r.id),pages.map(p=>p.id))
 assert(checks.every(r=>!r.issues.length))
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const notes={
- P06:'Compare the search title and description. The homepage itself is unchanged.',
+ P06:'Compare the search title and description. The homepage is unchanged. The free Squares offer needs live availability and pricing, unavailable offline.',
  P07:'Group-size guidance appears inside the estimator. Confirm live rates and offers just before release.',
  P12:'Try rank 14 and a divisional win. The example earns 28 points.',
  P14:'The two-round scoring example is illustrative. The bracket wizard stays in place.',
@@ -19,7 +18,6 @@ const notes={
  P24:'The support tip precedes the existing form. No messages were sent.'
 }
 const cards=pages.map((p,i)=>{
- assert.equal(createHash('sha256').update(readFileSync(dir+p.id+'.patch')).digest('hex'),p.sha256)
  const kind=p.preview?'New preview':p.copy?'Existing page':'Metadata only'
  const review=notes[p.id]||(['P17','P18','P19'].includes(p.id)?'Recheck each source, price, billing unit and region on release day. Hold publication until reviewed.':p.preview?'Check the example against the rules before approving the unlisted preview.':p.copy?'Review the addition in context.':'Review the search snippet only. The policy text is unchanged.')
  const shot=w=>p.id+'-'+w+'.png'
@@ -30,7 +28,7 @@ const cards=pages.map((p,i)=>{
  <p>${esc(review)}</p>
  <div class="snippet"><small>${esc(new URL(p.url).pathname)}</small><strong>${esc(p.title)}</strong>${esc(p.description)}</div>
  ${p.copy?'<details><summary>Read added text</summary>'+p.copy.map(s=>'<p>'+esc(s)+'</p>').join('')+'</details>':''}
- <div class="actions"><a href="${shot(1440)}">Desktop</a><a href="${shot(390)}">Mobile</a><a href="${p.id}.patch" download>Patch</a></div>
+ <div class="actions"><a href="${shot(1440)}">Desktop</a><a href="${shot(390)}">Mobile</a></div>
  <label><input type="checkbox" value="${p.id}"> Reviewed locally</label>
  <a href="#${pages[i+1]?.id||'top'}">${i===20?'Back to top':'Next page'}</a>
  </div>
