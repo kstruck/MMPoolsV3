@@ -45,23 +45,7 @@ Review each row in order. The draft URLs below are relative to /review/. Use the
 
 ## Rebuild and verify
 
-Use an isolated checkout containing #867 or later with the locked root and functions dependencies installed, Node 22+ and Chrome. Avoid local production credentials. Use synthetic demo variables only in this shell.
-
-```powershell
-$env:VITE_FIREBASE_API_KEY="demo-local-squares"
-$env:VITE_FIREBASE_PROJECT_ID="demo-mmp"
-$env:VITE_FIREBASE_AUTH_DOMAIN="demo-mmp.firebaseapp.com"
-$env:VITE_FIREBASE_APP_ID="1:123456:web:demo"
-npm run build:static
-node docs/seo-release/build.mjs
-node docs/seo-release/rehearse.mjs
-node docs/seo-release/verify.mjs
-node docs/seo-release/verify.mjs --candidates
-node docs/seo-release/gallery.mjs
-node docs/seo-release/serve.mjs
-```
-
-Stop on any nonzero exit. For a single planned release, append --page=P08 (or the intended new ID) to both rehearse.mjs and verify.mjs --candidates. Use this approach after any earlier new route ships. Only the selected destination is checked for collisions and regenerated. Ignore any older candidate files. Rebuild after promoting P02 to use the public sheet URL. Rehearsal uses an isolated scratch copy of scripts/squares-shell.tsx with only its import paths and route list changed. Compare the existing rendered shell and all anchor destinations after any navigation change. Check the test reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
+Run `node docs/seo-release/batch.mjs` as described above. The batch reads the compiled previews directly. Older prepare and rehearse scripts are for creating routes that do not exist yet and will reject these existing routes. For a focused check after a successful batch use `node docs/seo-release/verify.mjs --candidates --page=P08` with the desired preview ID. Check reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
 
 ## Combined preview release
 
