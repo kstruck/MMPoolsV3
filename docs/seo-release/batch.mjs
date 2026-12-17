@@ -7,8 +7,9 @@ assert(process.versions.node.split('.')[0]>=22,'Use Node 22+')
 assert(existsSync(dir+'batch.mjs'),'Run from the project root')
 assert(!['.env','.env.local','.env.production','.env.production.local'].some(f=>existsSync(f)),'Use a checkout without local credentials')
 const env={...process.env}
-const protectedPaths=['public','scripts','shared','src','functions','index.html','nginx.conf']
-const unchanged=()=>assert.equal(execFileSync('git',['status','--porcelain','--',...protectedPaths],{encoding:'utf8'}).trim(),'','Use a clean isolated checkout')
+// Protect inputs too, including untracked code, configs, the lockfile and this runner.
+const unchanged=()=>assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=all','--ignore-submodules=none'],{encoding:'utf8'}).trim(),'','Use a clean isolated checkout')
+
 unchanged()
 for(const name of Object.keys(env))if(name.startsWith('VITE_'))delete env[name]
 Object.assign(env,{VITE_FIREBASE_API_KEY:'demo-local-squares',VITE_FIREBASE_PROJECT_ID:'demo-mmp',
