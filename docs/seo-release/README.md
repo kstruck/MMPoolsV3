@@ -1,17 +1,27 @@
-# SEO 09 • Morning review
+# Prompt 09 · P06–P26 private review
+
+Run `node docs/seo-release/batch.mjs` from an isolated, clean checkout with Node 22+, Chrome and locked dependencies installed at the root and in functions. Use no local environment files. The command rebuilds the demo output, tests the page drafts and eight new routes, checks 21 independent patches against HEAD and exercises a combined build in a temporary directory. It never applies a patch to the checkout or publishes a page. Stop on any error and discard incomplete results.
+
+Open `docs/seo-release/evidence/packet/Review.html` after success. This is an offline review packet with the integrated desktop and phone screenshots. The earlier concept gallery below contains illustrative examples only. It is not the release artifact. Use the packet's plan.json for the exact base, touched paths and patch hashes. Keep demo builds out of the web root.
+
+Each patch is a separate proposal against the same base. Use git apply --check in a clean, current release branch and inspect the diff before use. Rebase and revalidate separately after each merge. Shared metadata and shell files can conflict. Never apply the whole set to a production branch. P06, P25 and P26 are metadata only. No demo listings, pricing fixtures or fake scoreboard results are inserted into existing routes. Do not release competitor or offer claims without a fresh source check.
+
+P01–P05 have shipped. The next eight new routes remain unlisted noindex previews. Do not promote any of them without separate approval. The SEO changes in this directory remain outside the production image.
+
+## Historical concept gallery
 
 Start at [the private review directory](http://127.0.0.1:4187/review/) or open [P03](http://127.0.0.1:4187/review/p03/). If the local server has stopped, run Open-review.cmd from the extracted package on Windows with Node installed. The offline screenshot gallery is in evidence/index.html. Each draft has a light desktop and dark mobile capture. Do not enter real credentials. The preview uses demo configuration, blocks external connections in the page, and accepts only read requests. Following external source links opens external websites. The real header and footer are included. Account submission and live pool actions are outside the review.
 
 ## Approval boundaries
 
-P01 is the approved public guide. P02 is isolated in [#869](https://github.com/kstruck/MMPoolsV3/pull/869). The local build accepts either the deployed P02 preview or its promoted version. P03 publication depends on #869. This directory is excluded from the production container. It adds no routes, links, background tasks or sitemap entries to the application.
+The release automation stays outside the application. No public routes, links, jobs or sitemap entries are changed by running it.
 
 Review each row in order. The draft URLs below are relative to /review/. Use the preview's Previous and Next links to move in order. The manifest in dist/review/manifest.json contains search intent, proposed destinations, titles, descriptions, key questions and related pages. Search terms are hypotheses. Verify production canonical destinations before publishing.
 
 | ID | Item | Publication decision |
 |---|---|---|
-| P03 | Generator | First new route. Reuses P02’s actual grid. Test team labels, clear, print, and paper/PDF fit. |
-| P04 | Prize calculator | New route. Uses shared payout math, shows unallocated cents. No transfers or winner settlement. Check partial boards, charity and splits. |
+| P03 | Generator | Released. Reuses P02’s actual grid. Test team labels, clear, print, and paper/PDF fit. |
+| P04 | Prize calculator | Released. Uses shared payout math, shows unallocated cents. No transfers or winner settlement. Check partial boards, charity and splits. |
 | P05 | Odds | Integrate the five checkpoints and CSV into the existing article. Remove unsupported claims only after editorial review. Check both overtime games against the linked game summaries. |
 | P06 | Home | Metadata review only. Keep LandingPage, hero, menus, demo, promotions and account flows. Coordinate one title and description across runtime and prerender. |
 | P07 | Pricing | Use examples to explain tiers adjacent to live quotes. Never publish fallback rates as current offers. Recheck the live quote and promotion terms first. |
@@ -53,7 +63,7 @@ node docs/seo-release/gallery.mjs
 node docs/seo-release/serve.mjs
 ```
 
-Stop on any nonzero exit. For a single planned release, append --page=P04 (or the intended new ID) to both rehearse.mjs and verify.mjs --candidates. Use this approach after any earlier new route ships. Only the selected destination is checked for collisions and regenerated. Ignore any older candidate files. Rebuild after promoting P02 to use the public sheet URL. Rehearsal uses an isolated scratch copy of scripts/squares-shell.tsx with only its import paths and route list changed. Compare the existing rendered shell and all anchor destinations after any navigation change. Check the test reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
+Stop on any nonzero exit. For a single planned release, append --page=P08 (or the intended new ID) to both rehearse.mjs and verify.mjs --candidates. Use this approach after any earlier new route ships. Only the selected destination is checked for collisions and regenerated. Ignore any older candidate files. Rebuild after promoting P02 to use the public sheet URL. Rehearsal uses an isolated scratch copy of scripts/squares-shell.tsx with only its import paths and route list changed. Compare the existing rendered shell and all anchor destinations after any navigation change. Check the test reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
 
 ## One page at a time
 
