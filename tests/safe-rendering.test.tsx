@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SEO } from '../src/components/SEO';
 import { SEO_CONFIG } from '../src/seoConfig';
 import { serializeJsonLd } from '../shared/jsonLd';
-import { startAnalytics, GA_ID } from '../src/analytics';
+import { startAnalytics, GA_ID, confirmedHosting, hostingCheckout, measure, startGuideAnalytics } from '../src/analytics';
 
 const EVIL = '</script><script>window.__pwned=1</script><!-- & \u2028 "\'';
 
@@ -59,5 +59,75 @@ describe('analytics start-up', () => {
         expect(q.map((a) => Object.prototype.toString.call(a))).toEqual(['[object Arguments]', '[object Arguments]']);
         expect([q[0][0], q[1][0], q[1][1]]).toEqual(['js', 'config', GA_ID]);
         expect(readFileSync('index.html', 'utf8')).toContain(`gtag/js?id=${GA_ID}`);
+    });
+});
+
+describe('GA4 conversion boundaries', () => {
+    beforeEach(() => { delete window.dataLayer; });
+    const id = 'cs_live_123456789012345678901234567890';
+    const checkout = 'https://checkout.stripe.com/c/pay/' + id + '#fragment';
+    const paid = { status: 'active', pricePaid: 21.25, stripeSessionId: id };
+    const events = () => (window.dataLayer ?? []).map(a => Array.from(a as IArguments));
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        delete window.dataLayer;
+        sessionStorage.clear();
+        window.history.replaceState({}, '', '/');
+    });
+    it('requires same-tab live checkout, matching server session and amount, and counts once', async () => {
+        await confirmedHosting(id, paid);
+        hostingCheckout(checkout, 21.25);
+        await confirmedHosting(null, paid);
+        await confirmedHosting(id, { ...paid, status: 'trial' });
+        await confirmedHosting(id, { ...paid, pricePaid: 42.50 });
+        await confirmedHosting(id, { ...paid, stripeSessionId: 'other' });
+        expect(events().map(e => e[1])).toEqual(['begin_checkout']);
+        vi.stubGlobal('crypto', (await import('node:crypto')).webcrypto);
+        await Promise.all([confirmedHosting(id, paid), confirmedHosting(id, paid)]);
+        expect(events()[1]).toEqual(['event', 'purchase', expect.objectContaining({
+            currency: 'USD', value: 21.25, transaction_id: expect.stringMatching(/^[a-f0-9]{64}$/),
+        })]);
+        expect(events()).toHaveLength(2);
+        expect(JSON.stringify(events())).not.toContain(id);
+    });
+    it('ignores free, test, expired and unverified returns', async () => {
+        hostingCheckout('/pool/fake?payment=success', 20);
+        hostingCheckout(checkout.replace('cs_live_', 'cs_test_'), 21.25);
+        await confirmedHosting(id, paid);
+        hostingCheckout(checkout, 21.25);
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 86400001);
+        await confirmedHosting(id, paid);
+        expect(events().some(e => e[1] === 'purchase')).toBe(false);
+    });
+    it('keeps checkout and private values out of the event payload', () => {
+        history.replaceState({}, '', '/pool/private?payment=success&session_id=' + id);
+        startAnalytics();
+        measure('pool_created');
+        measure('sign_up');
+        expect(JSON.stringify(events())).not.toMatch(/private|session_id|cs_live_/);
+        expect(events().slice(2).map(e => e[1])).toEqual(['pool_created', 'sign_up']);
+    });
+    it('counts each guide interaction once without sending inputs', () => {
+        vi.stubGlobal('location', new URL('https://www.marchmeleepools.com/football-squares-generator/'));
+        const script = vi.spyOn(document.head, 'append').mockImplementation(() => {});
+        const fixture = document.createElement('div');
+        fixture.innerHTML = '<form id="labels"><input value="Private label"></form><form id="pot"></form><button id="print"></button>';
+        document.body.append(fixture);
+        try {
+            startGuideAnalytics();
+            expect(script).toHaveBeenCalledOnce();
+            for (const el of Array.from(fixture.children)) {
+                for (let i = 0; i < 2; i++) el.dispatchEvent(new Event(el.id === 'print' ? 'click' : 'input'));
+            }
+            expect(events().slice(2).map(e => e[1])).toEqual(['grid_customized', 'calculator_used', 'grid_print_requested']);
+            expect(JSON.stringify(events())).not.toContain('Private label');
+        } finally { fixture.remove(); }
+    });
+    it('fails open if storage or tag is blocked', async () => {
+        vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw Error('blocked'); });
+        window.dataLayer = Object.freeze([]) as unknown as unknown[];
+        expect(() => { hostingCheckout(checkout, 21.25); measure('pool_created'); }).not.toThrow();
+        await expect(confirmedHosting(id, paid)).resolves.toBeUndefined();
     });
 });

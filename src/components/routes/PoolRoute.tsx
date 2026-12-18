@@ -11,6 +11,7 @@ import { PoolTimer } from '../PoolTimer';
 import { Grid } from '../Grid';
 import { AuditLog } from '../AuditLog';
 import { AICommissioner } from '../AICommissioner';
+import type { PoolBilling } from '../../types';
 import { PaymentSuccessBanner } from '../billing/PaymentSuccessBanner';
 import { AddonUpgradeButton } from '../billing/AddonUpgradeButton';
 import { SquaresScoreStrip, SquaresFactChips, FactChip, SquaresInfoTabs } from '../squares/SquaresPageParts';
@@ -213,6 +214,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 a payment that pool never received. */}
             <PaymentSuccessBanner
                 key={pool.id}
+                receipt={isManager ? (pool as { billing?: PoolBilling }).billing : undefined}
                 status={(pool as { billing?: { status?: BillingStatus } }).billing?.status}
             />
             {node}

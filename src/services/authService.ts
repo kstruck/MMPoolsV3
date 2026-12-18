@@ -1,4 +1,5 @@
 import {
+  getAdditionalUserInfo,
   signInWithPopup,
   GoogleAuthProvider,
   signOut,
@@ -19,6 +20,8 @@ import { referralService } from "./referralService";
 import { logger } from '../utils/logger';
 import { pickNameOnSync } from '@shared/displayName';
 import { cleanProfileName, cleanProfilePicture } from '@shared/profileFields';
+
+import { measure } from '../analytics';
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -183,7 +186,11 @@ export const authService = {
       const result = await signInWithPopup(auth, googleProvider);
       const user = mapUser(result.user);
       if (user) {
-        return await syncUserToFirestore(user);
+        const synced = await syncUserToFirestore(user);
+        try {
+          if (getAdditionalUserInfo(result)?.isNewUser) measure('sign_up');
+        } catch { /* missing provider metadata must not affect login */ }
+        return synced;
       }
       return null;
     } catch (error: unknown) {
@@ -210,7 +217,9 @@ export const authService = {
       await authService.sendVerificationEmail(result.user);
 
       const user = mapUser({ ...result.user, displayName: name }) as User;
-      return await syncUserToFirestore(user, { typedAtRegistration: true });
+      const synced = await syncUserToFirestore(user, { typedAtRegistration: true });
+      measure('sign_up');
+      return synced;
     } catch (error) {
       logger.error("Registration Error", error);
       throw error;
