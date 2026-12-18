@@ -40,7 +40,10 @@ describe('passCoversPool', () => {
 
   it('the launch step and the server both call it', () => {
     const read = (p: string) => readFileSync(path.resolve(__dirname, '..', p), 'utf8');
-    expect(read('src/components/wizard/create/LaunchStep.tsx')).toMatch(/passCoversPool\(constraints, poolType/);
+    // The launch step reaches it through `redeemableEntitlements`, the one rule
+    // it now shares with the upgrade invoice (PLAN-INVOICE-CHECKOUT-AMOUNT 3.2).
+    expect(read('src/components/billing/redeemableEntitlements.ts')).toMatch(/passCoversPool\(constraints, poolType/);
+    expect(read('src/components/wizard/create/LaunchStep.tsx')).toMatch(/redeemableEntitlements\(\s*bundles,\s*\{ poolType,/);
     expect(read('functions/src/entitlements.ts')).toMatch(/passCoversPool\(pass\.productSnapshot/);
   });
 });

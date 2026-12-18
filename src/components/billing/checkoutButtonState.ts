@@ -41,15 +41,14 @@ export interface CheckoutButtonInputs {
      * condition `computeQuote` uses to stamp `tier: 'free_tier'`, which is what
      * `createCheckoutSession`'s $0 path checks — so a button enabled on this
      * flag is a request the server will accept. Deriving it client-side from
-     * `basePrice === 0 && subtotal === 0` can disagree: `subtotal` here has
-     * `pricePaid` subtracted from it, which the server knows nothing about.
+     * `basePrice === 0 && subtotal === 0` can disagree with it. (The card once
+     * took `pricePaid` off `subtotal`, which the server knew nothing about; it
+     * no longer does — PLAN-INVOICE-CHECKOUT-AMOUNT.)
      */
     freeTierEligible: boolean;
     subtotal: number;
     total: number;
     hasAppliedCoupon: boolean;
-    useCredit: boolean;
-    hasUnlimitedPass: boolean;
     /**
      * Other pools of this owner already active on the free tier, or `null` while
      * that query has not answered. `null` is not 0: the server enforces a
@@ -96,8 +95,7 @@ export function checkoutButtonState(i: CheckoutButtonInputs): CheckoutButtonStat
             : { kind: 'price-unavailable', disabled: true, label: 'Pricing Unavailable', muted: true };
     }
 
-    const coveredByEntitlement = i.useCredit || i.hasUnlimitedPass;
-    const serverPricedFree = i.freeTierEligible && !coveredByEntitlement;
+    const serverPricedFree = i.freeTierEligible;
     const freePoolsUsed = i.activeFreePoolsCount;
 
     if (serverPricedFree) {
@@ -117,12 +115,10 @@ export function checkoutButtonState(i: CheckoutButtonInputs): CheckoutButtonStat
 
     // The original $0 guard, unchanged except that the free allocation is now
     // carved out of it. It still blocks a meaningless $0 checkout that is not
-    // backed by a coupon, a credit, a pass, or a free allocation.
+    // backed by a coupon or a free allocation.
     const meaninglessZero =
         i.total <= 0 &&
         (!i.hasAppliedCoupon || i.subtotal === 0) &&
-        !i.useCredit &&
-        !i.hasUnlimitedPass &&
         !isFreeAllocation;
 
     // With a matching quote and the free allocation carved out, the only state

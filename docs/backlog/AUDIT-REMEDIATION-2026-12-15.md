@@ -16,8 +16,8 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 |---|---|---|---|---|---|---|
 | 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | merged 2026-12-16, not deployed; Kevin chose "only paid entries win" | [PR 886](https://github.com/kstruck/MMPoolsV3/pull/886) |
 | 2 | High | A second finalization leaves old winners | CONFIRMED | yes | merged 2026-12-18, not deployed; plan signed 2026-12-16 (`docs/plans/PLAN-BRACKET-AWARD-CORRECTIONS.md`). Needs a Super Admin screen next | [PR 889](https://github.com/kstruck/MMPoolsV3/pull/889) |
-| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | built; plan signed 2026-12-18 (`docs/plans/PLAN-UNLIMITED-PASS-REDEEM.md`): a pool stays active after its pass ends, add-ons go off at activation | [PR 897](https://github.com/kstruck/MMPoolsV3/pull/897) |
-| 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
+| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | merged 2026-12-18, not deployed; plan signed 2026-12-18 (`docs/plans/PLAN-UNLIMITED-PASS-REDEEM.md`): a pool stays active after its pass ends, add-ons go off at activation | [PR 897](https://github.com/kstruck/MMPoolsV3/pull/897) |
+| 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | built; plan signed 2026-12-18 (`docs/plans/PLAN-INVOICE-CHECKOUT-AMOUNT.md`): old-style credits leave the screen, a paid checkout must name the amount shown. Deploy `www` first, then functions | [#902](https://github.com/kstruck/MMPoolsV3/pull/902) (draft) |
 | 5 | High | Two free activations at the same time | CONFIRMED | yes | not started | none |
 | 6 | High | NFL settings can reopen a closed deadline | CONFIRMED, narrow | yes | not started | none |
 | 7 | High | A missing NFL score becomes zero | CONFIRMED, wider than reported | yes | not started | none |
@@ -76,6 +76,12 @@ Playwright were not run.
 - **Decision needed:** what a legacy pass or credit is still worth.
 - **Tests:** coupon, free tier, bundle, credit and add-on combinations; shown amount equals charged amount.
 - **Also found:** no server code reads `activeBundleType`, so a legacy pass always shows FREE and never is. The server checks a custom credit only for `isUsed`; the screen also checks expiry, pool type and size.
+- **Also found (2026-12-18, code review of fix 4; read in the code, not run; not fixed):** for a pool whose stored type is not a known pool type (a legacy `playoff`), `redeemPoolCreditForPool` makes no constraint test on a Pool Credit (`functions/src/entitlements.ts`, `if (poolType && !creditSatisfiesPool(...)) continue;`). A credit sold for one format or one size can activate such a pool. The upgrade invoice mirrors the server. How many such pools exist is not measured.
+- **Also found (2026-12-18, read in the code, not run):**
+  - `referral.ts:58` still grants the referral reward as an old-style credit (`freePoolsAvailable`). No screen can use it at a positive price. Proposed next small fix: grant a new-model Pool Credit.
+  - The invoice subtracts `billing.pricePaid` as "Previous payments"; the server never does. In the plan.
+  - The cutover to the new entitlement model stopped half way: `scripts/migrate-entitlements.mjs` was never run per the archived notes, and how many users hold an old-style credit or pass in production is not measured (no service account key in this checkout).
+  - The launch step tests a credit bundle by its product snapshot; the server tests each credit's own constraints. They differ only for migrated credits. To fix with the migration.
 
 ### 5. Two free activations at the same time
 - **Root cause:** in `createCheckoutSession` the one-free-pool query runs before the transaction. Inside it, a credit is spent without checking the balance or `isUsed` again.

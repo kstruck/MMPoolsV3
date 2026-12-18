@@ -350,7 +350,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
         it('should create a checkout session with a server-derived success URL (allowlisted origin)', async () => {
             const req = {
                 auth: standardAuth,
-                data: { poolId: 'pool-123', poolName: 'Best Bracket', poolType: 'BRACKET', estimatedPlayers: 20, couponCode: 'HELLO' },
+                data: { poolId: 'pool-123', poolName: 'Best Bracket', poolType: 'BRACKET', estimatedPlayers: 20, couponCode: 'HELLO', expectedTotal: 49 },
                 rawRequest: {
                     headers: {
                         // localhost:5173 IS in the allowlist → used as the redirect origin.
@@ -407,7 +407,7 @@ describe('Onboarding Flow: Coupon & Checkout Billing Integration', () => {
         it('should fall back to the production origin when no allowlisted header is present', async () => {
             const req = {
                 auth: standardAuth,
-                data: { poolId: 'pool-123', poolName: 'Pickem Pool', poolType: 'NFL_PICKEM', estimatedPlayers: 30 },
+                data: { poolId: 'pool-123', poolName: 'Pickem Pool', poolType: 'NFL_PICKEM', estimatedPlayers: 30, expectedTotal: 59 },
                 rawRequest: { headers: {} }
             } as any;
 
