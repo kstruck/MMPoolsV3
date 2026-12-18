@@ -52,3 +52,7 @@ were P2. The plan review stops here. The code gets its own rounds.
 | # | Finding | Response |
 |---|---|---|
 | C3.1 P2 | 9999 is the "no limit" value, but it is applied as a real limit and written as the pool's paid ceiling. | **Rejected.** Plan 4.3 says 9999 is written, and three plan rounds did not object. A ceiling of 9,999 members is not a real limit here. Leaving the number out would give the join checks, the add-on quote (`stripe.ts:539`) and the admin money profile an absent value to handle. The reason is now written beside the constant. |
+
+## Code round 4: 2026-12-18
+
+Clean, no findings. Nothing in the code changed after this round.
