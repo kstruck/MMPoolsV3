@@ -16,8 +16,8 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 |---|---|---|---|---|---|---|
 | 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | merged 2026-12-16, not deployed; Kevin chose "only paid entries win" | [PR 886](https://github.com/kstruck/MMPoolsV3/pull/886) |
 | 2 | High | A second finalization leaves old winners | CONFIRMED | yes | merged 2026-12-18, not deployed; plan signed 2026-12-16 (`docs/plans/PLAN-BRACKET-AWARD-CORRECTIONS.md`). Needs a Super Admin screen next | [PR 889](https://github.com/kstruck/MMPoolsV3/pull/889) |
-| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | built; plan signed 2026-12-18 (`docs/plans/PLAN-UNLIMITED-PASS-REDEEM.md`): a pool stays active after its pass ends, add-ons go off at activation | [PR 897](https://github.com/kstruck/MMPoolsV3/pull/897) |
-| 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | plan drafted (`docs/plans/PLAN-INVOICE-CHECKOUT-AMOUNT.md`), waiting for decisions | none |
+| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | merged 2026-12-18, not deployed; plan signed 2026-12-18 (`docs/plans/PLAN-UNLIMITED-PASS-REDEEM.md`): a pool stays active after its pass ends, add-ons go off at activation | [PR 897](https://github.com/kstruck/MMPoolsV3/pull/897) |
+| 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | built; plan signed 2026-12-18 (`docs/plans/PLAN-INVOICE-CHECKOUT-AMOUNT.md`): old-style credits leave the screen, a paid checkout must name the amount shown. Deploy `www` first, then functions | PR_LINK |
 | 5 | High | Two free activations at the same time | CONFIRMED | yes | not started | none |
 | 6 | High | NFL settings can reopen a closed deadline | CONFIRMED, narrow | yes | not started | none |
 | 7 | High | A missing NFL score becomes zero | CONFIRMED, wider than reported | yes | not started | none |

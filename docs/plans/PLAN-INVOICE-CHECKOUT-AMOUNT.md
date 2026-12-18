@@ -237,6 +237,26 @@ unset so no network call is possible):
   discounted `expectedTotal`: refused, no coupon reservation.
 - The existing "one credit, three pools at price 0" test still passes, unedited.
 
+## 4a. Found while building (2026-12-18, after the signature)
+
+- **A fourth way the two numbers differed.** With a pool picked on the pricing
+  page, the calculator's format buttons still changed the type the invoice was
+  quoted for (`PricingPage.tsx:514`), while the server prices the pool's stored
+  type. Under 3.4 that would be a refusal that a reload could not clear. The
+  invoice is now quoted as `checkoutPricingType(pool.type)`, the server's own
+  rule. One line; pinned by a test.
+- **The card tests are source tests.** Section 4 named render tests for the
+  invoice card. The card needs live Firebase subscriptions to render a total,
+  and the repo has no harness for that. The same facts are pinned on the source
+  (`tests/invoice-checkout-amount.test.ts`): no old-style field, no
+  `pricePaid`, three money figures that are the quote's own, the order of
+  redeem then navigate. The server half is proved by behaviour in the emulator.
+- **Existing tests edited**, as S6 said: `tests/onboarding-flow.test.ts` (2
+  calls) and `checkoutPricingType.emulator.test.ts` (2 calls) name the amount
+  they would show; `checkoutButtonState.test.ts` loses the two inputs; and
+  `tests/pass-covers-pool.test.ts` follows the pass rule to the shared function
+  it moved to. No assertion about an amount or an outcome was changed.
+
 ## 5. Out of scope
 
 - Running the migration, and deleting the old fields.

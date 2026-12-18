@@ -712,13 +712,16 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                                     <BillingInvoiceCard
                                         poolId={selectedPoolId || undefined}
                                         poolName={selectedPoolData.name}
-                                        poolType={calcPoolType}
+                                        // The type checkout PRICES this pool as, not the
+                                        // calculator's format buttons: with a pool picked,
+                                        // a click on another format showed that format's
+                                        // price while the server charged the pool's own.
+                                        poolType={checkoutPricingType((selectedPoolData as { type?: unknown }).type)}
                                         estimatedPlayers={calcPlayers}
                                         hasAiCommissioner={calcAi}
                                         hasSmsNotifications={calcSms}
                                         hasWhatIfSimulator={calcSim}
                                         isWizard={false} // Renders "Complete Payment & Upgrade" button
-                                        pricePaid={selectedPoolData.billing?.pricePaid || 0}
                                         initialCouponCode={selectedPoolData.billing?.couponCode || ''}
                                     />
                                 </>

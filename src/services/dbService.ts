@@ -2782,6 +2782,12 @@ export const dbService = {
         couponCode?: string;
         usedCredit?: boolean;
         customCreditId?: string;
+        /**
+         * The total the screen shows, in dollars. A hosting checkout with
+         * something to pay is refused without it, and refused when the server's
+         * own amount is different (PLAN-INVOICE-CHECKOUT-AMOUNT).
+         */
+        expectedTotal?: number;
         bundleType?: string;
         /**
          * PLAN-PER-POOL-PREMIUM C2. `'addon'` buys features for a pool that is

@@ -9,6 +9,8 @@ import {
 import type { BillingConfig } from '../../types';
 import type { PoolQuote, PoolQuoteInput, AddonSelection } from '@shared/schemas/quote';
 import { checkoutButtonState, type PriceState } from './checkoutButtonState';
+import { redeemableEntitlements, type RedeemableEntitlement } from './redeemableEntitlements';
+import type { PoolType } from '@shared/poolTypes';
 
 // Lightweight applied-coupon shape derived from the server quote's couponState
 // (the full `coupons` doc is no longer read on the client — ADR-0002).
@@ -30,7 +32,6 @@ interface BillingInvoiceCardProps {
     // hasCustomBranding removed 2026-08-23 (T4/D1) — see src/config/freeAddons.ts. // NEW
     hasSmsNotifications?: boolean;
     isWizard?: boolean;
-    pricePaid?: number; // NEW
     onTosAcceptChange?: (accepted: boolean) => void;
     onCouponAppliedChange?: (couponCode: string | null, finalPrice: number) => void;
     initialCouponCode?: string;
@@ -98,7 +99,6 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
     hasWhatIfSimulator = false, // Premium add-on — opt-in only, never auto-charged
     hasSmsNotifications = false,
     isWizard = false,
-    pricePaid = 0, // NEW
     onTosAcceptChange,
     onCouponAppliedChange,
     initialCouponCode = '',
@@ -179,33 +179,50 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
             window.history.replaceState({}, '', cleaned);
         }
     }, []);
-    const [managerProfile, setManagerProfile] = useState<any>(null);
     // `null` = the owner's active-free-pool query has not answered yet. It is
     // NOT 0: starting at 0 offered free activation to an owner who already has
     // an active free pool, and the server then rejects the checkout
     // (codex round 3 [P2]).
     const [activeFreePoolsCount, setActiveFreePoolsCount] = useState<number | null>(null);
-    const [useCredit, setUseCredit] = useState(false);
+    // New-model Pool Credits and passes that fit THIS pool. Redeemed through
+    // `redeemPoolCredit`, never by zeroing the total on this screen
+    // (PLAN-INVOICE-CHECKOUT-AMOUNT 3.2).
+    const [redeemables, setRedeemables] = useState<RedeemableEntitlement[]>([]);
+    const [redeemBusy, setRedeemBusy] = useState<string | null>(null);
+    const [redeemError, setRedeemError] = useState<string | null>(null);
     const [activePaymentTab, setActivePaymentTab] = useState<'single' | 'bundle'>('single');
 
+    // The redeem row needs a pool to redeem FOR, so the wizard mount (no
+    // `poolId`) never subscribes.
     useEffect(() => {
+        if (!poolId) {
+            setRedeemables([]);
+            return;
+        }
+        let unsubBundles: (() => void) | undefined;
         const unsubscribeAuth = auth.onAuthStateChanged((usr) => {
-            if (usr) {
-                const docRef = doc(db, 'users', usr.uid);
-                const unsubDoc = onSnapshot(docRef, (snap) => {
-                    if (snap.exists()) {
-                        setManagerProfile(snap.data());
-                    } else {
-                        setManagerProfile(null);
-                    }
-                });
-                return () => unsubDoc();
-            } else {
-                setManagerProfile(null);
+            unsubBundles?.();
+            unsubBundles = undefined;
+            if (!usr) {
+                setRedeemables([]);
+                return;
             }
+            unsubBundles = dbService.subscribeToMyBundles(
+                usr.uid,
+                (bundles) => setRedeemables(redeemableEntitlements(
+                    bundles,
+                    poolType.toUpperCase() as PoolType,
+                    Number(estimatedPlayers) || undefined,
+                    Date.now(),
+                )),
+                () => setRedeemables([]),
+            );
         });
-        return () => unsubscribeAuth();
-    }, []);
+        return () => {
+            unsubBundles?.();
+            unsubscribeAuth();
+        };
+    }, [poolId, poolType, estimatedPlayers]);
 
     useEffect(() => {
         const unsubscribeAuth = auth.onAuthStateChanged((usr) => {
@@ -343,41 +360,14 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
     const simCost = addonAmount('whatIfSimulator');
     const smsCost = addonAmount('smsNotifications');
 
-    // Server subtotal already includes every add-on (incl. SMS). Previous
-    // payments credit is a client-side display adjustment on top.
-    const subtotal = Math.max(0, (quote?.subtotal ?? 0) - pricePaid);
-
-    const hasUnlimitedPass = !!(managerProfile?.activeBundleType === 'unlimited_1yr' && managerProfile?.bundleExpiresAt && managerProfile.bundleExpiresAt > Date.now());
-    const freePoolsAvailable = managerProfile?.freePoolsAvailable || 0;
-
-    // Scan poolCredits array for any matching eligible credits
-    const getEligibleCustomCredit = () => {
-        if (!Array.isArray(managerProfile?.poolCredits)) return null;
-
-        const normalizedType = poolType.toUpperCase();
-        const playersCount = Number(estimatedPlayers) || 0;
-
-        return managerProfile.poolCredits.find((c: any) => {
-            if (c.isUsed) return false;
-            if (c.expiresAt && c.expiresAt < Date.now()) return false;
-
-            // Match poolType restriction
-            const matchesType = c.poolType === 'ALL' || c.poolType === normalizedType;
-            // Match player size constraint
-            const matchesSize = playersCount <= c.maxPlayersPerPool;
-
-            return matchesType && matchesSize;
-        });
-    };
-
-    const eligibleCredit = getEligibleCustomCredit();
-
-    // Coupon discount comes from the server quote (clamped there). We re-apply
-    // the client-only previous-payments credit proportionally to the displayed
-    // subtotal so the itemized line stays consistent.
-    const discount = Math.min(subtotal, quote?.discount ?? 0);
-    const standardTotal = Math.max(0, subtotal - discount);
-    const total = (hasUnlimitedPass || (useCredit && (freePoolsAvailable > 0 || !!eligibleCredit))) ? 0 : standardTotal;
+    // The figures of the quote, unchanged. This card used to take
+    // `billing.pricePaid` off the subtotal and set the total to 0 for an
+    // old-style credit or pass (`users.freePoolsAvailable`, `poolCredits[]`,
+    // `activeBundleType`). The server did neither, so the card printed FREE and
+    // checkout asked for the full price (PLAN-INVOICE-CHECKOUT-AMOUNT).
+    const subtotal = quote?.subtotal ?? 0;
+    const discount = quote?.discount ?? 0;
+    const total = quote?.total ?? 0;
 
     // Does a quote describe what is on screen RIGHT NOW? Before
     // PLAN-BUYFLOW-QUOTE-DEADEND there was no such question: the figures above
@@ -413,8 +403,6 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
         subtotal,
         total,
         hasAppliedCoupon: !!appliedCoupon,
-        useCredit,
-        hasUnlimitedPass,
         activeFreePoolsCount,
     });
 
@@ -480,8 +468,9 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                 estimatedPlayers: Number(estimatedPlayers) || 0,
                 addons: selectedAddons,
                 couponCode: appliedCoupon?.code || undefined,
-                usedCredit: useCredit,
-                customCreditId: (useCredit && eligibleCredit) ? eligibleCredit.id : undefined,
+                // The amount on screen. The server refuses when its own amount
+                // is different, and makes no Stripe page.
+                expectedTotal: total,
             });
 
             if (response?.sessionUrl) {
@@ -494,8 +483,31 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
         } catch (err: any) {
             console.error('[BillingInvoiceCard] Checkout Error:', err);
             setCheckoutError(err.message || 'Stripe redirect failed. Please try again.');
+            // Nothing was charged. Load the current price so the next click
+            // confirms the amount the server will use.
+            if (err?.details?.reason === 'price-changed') retryQuote();
         } finally {
             setIsCheckoutLoading(false);
+        }
+    };
+
+    // Activate this pool with a Pool Credit or an Unlimited Pass. The server
+    // decides (`redeemPoolCredit`); a refusal shows its message and stays here.
+    const handleRedeem = async (ent: RedeemableEntitlement) => {
+        if (!poolId) return;
+        setRedeemBusy(ent.bundleId);
+        setRedeemError(null);
+        try {
+            await dbService.redeemPoolCredit({ poolId, bundleId: ent.bundleId });
+            // The address that the free path of the server returns.
+            // (No apostrophes in these comments: the cream-surface scan in
+            // tests/ pairs quote marks across the whole file.)
+            window.location.href = `/pool/${encodeURIComponent(poolId)}?payment=success`;
+        } catch (err: any) {
+            console.error('[BillingInvoiceCard] Redeem Error:', err);
+            setRedeemError(err?.message || 'This could not be redeemed. Please try again.');
+        } finally {
+            setRedeemBusy(null);
         }
     };
 
@@ -565,37 +577,38 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
 
             {activePaymentTab === 'single' ? (
                 <div className="space-y-6 animate-in fade-in">
-                    {/* Credits or Unlimited Annual Pass Banner */}
-                    {hasUnlimitedPass && (
-                        <div className="bg-[#E4F5EC] border border-[#BEE7D0] rounded-xl p-4 flex gap-3 items-center animate-in fade-in">
-                            <Sparkles className="text-[#0F7B4A] shrink-0" size={20} />
-                            <div className="text-xs">
-                                <strong className="text-[color:var(--text)] flex items-center gap-1.5"><Sparkles size={12} className="text-gold-500" /> 1-Year Unlimited Pass Active!</strong>
-                                <p className="text-muted">All pool creations and upgrades are 100% free under your annual pass.</p>
-                            </div>
-                        </div>
-                    )}
-
-                    {!hasUnlimitedPass && (freePoolsAvailable > 0 || !!eligibleCredit) && (
-                        <label className="bg-page hover:bg-surface border border-gold-500/25 rounded-xl p-4 flex gap-3 items-center cursor-pointer transition-ui animate-in fade-in">
-                            <input
-                                type="checkbox"
-                                checked={useCredit}
-                                onChange={(e) => setUseCredit(e.target.checked)}
-                                className="w-5 h-5 rounded border-line bg-surface text-navy-800 focus:ring-navy-600 cursor-pointer"
-                            />
+                    {/* Pool Credits and passes that fit this pool. No amount is
+                        printed here: the total below stays the price of the server
+                        until the server has redeemed. */}
+                    {!isWizard && poolId && redeemables.length > 0 && (
+                        <div className="bg-page border border-gold-500/25 rounded-xl p-4 space-y-3 animate-in fade-in">
                             <div className="text-xs">
                                 <strong className="text-[color:var(--text)] flex items-center gap-1.5">
-                                    <Gift size={13} className="text-gold-500" /> Apply Reusable Pool Credit {eligibleCredit ? `(${eligibleCredit.poolType} credit matched!)` : `(${freePoolsAvailable} Available)`}
+                                    <Gift size={13} className="text-gold-500" /> You can activate this pool without paying
                                 </strong>
                                 <p className="text-muted">
-                                    {eligibleCredit 
-                                        ? `Check this box to apply your custom ${eligibleCredit.poolType} Credit and activate this pool for free.` 
-                                        : 'Check this box to apply 1 universal credit and activate this pool for free.'
-                                    }
+                                    A Pool Credit or an Unlimited Pass covers hosting for this pool. Add-ons are bought separately afterwards.
                                 </p>
                             </div>
-                        </label>
+                            {redeemables.map((ent) => (
+                                <div key={ent.bundleId} className="flex items-center justify-between gap-3">
+                                    <span className="text-xs text-[color:var(--text)]">{ent.label}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRedeem(ent)}
+                                        disabled={redeemBusy !== null || isCheckoutLoading}
+                                        className="shrink-0 bg-gold-500 hover:bg-gold-400 disabled:opacity-60 disabled:cursor-not-allowed text-navy-900 font-display font-bold uppercase tracking-[0.05em] text-[11px] px-3 py-2 rounded-lg transition-ui"
+                                    >
+                                        {redeemBusy === ent.bundleId ? 'Redeeming…' : 'Redeem'}
+                                    </button>
+                                </div>
+                            ))}
+                            {redeemError && (
+                                <p role="alert" className="text-xs text-brandred-600 flex items-center gap-1.5">
+                                    <AlertTriangle size={13} className="shrink-0" /> {redeemError}
+                                </p>
+                            )}
+                        </div>
                     )}
 
                     {/* Trial Banner */}
@@ -742,13 +755,6 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                                 <span className="font-mono num text-gold-700 dark:text-gold-400 font-bold">
                                     {money(smsCost, { sign: '+' })} {isWizard && <span className="text-[#0F7B4A] font-extrabold text-[9px] ml-1 bg-[#E4F5EC] px-1.5 py-0.5 rounded">(FREE IN TRIAL)</span>}
                                 </span>
-                            </div>
-                        )}
-
-                        {pricePaid > 0 && (
-                            <div className="flex justify-between items-center text-muted text-xs border-t border-dashed border-line pt-2 animate-in fade-in duration-200">
-                                <span className="flex items-center gap-1.5"><Sparkles size={11} className="text-gold-500" /> Previous Payments Credit</span>
-                                <span className="text-[#0F7B4A] font-mono num">-${pricePaid.toFixed(2)}</span>
                             </div>
                         )}
 
