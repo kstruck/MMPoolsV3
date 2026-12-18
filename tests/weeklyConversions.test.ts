@@ -16,8 +16,9 @@ describe('aggregate production conversion checks', () => {
                 amount:12.34, kind:i===6?'bundle':'pool' }));
         const sessions = new Map([['cs_live_1',{poolId:'p',status:'confirmed',purchaseKind:'pool'}],
             ['cs_live_2',{poolId:'p',status:'confirmed',purchaseKind:'addon'}]]);
+        charges.push({ ...charges[0], id: 'unexpected-key' });
         const result = summarize(10,20,[9,10,19,20],pools,charges,sessions);
         expect(result).toEqual({ registrations:2, poolsCreated:1, confirmedInitialPurchases:1,
-            grossUSD:12.34, unresolved:1 });
+            grossUSD:12.34, unresolved:2 });
     });
 });

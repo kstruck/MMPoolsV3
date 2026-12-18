@@ -25,7 +25,9 @@ export function summarize(start: number, end: number, accounts: number[],
     const inside = (at: number) => at >= start && at < end;
     let purchases = 0, cents = 0, unresolved = 0;
     for (const c of charges) {
-        if (!inside(c.at) || c.kind !== 'pool' || !c.id.startsWith('cs_live_') || c.amount === 0) continue;
+        if (!inside(c.at) || c.kind !== 'pool' || c.amount === 0) continue;
+        // billingChargeDocId uses the session ID. Flag inconsistent live rows instead of losing them.
+        if (!c.id.startsWith('cs_live_') && !String(c.stripeSessionId).startsWith('cs_live_')) continue;
         const pool = pools.get(String(c.poolId));
         const session = sessions.get(c.id);
         if (pool?.test || session?.purchaseKind === 'addon') continue;
@@ -59,11 +61,12 @@ async function main() {
     const { getAuth } = await import('firebase-admin/auth');
     const app = initializeApp({ projectId, credential: { getAccessToken: async () =>
         ({ access_token: token.access_token, expires_in: 300 }) } });
+    // Resolve both from the same dependency tree so Firestore recognizes its OAuth client.
     const fromFunctions = createRequire(new URL('../functions/package.json', import.meta.url));
     const { OAuth2Client } = fromFunctions('google-auth-library');
     const client = new OAuth2Client();
     const { Firestore } = fromFunctions('@google-cloud/firestore');
-    const db = new Firestore({ projectId, authClient: client });
+    const db: import('@google-cloud/firestore').Firestore = new Firestore({ projectId, authClient: client });
     client.setCredentials({ access_token: token.access_token });
     const accounts: number[] = [];
     let cursor: string | undefined;
