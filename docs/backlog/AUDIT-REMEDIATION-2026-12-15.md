@@ -76,6 +76,7 @@ Playwright were not run.
 - **Decision needed:** what a legacy pass or credit is still worth.
 - **Tests:** coupon, free tier, bundle, credit and add-on combinations; shown amount equals charged amount.
 - **Also found:** no server code reads `activeBundleType`, so a legacy pass always shows FREE and never is. The server checks a custom credit only for `isUsed`; the screen also checks expiry, pool type and size.
+- **Also found (2026-12-18, code review of fix 4; read in the code, not run; not fixed):** for a pool whose stored type is not a known pool type (a legacy `playoff`), `redeemPoolCreditForPool` makes no constraint test on a Pool Credit (`functions/src/entitlements.ts`, `if (poolType && !creditSatisfiesPool(...)) continue;`). A credit sold for one format or one size can activate such a pool. The upgrade invoice mirrors the server. How many such pools exist is not measured.
 - **Also found (2026-12-18, read in the code, not run):**
   - `referral.ts:58` still grants the referral reward as an old-style credit (`freePoolsAvailable`). No screen can use it at a positive price. Proposed next small fix: grant a new-model Pool Credit.
   - The invoice subtracts `billing.pricePaid` as "Previous payments"; the server never does. In the plan.

@@ -176,13 +176,19 @@ describe('the redeem row on the upgrade invoice', () => {
     expect(redeemableEntitlements([pass({ productSnapshot: small })], target, NOW)).toEqual([]);
   });
 
-  it('a legacy stored type (`playoff`): no pass, and only an untyped or ALL credit', () => {
-    const target = redeemTargetOf({ type: 'playoff' });
+  // codex code round 3: for a type it does not know, the server refuses a
+  // pass and makes no constraint test on a credit.
+  it('a legacy stored type (`playoff`): no pass; any credit with one left, as on the server', () => {
+    const target = redeemTargetOf({ type: 'playoff', maxPlayers: 500 });
     expect(target.poolType).toBeUndefined();
     expect(redeemableEntitlements([pass()], target, NOW)).toEqual([]);
     expect(redeemableEntitlements([creditBundle()], target, NOW)).toHaveLength(1);
-    const typed = { name: 'P', poolType: 'NFL_PLAYOFFS', maxPlayersPerPool: 9999 };
-    expect(redeemableEntitlements([creditBundle({ productSnapshot: typed })], target, NOW)).toEqual([]);
+    const typedAndSmall = { name: 'P', poolType: 'BRACKET', maxPlayersPerPool: 25 };
+    expect(redeemableEntitlements([creditBundle({ productSnapshot: typedAndSmall })], target, NOW)).toHaveLength(1);
+    expect(redeemableEntitlements([creditBundle({ creditsUsed: 3 })], target, NOW)).toEqual([]);
+    expect(code('functions/src/entitlements.ts')).toMatch(
+      /if \(poolType && !creditSatisfiesPool\(constraints, poolType, poolMaxPlayers\)\) continue;/,
+    );
   });
 
   it('declaredPoolSize reads the first positive number a pool declares', () => {

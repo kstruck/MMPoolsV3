@@ -97,12 +97,14 @@ export function redeemableEntitlements(
       const total = Number(b.creditsTotal ?? 0);
       const used = Number(b.creditsUsed ?? 0);
       // Same test the server enforces for a credit: pool type matches (or
-      // 'ALL'), and the paid ceiling is within the credit's. An unknown stored
-      // type fits only an untyped or 'ALL' credit, as on the server.
+      // 'ALL'), and the paid ceiling is within the credit's. For a stored type
+      // it does not know, the server makes NO constraint test
+      // (`if (poolType && !creditSatisfiesPool(...)) continue;`), so neither
+      // does this. Whether it should is a server question, in the tracker.
       if (
         b.status === 'active' &&
         used < total &&
-        creditSatisfiesPool(constraints, poolType as PoolType, creditSize)
+        (poolType === undefined || creditSatisfiesPool(constraints, poolType, creditSize))
       ) {
         matches.push({
           bundleId: String(b.id),

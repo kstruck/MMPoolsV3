@@ -89,3 +89,23 @@ refuses a type that is not a `PoolType` and tests
 Not changed: the server's two different size rules. Whether a credit should
 also read `settings.maxEntriesTotal` is the "credit pool has no enforced player
 limit" item already in the tracker.
+
+## Code review round 3 — codex (`gpt-5.6-terra`), 2026-12-18
+
+Verdict: one finding, on the fix for round 2.
+
+1. **[P2] For a legacy stored type the row hid credits the server accepts.**
+   `redeemPoolCreditForPool` skips the constraint test when the stored type is
+   not a known pool type.
+
+### Response
+
+Accepted. Verified: `entitlements.ts`,
+`if (poolType && !creditSatisfiesPool(constraints, poolType, poolMaxPlayers)) continue;`.
+The screen now makes no constraint test on a credit when the stored type is
+unknown, and still offers no pass. A test pins the server line, so that a
+change there fails the screen's test too.
+
+The server behaviour itself (a typed credit can activate a pool of unknown
+type) is recorded in the tracker as a new item. It is not changed here: it
+decides who may redeem what, and it was not in the signed plan.
