@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { redeemableEntitlements } from '../src/components/billing/redeemableEntitlements';
-import { declaredPoolSize } from '../shared/poolSize';
+import { redeemableEntitlements, redeemTargetOf } from '../src/components/billing/redeemableEntitlements';
+import { creditPoolSize, declaredPoolSize } from '../shared/poolSize';
+import type { PoolType } from '../shared/poolTypes';
 
 /**
  * PLAN-INVOICE-CHECKOUT-AMOUNT. The invoice shows the amount that checkout
@@ -16,6 +17,9 @@ const code = (p: string) =>
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '');
+
+/** A pool whose credit size and pass size are the same number. */
+const at = (poolType: PoolType, n: number) => ({ poolType, creditSize: n, passSize: n });
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
@@ -33,43 +37,43 @@ const pass = (over: Record<string, unknown> = {}) => ({
 
 describe('redeemableEntitlements — one rule for the wizard and the upgrade invoice', () => {
   it('offers a bundle with credits left and a live pass, with the labels the screens print', () => {
-    expect(redeemableEntitlements([creditBundle(), pass()], 'NFL_PICKEM', 40, NOW)).toEqual([
+    expect(redeemableEntitlements([creditBundle(), pass()], at('NFL_PICKEM', 40), NOW)).toEqual([
       { bundleId: 'cb', kind: 'CREDIT_BUNDLE', label: 'Pool Credit — Three Pack (2 left)' },
       { bundleId: 'ps', kind: 'UNLIMITED_PASS', label: 'Unlimited Pass — Season' },
     ]);
   });
 
   it('does not offer a used-up, revoked or exhausted bundle', () => {
-    expect(redeemableEntitlements([creditBundle({ creditsUsed: 3 })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
-    expect(redeemableEntitlements([creditBundle({ status: 'revoked' })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
-    expect(redeemableEntitlements([creditBundle({ status: 'exhausted' })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
+    expect(redeemableEntitlements([creditBundle({ creditsUsed: 3 })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
+    expect(redeemableEntitlements([creditBundle({ status: 'revoked' })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
+    expect(redeemableEntitlements([creditBundle({ status: 'exhausted' })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
   });
 
   it('does not offer an expired or revoked pass', () => {
-    expect(redeemableEntitlements([pass({ termEndsAt: NOW - 1 })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
-    expect(redeemableEntitlements([pass({ status: 'revoked' })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
+    expect(redeemableEntitlements([pass({ termEndsAt: NOW - 1 })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
+    expect(redeemableEntitlements([pass({ status: 'revoked' })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
   });
 
   it('respects pool type and size, for a credit and for a pass', () => {
     const bracketOnly = { name: 'B', poolType: 'BRACKET', maxPlayersPerPool: 9999 };
     const small = { name: 'S', poolType: 'ALL', maxPlayersPerPool: 25 };
     for (const make of [creditBundle, pass]) {
-      expect(redeemableEntitlements([make({ productSnapshot: bracketOnly })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
-      expect(redeemableEntitlements([make({ productSnapshot: bracketOnly })], 'BRACKET', 40, NOW)).toHaveLength(1);
-      expect(redeemableEntitlements([make({ productSnapshot: small })], 'NFL_PICKEM', 40, NOW)).toEqual([]);
-      expect(redeemableEntitlements([make({ productSnapshot: small })], 'NFL_PICKEM', 25, NOW)).toHaveLength(1);
+      expect(redeemableEntitlements([make({ productSnapshot: bracketOnly })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
+      expect(redeemableEntitlements([make({ productSnapshot: bracketOnly })], at('BRACKET', 40), NOW)).toHaveLength(1);
+      expect(redeemableEntitlements([make({ productSnapshot: small })], at('NFL_PICKEM', 40), NOW)).toEqual([]);
+      expect(redeemableEntitlements([make({ productSnapshot: small })], at('NFL_PICKEM', 25), NOW)).toHaveLength(1);
     }
   });
 
   it('a pass with a player limit is not offered for Props, nor for Squares under 100', () => {
     const limited = (n: number) => pass({ productSnapshot: { name: 'L', poolType: 'ALL', maxPlayersPerPool: n } });
-    expect(redeemableEntitlements([limited(5000)], 'PROPS', 10, NOW)).toEqual([]);
-    expect(redeemableEntitlements([limited(50)], 'SQUARES', 10, NOW)).toEqual([]);
-    expect(redeemableEntitlements([limited(100)], 'SQUARES', 100, NOW)).toHaveLength(1);
+    expect(redeemableEntitlements([limited(5000)], at('PROPS', 10), NOW)).toEqual([]);
+    expect(redeemableEntitlements([limited(50)], at('SQUARES', 10), NOW)).toEqual([]);
+    expect(redeemableEntitlements([limited(100)], at('SQUARES', 100), NOW)).toHaveLength(1);
   });
 
   it('ignores a document it does not know', () => {
-    expect(redeemableEntitlements([{ id: 'x' }, { id: 'y', productKind: 'OTHER', status: 'active' }], 'BRACKET', 20, NOW)).toEqual([]);
+    expect(redeemableEntitlements([{ id: 'x' }, { id: 'y', productKind: 'OTHER', status: 'active' }], at('BRACKET', 20), NOW)).toEqual([]);
   });
 });
 
@@ -137,18 +141,48 @@ describe('the redeem row on the upgrade invoice', () => {
   it('uses the shared rule and the entitlement transaction', () => {
     expect(card).toMatch(/redeemableEntitlements\(/);
     expect(card).toMatch(/dbService\.redeemPoolCredit\(\{ poolId, bundleId: ent\.bundleId \}\)/);
-    expect(code('src/components/wizard/create/LaunchStep.tsx')).toMatch(/redeemableEntitlements\(bundles, poolType/);
+    expect(code('src/components/wizard/create/LaunchStep.tsx')).toMatch(/redeemableEntitlements\(\s*bundles,\s*\{ poolType,/);
   });
 
   // codex code round 1: on the pricing page `estimatedPlayers` is a calculator
   // value. The server redeems against the stored pool.
   it('tests a redemption against the STORED pool size, the number the server uses', () => {
-    expect(card).toMatch(/const storedPlayers = declaredPoolSize\(poolDoc\);/);
-    expect(card).toMatch(/poolType\.toUpperCase\(\) as PoolType,\s*storedPlayers,/);
+    expect(card).toMatch(/= redeemTargetOf\(poolDoc\);/);
+    expect(card).toMatch(/\{ poolType: storedType, creditSize: storedCreditSize, passSize: storedPassSize \}/);
     expect(code('src/components/PricingPage.tsx')).toMatch(/poolDoc=\{selectedPoolData\}/);
     expect(code('functions/src/poolOps.ts')).toMatch(
       /export function estimatedPlayersFromPayload\([^)]*\): number \| undefined \{\s*return declaredPoolSize\(data\);/,
     );
+  });
+
+  // codex code round 2. The server tests a credit and a pass against
+  // DIFFERENT numbers, and against the stored type.
+  it('reads a stored pool the way the server does: raw type, two sizes', () => {
+    const pool = { type: 'BRACKET', billing: { paid: { maxPlayersAllowed: 30 } }, settings: { maxEntriesTotal: 100, maxPlayers: 60 }, maxPlayers: 70 };
+    // The pass size is the first declared number: top-level `maxPlayers` comes
+    // before `settings.maxEntriesTotal` (`declaredPoolSize`).
+    expect(redeemTargetOf(pool)).toEqual({ poolType: 'BRACKET', creditSize: 30, passSize: 70 });
+    expect(creditPoolSize({ settings: { maxPlayers: 60 }, maxPlayers: 70 })).toBe(60);
+    expect(creditPoolSize({ maxPlayers: 70 })).toBe(70);
+    expect(creditPoolSize({ settings: { maxEntriesTotal: 100 } })).toBeUndefined();
+    expect(redeemTargetOf(null)).toEqual({ poolType: undefined, creditSize: undefined, passSize: undefined });
+    expect(code('functions/src/entitlements.ts')).toMatch(/const poolMaxPlayers = creditPoolSize\(pool\);/);
+  });
+
+  it('a pool that declares only maxEntriesTotal: a small credit is offered, a small pass is not', () => {
+    const target = redeemTargetOf({ type: 'BRACKET', settings: { maxEntriesTotal: 100 } });
+    const small = { name: 'S', poolType: 'ALL', maxPlayersPerPool: 50 };
+    expect(redeemableEntitlements([creditBundle({ productSnapshot: small })], target, NOW)).toHaveLength(1);
+    expect(redeemableEntitlements([pass({ productSnapshot: small })], target, NOW)).toEqual([]);
+  });
+
+  it('a legacy stored type (`playoff`): no pass, and only an untyped or ALL credit', () => {
+    const target = redeemTargetOf({ type: 'playoff' });
+    expect(target.poolType).toBeUndefined();
+    expect(redeemableEntitlements([pass()], target, NOW)).toEqual([]);
+    expect(redeemableEntitlements([creditBundle()], target, NOW)).toHaveLength(1);
+    const typed = { name: 'P', poolType: 'NFL_PLAYOFFS', maxPlayersPerPool: 9999 };
+    expect(redeemableEntitlements([creditBundle({ productSnapshot: typed })], target, NOW)).toEqual([]);
   });
 
   it('declaredPoolSize reads the first positive number a pool declares', () => {

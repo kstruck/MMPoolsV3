@@ -163,7 +163,12 @@ export function LaunchStep(props: LaunchStepProps) {
       uid,
       // One rule, shared with the upgrade invoice (`redeemableEntitlements`).
       (bundles) => setRedeemables(
-        redeemableEntitlements(bundles, poolType, estimatedPlayers || undefined, Date.now()),
+        // No pool is stored yet: the wizard's own type and player count.
+        redeemableEntitlements(
+          bundles,
+          { poolType, creditSize: estimatedPlayers || undefined, passSize: estimatedPlayers || undefined },
+          Date.now(),
+        ),
       ),
       // Bundles rules may be pending (Wave 5) → permission-denied. Degrade: just
       // hide the redeem option rather than blocking the whole launch step.

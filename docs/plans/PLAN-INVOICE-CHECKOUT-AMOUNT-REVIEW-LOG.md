@@ -58,3 +58,34 @@ and the server calls `estimatedPlayersFromPayload(pool)` (`poolOps.ts`).
   calculator value, as before; that is what the server prices too.
 - Tests: the card reads the stored size; the server function delegates to the
   shared rule; `declaredPoolSize` cases.
+
+## Code review round 2 — codex (`gpt-5.6-terra`), 2026-12-18
+
+Verdict: two findings, both on the fix for round 1.
+
+1. **[P2] A legacy stored type gets a Redeem row the server refuses.** The page
+   passes the checkout-normalized type (`playoff` becomes `NFL_PLAYOFFS`); the
+   redeem callable tests the raw stored type with `isPoolType`.
+2. **[P2] The credit path uses a different size.** `redeemPoolCreditForPool`
+   tests a credit against `billing.paid.maxPlayersAllowed ?? settings.maxPlayers
+   ?? maxPlayers`, not against the number the pass path uses.
+
+### Response
+
+Both accepted. Verified in `functions/src/entitlements.ts`: `passRefusal`
+refuses a type that is not a `PoolType` and tests
+`estimatedPlayersFromPayload(pool)`; the credit path casts an unknown type to
+`undefined` and tests the paid ceiling.
+
+- `shared/poolSize.ts` gains `creditPoolSize`; the server's credit path calls
+  it (same expression, moved).
+- `redeemableEntitlements` takes a `RedeemTarget` (`poolType`, `creditSize`,
+  `passSize`). `redeemTargetOf(pool)` reads a stored pool as the server does:
+  the raw type, and the two sizes. The launch step, which has no stored pool,
+  passes the wizard's type and count for both sizes, as before.
+- Tests: the two sizes differ; a pool with only `maxEntriesTotal`; a legacy
+  `playoff` pool gets no pass row and only an untyped or `ALL` credit.
+
+Not changed: the server's two different size rules. Whether a credit should
+also read `settings.maxEntriesTotal` is the "credit pool has no enforced player
+limit" item already in the tracker.

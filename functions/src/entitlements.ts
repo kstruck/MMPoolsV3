@@ -42,6 +42,7 @@ import {
   type ProductSnapshot,
 } from "./shared/schemas/bundle";
 import { isPoolType, type PoolType } from "./shared/poolTypes";
+import { creditPoolSize } from "./shared/poolSize";
 
 // Re-export the snapshot type so callers (and tests) can type grant inputs
 // without reaching into the shared schema path directly.
@@ -469,8 +470,9 @@ export async function redeemPoolCreditForPool(args: {
     // Hard-closed pool types cannot be activated with a credit either (codex r3).
     assertPoolTypePurchasable(pool.type);
     const poolType = (isPoolType(pool.type) ? pool.type : undefined) as PoolType | undefined;
-    const poolMaxPlayers =
-      pool.billing?.paid?.maxPlayersAllowed ?? pool.settings?.maxPlayers ?? pool.maxPlayers;
+    // The rule lives in `shared/poolSize.ts` so that the upgrade invoice tests
+    // a credit against the same number.
+    const poolMaxPlayers = creditPoolSize(pool);
 
     // --- 1b. Unlimited Pass ---
     let passToUse: { id: string; pass: PassBundle } | undefined;

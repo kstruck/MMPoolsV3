@@ -1,4 +1,5 @@
-import type { PoolType } from '@shared/poolTypes';
+import { isPoolType, type PoolType } from '@shared/poolTypes';
+import { creditPoolSize, declaredPoolSize } from '@shared/poolSize';
 import { creditSatisfiesPool, isPassLive, passCoversPool, type BundleDoc, type BundlePoolType } from '@shared/schemas';
 
 /**
@@ -10,6 +11,30 @@ export interface RedeemableEntitlement {
   bundleId: string;
   kind: 'CREDIT_BUNDLE' | 'UNLIMITED_PASS';
   label: string;
+}
+
+/**
+ * The three facts about a pool that the server tests a redemption against.
+ * For a stored pool, read them with `redeemTargetOf`; they are not always the
+ * same number, and the type is the STORED one, not a display alias.
+ */
+export interface RedeemTarget {
+  /** `undefined` when the stored type is not a known pool type. */
+  poolType: PoolType | undefined;
+  /** What a Pool Credit is tested against (`creditPoolSize`). */
+  creditSize: number | undefined;
+  /** What an Unlimited Pass is tested against (`declaredPoolSize`). */
+  passSize: number | undefined;
+}
+
+/** The redeem facts of a stored pool document, read as `redeemPoolCreditForPool` reads them. */
+export function redeemTargetOf(pool: unknown): RedeemTarget {
+  const type = (pool as { type?: unknown } | null | undefined)?.type;
+  return {
+    poolType: isPoolType(type) ? type : undefined,
+    creditSize: creditPoolSize(pool),
+    passSize: declaredPoolSize(pool),
+  };
 }
 
 /**
@@ -31,10 +56,10 @@ export interface RedeemableEntitlement {
  */
 export function redeemableEntitlements(
   bundles: ReadonlyArray<Record<string, unknown>>,
-  poolType: PoolType,
-  estimatedPlayers: number | undefined,
+  target: RedeemTarget,
   now: number,
 ): RedeemableEntitlement[] {
+  const { poolType, creditSize, passSize } = target;
   const matches: RedeemableEntitlement[] = [];
   for (const raw of bundles) {
     const b = raw as {
@@ -51,16 +76,14 @@ export function redeemableEntitlements(
       poolType: snapshot.poolType,
       maxPlayersPerPool: snapshot.maxPlayersPerPool,
     };
-    // Same size test the server enforces: pool player count within the
-    // entitlement's ceiling, and pool type matches (or 'ALL').
-    if (!creditSatisfiesPool(constraints, poolType, estimatedPlayers)) continue;
-
     if (b.productKind === 'UNLIMITED_PASS') {
       // `passCoversPool` is the server's own rule (a limited pass is not
       // for a Props pool, nor a Squares pool under 100). Offering a pass
       // that fails it would create the trial pool and then show an error.
+      // The server refuses a pass for a pool whose type it does not know.
       if (
-        passCoversPool(constraints, poolType, estimatedPlayers) &&
+        poolType !== undefined &&
+        passCoversPool(constraints, poolType, passSize) &&
         b.status !== undefined &&
         isPassLive({ productKind: 'UNLIMITED_PASS', status: b.status, termEndsAt: b.termEndsAt }, now)
       ) {
@@ -73,7 +96,14 @@ export function redeemableEntitlements(
     } else if (b.productKind === 'CREDIT_BUNDLE') {
       const total = Number(b.creditsTotal ?? 0);
       const used = Number(b.creditsUsed ?? 0);
-      if (b.status === 'active' && used < total) {
+      // Same test the server enforces for a credit: pool type matches (or
+      // 'ALL'), and the paid ceiling is within the credit's. An unknown stored
+      // type fits only an untyped or 'ALL' credit, as on the server.
+      if (
+        b.status === 'active' &&
+        used < total &&
+        creditSatisfiesPool(constraints, poolType as PoolType, creditSize)
+      ) {
         matches.push({
           bundleId: String(b.id),
           kind: 'CREDIT_BUNDLE',

@@ -13,6 +13,23 @@
  * against a calculator value the user can edit (PLAN-INVOICE-CHECKOUT-AMOUNT,
  * code review round 1). Total function: never throws.
  */
+/**
+ * The player ceiling the server tests a POOL CREDIT against when it redeems.
+ * It is not `declaredPoolSize`: the credit path has always read the paid
+ * ceiling first and never `settings.maxEntriesTotal`. The two are kept apart
+ * so that neither path changes; a screen that offers a redemption calls the
+ * one the server calls for that kind (code review round 2).
+ */
+export function creditPoolSize(data: unknown): number | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  const d = data as {
+    billing?: { paid?: { maxPlayersAllowed?: number } | null } | null;
+    settings?: { maxPlayers?: number } | null;
+    maxPlayers?: number;
+  };
+  return d.billing?.paid?.maxPlayersAllowed ?? d.settings?.maxPlayers ?? d.maxPlayers;
+}
+
 export function declaredPoolSize(data: unknown): number | undefined {
   if (!data || typeof data !== 'object') return undefined;
   const d = data as {

@@ -9,9 +9,7 @@ import {
 import type { BillingConfig } from '../../types';
 import type { PoolQuote, PoolQuoteInput, AddonSelection } from '@shared/schemas/quote';
 import { checkoutButtonState, type PriceState } from './checkoutButtonState';
-import { redeemableEntitlements, type RedeemableEntitlement } from './redeemableEntitlements';
-import type { PoolType } from '@shared/poolTypes';
-import { declaredPoolSize } from '@shared/poolSize';
+import { redeemableEntitlements, redeemTargetOf, type RedeemableEntitlement } from './redeemableEntitlements';
 
 // Lightweight applied-coupon shape derived from the server quote's couponState
 // (the full `coupons` doc is no longer read on the client — ADR-0002).
@@ -26,10 +24,11 @@ import { hostingCheckout } from '../../analytics';
 interface BillingInvoiceCardProps {
     poolId?: string;
     /**
-     * The stored pool document, when this card is for an existing pool. Only its
-     * declared size is read, for the redeem rows: the server tests a Pool Credit
-     * or a pass against the STORED size, not against `estimatedPlayers`, which
-     * on the pricing page is a calculator value the user can edit.
+     * The stored pool document, when this card is for an existing pool. It is
+     * read for the redeem rows only: the server tests a Pool Credit or a pass
+     * against the STORED type and sizes, not against `poolType` (normalized
+     * for pricing) or `estimatedPlayers` (on the pricing page, a calculator
+     * value the user can edit).
      */
     poolDoc?: unknown;
     poolName: string;
@@ -203,7 +202,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
 
     // The redeem row needs a pool to redeem FOR, so the wizard mount (no
     // `poolId`) never subscribes.
-    const storedPlayers = declaredPoolSize(poolDoc);
+    const { poolType: storedType, creditSize: storedCreditSize, passSize: storedPassSize } = redeemTargetOf(poolDoc);
     useEffect(() => {
         if (!poolId) {
             setRedeemables([]);
@@ -221,8 +220,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
                 usr.uid,
                 (bundles) => setRedeemables(redeemableEntitlements(
                     bundles,
-                    poolType.toUpperCase() as PoolType,
-                    storedPlayers,
+                    { poolType: storedType, creditSize: storedCreditSize, passSize: storedPassSize },
                     Date.now(),
                 )),
                 () => setRedeemables([]),
@@ -232,7 +230,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
             unsubBundles?.();
             unsubscribeAuth();
         };
-    }, [poolId, poolType, storedPlayers]);
+    }, [poolId, storedType, storedCreditSize, storedPassSize]);
 
     useEffect(() => {
         const unsubscribeAuth = auth.onAuthStateChanged((usr) => {
