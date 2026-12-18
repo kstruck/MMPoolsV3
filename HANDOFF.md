@@ -1,5 +1,59 @@
 # HANDOFF — Session entry point
 
+> ## 🟠 2026-12-18 — **A FUNCTIONS + RULES DEPLOY IS PENDING, AND IT IS FIVE PRs AT ONCE. DO NOT DEPLOY FUNCTIONS FOR ONE OF THEM ALONE.**
+>
+> `firebase deploy` ships every functions file on `main`, not one pull request.
+> On 2026-12-18 a session handed Kevin functions-deploy steps for #900 (email
+> colours only) and stopped them when it saw what else would go out with it.
+> **Kevin's ruling, 2026-12-18: wait, and deploy #888, #889, #897 and #900
+> together.** ACP to-do #196 (agent `kevin`) is that deploy.
+>
+> **Merged on `main`, touching `functions/src`, `shared/` or `firestore.rules`,
+> since the 2026-12-13 box below** (`git log 5a6f0f23..origin/main -- functions/src shared firestore.rules`, measured at `4856596f`):
+>
+> | PR | What | Commit | Blast radius |
+> |---|---|---|---|
+> | #886 | Only paid bracket entries can be awarded prize money | `bf2a7942` | scoring, money |
+> | #888 | Server-side write validation, abuse paths closed, strict CSP trial | `8bb11da5` | authorization; **changes `firestore.rules`** (257 lines added, 43 removed since `f3e815fd`) |
+> | #889 | A saved bracket winner is corrected only through a confirmed preview | `3c1f2364` | scoring, money; adds callable `correctBracketAwards` |
+> | #897 | A live Unlimited Pass activates a pool | `07fa457e` | billing |
+> | #900 | Email HTML uses the Melee Kit colours | `4856596f` | none (inline colour strings) |
+>
+> **What was measured, 2026-12-18.**
+> - `npx firebase functions:list --project gridiron-gamble-uzuqo` lists
+>   `finalizeTournamentPayouts` and does **not** list `correctBracketAwards`.
+>   So **#889 is not deployed.**
+> - The deploy checkout `D:\march-melee-pools` was at `f3e815fd` (2026-12-16),
+>   eight commits behind `origin/main`. #886 is inside that commit; #888, #889,
+>   #897 and #900 are not.
+>
+> **What was NOT measured.** Whether #886 and #888 are live. `functions:list`
+> shows function names, not code versions, and neither PR adds a name to look
+> for. Nobody in this session ran a deploy. **Unknown is not "not deployed"
+> and is not "deployed": the next deploy must assume all five ship.**
+>
+> **Before the deploy.** #888, #889 and #897 each touch a gated area
+> (authorization, scoring, billing). Read each PR body for its own deploy steps
+> and after-deploy checks; this box does not carry them, because this session
+> did not build those PRs and did not read them.
+>
+> **Order (AGENTS.md §3).**
+> 1. `git -C D:\march-melee-pools pull --ff-only origin main`
+> 2. `npm --prefix functions ci`
+> 3. Functions first: `npx firebase deploy --only functions --project gridiron-gamble-uzuqo`
+> 4. Then rules: `npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo`
+> 5. Verify by name: `npx firebase functions:list | Select-String "correctBracketAwards"` must print a line.
+> 6. `www` redeploy in Coolify. `src/services/emailService.ts` (#900) is in the
+>    frontend bundle, and a `www` build from `main` also ships the frontend
+>    parts of #888, #889 and #897.
+>
+> **Until then:** production emails keep the old indigo, and
+> `correctBracketAwards` does not exist in production.
+>
+> **Also shipped this week, frontend only:** #898 (Super Admin Pools `CLOSED`
+> badge readable in the light theme, `3abdb8bf`). Kevin redeployed `www` after
+> it; nobody in this session viewed the badge live.
+
 > ## 🟢 2026-12-13 — **FIVE OPEN PRs MERGED, `www` REDEPLOYED. #856 IS PARKED UNTIL AFTER THE SUPER BOWL. NO FUNCTIONS OR RULES DEPLOY.**
 >
 > Six pull requests were open and behind `main`. Kevin merged five of them on
