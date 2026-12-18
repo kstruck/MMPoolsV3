@@ -1,6 +1,6 @@
 # PLAN: let a live Unlimited Pass activate a pool
 
-> **STATUS: DRAFT 2026-12-17. Waiting for Kevin on D1 and D2. No code written.
+> **STATUS: SIGNED 2026-12-18. Kevin approved option A for D1 and D2. Not merged, not deployed.
 > Codex reviewed it three times and did not approve it; every finding is
 > answered in the review log.**
 > Finding 3 of the 2026-12-15 code audit. Tracker:
