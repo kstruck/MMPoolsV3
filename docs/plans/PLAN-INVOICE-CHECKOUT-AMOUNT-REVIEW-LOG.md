@@ -22,3 +22,11 @@ Round 1 answers 1, 2, 4, 5 and 6 were confirmed as fixed. The partial answer to
 | # | Finding | Response |
 |---|---|---|
 | 1 P1 | An old tab with a coupon that expired, or a price that changed, sends none of the three signals and still reaches a paid Stripe page for another amount. The server cannot tell a correct old tab from a wrong one. | **Accepted.** 3.3 is now one rule: a paid hosting checkout with no `expectedTotal` is refused. The three-signal table and the new read of the old fields are gone. The cost is the deploy order, now frontend first (section 6), and edits to existing tests that reach the paid path (S6). |
+
+## Round 3: 2026-12-18, VERDICT REVISE, 3 findings
+
+| # | Finding | Response |
+|---|---|---|
+| 1 High | S6 misses two paid direct calls in `tests/onboarding-flow.test.ts:350-429`. | **Accepted.** Added to S6 with the totals they get. |
+| 2 High | Section 4 still said "No `expectedTotal`: goes on as today", against 3.3. | **Accepted.** The line is removed. The price-0 case has its own line. |
+| 3 Medium | "Nothing is written" is false in the wizard: the launch step creates the trial pool before checkout. | **Accepted.** The plan now says what checkout does not write, states that the pool stays a trial as it does today on a failed checkout, and adds tests for both. |

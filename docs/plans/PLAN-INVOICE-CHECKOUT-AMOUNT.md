@@ -181,7 +181,13 @@ They cannot use it today either.
   gains `expectedTotal?: number` in its parameter type.
 - `BillingInvoiceCard` and `LaunchStep` send `quote.total`, the number they
   print. On `price-changed` they reload the quote and say: "The price changed
-  to $X. Check it and confirm again." Nothing is charged and nothing is written.
+  to $X. Check it and confirm again." Nothing is charged, and checkout writes
+  nothing: no `checkoutSessions` document, no coupon reservation, no
+  `billing.pendingSessionId`.
+- The launch step creates the pool before it calls checkout
+  (`LaunchStep.tsx:391-401`). So after a refusal there the pool exists, as a
+  trial, exactly as it does today when checkout cannot start (`:405-409`). The
+  second click reuses that pool (`:329-331`) and makes no second one.
 - **Add-on purchases are not covered.** `AddonUpgradeButton.tsx:23-27` shows no
   price by design, so there is no displayed amount to compare, and
   `tests/addon-purchase.test.ts` pins that. The Stripe page is the first price
@@ -203,6 +209,8 @@ Unit (root):
   callers pass `expectedTotal`.
 - Redeem row: a refusal from `redeemPoolCredit` shows the message and does not
   navigate.
+- Launch step: a `price-changed` refusal keeps the created pool id, and the
+  next click does not call create again.
 
 Functions unit:
 - Schema accepts `expectedTotal`, refuses a negative or non-finite one.
@@ -220,10 +228,11 @@ unset so no network call is possible):
 - Old tab, price 0 (free tier): goes on as today.
 - New screen (`expectedTotal: 29`), user holds old-style fields, price 29: goes
   on. The holder can still pay.
+- After each refusal on a trial pool: the pool is still a trial, with no
+  `checkoutSessions` document and no `billing.pendingSessionId`.
 - `expectedTotal: 0`, price 29: refused with `price-changed` and `total: 29`,
   nothing written.
 - `expectedTotal: 29`, price 29: goes on as today.
-- No `expectedTotal`: goes on as today.
 - A coupon that is valid at quote time and invalid at click time, with the
   discounted `expectedTotal`: refused, no coupon reservation.
 - The existing "one credit, three pools at price 0" test still passes, unedited.

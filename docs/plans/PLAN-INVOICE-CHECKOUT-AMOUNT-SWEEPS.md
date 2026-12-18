@@ -80,14 +80,17 @@ Tests that call `createCheckoutSession` and may reach the paid path with no
 `securityHardening.test.ts`, `simCreationBypass.test.ts`,
 `emulator/buyflowWebhook.emulator.test.ts`,
 `emulator/checkoutPricingType.emulator.test.ts`,
-`emulator/securityHardening.emulator.test.ts`. Each call that expects a paid
+`emulator/securityHardening.emulator.test.ts`, and in the root suite
+`tests/onboarding-flow.test.ts:350-405` and `:407-429` (two direct paid calls;
+they get the totals the server computes there, 49 and 59). Each call that
+expects a paid
 session gets the `expectedTotal` it would show, and nothing else in the test
 changes. A call that expects a refusal for another reason must still be refused
 for THAT reason: the new check sits after the ownership, pool-type and quote
 checks. The exact list of edited calls goes into the PR body.
 
 The source tests (`tests/addon-purchase.test.ts`,
-`tests/buyflow-quote-invariants.test.ts`, `tests/onboarding-flow.test.ts`,
+`tests/buyflow-quote-invariants.test.ts`,
 `tests/upgrade-carries-selection.test.ts`,
 `tests/callable-correlation-coverage.test.ts`) read source text; any that
 matches a removed line is listed in the PR body with the reason.
