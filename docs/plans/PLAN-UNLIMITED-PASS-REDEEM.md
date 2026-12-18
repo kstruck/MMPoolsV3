@@ -1,6 +1,8 @@
 # PLAN: let a live Unlimited Pass activate a pool
 
-> **STATUS: DRAFT 2026-12-17. Waiting for Kevin on D1 and D2. No code written.**
+> **STATUS: DRAFT 2026-12-17. Waiting for Kevin on D1 and D2. No code written.
+> Codex reviewed it three times and did not approve it; every finding is
+> answered in the review log.**
 > Finding 3 of the 2026-12-15 code audit. Tracker:
 > `docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`.
 > Companions: `PLAN-UNLIMITED-PASS-REDEEM-SWEEPS.md`,
@@ -66,6 +68,10 @@ size only).
   off too, and must be given again (see 4.4).
 - B: the add-ons stay on with no payment. One pass then gives the AI
   Commissioner to every pool, and each one costs API money.
+
+With A, the add-on purchase page does not remember what was ticked in the
+wizard. Once `billing.paid` exists, `addonSeed.ts:35-47` starts from what is
+unlocked, which is nothing. The commissioner ticks the add-ons again there.
 
 A Pool Credit does B today (see "Also found" 1). This plan does not change the
 credit path. The credit question goes to the tracker as its own finding.
@@ -176,9 +182,15 @@ The alternative is to keep every add-on that is on, which is option B.
 
 ### 4.5 Repeat requests
 
-- The pool is already active **and** `billing.passBundleId` is the pass the
-  request resolves to: success, nothing written. A lost reply can be sent again.
-- The pool is already active for any other reason: `failed-precondition`, as
+This test runs after the owner check and **before** the pass is tested for
+being live, because of D1: the pool stays active after the pass ends, so a late
+retry must still get its answer.
+
+- The pool is active with `paidVia: 'pass'`, the caller owns the bundle in
+  `billing.passBundleId`, the request names that bundle or no bundle, and it
+  names no `creditId`: success, nothing written. A lost reply can be sent again,
+  also after the pass has expired or was revoked.
+- The pool is already active in any other case: `failed-precondition`, as
   today.
 
 ### 4.6 Screens
@@ -194,7 +206,9 @@ Unit (`functions/src/__tests__/entitlements.test.ts`, the existing fake):
 
 - a named live pass activates the pool and spends no credit;
 - two pools on one pass; the pass document is unchanged;
-- the same pool and pass again: success, no second write;
+- the same pool and pass again: success, no second write; the same after the
+  pass has expired, and after it was revoked;
+- `addonSeed` on a pass-activated pool starts with no add-on ticked (D2 = A);
 - expired term with status still `active`; status `revoked`; status `expired`;
 - another owner's pass; wrong pool type; pool larger than the pass limit;
 - a hard-closed pool type is refused before anything is written;

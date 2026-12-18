@@ -20,3 +20,17 @@ with the answer to each. Cap: 10 rounds.
 |---|---|---|
 | 1 P1 | The owner rule can block a legitimate manager. `isPoolOwnerOrManager` (`poolOps.ts:58-61`) is the rule the paid checkout uses. | **Accepted.** The redeem check becomes `isPoolOwnerOrManager`, which also refuses a pool with no owner field. The plan names the one case this changes on the credit path. |
 | 2 P2 | A free-tier pool activated by a pass keeps `billing.tier: 'free_tier'` and takes the one-free-pool slot (`stripe.ts:637-650`). | **Accepted, with a different fix.** The pass path writes `standard_tier` on the pool. The free-pool count in `createCheckoutSession` is not edited here, because finding 5 rewrites it. The same gap on the credit path is left to finding 5. |
+
+## Round 3: 2026-12-17, VERDICT REVISE, 2 findings
+
+Codex also reported that it found no server path that treats an active
+`standard_tier` pool with `pricePaid: 0` as a trial, as revenue or as money
+owed.
+
+| # | Finding | Response |
+|---|---|---|
+| 1 P2 | With D1 = A, a retry after the pass ended is refused by the liveness test, but 4.5 promises success. | **Accepted.** The repeat test runs before the liveness test. Two tests added. |
+| 2 P2 | With D2 = A, the add-on purchase page forgets the wizard's add-on choices (`addonSeed.ts:35-47`). | **Accepted as a stated consequence.** It is written under D2, and a test pins it. Keeping the choices without unlocking them needs a new field and is left out. |
+
+**Status after 3 rounds: not approved.** Findings went 6, 2, 2, and the last two
+were P2. The plan review stops here. The code gets its own rounds.
