@@ -10,9 +10,11 @@ import { SITE_ORIGIN } from "./lib/siteConfig";
 export const BASE_URL = SITE_ORIGIN;
 export const LOGO_URL = `${BASE_URL}/email-logo.png`;
 
-export const escapeHtml = (unsafe: string): string => {
+export const escapeHtml = (unsafe: unknown): string => {
     if (!unsafe) return "";
-    return unsafe
+    // String(): pool and profile fields reach this untyped, and a number or a
+    // list there must not throw away the whole email.
+    return String(unsafe)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -31,10 +33,18 @@ export const STYLES = {
     buttonContainer: "margin-top: 30px; text-align: center;"
 };
 
+/**
+ * `title`, `ctaLink` and `ctaText` are PLAIN TEXT and are escaped here, once, so
+ * a caller cannot forget: pool names reach `title` in a dozen places. Do not
+ * escape them before the call, or the reader sees `&#039;`.
+ *
+ * ⚠️ `bodyContent` is HTML. Every user-supplied value in it must go through
+ * `escapeHtml` at the call site.
+ */
 export const renderEmailHtml = (title: string, bodyContent: string, ctaLink?: string, ctaText?: string) => {
     const buttonHtml = ctaLink ? `
         <div style="${STYLES.buttonContainer}">
-            <a href="${ctaLink}" style="${STYLES.button}">${ctaText || 'View Pool'}</a>
+            <a href="${escapeHtml(ctaLink)}" style="${STYLES.button}">${escapeHtml(ctaText || 'View Pool')}</a>
         </div>
     ` : '';
 
@@ -52,7 +62,7 @@ export const renderEmailHtml = (title: string, bodyContent: string, ctaLink?: st
         </div>
         
         <div style="padding: 0 20px;">
-            <h1 style="${STYLES.h1}">${title}</h1>
+            <h1 style="${STYLES.h1}">${escapeHtml(title)}</h1>
             
             ${bodyContent}
             

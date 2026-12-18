@@ -10,18 +10,6 @@
   <!-- Viewport for Mobile (CRITICAL) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <!-- <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self';
-    script-src  'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://*.firebaseapp.com;
-    style-src   'self' 'unsafe-inline' https://fonts.googleapis.com;
-    font-src    'self' https://fonts.gstatic.com;
-    img-src     'self' data: blob: https://*.espncdn.com https://*.espn.com https://a.espncdn.com https:;
-    connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.firebase.com https://*.firebaseapp.com https://www.google-analytics.com https://site.api.espn.com https://generativelanguage.googleapis.com wss://*.firebaseio.com https://us-central1-gridiron-gamble-uzuqo.cloudfunctions.net;
-    frame-src   'self' https://*.firebaseapp.com https://accounts.google.com;
-    object-src  'none';
-    base-uri    'self';
-  " /> -->
-
   <!-- Theme Color (Mobile) -->
   <meta name="theme-color" content="#faf5e9" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#141411" media="(prefers-color-scheme: dark)" />
@@ -33,11 +21,11 @@
   <link rel="apple-touch-icon" href="/brand/captain-180.png" sizes="180x180" />
   <link rel="manifest" href="/manifest.webmanifest" />
 
-  <title>Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools</title>
+  <title>Office Football Pools &amp; Super Bowl Squares | March Melee Pools</title>
 
   <!-- Meta description -->
   <meta name="description"
-    content="Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group." />
+    content="Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools." />
 
   <meta name="keywords"
     content="Super Bowl Squares, NFL Playoff Pool, March Madness Bracket, Sports Betting, Office Sports Pools, Host Sports Pools, Online Pool Manager, free online pools, football pool software" />
@@ -49,18 +37,18 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="March Melee Pools" />
   <meta property="og:url" content="https://www.marchmeleepools.com/" />
-  <meta property="og:title" content="Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools" />
+  <meta property="og:title" content="Office Football Pools &amp; Super Bowl Squares | March Melee Pools" />
   <meta property="og:description"
-    content="Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group." />
+    content="Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools." />
   <meta property="og:image" content="https://www.marchmeleepools.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools" />
+  <meta name="twitter:title" content="Office Football Pools &amp; Super Bowl Squares | March Melee Pools" />
   <meta name="twitter:description"
-    content="Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group." />
+    content="Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools." />
   <meta name="twitter:image" content="https://www.marchmeleepools.com/og-image.png" />
 
   <!-- Organization structured data -->
@@ -111,14 +99,9 @@
 
   <script type="module" src="/src/main.tsx"></script>
 
-  <!-- Deferred Google Analytics (moved to end of body to avoid render-blocking) -->
+  <!-- Deferred Google Analytics (end of body so it never blocks render).
+       Started from src/analytics.ts. Do not add inline scripts: the next CSP blocks them. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-V051BTG0JZ"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-V051BTG0JZ');
-  </script>
 
 </body>
 

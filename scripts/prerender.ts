@@ -18,6 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderOddsPage, oddsPath } from './render-odds';
 import { renderSquaresShell } from './squares-shell';
+import { serializeJsonLd } from '../shared/jsonLd';
 import { SEO_CONFIG, SITE_URL, DEFAULT_OG_IMAGE } from '../src/seoConfig';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +57,7 @@ function renderRoute(path: string, template: string): string {
     const head: string[] = [`  <link rel="canonical" href="${url}" data-prerender />`];
     if (seo.keywords) head.push(`  <meta name="keywords" content="${escapeHtml(seo.keywords)}" />`);
     for (const schema of seo.schemas ?? []) {
-        head.push(`  <script type="application/ld+json">${JSON.stringify(schema)}</script>`);
+        head.push(`  <script type="application/ld+json">${serializeJsonLd(schema)}</script>`);
     }
     html = html.replace('</head>', '<!-- route-head -->\n' + head.join('\n') + '\n<!-- end-route-head -->\n</head>');
 

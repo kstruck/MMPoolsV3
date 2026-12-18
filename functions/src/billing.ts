@@ -25,6 +25,7 @@ import { withHeartbeat } from "./lib/heartbeat";
 import { billingEnforceVerdict } from "./lib/heartbeatVerdicts";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { renderEmailHtml, escapeHtml, BASE_URL } from "./emailStyles";
+import { maskEmail } from "./lib/maskPii";
 import { sendEmail } from "./reminders";
 
 // Fail-open billing config for readers (never stall the buy-flow on a malformed
@@ -274,7 +275,12 @@ export const validateBillingAccess = validated(
 
 // =============================================================================
 // 3. redeemCoupon — Callable Function
-//    Atomically validates and redeems a coupon code within a Firestore transaction
+//    VALIDATES a coupon and reports its discount. It does not consume a use.
+//
+//    It used to add to `usesCount` and `usageLog` while applying nothing, so a
+//    pool owner calling it in a loop could spend a limited coupon for everybody.
+//    Checkout is what applies a discount, and it reserves and confirms the use
+//    itself (stripe.ts).
 // =============================================================================
 
 export const redeemCoupon = validated(
@@ -295,7 +301,7 @@ export const redeemCoupon = validated(
         throw new HttpsError("permission-denied", "You must be the pool owner to redeem a coupon.");
     }
 
-    // --- Transaction: Validate & Redeem ---
+    // --- Validate against one consistent read ---
     const result = await db.runTransaction(async (transaction) => {
         // Find coupon by code
         const couponQuery = await transaction.get(
@@ -342,14 +348,6 @@ export const redeemCoupon = validated(
                 throw new HttpsError("failed-precondition", `This coupon is not valid for ${poolType} pools.`);
             }
         }
-
-        // --- Apply Redemption ---
-        const usageEntry = { userId, poolId, usedAt: now };
-
-        transaction.update(couponDoc.ref, {
-            usesCount: FieldValue.increment(1),
-            usageLog: FieldValue.arrayUnion(usageEntry),
-        });
 
         return {
             valid: true,
@@ -421,7 +419,7 @@ export const onPoolParticipantChange = onDocumentWritten("pools/{poolId}", async
         const subject = `🚫 Locked: Your pool "${after.name}" has reached the Free Plan limit!`;
         const body = `
             <p>Hi there,</p>
-            <p>Your pool <strong>${after.name}</strong> has reached the maximum limit of <strong>${FREE_PLAN_PARTICIPANT_CAP} participants</strong> allowed on the Free Plan.</p>
+            <p>Your pool <strong>${escapeHtml(after.name)}</strong> has reached the maximum limit of <strong>${FREE_PLAN_PARTICIPANT_CAP} participants</strong> allowed on the Free Plan.</p>
             
             <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 12px; padding: 16px; margin: 20px 0; color: #991b1b; font-family: sans-serif;">
                 <p style="margin: 0; font-weight: bold; font-size: 16px;">Participant Entries Locked 🚫</p>
@@ -436,13 +434,13 @@ export const onPoolParticipantChange = onDocumentWritten("pools/{poolId}", async
 
         updates["billing.notified10"] = true;
         updates["billing.notified8"] = true; // Mark 8 as true too
-        console.log(`[onPoolParticipantChange] Limit reached (${FREE_PLAN_PARTICIPANT_CAP}/${FREE_PLAN_PARTICIPANT_CAP}) email queued for pool ${poolId} to manager ${managerEmail}`);
+        console.log(`[onPoolParticipantChange] Limit reached (${FREE_PLAN_PARTICIPANT_CAP}/${FREE_PLAN_PARTICIPANT_CAP}) email queued for pool ${poolId} to manager ${maskEmail(managerEmail)}`);
     } else if (shouldNotify8) {
         // Send 8 players approaching warning email
         const subject = `⚠️ Action Required: Your pool "${after.name}" is approaching the Free Plan limit!`;
         const body = `
             <p>Hi there,</p>
-            <p>Your pool <strong>${after.name}</strong> currently has <strong>${count} participants</strong>, approaching the maximum limit of <strong>${FREE_PLAN_PARTICIPANT_CAP} participants</strong> allowed on the Free Plan.</p>
+            <p>Your pool <strong>${escapeHtml(after.name)}</strong> currently has <strong>${count} participants</strong>, approaching the maximum limit of <strong>${FREE_PLAN_PARTICIPANT_CAP} participants</strong> allowed on the Free Plan.</p>
             
             <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: 12px; padding: 16px; margin: 20px 0; color: #92400e; font-family: sans-serif;">
                 <p style="margin: 0; font-weight: bold; font-size: 16px;">Approaching Limit: ${count}/${FREE_PLAN_PARTICIPANT_CAP} Players ⚠️</p>
@@ -456,7 +454,7 @@ export const onPoolParticipantChange = onDocumentWritten("pools/{poolId}", async
         await sendEmail(db, managerEmail, subject, html);
 
         updates["billing.notified8"] = true;
-        console.log(`[onPoolParticipantChange] Approaching limit (${FREE_PLAN_WARNING_AT}/${FREE_PLAN_PARTICIPANT_CAP}) email queued for pool ${poolId} to manager ${managerEmail}`);
+        console.log(`[onPoolParticipantChange] Approaching limit (${FREE_PLAN_WARNING_AT}/${FREE_PLAN_PARTICIPANT_CAP}) email queued for pool ${poolId} to manager ${maskEmail(managerEmail)}`);
     }
 
     if (Object.keys(updates).length > 0) {

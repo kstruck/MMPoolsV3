@@ -360,7 +360,7 @@ Sent via March Melee Pools Central FAQ Support Form
                     {/* Content Pane */}
                     <div className="flex-grow">
                         {/* Sub Navigation (View Modes) */}
-                        <div className={`flex ${contentCard} p-1.5 rounded-2xl gap-1 mb-8`}>
+                        <div className={`flex flex-wrap ${contentCard} p-1.5 rounded-2xl gap-1 mb-8`}>
                             {[
                                 { id: 'overview' as ViewMode, label: 'How it Works', icon: BookOpen },
                                 { id: 'strategy' as ViewMode, label: 'Strategy Guide', icon: Lightbulb },
@@ -640,6 +640,11 @@ Sent via March Melee Pools Central FAQ Support Form
                 </div>
             </main>
 
+            <section data-guide="P15" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">Before picks close</h2>
+                <p className="mt-3 leading-relaxed">Players — Open the original invitation with the account you joined with. Guests should use the same device and browser. Check the deadline, save and reopen the entry to confirm your picks.</p>
+                <p className="mt-3 leading-relaxed">Commissioners — Confirm the time zone, entry rules and payment arrangements. Review missing submissions while changes are still allowed.</p>
+            </section>
             <Footer />
         </div>
     );

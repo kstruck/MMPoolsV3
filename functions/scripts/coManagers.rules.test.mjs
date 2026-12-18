@@ -189,7 +189,10 @@ await check('C11 — a co-commissioner CAN read audit',
 await check('C11 — a co-commissioner CAN read shareClicks',
     assertSucceeds(getDoc(doc(alice, 'pools', POOL, 'shareClicks', 'c1'))));
 await check('C11 — a co-commissioner CAN write an announcement',
-    assertSucceeds(setDoc(doc(alice, 'pools', POOL, 'announcements', 'n1'), { text: 'hi', authorUid: ALICE })));
+    assertSucceeds(setDoc(doc(alice, 'pools', POOL, 'announcements', 'n1'), {
+        // The payload AnnouncementManager sends; the rules check its shape.
+        poolId: POOL, authorId: ALICE, subject: 'Hi', message: 'Hello all', createdAt: Date.now(), readBy: [],
+    })));
 await check('K7 — a co-commissioner CANNOT read squarePrivate',
     assertFails(getDoc(doc(alice, 'pools', POOL, 'squarePrivate', 's1'))));
 const bobCtx = env.authenticatedContext(BOB).firestore();

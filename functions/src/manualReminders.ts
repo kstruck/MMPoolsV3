@@ -60,7 +60,7 @@ export const sendManualReminder = validated(
     if (!poolSnap.exists) {
         throw new HttpsError("not-found", "Pool not found.");
     }
-    const pool = { id: poolSnap.id, ...poolSnap.data() } as any;
+    const pool = { ...poolSnap.data(), id: poolSnap.id } as any;
     // Unconfirmed SUPER_ADMIN claims are stripped (Phase 3, PLAN-API-TRUST-BOUNDARY).
     assertPoolOwnerOrSuperAdmin(pool, uid, await confirmedAdminClaim(request));
 

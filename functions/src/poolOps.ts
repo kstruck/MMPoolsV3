@@ -137,6 +137,10 @@ const PRIVILEGED_POOL_FIELDS = [
     // envelope cannot write an unvalidated `couponCode` to the pool's top level,
     // where nothing would ever check it but a reader might trust it.
     'couponCode',
+    // Addresses the server mails when a square is released. `joinWaitlist` adds to
+    // it one throttled address at a time; a creator who could seed it would have a
+    // mailing list with our name on it.
+    'waitlist',
 ];
 
 // Sim harness trust anchor (PLAN-TEST-SUITE 8f): simRunId is stripped from

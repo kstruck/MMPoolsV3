@@ -17,7 +17,7 @@ import { resolveOwnerNames, pendingOwnerUids, nextRetryDelay, ownerNameCacheFor,
 import { dbService } from '../../services/dbService';
 import { shareTrackingService, type ShareStats } from '../../services/shareTrackingService';
 import { calculateCorrectPicks } from '../../utils/bracketScoring';
-import { isPoolManager, isSuperAdmin } from '../../utils/auth';
+import { isPoolManager, isPoolOwner, isSuperAdmin } from '../../utils/auth';
 import { DateTimePicker } from './DateTimePicker';
 import { PickHistory } from './PickHistory';
 import { WhoToRootFor } from './WhoToRootFor';
@@ -103,6 +103,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     // Create Entry Name Modal
     const [showNameModal, setShowNameModal] = useState(false);
     const [newNameInput, setNewNameInput] = useState('');
+    const [joinPassword, setJoinPassword] = useState('');
 
     // Manager tab interactive state
     const [commissionerDraft, setCommissionerDraft] = useState(pool.commissionerMessage || '');
@@ -167,6 +168,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     const [clearPassword, setClearPassword] = useState(false);
     const poolHasPassword = Boolean(
         (pool as unknown as { hasPoolPassword?: boolean }).hasPoolPassword
+        || (pool as unknown as { gridPassword?: string }).gridPassword
         || pool.accessControl?.password,
     );
 
@@ -176,6 +178,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     const toggleSection = (key: string) => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
 
     const isManager = isPoolManager(user, pool);
+    // The server asks for the password on a newcomer's first entry only.
+    const needsJoinPassword = poolHasPassword && !isPoolOwner(user, pool) && !(pool.participantIds ?? []).includes(user?.id ?? '');
     /**
      * The pool's billing, read ONCE and typed — the AI Commissioner gate and the
      * mid-season add-on offer both need it, and `(pool as any)` would be two new
@@ -599,7 +603,10 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         setSubmitting(true);
         setError(null);
         try {
-            const result = await dbService.createBracketEntry(pool.id, { name: finalName });
+            const result = await dbService.createBracketEntry(pool.id, {
+                name: finalName,
+                ...(needsJoinPassword ? { password: joinPassword } : {}),
+            });
             if (result.success && result.entryId) {
                 setActiveEntryId(result.entryId);
                 setPicks({});
@@ -614,7 +621,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         } finally {
             setSubmitting(false);
         }
-    }, [pool.id, entryName, setIsCreating, entries]);
+    }, [pool.id, entryName, setIsCreating, entries, needsJoinPassword, joinPassword]);
 
     // Save picks (draft)
     const handleSaveDraft = useCallback(async () => {
@@ -2367,7 +2374,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         className={`w-full bg-surface border ${isNameTaken && newNameInput.trim() !== '' ? 'border-brandred-500/50 focus:ring-brandred-500' : 'border-line focus:ring-gold-500'} rounded-lg px-4 py-3 text-[color:var(--text)] focus:ring-2 focus:border-transparent outline-none transition-ui placeholder:text-faint`}
                                         autoFocus
                                         onKeyDown={(e) => {
-                                            if (e.key === 'Enter' && newNameInput.trim() && !isNameTaken) {
+                                            if (e.key === 'Enter' && newNameInput.trim() && !isNameTaken && !(needsJoinPassword && !joinPassword)) {
                                                 setShowNameModal(false);
                                                 handleCreateEntry(newNameInput.trim());
                                             }
@@ -2383,6 +2390,23 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                     )}
                                 </div>
 
+                                {needsJoinPassword && (
+                                    <div>
+                                        <label htmlFor="bracketpooldashboard-join-password" className="block text-sm font-medium text-muted mb-1">
+                                            Pool Password
+                                        </label>
+                                        <input id="bracketpooldashboard-join-password"
+                                            type="password"
+                                            autoComplete="off"
+                                            maxLength={200}
+                                            value={joinPassword}
+                                            onChange={(e) => setJoinPassword(e.target.value)}
+                                            placeholder="Ask the pool manager"
+                                            className="w-full bg-surface border border-line focus:ring-gold-500 rounded-lg px-4 py-3 text-[color:var(--text)] focus:ring-2 focus:border-transparent outline-none transition-ui placeholder:text-faint"
+                                        />
+                                    </div>
+                                )}
+
                                 <div className="flex gap-3 pt-2">
                                     <button
                                         onClick={() => setShowNameModal(false)}
@@ -2392,12 +2416,12 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                     </button>
                                     <button
                                         onClick={() => {
-                                            if (newNameInput.trim() && !isNameTaken) {
+                                            if (newNameInput.trim() && !isNameTaken && !(needsJoinPassword && !joinPassword)) {
                                                 setShowNameModal(false);
                                                 handleCreateEntry(newNameInput.trim());
                                             }
                                         }}
-                                        disabled={!newNameInput.trim() || isNameTaken || submitting}
+                                        disabled={!newNameInput.trim() || isNameTaken || submitting || (needsJoinPassword && !joinPassword)}
                                         className="flex-1 bg-gold-foil hover:brightness-105 text-navy-900 px-4 py-2 rounded-lg transition-ui font-display font-bold uppercase tracking-[0.05em] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     >
                                         {submitting ? <Loader2 size={16} className="animate-spin" /> : null}

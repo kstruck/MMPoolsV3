@@ -58,6 +58,11 @@ export const CharityPage: React.FC<CharityPageProps> = ({ user, isManager = fals
                     />
                 </div>
             </section>
+            <section data-guide="P16" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">What if the board only partly fills?</h2>
+                <p className="mt-3 leading-relaxed">Suppose the group sets aside 20% for the cause. At $5 each, 34 paid squares bring in $170. That leaves $34 for the fundraiser and $136 for prizes. With all 100 paid, those amounts become $100 and $400.</p>
+                <p className="mt-3 leading-relaxed">Track reservations and payments separately. Explain who collects the money, how unfilled winners are handled and when the organizer will share a receipt.</p>
+            </section>
             <Footer />
         </div>
     );

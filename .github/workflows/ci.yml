@@ -39,6 +39,10 @@ jobs:
       - name: Build (tsc -b + vite + prerender)
         run: npm run build:static
 
+      # What visitors download: no secrets, no source maps, no App Check debug token.
+      - name: Scan the built site for secrets
+        run: node scripts/scanBundle.mjs
+
       # REQUIRED: Cloud Functions typecheck. Use the npm script (not bare tsc)
       # so it first mirrors repo-root shared/ into src/shared/ — that dir is
       # generated (gitignored), so a bare `tsc --noEmit` can't resolve it.

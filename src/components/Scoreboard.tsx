@@ -442,7 +442,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                         <p className="text-muted mt-1">Real-time scores from ESPN</p>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
                         {lastUpdated && (
                             <span className="text-xs text-muted num">
                                 Updated: {lastUpdated.toLocaleTimeString()}
@@ -468,7 +468,7 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                 </div>
 
                 {/* Tabs */}
-                <div className="flex gap-2 mb-6">
+                <div className="flex flex-wrap gap-2 mb-6">
                     <button
                         onClick={() => setActiveTab('nfl')}
                         className={`px-6 py-3 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 flex items-center gap-2 ${activeTab === 'nfl' ? 'bg-gold-foil text-navy-900' : 'bg-surface text-muted hover:bg-cream'}`}
@@ -540,6 +540,11 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                 )}
             </main>
 
+            <section data-guide="P23" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">Reading the score</h2>
+                <p className="mt-3 leading-relaxed">Check the sport, game status and last update. A scheduled game has not started. A live score can change. For Squares, use the score at the checkpoint your pool pays on.</p>
+                <p className="mt-3 leading-relaxed">Open your pool for standings and any scoring adjustments. If something looks off, note the game, period and update time for the commissioner.</p>
+            </section>
             <Footer />
         </div>
     );

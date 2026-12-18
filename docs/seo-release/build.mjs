@@ -10,6 +10,8 @@ const dir='docs/seo-release/',out=dir+'dist/'
 const read=file=>readFileSync(file,'utf8').replaceAll('\r','')
 const save=(file,value)=>writeFileSync(out+file,value)
 const routes=JSON.parse(read(dir+'routes.json'))
+// Already shipped destinations remain available to new articles.
+for(const n of [3,4]) if(existsSync('public'+new URL(routes[n].url).pathname+'/index.html')) routes[n].status='Existing'
 Object.assign(routes[6],home)
 Object.assign(routes[5],{heading:'Super Bowl squares odds by quarter',description:'Explore ten Super Bowls from 2016 to 2025. Count the winning score digits at each break and download the data.'})
 Object.assign(routes[23],{title:'How to read live scores | March Melee Pools',heading:'How to read a live score',description:'Understand the game status, time of the last update and where to confirm your pool result.'})

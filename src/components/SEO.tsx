@@ -1,4 +1,5 @@
 import React from 'react';
+import { serializeJsonLd } from '@shared/jsonLd';
 
 interface SEOProps {
     title: string;
@@ -63,7 +64,7 @@ export const SEO: React.FC<SEOProps> = ({
                 <script
                     key={index}
                     type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+                    dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
                 />
             ))}
         </>

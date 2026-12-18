@@ -321,37 +321,20 @@ export const publishBracketPool = validated(
     return { success: true, slug: slugLower };
 });
 
-// ----------------------------------------------------------------------------
-// Join Bracket Pool
-// ----------------------------------------------------------------------------
-export const joinBracketPool = validated(
-    { schema: joinBracketPoolSchema, label: "joinBracketPool", appCheck: "monitor" },
-    async (data, request) => {
-    const { poolId, password } = data;
-    const uid = request.auth!.uid;
-
-    const db = admin.firestore();
-    const poolRef = db.collection("pools").doc(poolId);
-    const poolDoc = await poolRef.get();
-
-    if (!poolDoc.exists) {
-        throw new HttpsError("not-found", "Pool not found.");
-    }
-
-    const poolData = poolDoc.data() as BracketPool;
-
-    // Check Password — PLAN-AUDIT-AUTH-HARDENING Phase B.
-    //
-    // The material is read from `pools/{id}/private/access` first and from the
-    // legacy public fields only while the migration has not reached this pool.
-    // Three formats verify: PBKDF2 `salt:hash` (canonical), a legacy bare
-    // sha256 digest, and — for pools whose password only ever existed as
-    // `gridPassword` / `accessControl.password` — the legacy PLAINTEXT.
-    //
-    // ⚠️ THE PLAINTEXT BRANCH IS NOT A NEW ACCEPTANCE. That value is what the
-    // old squares gate compared against in the browser; refusing it here would
-    // lock out every pool whose commissioner set a password before tonight,
-    // without removing any exposure the migration does not already remove.
+/**
+ * Refuse unless `password` opens this pool, or the pool has no password.
+ *
+ * Shared by `joinBracketPool` and `createBracketEntry`. The second one did not
+ * check at all, and it is the call the site makes: a bracket password was
+ * stored, shown as set, and never asked for.
+ */
+export async function assertBracketPassword(
+    db: admin.firestore.Firestore,
+    poolId: string,
+    poolData: BracketPool,
+    uid: string,
+    password: string | null | undefined,
+): Promise<void> {
     const secret = await readPoolSecret(db, poolId, poolData as unknown as Record<string, unknown>);
     if (hasSecret(secret)) {
         if (!password) {
@@ -385,6 +368,45 @@ export const joinBracketPool = validated(
             }
         }
     }
+}
+
+// ----------------------------------------------------------------------------
+// Join Bracket Pool
+// ----------------------------------------------------------------------------
+export const joinBracketPool = validated(
+    { schema: joinBracketPoolSchema, label: "joinBracketPool", appCheck: "monitor" },
+    async (data, request) => {
+    const { poolId, password } = data;
+    const uid = request.auth!.uid;
+
+    const db = admin.firestore();
+    const poolRef = db.collection("pools").doc(poolId);
+    const poolDoc = await poolRef.get();
+
+    if (!poolDoc.exists) {
+        throw new HttpsError("not-found", "Pool not found.");
+    }
+
+    const poolData = poolDoc.data() as BracketPool;
+    // `participantIds` is what every membership check reads. Accepting any pool
+    // id here let a caller enter an NFL pool's roster past its capacity gate.
+    if (poolData.type !== 'BRACKET') {
+        throw new HttpsError("failed-precondition", "This is not a bracket pool.");
+    }
+
+    // Check Password — PLAN-AUDIT-AUTH-HARDENING Phase B.
+    //
+    // The material is read from `pools/{id}/private/access` first and from the
+    // legacy public fields only while the migration has not reached this pool.
+    // Three formats verify: PBKDF2 `salt:hash` (canonical), a legacy bare
+    // sha256 digest, and — for pools whose password only ever existed as
+    // `gridPassword` / `accessControl.password` — the legacy PLAINTEXT.
+    //
+    // ⚠️ THE PLAINTEXT BRANCH IS NOT A NEW ACCEPTANCE. That value is what the
+    // old squares gate compared against in the browser; refusing it here would
+    // lock out every pool whose commissioner set a password before tonight,
+    // without removing any exposure the migration does not already remove.
+    await assertBracketPassword(db, poolId, poolData, uid, password);
 
     // Add to members subcollection (to track who has joined/viewing rights)
     // This allows us to query "my pools" efficiently and check permissions.
@@ -397,9 +419,14 @@ export const joinBracketPool = validated(
     // Also add to pool participants subcollection or count?
     // For now, let's just track in user profile for "My Pools" list logic.
     // Ideally we increment a counter on the pool safely.
-    await poolRef.update({
-        participantCount: FieldValue.increment(1),
-        participantIds: FieldValue.arrayUnion(uid)
+    // Counted once per person: a repeat call must not inflate the total.
+    await db.runTransaction(async (t) => {
+        const fresh = (await t.get(poolRef)).data() as { participantIds?: string[] } | undefined;
+        if (fresh?.participantIds?.includes(uid)) return;
+        t.update(poolRef, {
+            participantCount: FieldValue.increment(1),
+            participantIds: FieldValue.arrayUnion(uid)
+        });
     });
 
     return { success: true };

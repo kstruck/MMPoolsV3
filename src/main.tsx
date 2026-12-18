@@ -10,6 +10,9 @@ import { ToastProvider } from './components/ui/Toast'
 import { MotionConfig } from 'framer-motion'
 import { initSentry, installGlobalErrorHandlers } from './sentry'
 import { errorHandler, ErrorSeverity } from './services/errorHandler'
+import { startAnalytics } from './analytics'
+
+startAnalytics()
 
 // Fire-and-forget: initSentry() dynamically imports @sentry/react, so this
 // must never block first paint. Swallow a load failure (e.g. offline) —
