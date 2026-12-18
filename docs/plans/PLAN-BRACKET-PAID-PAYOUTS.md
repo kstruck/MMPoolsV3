@@ -1,7 +1,8 @@
 # PLAN: only paid bracket entries can be awarded prize money
 
 > **STATUS: SIGNED 2026-12-16. Kevin chose option A for D1 ("Only paid entries
-> win"), and D2 was stated as part of option A. Not merged, not deployed.**
+> win"), and D2 was stated as part of option A. Merged 2026-12-16 as PR 886.
+> Not deployed.**
 > Finding 1 of the 2026-12-15 code audit. Tracker:
 > `docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`.
 > Companions: `PLAN-BRACKET-PAID-PAYOUTS-SWEEPS.md`,

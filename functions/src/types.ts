@@ -318,6 +318,9 @@ export type AuditEventType =
     // PLAN-SPLIT-POT-SETTLEMENT: written in the same transaction as the flip,
     // payload {winners, prizePerEntry, pot, rebuyDuesExcluded, throughWeek}.
     | 'POOL_SETTLED'
+    // PLAN-BRACKET-AWARD-CORRECTIONS: written in the same transaction as the
+    // correction, payload {reason, previewId, pot, changes: [{id, from, to}]}.
+    | 'BRACKET_AWARDS_CORRECTED'
     // PLAN-CO-COMMISSIONERS D2: {op, uid, before, after, revision} — the pool's own
     // audit trail, not admin_audit (that is the SUPER_ADMIN actor log).
     | 'CO_COMMISSIONER_CHANGED'

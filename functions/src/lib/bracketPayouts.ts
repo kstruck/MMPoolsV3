@@ -1,6 +1,8 @@
 import { potBreakdown, type PotSettings } from "../shared/prizePot";
 import { splitPrizes } from "../shared/prizeSplit";
 import { payoutsSchema } from "../shared/schemas/common";
+import type { PayoutRecord } from "../shared/payoutRecords";
+import type { Tournament } from "../types";
 
 /**
  * Who wins money in a bracket pool, and how much (PLAN-BRACKET-PAID-PAYOUTS).
@@ -13,6 +15,7 @@ import { payoutsSchema } from "../shared/schemas/common";
 
 export interface PayoutEntry {
   id: string;
+  ownerUid?: string;
   rank?: number;
   paidStatus?: string;
   amountWon?: number;
@@ -25,7 +28,7 @@ export interface BracketPayoutSettings {
   charity?: PotSettings["charity"];
 }
 
-export type PayoutSkipReason = "ALREADY_AWARDED" | "PAID_ENTRY_NOT_RANKED" | "INVALID_PAYOUT_SETTINGS";
+export type PayoutSkipReason = "PAID_ENTRY_NOT_RANKED" | "INVALID_PAYOUT_SETTINGS";
 
 export type BracketPayoutPlan =
   /** Nothing to award: a free pool, nobody paid, or no prize places. */
@@ -44,11 +47,6 @@ export function planBracketPayouts(
   const paid = entries.filter((e) => e.paidStatus === "PAID");
   const pot = potBreakdown({ entryFee: settings.entryFee, charity: settings.charity }, paid.length)?.net;
   if (pot === undefined) return { kind: "none" };
-
-  // New awards beside old ones would leave two winners for one prize.
-  if (entries.some((e) => e.isWinner === true || (e.amountWon ?? 0) > 0)) {
-    return { kind: "skipped", reason: "ALREADY_AWARDED" };
-  }
 
   // Stored settings can predate the schema, so they are checked again here.
   const payouts = payoutsSchema.safeParse(settings.payouts ?? {});
@@ -79,4 +77,72 @@ export function planBracketPayouts(
   } catch (err) {
     return { kind: "skipped", reason: "INVALID_PAYOUT_SETTINGS", detail: (err as Error).message };
   }
+}
+
+/**
+ * Is every result in? `tournament.isFinalized` cannot answer this: only test and
+ * simulator code sets it to true. First Four games (round 0) carry no points.
+ */
+export function isTournamentFinished(tournament: Pick<Tournament, "games">): boolean {
+  const games = Object.values(tournament.games ?? {}).filter((g) => g.round >= 1);
+  const lastRound = Math.max(0, ...games.map((g) => g.round));
+  return games.filter((g) => g.round === lastRound).length === 1
+    && games.every((g) => g.status === "FINAL" && !!g.winnerTeamId);
+}
+
+export const hasSavedAward = (e: PayoutEntry): boolean => e.isWinner === true || (e.amountWon ?? 0) !== 0;
+
+export interface AwardChange {
+  id: string;
+  from: number;
+  to: number;
+}
+
+/** A person whose Payout Records do not agree with the awards this pool should have. */
+export interface LedgerConflict {
+  uid: string;
+  recorded: number;
+  intended: number;
+  /** The size of the live adjustments, without sign. Nothing says what they were for, so a person must look. */
+  adjustment: number;
+}
+
+/**
+ * Compare the awards a pool should have with the ones it has, and with what the
+ * payout ledger says was won (PLAN-BRACKET-AWARD-CORRECTIONS §4.1). A conflict
+ * means the pool must not be touched until a person corrects the ledger (D2).
+ */
+export function reconcileBracketAwards(
+  intended: ReadonlyArray<{ id: string; amount: number }>,
+  entries: ReadonlyArray<PayoutEntry>,
+  ledger: ReadonlyArray<Pick<PayoutRecord, "uid" | "amount" | "kind" | "supersededBy">>,
+): { changes: AwardChange[]; conflicts: LedgerConflict[] } {
+  const amountOf = new Map(intended.map((a) => [a.id, a.amount]));
+  const changes = entries
+    .map((e) => ({ id: e.id, from: e.amountWon ?? 0, to: amountOf.get(e.id) ?? 0, entry: e }))
+    .filter((c) => c.from !== c.to || hasSavedAward(c.entry) !== c.to > 0)
+    .map(({ id, from, to }) => ({ id, from, to }));
+
+  // Per person, not per entry: some records carry no entry id.
+  const people = new Map<string, LedgerConflict & { hasPlace: boolean }>();
+  for (const r of ledger) {
+    if (r.supersededBy || r.kind === "BONUS") continue;
+    const p = people.get(r.uid) ?? { uid: r.uid, recorded: 0, intended: 0, adjustment: 0, hasPlace: false };
+    people.set(r.uid, p);
+    if (r.kind === "PLACE") {
+      p.recorded += r.amount;
+      p.hasPlace = true;
+    } else if (r.amount !== 0) {
+      // Each one counts, so that +20 and -20 do not cancel out.
+      p.adjustment += Math.abs(r.amount);
+    }
+  }
+  for (const e of entries) {
+    const p = e.ownerUid ? people.get(e.ownerUid) : undefined;
+    if (p) p.intended += amountOf.get(e.id) ?? 0;
+  }
+  const conflicts = [...people.values()]
+    .filter((p) => p.adjustment !== 0 || (p.hasPlace && p.recorded !== p.intended))
+    .map(({ uid, recorded, intended, adjustment }) => ({ uid, recorded, intended, adjustment }));
+  return { changes, conflicts };
 }

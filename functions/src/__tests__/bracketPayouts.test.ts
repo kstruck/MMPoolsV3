@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planBracketPayouts, type PayoutEntry } from '../lib/bracketPayouts';
+import { planBracketPayouts, reconcileBracketAwards, isTournamentFinished, type PayoutEntry } from '../lib/bracketPayouts';
 
 /**
  * The money rule for bracket pools (PLAN-BRACKET-PAID-PAYOUTS, Kevin 2026-12-16:
@@ -115,8 +115,77 @@ describe('planBracketPayouts: refuses to guess', () => {
     expect(plan([entry('a', 1)], places(100), { charity: { enabled: true, percentage: 150 } }))
       .toMatchObject({ kind: 'skipped', reason: 'INVALID_PAYOUT_SETTINGS' });
   });
+});
 
-  it.each([{ amountWon: 20 }, { isWinner: true }])('skips a pool that already has an award, even an unpaid one: %o', (extra) => {
-    expect(plan([entry('free', 1, false, extra), entry('a', 2)])).toEqual({ kind: 'skipped', reason: 'ALREADY_AWARDED' });
+describe('reconcileBracketAwards: what has to change', () => {
+  const changes = (intended: Record<string, number>, entries: PayoutEntry[]) =>
+    reconcileBracketAwards(Object.entries(intended).map(([id, amount]) => ({ id, amount })), entries, []).changes;
+  const won = (amountWon: number) => ({ amountWon, isWinner: true });
+
+  it.each([
+    ['nothing, when the saved awards are right', { a: 20 }, [entry('a', 1, true, won(20)), entry('b', 2)], []],
+    ['both entries, when the winner changed', { b: 20 }, [entry('a', 2, true, won(20)), entry('b', 1)],
+      [{ id: 'a', from: 20, to: 0 }, { id: 'b', from: 0, to: 20 }]],
+    ['one entry, when its amount changed', { a: 30 }, [entry('a', 1, true, won(20))], [{ id: 'a', from: 20, to: 30 }]],
+    ['every winner, when nobody wins now', {}, [entry('a', 1, true, won(12)), entry('b', 2, true, won(8))],
+      [{ id: 'a', from: 12, to: 0 }, { id: 'b', from: 8, to: 0 }]],
+    ['an old award with cents', { a: 6 }, [entry('a', 1, true, won(6.67))], [{ id: 'a', from: 6.67, to: 6 }]],
+    ['a winner flag with no amount', {}, [entry('a', 1, true, { isWinner: true })], [{ id: 'a', from: 0, to: 0 }]],
+    ['a wrong amount with no winner flag', {}, [entry('a', 1, true, { amountWon: 5 })], [{ id: 'a', from: 5, to: 0 }]],
+  ] as Array<[string, Record<string, number>, PayoutEntry[], unknown[]]>)('changes %s', (_name, intended, entries, expected) => {
+    expect(changes(intended, entries)).toEqual(expected);
+  });
+});
+
+describe('reconcileBracketAwards: the payout ledger', () => {
+  const entries = [entry('a1', 1, true, { ownerUid: 'ann' }), entry('a2', 2, true, { ownerUid: 'ann' }), entry('b1', 3, true, { ownerUid: 'bob' })];
+  const intended = [{ id: 'a1', amount: 20 }, { id: 'a2', amount: 10 }];
+  const conflicts = (...ledger: Array<Parameters<typeof reconcileBracketAwards>[2][number]>) =>
+    reconcileBracketAwards(intended, entries, ledger).conflicts;
+
+  it('accepts records that add up for a person with two entries', () => {
+    expect(conflicts({ uid: 'ann', kind: 'PLACE', amount: 20 }, { uid: 'ann', kind: 'PLACE', amount: 10 })).toEqual([]);
+  });
+
+  it('reports a wrong amount, and a prize for someone who did not win', () => {
+    expect(conflicts({ uid: 'ann', kind: 'PLACE', amount: 20 }, { uid: 'bob', kind: 'PLACE', amount: 10 })).toEqual([
+      { uid: 'ann', recorded: 20, intended: 30, adjustment: 0 },
+      { uid: 'bob', recorded: 10, intended: 0, adjustment: 0 },
+    ]);
+  });
+
+  it('accepts a prize that was corrected to 0, and ignores the replaced record and bonuses', () => {
+    expect(conflicts(
+      { uid: 'bob', kind: 'PLACE', amount: 10, supersededBy: 'x' },
+      { uid: 'bob', kind: 'PLACE', amount: 0 },
+      { uid: 'bob', kind: 'BONUS', amount: 5 },
+    )).toEqual([]);
+  });
+
+  it('does not let an adjustment hide an old prize, or two adjustments hide each other', () => {
+    expect(conflicts({ uid: 'bob', kind: 'PLACE', amount: 20 }, { uid: 'bob', kind: 'ADJUSTMENT', amount: -20 })).toHaveLength(1);
+    expect(conflicts({ uid: 'bob', kind: 'ADJUSTMENT', amount: 20 }, { uid: 'bob', kind: 'ADJUSTMENT', amount: -20 })).toHaveLength(1);
+    expect(conflicts({ uid: 'bob', kind: 'ADJUSTMENT', amount: 0 })).toEqual([]);
+  });
+});
+
+describe('isTournamentFinished', () => {
+  const game = (round: number, over: object = {}) => ({ round, status: 'FINAL', winnerTeamId: 'W', ...over });
+  const finished = (...games: object[]) =>
+    isTournamentFinished({ games: Object.fromEntries(games.map((g, i) => [`g${i}`, g])) } as never);
+
+  it('needs one final, and every game decided', () => {
+    expect(finished(game(1), game(1), game(2))).toBe(true);
+    expect(finished(game(0, { status: 'SCHEDULED', winnerTeamId: null }), game(1), game(1), game(2))).toBe(true);
+  });
+
+  it.each([
+    ['there are no games', []],
+    ['the final is in progress', [game(1), game(1), game(2, { status: 'IN_PROGRESS' })]],
+    ['the final has no winner', [game(1), game(1), game(2, { winnerTeamId: null })]],
+    ['an earlier game is not finished', [game(1, { status: 'IN_PROGRESS' }), game(1), game(2)]],
+    ['the last round still has two games', [game(1), game(1)]],
+  ])('is false when %s', (_name, games) => {
+    expect(finished(...games)).toBe(false);
   });
 });

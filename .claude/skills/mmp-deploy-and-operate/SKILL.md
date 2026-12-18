@@ -643,7 +643,7 @@ Full runbook: `docs/annual-bracket-setup-runbook.md` (last updated March 2026). 
 3. Import: as SUPER_ADMIN in the app → Tournament Manager → select the "Men's 20XX" NCAA entry → "Import Data from ESPN" → expect ~67 games / ~69 teams; verify "R1 mapped:" lines in the `importTournamentFromESPN` function logs; confirm Midwest is not labeled West.
 4. UI checks: correct #1 seeds per region, seeds + records visible, mobile region tabs OK.
 5. Conference tournaments: `initializeBigEastTournamentHttp` / `initializeBig12TournamentHttp` callables seed skeletons; re-init also possible via the Operations tab or `functions/reinit_big12.js` (see §5).
-6. Live season: `scheduledBracketSync` (every 10 min) takes over; scoring is automatic. `scoreBracketEntries` / `finalizeTournamentPayouts` are SUPER_ADMIN callables for manual rescore and end-of-tournament payout finalization. WARNING: `finalizeTournamentPayouts` has no processed-marker — re-running re-sends recap emails.
+6. Live season: `scheduledBracketSync` (every 10 min) takes over; scoring is automatic. `scoreBracketEntries` / `finalizeTournamentPayouts` are SUPER_ADMIN callables for manual rescore and end-of-tournament payout finalization. A re-run is safe since 2026-12-16: it sends no second recap email and never changes a saved winner. To replace one, use `correctBracketAwards` (see mmp-pools-domain-reference §1.6).
 
 ### 4b. NFL season operations — as they exist TODAY (2026-07-06)
 

@@ -184,11 +184,17 @@ Triggers: `scheduledBracketSync` every 10 min (ESPN sync then rescore,
 - Pot = PAID entries × `settings.entryFee`, less charity. Prizes are whole
   dollars; what cannot be given out is logged as a remainder.
 - Ties among paid entries share the places they cover (`shared/prizeSplit.ts`).
-- A pool is skipped and named in `skippedPools` when it already has awards, a
-  paid entry has no valid rank, or its payout settings are invalid.
-- Known foot-guns: a pool with awards cannot be corrected by a re-run yet
-  (audit finding 2), and a re-run re-sends every season-recap email. Treat
-  re-runs as a change-control event.
+- It refuses an unfinished tournament (every game from round 1 up must be FINAL
+  with a winner; `tournament.isFinalized` is never true in production).
+- A pool is skipped and named in `skippedPools` when its saved awards differ
+  (`NEEDS_CORRECTION`), its Payout Records disagree (`LEDGER_CONFLICT`), its
+  saved ranks are older than the results (`STANDINGS_OUT_OF_DATE`: run Score
+  Bracket Entries), or its payout settings are invalid.
+- A re-run with no change writes no award and sends no second recap email.
+- **A saved winner is replaced only by `correctBracketAwards`** (SUPER_ADMIN, one
+  pool): `{poolId}` previews, then `{poolId, previewId, reason}` applies exactly
+  that preview and logs old and new amounts in the pool audit log. No screen
+  calls either function yet (PLAN-BRACKET-AWARD-CORRECTIONS).
 
 **Worked example:** entryFee $10, 20 PAID entries → pot $200. Payout places
 50/30/20. Two entries tied at rank 1: they consume places 1+2 (50+30=80%) and
