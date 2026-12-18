@@ -1,5 +1,25 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Root } from 'react-dom/client';
+
+// This entry point mounts its own roots, outside Testing Library. Unmount them
+// while jsdom still exists so HelpPanel's exit timer and subscriptions stop.
+const roots: Root[] = [];
+vi.mock('react-dom/client', async importOriginal => {
+    const client = await importOriginal<typeof import('react-dom/client')>();
+    return {
+        ...client,
+        createRoot(...args: Parameters<typeof client.createRoot>) {
+            const root = client.createRoot(...args);
+            roots.push(root);
+            return root;
+        },
+    };
+});
+afterEach(() => {
+    for (const root of roots.splice(0)) root.unmount();
+    vi.unstubAllGlobals();
+});
 
 const fake = vi.hoisted(() => ({
     user: null as null | { id: string; name: string; role: string },
@@ -50,5 +70,6 @@ it('shows the shared account menus, listens only to the current profile and rese
     await vi.waitFor(() => expect(header()).toContain('Get Started'));
     expect(fake.stop).toHaveBeenCalledOnce();
     expect(header()).not.toContain('Casey');
-    vi.unstubAllGlobals();
+    expect(roots).toHaveLength(2);
+    expect(document.querySelector('script[src*="googletagmanager"]')).toBeNull();
 });
