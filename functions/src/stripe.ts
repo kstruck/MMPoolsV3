@@ -64,6 +64,7 @@ import {
 } from "./shared/schemas/bundle";
 import { rethrowOrInternal } from "./lib/safeError";
 import { SITE_ORIGIN } from "./lib/siteConfig";
+import { assertShownAmount } from "./lib/checkoutAmount";
 
 const db = admin.firestore();
 
@@ -601,6 +602,12 @@ export const createCheckoutSession = validated(
             throw new HttpsError("invalid-argument", "Coupons apply to a pool's hosting purchase, not to add-ons bought later.");
         }
     }
+
+    // The amount the buyer's screen showed must be the amount computed here.
+    // Hosting only: the add-on button shows no price (AddonUpgradeButton.tsx).
+    // Throws, and it is placed before the free path, the Stripe gate and every
+    // write below. (PLAN-INVOICE-CHECKOUT-AMOUNT 3.3, 3.4)
+    if (!isAddonPurchase) assertShownAmount(input.expectedTotal, serverPrice);
 
     // Pending billable snapshot — copied to billing.paid ONLY on success.
     //
