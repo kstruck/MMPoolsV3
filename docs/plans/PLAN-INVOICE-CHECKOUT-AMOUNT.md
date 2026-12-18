@@ -1,0 +1,210 @@
+# PLAN: the invoice shows the amount that checkout charges
+
+**STATUS: DRAFT 2026-12-18. Not signed. No code written.**
+
+Audit finding 5 of the 2026-12-15 code audit (row 4 of
+`docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`). Plan-gated: money.
+
+Companion files: `PLAN-INVOICE-CHECKOUT-AMOUNT-SWEEPS.md`,
+`PLAN-INVOICE-CHECKOUT-AMOUNT-REVIEW-LOG.md`.
+
+## 1. What is wrong (read on `origin/main` @ `07fa457e`)
+
+The upgrade invoice (`src/components/billing/BillingInvoiceCard.tsx`) works out
+its total in the browser. The server works out the charge on its own. Three
+things make the two numbers differ.
+
+**1a. An old-style credit shows FREE, and checkout charges the price.**
+`BillingInvoiceCard.tsx:348-378` reads three fields on the user document:
+`freePoolsAvailable`, `poolCredits[]` and `activeBundleType` /
+`bundleExpiresAt`. With the "Apply Reusable Pool Credit" box ticked, or with an
+old-style pass, it sets the total to 0 and prints FREE (`:762`). The click sends
+`usedCredit` and `customCreditId` (`:481-482`).
+
+The server (`functions/src/stripe.ts:566`) takes `serverPrice = quote.total`. The
+quote never sees the credit. `:656-669` only checks that the credit exists. With
+a positive price the request goes on to the paid path (`:776` and below) and
+returns a Stripe page for the full amount. The old-style pass is never sent and
+the server never reads it.
+
+No silent charge happens: the commissioner still has to pay on the Stripe page.
+But the screen promised FREE and the next page asks for money.
+
+It has been this way since the quote engine arrived (`cb5b1348f`, 2026-07-07):
+`git log -S usedCreditValidated -- functions/src/stripe.ts` shows that one
+commit. An old-style credit has an effect in one case only: the price is already
+0 on a tier that is not the free tier, where the credit is the "reason" the
+server needs (`stripe.ts:675-678`,
+`securityHardening.emulator.test.ts:196-214`).
+
+**1b. The upgrade screen does not know the new entitlements.** The launch step
+reads `bundles/` and redeems through `redeemPoolCredit`
+(`LaunchStep.tsx:168-222`, `:421`). The invoice card reads only the old fields.
+So a commissioner who owns a new Pool Credit or Unlimited Pass can redeem it in
+the wizard and cannot on the upgrade screen. The rule that decides "which
+entitlement fits this pool" lives inline in `LaunchStep.tsx`.
+
+**1c. A "Previous payments" line that the server does not apply.**
+`BillingInvoiceCard.tsx:346` subtracts `billing.pricePaid` from the subtotal
+(`PricingPage.tsx:721` passes it). `stripe.ts` charges `quote.total` and
+subtracts nothing. A pool that is payable again after an earlier payment shows a
+lower total than Stripe asks for. Read in the code, not run.
+
+**1d. Nothing stops a price that changed between the screen and the click.** The
+server prices again at click time. A coupon that stopped being valid is dropped
+and "the pool pays full price" (`stripe.ts:797-800`). A config change does the
+same. The commissioner sees the new amount for the first time on the Stripe
+page.
+
+### Where the old fields stand
+
+This is a cutover that stopped half way (`docs/archive/NOTES-WAVE3B.md:70-84`):
+
+| Step | State |
+|---|---|
+| New model (`bundles/`, credits) | live; purchases and admin grants write it |
+| `scripts/migrate-entitlements.mjs` | exists, dry-run by default, **never run** per the archived notes |
+| Readers flipped | launch step yes; invoice card and `stripe.ts` no |
+| Old-field writers left | `referral.ts:58` still adds 1 to `freePoolsAvailable` at the referral threshold |
+
+**Not measured:** how many users hold an old-style credit or pass in
+production. The script needs `./serviceAccountKey.json`, which this checkout
+does not have.
+
+## 2. Decisions for Kevin
+
+### D1. What does the upgrade screen do with an old-style credit or pass?
+
+- **A (recommended). Stop promising it.** The screen shows the server amount
+  only. The old-style box and the old-style pass rule leave the screen. The
+  server refuses a request that names an old-style credit when the price is
+  above 0, so an old browser tab cannot land on a Stripe page after a FREE
+  promise. The old fields stay in the database, untouched. The screen offers the
+  new Pool Credits and passes instead (section 3.2). Holders of an old-style
+  credit get it back when the migration runs; that is a separate, signed step.
+- **B. Make FREE true.** The server accepts an old-style credit or pass at a
+  positive price and activates the pool for 0. Two entitlement systems then stay
+  live in the money path. The old credits carry no enforced player limit, and
+  the server has never checked their pool-type or size rules.
+- **C. Migrate first.** Kevin runs the migration (dry run, then the write) and
+  the fix follows. This is a production data change with a freeze, and it comes
+  before any fix ships.
+
+Approve A and nobody loses a balance, and no screen says FREE for a pool that
+costs money. A holder of an old-style credit cannot use it until the migration.
+They cannot use it today either.
+
+### D2. A price that changed after the screen showed it
+
+- **A (recommended). Refuse and show the new price.** The screens send the
+  amount they showed. If the server's amount differs, it writes nothing, creates
+  no Stripe page and answers "the price changed". The screen loads the new
+  quote and the commissioner clicks again.
+- **B. Leave it.** The Stripe page is the first place the new amount appears.
+
+## 3. The change (if D1 = A and D2 = A)
+
+### 3.1 One amount on the invoice
+
+`BillingInvoiceCard.tsx`:
+
+- `total` becomes the quote's own `total`. No local zeroing.
+- `hasUnlimitedPass`, `freePoolsAvailable`, `getEligibleCustomCredit`,
+  `useCredit` and the "Apply Reusable Pool Credit" box are removed. The click no
+  longer sends `usedCredit` or `customCreditId`.
+- The `pricePaid` subtraction and its "Previous payments" row are removed
+  (1c). The server has never applied it, so the charge does not change.
+- `checkoutButtonState` loses `useCredit` and `hasUnlimitedPass`. Its other
+  rules stay. Its tests for those two inputs are replaced by tests that the
+  inputs no longer exist; no other case changes.
+
+### 3.2 The upgrade screen offers the new entitlements
+
+- The inline rule in `LaunchStep.tsx:168-222` moves, unchanged, to one pure
+  function: `redeemableEntitlements(bundles, poolType, estimatedPlayers, now)`
+  in `src/components/billing/redeemableEntitlements.ts`. Both screens call it.
+  It already uses the server's own tests (`creditSatisfiesPool`,
+  `passCoversPool`, `isPassLive`).
+- When the card has a `poolId` and the function returns a match, the card shows
+  one row per match with a "Redeem" button. The button calls
+  `dbService.redeemPoolCredit({ poolId, bundleId })`, the entitlement
+  transaction that fix 3 completed. On success it goes to the pool page with
+  `?payment=success`, as the launch step does.
+- The row says what the redemption covers: hosting, not add-ons (fix 3, D2).
+  The invoice total above it stays the server's amount. No FREE is printed
+  before the server has redeemed.
+- The wizard mount (`WizardStepSummary.tsx:214`, no `poolId`) shows no redeem
+  row. It has no pool yet.
+
+### 3.3 The server never sells a pool it was told is covered
+
+`stripe.ts`, pool purchases only:
+
+- After the quote, if `usedCredit` or `customCreditId` is set and
+  `serverPrice > 0`: throw `failed-precondition`, "This credit cannot be applied
+  at checkout. Reload the page to see the current price." Before any write.
+- The price-0 path keeps its present rules, old-style credit included. The
+  emulator test that pins the credit re-check in the transaction is not touched.
+- The schema keeps both fields, so an old browser tab gets the message above
+  and not a validation error.
+
+### 3.4 Displayed amount equals charged amount
+
+- `checkoutPoolInputSchema` gains `expectedTotal: z.number().finite().min(0).optional()`.
+- `createCheckoutSession`, for a pool or add-on purchase: if `expectedTotal` is
+  present and `Math.round(expectedTotal * 100) !== Math.round(serverPrice * 100)`,
+  throw `failed-precondition` with `details: { reason: 'price-changed', total: serverPrice }`.
+  Before the free path, before the Stripe gate, before any write.
+- Absent `expectedTotal` (an old tab): no check, as today.
+- `BillingInvoiceCard`, `LaunchStep` and `AddonUpgradeButton` send the total
+  they show. On `price-changed` they reload the quote and say: "The price
+  changed to $X. Check it and confirm again." Nothing is charged and nothing is
+  written.
+- Bundle purchases (`bundleType`) are priced from the package list and show no
+  per-pool quote. Not in this change.
+
+## 4. Tests
+
+Unit (root):
+- `redeemableEntitlements`: credit with credits left, used-up bundle, live pass,
+  expired pass, limited pass on Props, wrong pool type, size over the limit.
+- `checkoutButtonState`: the cases that remain, with the two inputs gone.
+- Invoice card: with a user document that holds `freePoolsAvailable: 3`, an old
+  `poolCredits` entry and `activeBundleType: 'unlimited_1yr'`, the total is the
+  quote total and no "Apply Reusable Pool Credit" text is rendered.
+- Invoice card: `pricePaid > 0` does not change the total.
+- Source test: neither screen builds a `usedCredit` payload.
+
+Functions unit:
+- Schema accepts `expectedTotal`, refuses a negative or non-finite one.
+
+Emulator (`createCheckoutSession` against the Firestore emulator, Stripe key
+unset so no network call is possible):
+- `usedCredit: true`, price 29: refused, no `checkoutSessions` doc, pool
+  unchanged, `freePoolsAvailable` unchanged. **Fails on today's code** (a
+  pending session for 29 is written).
+- `expectedTotal: 0`, price 29: refused with `price-changed` and `total: 29`,
+  nothing written.
+- `expectedTotal: 29`, price 29: goes on as today.
+- No `expectedTotal`: goes on as today.
+- A coupon that is valid at quote time and invalid at click time, with the
+  discounted `expectedTotal`: refused, no coupon reservation.
+- The existing "one credit, three pools at price 0" test still passes, unedited.
+
+## 5. Out of scope
+
+- Running the migration, and deleting the old fields.
+- The referral reward (`referral.ts:58`), which still grants an old-style
+  credit. New tracker row; next small fix.
+- A credit that keeps trial add-ons on for free, and the missing player limit on
+  a credit pool (found in fix 3, in the tracker).
+- Whether an earlier payment should lower a later charge. The server does not do
+  it today and this plan does not change the server's price.
+- Bundle purchase amounts.
+
+## 6. Deploy
+
+Functions first (`createCheckoutSession`), then the `www` frontend in Coolify.
+In the gap, the old frontend still shows the old-style box; a click with the box
+ticked gets the 3.3 message and no Stripe page. No rules, no index, no data
+change.
