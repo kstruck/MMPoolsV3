@@ -32,17 +32,17 @@ unchanged()
 const plan=JSON.parse(readFileSync(output+'plan.json'))
 const lines=['# Release review','', 'Base '+base,'',
  'Read-only rehearsal. No analytics events were sent. Confirm live offers, rules and third-party sources again before any public release.',
- 'One reviewed frontend build. Eight preview routes remain unlisted and noindex.',
+ 'One reviewed frontend build. Eight public guides have noindex forwarding pages at their old preview URLs.',
  'To roll back a released page, restore the previous www image and revert only its reviewed change. Never alter pool records.',
  '']
 for(const p of plan.pages){
- lines.push('## '+p.id+' · '+p.query,'',p.preview||p.url,'',
+ lines.push('## '+p.id+' · '+p.query,'',p.url,'',
   '- [x] Integrated build passes desktop and mobile review checks.',
   '- [x] Review evidence in '+p.id+'-1440.png and '+p.id+'-390.png.',
   '- [ ] Confirm copy and intent — '+p.question,
   '- [ ] Recheck claims, destinations, access and seasonal terms on release day.',
   '- [ ] Review together after gates. Verify production HTML, navigation and canonical after deployment.',
-  p.preview?'- [ ] Obtain separate approval after preview verification before linking or indexing.':'- [ ] Confirm original actions and query parameters still work.',
+  p.guide?'- [ ] Verify live canonical, sitemap entry and preview forwarding.':'- [ ] Confirm original actions and query parameters still work.',
   '- [ ] After release compare aggregate Search Console impressions and clicks for the target query. No user or pool identifiers.',
   '')
 }

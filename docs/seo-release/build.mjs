@@ -63,7 +63,7 @@ ${board}</div></section>
 <section><h2>After printing</h2><p>Write player names in the 100 squares first. Shuffle 0 through 9 for the top row and shuffle again for the left column. Leave the corner empty. At each break, follow the last digit of each score to the winning square.</p>
 <p>Labels stay in your browser. Printing does not reserve squares or draw numbers online.</p></section>`}
 const list=Object.keys(routes).map(Number).filter(n=>n>=3)
-const label=n=>n===6?'Metadata only':n>24?'Legal text unchanged':routes[n].status==='Proposed'?'New page':'Existing page · review separately'
+const label=n=>n===6?'Metadata only':n>24?'Legal text unchanged':routes[n].status==='Guide'?'Public guide':'Existing page · review separately'
 const names=['','','','Squares generator','Payout calculator','Squares odds','Home','Pricing','NFL Survivor','NFL Pick’em','Confidence','Margin','NFL Playoffs','Party props','March Madness','How it works','Charity','Compare hosts','RunYourPool','OfficeFootballPool','About','Features','Public pools','Live Scores','Contact','Privacy','Terms']
 const tools=[3,4,5,7,10,12,13,22]
 function render(n,body){

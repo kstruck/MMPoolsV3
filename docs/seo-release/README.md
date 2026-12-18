@@ -2,9 +2,9 @@
 
 Run `node docs/seo-release/batch.mjs` from an isolated, clean checkout with Node 22+, Chrome and locked dependencies installed at the root and in functions. Use no local environment files. The command rebuilds the demo output, tests the page drafts and eight new routes, checks all 21 pages in the same frontend build. It never publishes a page. Discard incomplete results. Open docs/seo-release/evidence/packet/Review.html after success. Keep the demo build out of production. The offline demo cannot confirm the free Squares offer, so check the live homepage banner and its hosting button when eligible. Preserve the availability and zero-price checks.
 
-One reviewed www deployment updates 13 existing routes and adds eight unlisted previews. P06, P25 and P26 are metadata only. No demo listings, pricing fixtures or fake scoreboard results are inserted into existing routes. Do not release competitor or offer claims without a fresh source check.
+One reviewed www deployment updates 13 existing routes and publishes eight approved guides. P06, P25 and P26 are metadata only. No demo listings, pricing fixtures or fake scoreboard results are inserted into existing routes. Do not release competitor or offer claims without a fresh source check.
 
-P01–P05 have shipped. The next eight new routes remain unlisted noindex previews. Do not promote any of them without separate approval. The SEO changes in this directory remain outside the production image.
+P01–P05 have shipped. The owner approved the eight live previews for a single publication PR. Future batches require their own approval. The SEO changes in this directory remain outside the production image.
 
 ## Historical concept gallery
 
@@ -45,12 +45,12 @@ Review each row in order. The draft URLs below are relative to /review/. Use the
 
 ## Rebuild and verify
 
-Run `node docs/seo-release/batch.mjs` as described above. The batch reads the compiled previews directly. Older prepare and rehearse scripts are for creating routes that do not exist yet and will reject these existing routes. For a focused check after a successful batch use `node docs/seo-release/verify.mjs --candidates --page=P08` with the desired preview ID. Check reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
+Run `node docs/seo-release/batch.mjs` as described above. The batch reads the compiled guides directly. Older prepare and rehearse scripts are for creating routes that do not exist yet and will reject these existing routes. For a focused check after a successful batch use `node docs/seo-release/verify.mjs --candidates --page=P08` with the desired guide ID. Check reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
 
-## Combined preview release
+## Combined guide release
 
 1. Update from main and run the repository gates and the batch command. Use only the tracked application sources. Never copy demo builds, candidate patches or review output into production.
 2. Require review, passing CI, explicit authorization and a safe release window. Retain the previous www image. Do not use admin bypass. Merge once and trigger www once.
-3. Verify the existing routes and all eight previews read-only. Check navigation, the eligible home promotion, metadata, assets and footer. Keep previews noindex,nofollow and out of navigation and the sitemap.
-4. After live verification and separate approval, promote one preview at a time to its final URL. Update the shell, canonical and sharing tags, index,follow, a relevant incoming link, one sitemap entry and forwarding from the old preview. Check response headers. Never batch index.
+3. Verify the existing routes and all eight guides read-only. Check navigation, the eligible home promotion, metadata, assets and footer. Check the public URLs for HTTP 200, one canonical, index,follow, sharing tags, incoming links and a single sitemap entry each.
+4. Check forwarding from the old noindex preview URLs with JavaScript off. Keep preview paths out of navigation and the sitemap.
 5. Stop on broken navigation, missing assets, new errors, regressions in locks or scoring, or abnormal latency. Restore the previous www image and revert the release through review. Do not change pool records.
