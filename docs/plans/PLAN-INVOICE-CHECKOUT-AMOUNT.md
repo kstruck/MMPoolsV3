@@ -1,6 +1,6 @@
 # PLAN: the invoice shows the amount that checkout charges
 
-**STATUS: DRAFT 2026-12-18. Not signed. No code written.**
+**STATUS: SIGNED 2026-12-18. Kevin approved option A for D1 and for D2.**
 
 Audit finding 5 of the 2026-12-15 code audit (row 4 of
 `docs/backlog/AUDIT-REMEDIATION-2026-12-15.md`). Plan-gated: money.
