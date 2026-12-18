@@ -51,7 +51,7 @@ export const onAnnouncementCreated = functions.runWith({ maxInstances: 10 }).fir
         // Build announcement body content
         const bodyContent = `
             <p style="font-size: 14px; color: #64748b; margin-bottom: 5px;">From: <strong>${escapeHtml(pool.name)}</strong></p>
-            <div style="background-color: #f8fafc; border-left: 4px solid #4f46e5; padding: 16px; border-radius: 4px; margin: 20px 0;">
+            <div style="background-color: #f8fafc; border-left: 4px solid #ff510e; padding: 16px; border-radius: 4px; margin: 20px 0;">
                 <div style="color: #334155; font-size: 16px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(announcement.message)}</div>
             </div>
         `;

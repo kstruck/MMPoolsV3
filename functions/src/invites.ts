@@ -93,7 +93,7 @@ export const sendPoolInvites = validated(
 
     const entryFee = typeof pool.settings?.entryFee === "number" ? pool.settings.entryFee : undefined;
     const noteHtml = personalNote?.trim()
-        ? `<blockquote style="margin: 0 0 20px; padding: 12px 16px; border-left: 4px solid #4f46e5; background-color: #f8fafc; color: #334155; font-size: 15px; font-style: italic;">${escapeHtml(personalNote.trim())}</blockquote>`
+        ? `<blockquote style="margin: 0 0 20px; padding: 12px 16px; border-left: 4px solid #ff510e; background-color: #f8fafc; color: #334155; font-size: 15px; font-style: italic;">${escapeHtml(personalNote.trim())}</blockquote>`
         : "";
 
     const body = `
