@@ -8,7 +8,7 @@ import { now as serverNow } from '../../utils/serverClock';
 import { formatTimeWithZone } from '../../utils/formatTime';
 import { poolSeasonType } from '../../utils/nflPending';
 import { nflWeekLabel } from '../../utils/nflWeekLabel';
-import { loadDraft, saveDraft, clearDraft, isDraftStorageAvailable } from '../../utils/draftStore';
+import { loadDraft, saveDraft, clearDraft, flushDrafts, isDraftStorageAvailable } from '../../utils/draftStore';
 import { pickHighlightLabel } from '../../utils/pickHighlight';
 import { spreadsBlockWeek } from '../../utils/poolUsesSpreads';
 import { nflLockMode, weekLockOverrideFor, isGameLockedFor, confidenceSlateFor, dropStaleLockedPicks, dropStaleLockedWeights } from '@shared/nflLockMode';
@@ -26,6 +26,7 @@ import { planQuickPicks, type QuickPickStrategy } from './pickSheet/quickPicks';
 import type { User, Pool, NFLGame } from '../../types';
 import { effectiveWeeklyTiebreaker, tiebreakTargetSentence, tiebreakerAskedButUnavailable, tiebreakerAsksForPrediction, tiebreakerCopy, weekTiebreakTargetIds } from '@shared/nflTiebreaker';
 import { useTopicShort } from '../../help/scope';
+import { applyPickFill, parsePickFill } from '../../utils/pickFill';
 
 interface PickemDraft {
   picks: Record<string, string>;
@@ -61,6 +62,14 @@ interface PickemPickEntryProps {
   entryName?: string;
   entry: any; // NFLPickemEntry or null
   isWeekLocked: boolean;
+  /**
+   * The `?fill=` value of a pick link (`utils/pickFill`), or null. Pass it only
+   * once the viewer's entry is known: filling over an entry that has not arrived
+   * would draft a sheet without the picks they already saved.
+   */
+  linkFill?: string | null;
+  /** Called once the link has been used, so a refresh does not apply it again. */
+  onLinkFillUsed?: () => void;
 }
 
 export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
@@ -71,7 +80,9 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   entryIndex,
   entryName,
   entry,
-  isWeekLocked
+  isWeekLocked,
+  linkFill,
+  onLinkFillUsed
 }) => {
   const castPool = pool as any;
   const [picks, setPicks] = useState<Record<string, string>>({});
@@ -434,6 +445,48 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       `Filled ${plan.pickCount} ${plan.pickCount === 1 ? 'game' : 'games'}. Adjust anything you like, then save.`,
     );
   };
+
+  /**
+   * Apply a pick link (`?fill=`) to the sheet. IT DOES NOT SAVE: like Quick
+   * Picks, it only edits the draft, and the member reviews and submits.
+   *
+   * The draft is written at once instead of through the debounced effect. A
+   * second entry snapshot can land right after the first, and the load effect
+   * would then rebuild the sheet from storage that does not hold the fill yet.
+   */
+  useEffect(() => {
+    if (!linkFill || games.length === 0) return;
+    onLinkFillUsed?.();
+    const items = parsePickFill(linkFill);
+    if (items.length === 0) {
+      toast.info('That pick link could not be read. Make your picks below.');
+      return;
+    }
+    flushDrafts();
+    const base: PickemDraft = loadDraft<PickemDraft>(draftKey) ?? {
+      picks: entry?.picks ?? {},
+      confidence: entry?.confidence ?? {},
+      tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
+    };
+    const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
+    if (result.filled === 0) {
+      toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
+      return;
+    }
+    dirtyRef.current = true;
+    setPicks(result.picks);
+    setConfidence(result.confidence);
+    setTiebreakerPrediction(base.tiebreakerPrediction);
+    saveDraft<PickemDraft>(draftKey, { picks: result.picks, confidence: result.confidence, tiebreakerPrediction: base.tiebreakerPrediction });
+    flushDrafts();
+    toast.info(
+      `Filled ${result.filled} ${result.filled === 1 ? 'pick' : 'picks'} from your link.`
+      + (result.skipped > 0 ? ` ${result.skipped} could not be used.` : '')
+      + ' Nothing is saved until you submit.',
+    );
+    // Once per link: the parent clears `linkFill` through `onLinkFillUsed`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkFill, games.length > 0]);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;

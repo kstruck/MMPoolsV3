@@ -196,6 +196,14 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
   const weekParam = searchParams.get('week');
   const parsedWeek = weekParam ? Number(weekParam) : NaN;
   const selectedWeek: number = Number.isFinite(parsedWeek) && parsedWeek >= 1 && parsedWeek <= 18 ? parsedWeek : currentEstWeek;
+  // A pick link (`?fill=`, utils/pickFill) is used once, then leaves the URL.
+  const clearLinkFill = () => {
+    setSearchParams(prev => {
+      const p = new URLSearchParams(prev);
+      p.delete('fill');
+      return p;
+    }, { replace: true });
+  };
   const setSelectedWeek = (week: number) => {
     setSearchParams(prev => {
       const p = new URLSearchParams(prev);
@@ -1268,6 +1276,8 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                             entryIndex={activeEntryIndex}
                             entryName={draft?.entryName}
                             isWeekLocked={isWeekLocked}
+                            linkFill={ownEntryKnown ? searchParams.get('fill') : null}
+                            onLinkFillUsed={clearLinkFill}
                           />
                         )}
 
