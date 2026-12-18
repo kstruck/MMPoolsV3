@@ -81,10 +81,18 @@ credit path. The credit question goes to the tracker as its own finding.
   covers. `types.ts:772` already says that `billing.paid` is written at "payment
   or redemption". The credit path does not do this today ("Also found" 2), and
   this plan does not change the credit path.
-- **A pool with no owner field.** Today the owner check passes when the pool has
-  no `createdByUid`, `ownerId` or `managerUid`. With a pass that would cost the
-  caller nothing. The check becomes: the pool must name an owner, and it must be
-  the caller. This is stricter, and it applies to both paths.
+- **Who may redeem for a pool.** Today the check uses the old chain
+  `createdByUid || ownerId || managerUid`, and it passes when the pool has none
+  of the three. With a pass that would cost the caller nothing. The check
+  becomes `isPoolOwnerOrManager(pool, caller)` (`poolOps.ts:58`), the rule that
+  the paid checkout already uses (`stripe.ts:397-407`). A pool with no owner
+  field is refused. This applies to both paths. **It changes one case on the
+  credit path:** where `ownerId` and `createdByUid` differ, the current owner
+  may redeem and the first creator may not. Today it is the other way round.
+- **A free pool that a pass activates.** It becomes `standard_tier`, so it does
+  not take the commissioner's one free pool (`stripe.ts:641-646` counts active
+  `free_tier` pools). A credit does not do this today; that belongs to
+  finding 5.
 
 ## 4. The change
 
@@ -116,8 +124,8 @@ All of these, read inside the transaction:
    in 4.3 then stops it from growing past the pass.
 
 A named pass that fails gives its own message: not yours, expired, revoked, or
-does not cover this pool. The pool checks stay first: the caller owns the pool
-(now required, see section 3), and the pool type can be bought.
+does not cover this pool. The pool checks stay first: the caller is the pool's
+owner or manager (see section 3), and the pool type can be bought.
 
 **Not covered:** a pool that already has more members than the pass limit and
 no declared size is activated, and then accepts no more members. The member
@@ -131,14 +139,19 @@ Only the pool document. The pass is not counted and not changed.
 billing.status            = 'active'
 billing.paidVia           = 'pass'
 billing.passBundleId      = <bundle id>
+billing.tier              = T
 billing.maxPlayersAllowed = L
-billing.paid              = { tier: <billing.tier, else 'standard_tier'>,
+billing.paid              = { tier: T,
                               maxPlayersAllowed: L, addons: <see 4.4>, at: now }
 billing.pendingSessionId  = deleted
 ```
 
 `L` is the pass's `productSnapshot.maxPlayersPerPool`. A pass with no limit
 carries 9999 there, and 9999 is written.
+
+`T` is the pool's `billing.tier` when that is `standard_tier` or
+`premium_tier`. In every other case (`free_tier`, absent, unknown) it is
+`standard_tier`, the tier a trial pool has.
 
 `billing.paid` is what the join checks (`bracketEntries.ts:65`,
 `nflPools.ts:317`, `playoffPools.ts:292`) and the settings check
@@ -188,6 +201,10 @@ Unit (`functions/src/__tests__/entitlements.test.ts`, the existing fake):
 - a pass with a `creditId` is refused;
 - a pool with no owner field is refused, for a pass and for a credit, and
   nothing is written;
+- a `managerUid` who is not the owner may redeem; a `createdByUid` who is no
+  longer the `ownerId` may not;
+- a `free_tier` pool becomes `standard_tier`, so the one-free-pool query no
+  longer matches it;
 - a pool with an unknown type is refused for a pass;
 - a pool with no declared size and a five-player pass: activated, and
   `billing.paid.maxPlayersAllowed` is 5;
