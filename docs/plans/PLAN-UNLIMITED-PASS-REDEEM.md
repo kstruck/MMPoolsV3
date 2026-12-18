@@ -75,8 +75,16 @@ credit path. The credit question goes to the tracker as its own finding.
 - **No entitlement named in the request.** No screen does this today. The server
   uses a live pass that fits before it spends a credit, because the pass costs
   the commissioner nothing more.
-- **Player limit.** The pass path records the same fields as the credit path.
-  See "Also found" 2.
+- **Player limit.** A pass can carry a "maximum players per pool" limit. The
+  pass path records that limit where the join check reads it
+  (`billing.paid.maxPlayersAllowed`), so the pool cannot grow past what the pass
+  covers. `types.ts:772` already says that `billing.paid` is written at "payment
+  or redemption". The credit path does not do this today ("Also found" 2), and
+  this plan does not change the credit path.
+- **A pool with no owner field.** Today the owner check passes when the pool has
+  no `createdByUid`, `ownerId` or `managerUid`. With a pass that would cost the
+  caller nothing. The check becomes: the pool must name an owner, and it must be
+  the caller. This is stricter, and it applies to both paths.
 
 ## 4. The change
 
@@ -89,7 +97,7 @@ name, its input schema and the credit path stay the same.
 |---|---|
 | `bundleId` names a pass | Pass path. A `creditId` in the same request is refused (`invalid-argument`). |
 | `bundleId` names a credit bundle | Credit path, unchanged. |
-| no `bundleId`, no `creditId` | The owner's live passes that fit, oldest first. If none, the credit path. |
+| no `bundleId`, no `creditId` | The owner's live passes that fit. With more than one, the oldest `createdAt`, then the lowest id, sorted in memory (no `orderBy`, so no new index). If none, the credit path. |
 | no `bundleId`, a `creditId` | Credit path, unchanged. |
 
 ### 4.2 When a pass is accepted
@@ -99,12 +107,21 @@ All of these, read inside the transaction:
 1. `ownerId` is the caller.
 2. `productKind` is `UNLIMITED_PASS`.
 3. `isPassLive(bundle, now)`: status `active` and `termEndsAt > now`.
-4. `creditSatisfiesPool(productSnapshot limits, pool type, pool size)`. The pool
-   size comes from the same fields as the credit path.
+4. The pool's stored type is a valid pool type. An unknown type is refused. (The
+   credit path skips the limit test for an unknown type. The pass path does
+   not.)
+5. `creditSatisfiesPool(productSnapshot limits, pool type, declared size)`. The
+   declared size is `estimatedPlayersFromPayload(pool)`, the helper the create
+   path already uses. A pool with no declared size passes this test. The limit
+   in 4.3 then stops it from growing past the pass.
 
 A named pass that fails gives its own message: not yours, expired, revoked, or
-does not cover this pool. The pool checks stay first and unchanged: the caller
-owns the pool, and the pool type can be bought.
+does not cover this pool. The pool checks stay first: the caller owns the pool
+(now required, see section 3), and the pool type can be bought.
+
+**Not covered:** a pool that already has more members than the pass limit and
+no declared size is activated, and then accepts no more members. The member
+count is stored differently for each pool type, so it is not read here.
 
 ### 4.3 What is written
 
@@ -114,9 +131,19 @@ Only the pool document. The pass is not counted and not changed.
 billing.status            = 'active'
 billing.paidVia           = 'pass'
 billing.passBundleId      = <bundle id>
-billing.maxPlayersAllowed = same rule as the credit path
+billing.maxPlayersAllowed = L
+billing.paid              = { tier: <billing.tier, else 'standard_tier'>,
+                              maxPlayersAllowed: L, addons: <see 4.4>, at: now }
 billing.pendingSessionId  = deleted
 ```
+
+`L` is the pass's `productSnapshot.maxPlayersPerPool`. A pass with no limit
+carries 9999 there, and 9999 is written.
+
+`billing.paid` is what the join checks (`bracketEntries.ts:65`,
+`nflPools.ts:317`, `playoffPools.ts:292`) and the settings check
+(`poolOps.ts:678`) read. Squares and props joins have no such check today. Other
+readers of `billing.paid` are in sweep S7.
 
 The result is `{ bundleId, bundleStatus: 'active', kind: 'pass' }` with no
 `creditId`. The credit path adds `kind: 'credit'` and is otherwise the same.
@@ -124,8 +151,10 @@ The result is `{ bundleId, bundleStatus: 'active', kind: 'pass' }` with no
 ### 4.4 Add-ons (if D2 = A)
 
 Every key of `billing.featuresUnlocked` is set to `false`, except a key that is
-in `billing.paid.addons` (a purchase, or a Super Admin grant on a pool that has
-paid).
+already in `billing.paid.addons` (a purchase, or a Super Admin grant on a pool
+that has paid). The new `billing.paid.addons` holds exactly the keys that stay
+on. If D2 = B, nothing in `featuresUnlocked` changes and `billing.paid.addons`
+holds every key that is on.
 
 **Known cost (S5).** On a trial pool, a Super Admin grant writes
 `featuresUnlocked` only, so it looks the same as a ticked trial add-on. It goes
@@ -157,13 +186,23 @@ Unit (`functions/src/__tests__/entitlements.test.ts`, the existing fake):
 - another owner's pass; wrong pool type; pool larger than the pass limit;
 - a hard-closed pool type is refused before anything is written;
 - a pass with a `creditId` is refused;
+- a pool with no owner field is refused, for a pass and for a credit, and
+  nothing is written;
+- a pool with an unknown type is refused for a pass;
+- a pool with no declared size and a five-player pass: activated, and
+  `billing.paid.maxPlayersAllowed` is 5;
+- two live passes: the older one is used;
+- `assertPaidParticipantCeiling` refuses a join at the pass limit, and
+  `assertPaidCeilingForUpdate` refuses a higher cap;
 - no entitlement named: the pass is used and the credit count does not move;
 - add-ons go off, and a paid add-on stays on (if D2 = A);
 - every existing credit test passes with no edit.
 
 Emulator (new `entitlements.emulator.test.ts`): the real query for "no
-entitlement named", a named pass, two pools on one pass, and a revoke before the
-redeem.
+entitlement named", a named pass, two pools on one pass, a revoke before the
+redeem, and a redeem and a revoke started together many times. In that last
+test, each run must end in one of two states: the pool is active and the redeem
+succeeded, or the pool is not active and the redeem was refused.
 
 Screen: `src/__tests__/billingGate.test.tsx` gets a `paidVia: 'pass'` case.
 
@@ -184,12 +223,16 @@ The new tests must fail on today's code first.
 2. **A pool activated by a credit has no enforced player limit.** The join check
    reads `billing.paid.maxPlayersAllowed` only (`poolOps.ts:269-274`). The
    credit path writes `billing.maxPlayersAllowed` and no `billing.paid`. Read in
-   the code, not run. The pass path will be the same until this is decided.
+   the code, not run. The credit path also skips the limit test for an unknown
+   pool type.
 
 Both go to the tracker as new findings.
 
 ## 8. Deploy
 
-Functions (`redeemPoolCredit`) and the `www` frontend (banner text). No rules, no
-index (the new query uses equality filters only, like the credit query), no data
-change. Deploying activates nothing by itself.
+Order: **functions first** (`redeemPoolCredit`), check that the function is
+live, then the `www` frontend (banner text) in Coolify. The live frontend
+already offers the pass, so the function is the part that fixes the bug. No
+rules, no data change. No new index: the pass query uses the same three equality
+filters as the credit query, and `firestore.indexes.json:148` already declares
+that index. Deploying activates nothing by itself.
