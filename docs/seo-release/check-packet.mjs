@@ -9,13 +9,13 @@ export async function checkPacket(dist,pages,out){
  const report=[]
  try{
  for(const item of pages){
-  const route=item.preview||new URL(item.url).pathname
+  const route=new URL(item.url).pathname
   const html=readFileSync(resolve(root,'.'+route,'index.html'),'utf8')
   const issues=[]
   const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1440,height:900}})
   page.setDefaultTimeout(12000)
   page.on('pageerror',err=>issues.push(err.message.slice(0,110)))
-  await page.route('**/*',r=>{
+  const serveLocal=r=>{
    const url=new URL(r.request().url())
    if(url.origin!==origin||r.request().method()!=='GET')return r.fulfill({status:204})
    const path=resolve(root,'.'+url.pathname)
@@ -23,15 +23,33 @@ export async function checkPacket(dist,pages,out){
    const file=existsSync(path)&&statSync(path).isDirectory()?resolve(path,'index.html'):path
    if(!existsSync(file)){issues.push('missing '+url.pathname);return r.fulfill({status:404})}
    return r.fulfill({path:file})
-  })
+  }
+  await page.route('**/*',serveLocal)
   try{
    await page.goto(origin+route,{waitUntil:'domcontentloaded'})
    await page.locator('footer').first().waitFor({state:'attached'})
    await page.locator('header').first().waitFor({state:'attached'})
-   if(item.preview){
-    assert(html.includes('noindex,nofollow')&&html.includes('/assets/squares/'))
-    assert(!readFileSync(root+'/sitemap.xml','utf8').includes(item.preview))
+   if(item.guide){
+    assert(html.includes('/assets/squares/') && html.includes('<h1>'))
+    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'index,follow')
+    assert.deepEqual(await page.locator('link[rel=canonical]').evaluateAll(es=>es.map(e=>e.href)),[item.url])
+    for(const [name,value] of Object.entries({url:item.url,title:item.title,description:item.description})){
+     assert.equal(await page.locator('meta[property="og:'+name+'"]').getAttribute('content'),value)
+    }
+    const sitemap=readFileSync(root+'/sitemap.xml','utf8')
+    assert.equal(sitemap.split('<loc>'+item.url+'</loc>').length,2)
+    assert(!sitemap.includes('/preview/'))
     assert(!html.includes('/review/'))
+    const legacy=readFileSync(resolve(root,'.'+route,'preview/index.html'),'utf8')
+    assert(legacy.includes('noindex,nofollow') && legacy.includes('content="0;url='+route+'"'))
+    const plain=await browser.newPage({javaScriptEnabled:false,serviceWorkers:'block'})
+    try{
+     await plain.route('**/*',serveLocal)
+     await plain.goto(origin+route+'preview/')
+     await plain.waitForURL(origin+route,{timeout:5000})
+     await plain.locator('h1').waitFor({timeout:5000})
+     assert.equal(await plain.locator('footer a').count(),17)
+    }finally{await plain.close()}
    }else{
     assert.equal(html.match(/rel="canonical"/g)?.length,1)
     await page.locator('link[rel=canonical]:not([data-prerender])').waitFor({state:'attached'})
@@ -41,7 +59,7 @@ export async function checkPacket(dist,pages,out){
    assert.equal(await page.locator('header').count(),1)
    assert.equal(await page.locator('footer').count(),1)
    assert.equal(await page.locator('meta[name=description]').first().getAttribute('content'),item.description)
-   if(!item.preview && !['P06','P25','P26'].includes(item.id)){
+   if(!item.guide && !['P06','P25','P26'].includes(item.id)){
     const guide=page.locator('[data-guide="'+item.id+'"]')
     await guide.waitFor({state:'attached'})
     item.copy=[await guide.innerText()]
