@@ -190,7 +190,17 @@ export function creditSatisfiesPool(
   return true;
 }
 
-/** `maxPlayersPerPool` at or above this means "no limit" (the grant paths write it so). */
+/**
+ * `maxPlayersPerPool` at or above this is how a product says "no limit" (the
+ * grant paths write it so).
+ *
+ * For a pass it is still applied as the number it is, on purpose: a pool that
+ * declares more than 9,999 players is refused, and 9,999 is written as the
+ * pool's paid ceiling (PLAN-UNLIMITED-PASS-REDEEM 4.3). No pool on this platform
+ * is near that size, and a real number keeps every reader of
+ * `billing.paid.maxPlayersAllowed` (join checks, the add-on quote, the admin
+ * money profile) working with no special case for "absent".
+ */
 export const NO_PLAYER_LIMIT = 9999;
 /** The most a Squares pool can hold: one grid. */
 export const SQUARES_GRID_SIZE = 100;
