@@ -40,3 +40,9 @@ were P2. The plan review stops here. The code gets its own rounds.
 | # | Finding | Response |
 |---|---|---|
 | C1.1 P1 | A pass with a limit can activate a Squares or Props pool, and only bracket, NFL and playoff joins enforce `billing.paid.maxPlayersAllowed`. | **Accepted.** A limited pass now treats a Squares pool as 100 players and refuses a Props pool. Their join paths are not changed. Test added. |
+
+## Code round 2: 2026-12-18
+
+| # | Finding | Response |
+|---|---|---|
+| C2.1 P2 | The launch step still offers a limited pass for a Props pool or a small-limit pass for Squares, creates the trial pool, then shows the server error. | **Accepted.** The rule moved to `passCoversPool` in `shared/schemas/bundle.ts`. The server and `LaunchStep.tsx` both call it. Tests in `tests/pass-covers-pool.test.ts`. |

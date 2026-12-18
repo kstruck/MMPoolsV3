@@ -7,6 +7,7 @@ import {
   type PoolQuote,
   creditSatisfiesPool,
   isPassLive,
+  passCoversPool,
 } from '@shared/schemas';
 import { dbService } from '../../../services/dbService';
 import { logger } from '../../../utils/logger';
@@ -184,7 +185,13 @@ export function LaunchStep(props: LaunchStepProps) {
           if (!creditSatisfiesPool(constraints, poolType, estimatedPlayers || undefined)) continue;
 
           if (b.productKind === 'UNLIMITED_PASS') {
-            if (isPassLive({ productKind: 'UNLIMITED_PASS', status: b.status, termEndsAt: b.termEndsAt }, now)) {
+            // `passCoversPool` is the server's own rule (a limited pass is not
+            // for a Props pool, nor a Squares pool under 100). Offering a pass
+            // that fails it would create the trial pool and then show an error.
+            if (
+              passCoversPool(constraints, poolType, estimatedPlayers || undefined) &&
+              isPassLive({ productKind: 'UNLIMITED_PASS', status: b.status, termEndsAt: b.termEndsAt }, now)
+            ) {
               matches.push({
                 bundleId: String(b.id),
                 kind: 'UNLIMITED_PASS',

@@ -190,6 +190,38 @@ export function creditSatisfiesPool(
   return true;
 }
 
+/** `maxPlayersPerPool` at or above this means "no limit" (the grant paths write it so). */
+export const NO_PLAYER_LIMIT = 9999;
+/** The most a Squares pool can hold: one grid. */
+export const SQUARES_GRID_SIZE = 100;
+
+/**
+ * True when an Unlimited Pass with this product snapshot may activate a pool of
+ * `poolType` (PLAN-UNLIMITED-PASS-REDEEM 4.2). The server decides; the launch
+ * step calls the same function so that it never offers a pass the server will
+ * refuse.
+ *
+ * A pass limit is only worth something where a join check enforces it after
+ * activation. Bracket, NFL and playoff joins do. Squares and Props joins do not,
+ * so a LIMITED pass is tested against the most such a pool can ever hold: 100
+ * for Squares, and no known maximum for Props, which is therefore refused.
+ * Total function: never throws.
+ */
+export function passCoversPool(
+  snapshot: { poolType?: BundlePoolType; maxPlayersPerPool?: number } | undefined,
+  poolType: PoolType,
+  declaredSize: number | undefined
+): boolean {
+  const limit = snapshot?.maxPlayersPerPool;
+  if (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 1) return false;
+  let size = declaredSize;
+  if (limit < NO_PLAYER_LIMIT) {
+    if (poolType === 'PROPS') return false;
+    if (poolType === 'SQUARES') size = Math.max(size ?? 0, SQUARES_GRID_SIZE);
+  }
+  return creditSatisfiesPool({ poolType: snapshot?.poolType, maxPlayersPerPool: limit }, poolType, size);
+}
+
 /** An UNLIMITED_PASS is live only while active AND before its term ends. */
 export function isPassLive(bundle: Pick<BundleDoc, 'productKind' | 'status' | 'termEndsAt'>, nowMs: number): boolean {
   if (bundle.productKind !== 'UNLIMITED_PASS') return false;

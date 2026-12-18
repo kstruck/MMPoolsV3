@@ -34,6 +34,7 @@ import {
   MAX_CREDITS_PER_BUNDLE,
   creditSatisfiesPool,
   isPassLive,
+  passCoversPool,
   statusAfterConsume,
   type ProductKind,
   type BundleSource,
@@ -342,17 +343,13 @@ export interface RedeemResult {
   kind: "credit" | "pass";
 }
 
-/** `maxPlayersPerPool` at or above this means "no limit" (stripe.ts, adminGrantEntitlement). */
-const NO_PLAYER_LIMIT = 9999;
-const SQUARES_GRID_SIZE = 100;
-
 type PassBundle = {
   ownerId?: string;
   productKind?: ProductKind;
   status?: string;
   termEndsAt?: number;
   createdAt?: number;
-  productSnapshot?: Partial<ProductSnapshot>;
+  productSnapshot?: { poolType?: ProductSnapshot["poolType"]; maxPlayersPerPool?: number };
 };
 
 /**
@@ -384,27 +381,15 @@ function passRefusal(
   if (!isPoolType(pool.type)) {
     return new HttpsError("failed-precondition", "This pool's type is not recognised, so a pass cannot activate it.");
   }
-  // A limit is only worth something where the server enforces it afterwards.
-  // Bracket, NFL and playoff joins read `billing.paid.maxPlayersAllowed`.
-  // Squares and Props joins do not (sweep S6), so a limited pass is tested
-  // against the most such a pool can ever hold: 100 squares on a grid, and no
-  // known maximum for Props.
-  let size = estimatedPlayersFromPayload(pool);
-  if (limit < NO_PLAYER_LIMIT) {
-    if (pool.type === "PROPS") {
-      return new HttpsError(
+  // One rule, shared with the launch step. It also holds the Squares and Props
+  // rule: their joins do not read the paid ceiling (sweep S6).
+  const fits = passCoversPool(pass.productSnapshot, pool.type, estimatedPlayersFromPayload(pool));
+  return fits
+    ? null
+    : new HttpsError(
         "failed-precondition",
-        "This Unlimited Pass has a player limit, and a Props pool has none that can be enforced. Use a pass without a limit, or pay for this pool.",
+        "This Unlimited Pass does not cover this pool (pool type or size). A pass with a player limit cannot activate a Props pool, or a Squares pool when the limit is under 100.",
       );
-    }
-    if (pool.type === "SQUARES") size = Math.max(size ?? 0, SQUARES_GRID_SIZE);
-  }
-  const fits = creditSatisfiesPool(
-    { poolType: pass.productSnapshot?.poolType, maxPlayersPerPool: limit },
-    pool.type,
-    size,
-  );
-  return fits ? null : new HttpsError("failed-precondition", "This Unlimited Pass does not cover this pool (pool type or size).");
 }
 
 /**
