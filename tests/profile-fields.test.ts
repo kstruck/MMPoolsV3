@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import cases from './fixtures/profile-field-cases.json';
 import {
@@ -87,5 +89,37 @@ describe('identity-provider values never block a sign-in', () => {
     it('normalizes full-width digits and leaves a host:port address alone', () => {
         expect(normalizeProfilePhone('＋１５５５１２３４５６７')).toBe('+15551234567');
         expect(normalizeProfileLink('example.com:8443/a')).toBe('https://example.com:8443/a');
+    });
+});
+
+describe('profile page: the save result shows beside the Save button (Kevin, 2026-12-18)', () => {
+    // The form is long. The banner at the top of the page is out of view when
+    // the user clicks "Save Changes" at the bottom, so a save looked like nothing.
+    const src = readFileSync(join(__dirname, '..', 'src', 'components', 'UserProfile.tsx'), 'utf8');
+    const formStart = src.indexOf('<form onSubmit={handleSubmit}');
+    const form = src.slice(formStart, src.indexOf('</form>', formStart));
+    const submit = src.slice(src.indexOf('const handleSubmit'), src.indexOf('const handleEmailUpdate'));
+
+    it('renders the result inside the profile form, above the submit button', () => {
+        const result = form.indexOf('data-testid="profile-save-result"');
+        expect(result).toBeGreaterThan(-1);
+        expect(result).toBeLessThan(form.indexOf('type="submit"'));
+        // ...and close to it: nothing but the button row sits between them.
+        expect(form.indexOf('type="submit"') - result).toBeLessThan(1500);
+    });
+
+    it('announces it: status for success, alert for an error', () => {
+        expect(form).toContain("role={saveResult.type === 'success' ? 'status' : 'alert'}");
+    });
+
+    it('sends every outcome of a save there, not to the top banner', () => {
+        expect(submit).toContain("setSaveResult({ type: 'success', text: 'Profile updated successfully!' })");
+        expect(submit).toContain("setSaveResult({ type: 'error', text: edit.error })");
+        expect(submit).toContain("setSaveResult({ type: 'error', text: 'Failed to save changes. Please try again.' })");
+        expect(submit).not.toMatch(/setMessage\(\{/);
+    });
+
+    it('clears the old result when a new save starts', () => {
+        expect(submit).toContain('setSaveResult(null)');
     });
 });

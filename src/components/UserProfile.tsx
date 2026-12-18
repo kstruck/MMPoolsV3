@@ -67,6 +67,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
     const [isSaving, setIsSaving] = useState(false);
     const [isVerifying, setIsVerifying] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+    // The result of "Save Changes". It is shown beside that button, at the bottom
+    // of a long form: the banner at the top of the page is out of view there, so
+    // a saved profile looked like a click that did nothing (Kevin, 2026-12-18).
+    const [saveResult, setSaveResult] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
     // Email Change State
     const [showEmailModal, setShowEmailModal] = useState(false);
@@ -134,10 +138,11 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setMessage(null);
+        setSaveResult(null);
 
         const edit = normalizeProfileEdit({ ...formData, name: formData.name || user.name }, user);
         if (!edit.ok) {
-            setMessage({ type: 'error', text: edit.error });
+            setSaveResult({ type: 'error', text: edit.error });
             return;
         }
 
@@ -145,10 +150,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
         try {
             await dbService.saveProfile(user.id, edit.value);
             onUpdate({ ...user, ...edit.value });
-            setMessage({ type: 'success', text: 'Profile updated successfully!' });
+            setSaveResult({ type: 'success', text: 'Profile updated successfully!' });
         } catch (error) {
             logger.error('Error saving profile:', error);
-            setMessage({ type: 'error', text: 'Failed to save changes. Please try again.' });
+            setSaveResult({ type: 'error', text: 'Failed to save changes. Please try again.' });
         } finally {
             setIsSaving(false);
         }
@@ -641,6 +646,15 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         </div>
 
                         {/* Action Buttons */}
+                        {saveResult && (
+                            <div
+                                data-testid="profile-save-result"
+                                role={saveResult.type === 'success' ? 'status' : 'alert'}
+                                className={`p-3 rounded-lg text-center text-sm font-bold border ${saveResult.type === 'success' ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FCEEED] text-brandred-600 border-brandred-500'}`}
+                            >
+                                {saveResult.text}
+                            </div>
+                        )}
                         <div className="pt-4 flex justify-end gap-3">
                             <button
                                 type="button"
