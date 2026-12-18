@@ -11,6 +11,7 @@ import { isFeedLogoUrl, squaresCreateDefaults, SQUARES_DEFAULT_PAYOUTS } from ".
 import { firestoreFixtureReader, lookupSquaresGame, squaresFeedGameHasStarted } from "./lib/squaresFeedGame";
 import { assertPoolCreationAllowed } from './lib/systemGuards';
 import { isPoolType, type PoolType } from './shared/poolTypes';
+import { declaredPoolSize } from './shared/poolSize';
 import { ADDON_KEYS, isIncludedAddon } from './shared/schemas/quote';
 import { normalizeAddonSelection } from './lib/launchFields';
 import {
@@ -218,18 +219,9 @@ export function payloadHasPaidAddon(data: Record<string, any> | null | undefined
  *  is present — the caller then defaults to 'free' (see computeLaunchMode). A
  *  cap of -1 / 0 means "unlimited/unset" and is treated as no estimate. */
 export function estimatedPlayersFromPayload(data: Record<string, any> | null | undefined): number | undefined {
-    if (!data || typeof data !== 'object') return undefined;
-    const candidates = [
-        data.estimatedPlayers,
-        data.maxPlayers,
-        data.maxEntriesTotal,
-        data.settings?.maxEntriesTotal,
-        data.settings?.maxPlayers,
-    ];
-    for (const c of candidates) {
-        if (typeof c === 'number' && Number.isFinite(c) && c > 0) return c;
-    }
-    return undefined;
+    // The rule lives in `shared/poolSize.ts`, so that the upgrade invoice tests
+    // a redemption against the same number this server does.
+    return declaredPoolSize(data);
 }
 
 /**

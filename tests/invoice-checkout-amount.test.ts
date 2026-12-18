@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { redeemableEntitlements } from '../src/components/billing/redeemableEntitlements';
+import { declaredPoolSize } from '../shared/poolSize';
 
 /**
  * PLAN-INVOICE-CHECKOUT-AMOUNT. The invoice shows the amount that checkout
@@ -137,6 +138,27 @@ describe('the redeem row on the upgrade invoice', () => {
     expect(card).toMatch(/redeemableEntitlements\(/);
     expect(card).toMatch(/dbService\.redeemPoolCredit\(\{ poolId, bundleId: ent\.bundleId \}\)/);
     expect(code('src/components/wizard/create/LaunchStep.tsx')).toMatch(/redeemableEntitlements\(bundles, poolType/);
+  });
+
+  // codex code round 1: on the pricing page `estimatedPlayers` is a calculator
+  // value. The server redeems against the stored pool.
+  it('tests a redemption against the STORED pool size, the number the server uses', () => {
+    expect(card).toMatch(/const storedPlayers = declaredPoolSize\(poolDoc\);/);
+    expect(card).toMatch(/poolType\.toUpperCase\(\) as PoolType,\s*storedPlayers,/);
+    expect(code('src/components/PricingPage.tsx')).toMatch(/poolDoc=\{selectedPoolData\}/);
+    expect(code('functions/src/poolOps.ts')).toMatch(
+      /export function estimatedPlayersFromPayload\([^)]*\): number \| undefined \{\s*return declaredPoolSize\(data\);/,
+    );
+  });
+
+  it('declaredPoolSize reads the first positive number a pool declares', () => {
+    expect(declaredPoolSize({ estimatedPlayers: 40, settings: { maxEntriesTotal: 80 } })).toBe(40);
+    expect(declaredPoolSize({ settings: { maxEntriesTotal: 80 } })).toBe(80);
+    expect(declaredPoolSize({ maxPlayers: 25 })).toBe(25);
+    expect(declaredPoolSize({ settings: { maxPlayers: 12 } })).toBe(12);
+    for (const none of [{ settings: { maxEntriesTotal: -1 } }, { estimatedPlayers: 0 }, { estimatedPlayers: '40' }, {}, null, undefined, 'x']) {
+      expect(declaredPoolSize(none)).toBeUndefined();
+    }
   });
 
   it('is shown only for a real pool, never in the wizard mount', () => {

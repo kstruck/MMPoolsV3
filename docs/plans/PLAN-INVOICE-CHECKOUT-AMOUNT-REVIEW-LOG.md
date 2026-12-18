@@ -34,3 +34,27 @@ Round 1 answers 1, 2, 4, 5 and 6 were confirmed as fixed. The partial answer to
 ## Round 4: 2026-12-18, VERDICT APPROVED
 
 No findings. The three round 3 answers were confirmed as fixed.
+
+## Code review round 1 — codex (`gpt-5.6-terra`), 2026-12-18, base `origin/main`
+
+Verdict: one finding.
+
+1. **[P2] The redeem rows tested the calculator's player count, not the stored
+   pool.** `redeemableEntitlements.ts:54-56`. On the pricing page
+   `estimatedPlayers` is a value the user can edit, and
+   `redeemPoolCreditForPool` tests the stored pool document. A lower estimate
+   could offer a credit the server refuses; a higher one could hide a valid one.
+
+### Response
+
+Accepted. Verified: `PricingPage.tsx` passes `estimatedPlayers={calcPlayers}`,
+and the server calls `estimatedPlayersFromPayload(pool)` (`poolOps.ts`).
+
+- The rule that reads a pool's declared size moved to `shared/poolSize.ts`
+  (`declaredPoolSize`). `estimatedPlayersFromPayload` now returns it, so the
+  server's behaviour is the same code as before, in one place.
+- The card takes the stored pool document (`poolDoc`) and tests redemptions
+  against `declaredPoolSize(poolDoc)`. The price quote still uses the
+  calculator value, as before; that is what the server prices too.
+- Tests: the card reads the stored size; the server function delegates to the
+  shared rule; `declaredPoolSize` cases.
