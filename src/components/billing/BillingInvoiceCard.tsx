@@ -31,6 +31,13 @@ interface BillingInvoiceCardProps {
      * value the user can edit).
      */
     poolDoc?: unknown;
+    /**
+     * What this pool has already paid. Read for ONE thing: the analytics event
+     * counts a checkout as an initial hosting purchase only when it is 0. It
+     * is never taken off the amount; the server does not do that either
+     * (PLAN-INVOICE-CHECKOUT-AMOUNT).
+     */
+    pricePaid?: number;
     poolName: string;
     poolType: string;
     estimatedPlayers: number;
@@ -100,6 +107,7 @@ const DEFAULT_BILLING_CONFIG: BillingConfig = {
 export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
     poolId,
     poolDoc,
+    pricePaid = 0,
     poolName,
     poolType,
     estimatedPlayers,

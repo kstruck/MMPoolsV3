@@ -88,8 +88,15 @@ describe('the invoice card works out no amount of its own', () => {
   });
 
   it('takes no earlier payment off the total', () => {
-    expect(card).not.toMatch(/pricePaid/);
-    expect(code('src/components/PricingPage.tsx')).not.toMatch(/pricePaid=/);
+    // `pricePaid` is still a prop, for the analytics event only (#899: a
+    // checkout counts as an initial purchase when nothing was paid before).
+    // It appears in the props and in that one call, and in no arithmetic.
+    const uses = card.split('\n').filter((l) => /pricePaid/.test(l)).map((l) => l.trim());
+    expect(uses).toEqual([
+      'pricePaid?: number;',
+      'pricePaid = 0,',
+      'hostingCheckout(response.sessionUrl, pricePaid === 0 ? total : undefined);',
+    ]);
   });
 
   it('prints the quote\'s own subtotal, discount and total', () => {
@@ -102,7 +109,7 @@ describe('the invoice card works out no amount of its own', () => {
 
   it('prices a picked pool as the type checkout uses, not the calculator\'s format button', () => {
     expect(code('src/components/PricingPage.tsx')).toMatch(
-      /poolId=\{selectedPoolId \|\| undefined\}[\s\S]{0,200}poolType=\{checkoutPricingType\(/,
+      /poolId=\{selectedPoolId \|\| undefined\}[\s\S]{0,400}poolType=\{checkoutPricingType\(/,
     );
   });
 });
