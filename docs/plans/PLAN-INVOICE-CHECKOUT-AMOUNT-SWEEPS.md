@@ -10,7 +10,8 @@ under `functions/src/shared/` are left out.
 | Site | What it does | In this plan |
 |---|---|---|
 | `src/components/billing/BillingInvoiceCard.tsx:348-378, 576-590` | zeroes the total, renders the box | removed (3.1) |
-| `functions/src/stripe.ts:656-669` | checks the credit exists | kept; refusal added at price above 0 (3.3) |
+| `functions/src/stripe.ts:656-669` | checks the credit exists | kept; old-tab refusal added at price above 0 (3.3) |
+| `functions/src/stripe.ts` (new read) | reads `activeBundleType` / `bundleExpiresAt` for the old-tab refusal | new (3.3) |
 | `functions/src/stripe.ts:719-742` | spends the credit on the price-0 path | kept, untouched |
 | `functions/src/referral.ts:58` | adds 1 to `freePoolsAvailable` | out of scope, new tracker row |
 | `functions/src/adminBillingOps.ts:209-262` | routes an admin grant to the new model | untouched |
@@ -43,7 +44,8 @@ under `functions/src/shared/` are left out.
 |---|---|---|
 | `BillingInvoiceCard.tsx:474` | pool hosting | yes |
 | `LaunchStep.tsx:394` | pool hosting | yes |
-| `AddonUpgradeButton.tsx:47` | add-on | yes |
+| `AddonUpgradeButton.tsx:47` | add-on | no: the button shows no price (`:23-27`) |
+| `src/services/dbService.ts:2776-2793` | the typed wrapper all of them use | gains `expectedTotal?: number` |
 | `BillingInvoiceCard.tsx:954, 1015, 1079` | bundle | no (out of scope) |
 | `PricingPage.tsx:848, 906, 969` | bundle | no (out of scope) |
 

@@ -77,9 +77,9 @@ does not have.
 
 - **A (recommended). Stop promising it.** The screen shows the server amount
   only. The old-style box and the old-style pass rule leave the screen. The
-  server refuses a request that names an old-style credit when the price is
-  above 0, so an old browser tab cannot land on a Stripe page after a FREE
-  promise. The old fields stay in the database, untouched. The screen offers the
+  server refuses a request from an old browser tab that could have shown FREE
+  (section 3.3), so that tab cannot land on a Stripe page after a FREE promise.
+  The old fields stay in the database, untouched. The screen offers the
   new Pool Credits and passes instead (section 3.2). Holders of an old-style
   credit get it back when the migration runs; that is a separate, signed step.
 - **B. Make FREE true.** The server accepts an old-style credit or pass at a
@@ -125,43 +125,79 @@ They cannot use it today either.
   in `src/components/billing/redeemableEntitlements.ts`. Both screens call it.
   It already uses the server's own tests (`creditSatisfiesPool`,
   `passCoversPool`, `isPassLive`).
+- **Known limit, not new:** the function tests the bundle's product snapshot.
+  The server tests each credit's own `constraints`
+  (`entitlements.ts:562-572`). They are the same for every bundle that a
+  purchase or an admin grant makes. They differ only for a migrated old-style
+  credit (`scripts/migrate-entitlements.mjs:103-136`), and the migration has
+  not run. If they ever differ, the row is offered, the server refuses with its
+  own message, and nothing is written. The row prints no amount, so no FREE is
+  promised. The credit-level check belongs to the migration step and is
+  recorded in the tracker.
 - When the card has a `poolId` and the function returns a match, the card shows
   one row per match with a "Redeem" button. The button calls
   `dbService.redeemPoolCredit({ poolId, bundleId })`, the entitlement
-  transaction that fix 3 completed. On success it goes to the pool page with
-  `?payment=success`, as the launch step does.
+  transaction that fix 3 completed. On success it goes to
+  `/pool/<poolId>?payment=success`, the address the server's own free path
+  returns (`stripe.ts:773`). On a refusal it shows the server's message and
+  stays on the page.
 - The row says what the redemption covers: hosting, not add-ons (fix 3, D2).
   The invoice total above it stays the server's amount. No FREE is printed
   before the server has redeemed.
 - The wizard mount (`WizardStepSummary.tsx:214`, no `poolId`) shows no redeem
   row. It has no pool yet.
 
-### 3.3 The server never sells a pool it was told is covered
+### 3.3 An old browser tab cannot reach Stripe after showing a different amount
 
-`stripe.ts`, pool purchases only:
+An old tab is a page loaded before the new frontend. It sends no
+`expectedTotal` (3.4). It can show an amount that differs from the server's in
+exactly three cases, and the server can see each one.
 
-- After the quote, if `usedCredit` or `customCreditId` is set and
-  `serverPrice > 0`: throw `failed-precondition`, "This credit cannot be applied
-  at checkout. Reload the page to see the current price." Before any write.
+`stripe.ts`, hosting purchases only (`purchaseKind` `pool`), after the quote,
+when `serverPrice > 0` and the request has no `expectedTotal`:
+
+| The old tab showed | The server sees | Result |
+|---|---|---|
+| FREE, old-style credit box ticked | `usedCredit` or `customCreditId` in the request | refused |
+| FREE, old-style pass | `users/{uid}.activeBundleType === 'unlimited_1yr'` and `bundleExpiresAt` in the future (the screen's own test, `BillingInvoiceCard.tsx:348`) | refused |
+| a total lowered by "Previous payments" | `pools/{id}.billing.pricePaid > 0` | refused |
+
+Refused means `failed-precondition`, "The price on this page is out of date.
+Reload the page to see the current price.", before any write and before the
+Stripe gate. The user document is read once for this.
+
+- A request **with** `expectedTotal` is a new screen. It is judged by 3.4 only.
+  `usedCredit` with a positive price is still refused there, because the new
+  screens never send it.
 - The price-0 path keeps its present rules, old-style credit included. The
-  emulator test that pins the credit re-check in the transaction is not touched.
-- The schema keeps both fields, so an old browser tab gets the message above
-  and not a validation error.
+  emulator test that pins the credit re-check in the transaction is not
+  touched.
+- The schema keeps `usedCredit` and `customCreditId`, so an old tab gets the
+  message above and not a validation error.
+- Every other old-tab request shows the quote's own total, so it goes on as
+  today.
 
 ### 3.4 Displayed amount equals charged amount
 
 - `checkoutPoolInputSchema` gains `expectedTotal: z.number().finite().min(0).optional()`.
-- `createCheckoutSession`, for a pool or add-on purchase: if `expectedTotal` is
+- `createCheckoutSession`, for a hosting purchase: if `expectedTotal` is
   present and `Math.round(expectedTotal * 100) !== Math.round(serverPrice * 100)`,
   throw `failed-precondition` with `details: { reason: 'price-changed', total: serverPrice }`.
-  Before the free path, before the Stripe gate, before any write.
-- Absent `expectedTotal` (an old tab): no check, as today.
-- `BillingInvoiceCard`, `LaunchStep` and `AddonUpgradeButton` send the total
-  they show. On `price-changed` they reload the quote and say: "The price
-  changed to $X. Check it and confirm again." Nothing is charged and nothing is
-  written.
+  Before the free path, before the Stripe gate, before any write. Both sides are
+  compared in whole cents, so a float such as 28.999999 cannot cause a false
+  refusal.
+- Absent `expectedTotal` (an old tab): 3.3 applies, and nothing else changes.
+- `dbService.createCheckoutSession` (`src/services/dbService.ts:2776-2793`)
+  gains `expectedTotal?: number` in its parameter type.
+- `BillingInvoiceCard` and `LaunchStep` send `quote.total`, the number they
+  print. On `price-changed` they reload the quote and say: "The price changed
+  to $X. Check it and confirm again." Nothing is charged and nothing is written.
+- **Add-on purchases are not covered.** `AddonUpgradeButton.tsx:23-27` shows no
+  price by design, so there is no displayed amount to compare, and
+  `tests/addon-purchase.test.ts` pins that. The Stripe page is the first price
+  the buyer sees there. Unchanged.
 - Bundle purchases (`bundleType`) are priced from the package list and show no
-  per-pool quote. Not in this change.
+  per-pool quote. Unchanged.
 
 ## 4. Tests
 
@@ -173,16 +209,25 @@ Unit (root):
   `poolCredits` entry and `activeBundleType: 'unlimited_1yr'`, the total is the
   quote total and no "Apply Reusable Pool Credit" text is rendered.
 - Invoice card: `pricePaid > 0` does not change the total.
-- Source test: neither screen builds a `usedCredit` payload.
+- Source test: neither screen builds a `usedCredit` payload, and both hosting
+  callers pass `expectedTotal`.
+- Redeem row: a refusal from `redeemPoolCredit` shows the message and does not
+  navigate.
 
 Functions unit:
 - Schema accepts `expectedTotal`, refuses a negative or non-finite one.
 
 Emulator (`createCheckoutSession` against the Firestore emulator, Stripe key
 unset so no network call is possible):
-- `usedCredit: true`, price 29: refused, no `checkoutSessions` doc, pool
-  unchanged, `freePoolsAvailable` unchanged. **Fails on today's code** (a
+- Old tab, `usedCredit: true`, price 29: refused, no `checkoutSessions` doc,
+  pool unchanged, `freePoolsAvailable` unchanged. **Fails on today's code** (a
   pending session for 29 is written).
+- Old tab, user holds a live old-style pass, price 29: refused, nothing
+  written. **Fails on today's code.** With an expired old-style pass: goes on.
+- Old tab, pool `billing.pricePaid: 10`, price 29: refused, nothing written.
+  **Fails on today's code.**
+- New screen (`expectedTotal: 29`), same user with a live old-style pass,
+  price 29: goes on. The holder can still pay.
 - `expectedTotal: 0`, price 29: refused with `price-changed` and `total: 29`,
   nothing written.
 - `expectedTotal: 29`, price 29: goes on as today.
@@ -204,7 +249,11 @@ unset so no network call is possible):
 
 ## 6. Deploy
 
-Functions first (`createCheckoutSession`), then the `www` frontend in Coolify.
-In the gap, the old frontend still shows the old-style box; a click with the box
-ticked gets the 3.3 message and no Stripe page. No rules, no index, no data
-change.
+Functions first (`createCheckoutSession`), then the `www` frontend in Coolify,
+with as little time between them as possible.
+
+In the gap the old frontend is still the live one. Three kinds of request get
+the 3.3 message and cannot check out until the frontend is deployed: a ticked
+old-style credit box, a holder of a live old-style pass, and a pool with an
+earlier payment. Each of them was shown a wrong amount before this change.
+Every other checkout works in the gap. No rules, no index, no data change.

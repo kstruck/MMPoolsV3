@@ -2,3 +2,14 @@
 
 Reviewer: codex (`gpt-5.6-terra`), read-only. Findings are copied in short form
 with the answer to each. Cap: 10 rounds.
+
+## Round 1: 2026-12-18, VERDICT REVISE, 6 findings
+
+| # | Finding | Response |
+|---|---|---|
+| 1 P1 | An old tab with an old-style pass sends nothing the server can see, so it still shows FREE and opens a paid Stripe page. | **Accepted.** 3.3 is rewritten: a hosting request with no `expectedTotal` is refused when the user holds a live old-style pass. Emulator test added. |
+| 2 P1 | The add-on button shows no price and has no quote, so it cannot send "the total it shows". | **Accepted.** Add-on purchases are taken out of 3.4 and S3. There is no displayed amount there to disagree with. |
+| 3 P2 | The shared matcher tests the bundle snapshot; the server tests each credit's own constraints. They differ for migrated credits. | **Accepted in part.** The matcher is moved, not changed; the same limit is in the launch step today. It can only bite after the migration, which has not run. The plan states the limit and its effect (server message, nothing written, no amount promised). The credit-level check is recorded for the migration step. Reading every credit document on each render for a case that cannot occur yet is not worth it. |
+| 4 P2 | `dbService.createCheckoutSession` has no `expectedTotal` parameter. | **Accepted.** Added to 3.4 and S3. |
+| 5 P2 | An old tab still shows a total lowered by "Previous payments" and sends no `expectedTotal`. | **Accepted.** 3.3 refuses an old-tab request for a pool with `billing.pricePaid > 0`. Emulator test added. The deploy note names the gap. |
+| 6 P3 | The launch step does not go to `?payment=success` after a redeem. | **Accepted.** The plan now names the address and where it comes from (`stripe.ts:773`). |
