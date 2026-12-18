@@ -109,3 +109,12 @@ change there fails the screen's test too.
 The server behaviour itself (a typed credit can activate a pool of unknown
 type) is recorded in the tracker as a new item. It is not changed here: it
 decides who may redeem what, and it was not in the signed plan.
+
+## Code review round 4 — codex (`gpt-5.6-terra`), 2026-12-18, head `57a9763e`
+
+Verdict: clean. "No actionable correctness regressions were identified in the
+diff against the specified merge base."
+
+Own read of the diff agrees. Status: **code review converged in 4 rounds, 4
+findings, all accepted.** Second reviewer: none (Greptile is paused; the PR is
+opened as a draft).
