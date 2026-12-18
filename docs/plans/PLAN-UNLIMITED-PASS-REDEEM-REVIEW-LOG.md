@@ -34,3 +34,9 @@ owed.
 
 **Status after 3 rounds: not approved.** Findings went 6, 2, 2, and the last two
 were P2. The plan review stops here. The code gets its own rounds.
+
+## Code round 1: codex (`gpt-5.6-terra`), `--base origin/main`, 2026-12-18
+
+| # | Finding | Response |
+|---|---|---|
+| C1.1 P1 | A pass with a limit can activate a Squares or Props pool, and only bracket, NFL and playoff joins enforce `billing.paid.maxPlayersAllowed`. | **Accepted.** A limited pass now treats a Squares pool as 100 players and refuses a Props pool. Their join paths are not changed. Test added. |

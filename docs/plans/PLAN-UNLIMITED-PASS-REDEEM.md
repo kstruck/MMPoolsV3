@@ -133,6 +133,11 @@ A named pass that fails gives its own message: not yours, expired, revoked, or
 does not cover this pool. The pool checks stay first: the caller is the pool's
 owner or manager (see section 3), and the pool type can be bought.
 
+**Squares and Props (added after code review round 1).** Their joins do not
+read the paid limit (S6). So a pass with a limit is tested against the most the
+pool can hold: a Squares pool counts as 100, and a Props pool is refused. A pass
+with no limit (9999) activates both.
+
 **Not covered:** a pool that already has more members than the pass limit and
 no declared size is activated, and then accepts no more members. The member
 count is stored differently for each pool type, so it is not read here.

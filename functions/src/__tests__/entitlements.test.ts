@@ -581,6 +581,24 @@ describe('redeemPoolCreditForPool — Unlimited Pass', () => {
     expect(snapshotStore()).toBe(before);
   });
 
+  it('a limited pass is refused where no join check enforces the limit (Squares under 100, Props)', async () => {
+    // codex code round 1: Squares and Props joins never read the paid ceiling.
+    await seedPass({ productSnapshot: { ...PASS_SNAP, maxPlayersPerPool: 50 } });
+    await seedPass({ bundleId: 'pass100', productSnapshot: { ...PASS_SNAP, maxPlayersPerPool: 100 } });
+    await seedPass({ bundleId: 'passAny' });
+    seedTrialPool('sq', { type: 'SQUARES' });
+    seedTrialPool('props', { type: 'PROPS' });
+    const before = snapshotStore();
+
+    await expect(redeemPass({ poolId: 'sq' })).rejects.toMatchObject({ code: 'failed-precondition' });
+    await expect(redeemPass({ poolId: 'props' })).rejects.toMatchObject({ code: 'failed-precondition' });
+    await expect(redeemPass({ poolId: 'props', preferBundleId: 'pass100' })).rejects.toMatchObject({ code: 'failed-precondition' });
+    expect(snapshotStore()).toBe(before);
+
+    await expect(redeemPass({ poolId: 'sq', preferBundleId: 'pass100' })).resolves.toMatchObject({ bundleId: 'pass100' });
+    await expect(redeemPass({ poolId: 'props', preferBundleId: 'passAny' })).resolves.toMatchObject({ bundleId: 'passAny' });
+  });
+
   it('a pool with no declared size gets the pass limit, and the join and settings checks enforce it', async () => {
     await seedPass({ productSnapshot: { ...PASS_SNAP, maxPlayersPerPool: 5 } });
     seedTrialPool();
