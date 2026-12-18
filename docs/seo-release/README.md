@@ -1,17 +1,25 @@
-# SEO 09 • Morning review
+# Prompt 09 · P06–P26 private review
+
+Run `node docs/seo-release/batch.mjs` from an isolated, clean checkout with Node 22+, Chrome and locked dependencies installed at the root and in functions. Use no local environment files. The command rebuilds the demo output, tests the page drafts and eight new routes, checks all 21 pages in the same frontend build. It never publishes a page. Discard incomplete results. Open docs/seo-release/evidence/packet/Review.html after success. Keep the demo build out of production. The offline demo cannot confirm the free Squares offer, so check the live homepage banner and its hosting button when eligible. Preserve the availability and zero-price checks.
+
+One reviewed www deployment updates 13 existing routes and adds eight unlisted previews. P06, P25 and P26 are metadata only. No demo listings, pricing fixtures or fake scoreboard results are inserted into existing routes. Do not release competitor or offer claims without a fresh source check.
+
+P01–P05 have shipped. The next eight new routes remain unlisted noindex previews. Do not promote any of them without separate approval. The SEO changes in this directory remain outside the production image.
+
+## Historical concept gallery
 
 Start at [the private review directory](http://127.0.0.1:4187/review/) or open [P03](http://127.0.0.1:4187/review/p03/). If the local server has stopped, run Open-review.cmd from the extracted package on Windows with Node installed. The offline screenshot gallery is in evidence/index.html. Each draft has a light desktop and dark mobile capture. Do not enter real credentials. The preview uses demo configuration, blocks external connections in the page, and accepts only read requests. Following external source links opens external websites. The real header and footer are included. Account submission and live pool actions are outside the review.
 
 ## Approval boundaries
 
-P01 is the approved public guide. P02 is isolated in [#869](https://github.com/kstruck/MMPoolsV3/pull/869). The local build accepts either the deployed P02 preview or its promoted version. P03 publication depends on #869. This directory is excluded from the production container. It adds no routes, links, background tasks or sitemap entries to the application.
+The release automation stays outside the application. No public routes, links, jobs or sitemap entries are changed by running it.
 
 Review each row in order. The draft URLs below are relative to /review/. Use the preview's Previous and Next links to move in order. The manifest in dist/review/manifest.json contains search intent, proposed destinations, titles, descriptions, key questions and related pages. Search terms are hypotheses. Verify production canonical destinations before publishing.
 
 | ID | Item | Publication decision |
 |---|---|---|
-| P03 | Generator | First new route. Reuses P02’s actual grid. Test team labels, clear, print, and paper/PDF fit. |
-| P04 | Prize calculator | New route. Uses shared payout math, shows unallocated cents. No transfers or winner settlement. Check partial boards, charity and splits. |
+| P03 | Generator | Released. Reuses P02’s actual grid. Test team labels, clear, print, and paper/PDF fit. |
+| P04 | Prize calculator | Released. Uses shared payout math, shows unallocated cents. No transfers or winner settlement. Check partial boards, charity and splits. |
 | P05 | Odds | Integrate the five checkpoints and CSV into the existing article. Remove unsupported claims only after editorial review. Check both overtime games against the linked game summaries. |
 | P06 | Home | Metadata review only. Keep LandingPage, hero, menus, demo, promotions and account flows. Coordinate one title and description across runtime and prerender. |
 | P07 | Pricing | Use examples to explain tiers adjacent to live quotes. Never publish fallback rates as current offers. Recheck the live quote and promotion terms first. |
@@ -37,28 +45,12 @@ Review each row in order. The draft URLs below are relative to /review/. Use the
 
 ## Rebuild and verify
 
-Use an isolated checkout containing #867 or later with the locked root and functions dependencies installed, Node 22+ and Chrome. Avoid local production credentials. Use synthetic demo variables only in this shell.
+Run `node docs/seo-release/batch.mjs` as described above. The batch reads the compiled previews directly. Older prepare and rehearse scripts are for creating routes that do not exist yet and will reject these existing routes. For a focused check after a successful batch use `node docs/seo-release/verify.mjs --candidates --page=P08` with the desired preview ID. Check reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
 
-```powershell
-$env:VITE_FIREBASE_API_KEY="demo-local-squares"
-$env:VITE_FIREBASE_PROJECT_ID="demo-mmp"
-$env:VITE_FIREBASE_AUTH_DOMAIN="demo-mmp.firebaseapp.com"
-$env:VITE_FIREBASE_APP_ID="1:123456:web:demo"
-npm run build:static
-node docs/seo-release/build.mjs
-node docs/seo-release/rehearse.mjs
-node docs/seo-release/verify.mjs
-node docs/seo-release/verify.mjs --candidates
-node docs/seo-release/gallery.mjs
-node docs/seo-release/serve.mjs
-```
+## Combined preview release
 
-Stop on any nonzero exit. For a single planned release, append --page=P04 (or the intended new ID) to both rehearse.mjs and verify.mjs --candidates. Use this approach after any earlier new route ships. Only the selected destination is checked for collisions and regenerated. Ignore any older candidate files. Rebuild after promoting P02 to use the public sheet URL. Rehearsal uses an isolated scratch copy of scripts/squares-shell.tsx with only its import paths and route list changed. Compare the existing rendered shell and all anchor destinations after any navigation change. Check the test reports, print PDFs and screenshots in evidence. The optional scores.mjs refresh reads ten public ESPN scoreboards. Review the output against games.json before replacing source data. Each game row links to the ESPN summary in P05. Data are fixed at Super Bowls 50–59. Counts are descriptive.
-
-## One page at a time
-
-1. Refresh from main. Require P02 deployed and verified before P03. Confirm no conflicting route in the app, redirects or sitemap. Never copy the review directory, raw build, demo Firebase bundle or test artifacts to production.
-2. For a new page use only candidates/Pxx/public for that one approved page. Its route.txt gives the exact preview path. Include that path in the existing route list in scripts/squares-shell.tsx in the same small PR. The source placeholder needs this step for a working footer. Preserve P01/P02 and all previous preview assets. Keep noindex,nofollow and omit preview URLs from navigation and the sitemap. Existing routes have no drop-in replacement.
-3. Run build:static, current regression tests, mobile and desktop checks for the selected page, keyboard, no-JS, navigation, canonical, print and accessibility checks. Verify the production build contains the compiled header module and rendered footer. Confirm other routes and assets remain unchanged. Require review, passing CI, explicit authorization and a safe release window. Do not use admin bypass. Retain the previous www image.
-4. Verify the deployed preview read-only. After separate owner approval, promote that page to the verified final path. Update the route list, canonical and sharing tags, index,follow, a relevant incoming link, one sitemap entry and forwarding from the old preview. Confirm actual HTTP responses and robots headers. Never batch publish.
-5. Stop on a navigation failure, missing assets, new app errors, regressions in locks or scoring, or abnormal latency. Restore the previous www image and revert only that page’s commit. No database rollback, payment operation, live pool update or user message is involved.
+1. Update from main and run the repository gates and the batch command. Use only the tracked application sources. Never copy demo builds, candidate patches or review output into production.
+2. Require review, passing CI, explicit authorization and a safe release window. Retain the previous www image. Do not use admin bypass. Merge once and trigger www once.
+3. Verify the existing routes and all eight previews read-only. Check navigation, the eligible home promotion, metadata, assets and footer. Keep previews noindex,nofollow and out of navigation and the sitemap.
+4. After live verification and separate approval, promote one preview at a time to its final URL. Update the shell, canonical and sharing tags, index,follow, a relevant incoming link, one sitemap entry and forwarding from the old preview. Check response headers. Never batch index.
+5. Stop on broken navigation, missing assets, new errors, regressions in locks or scoring, or abnormal latency. Restore the previous www image and revert the release through review. Do not change pool records.

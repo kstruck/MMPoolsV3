@@ -66,8 +66,8 @@ const homeSchemas = [
 // Path → metadata. Keys are exact pathnames (no trailing slash except root).
 export const SEO_CONFIG: Record<string, RouteSeo> = {
     '/': {
-        title: 'Super Bowl Squares, Playoff Challenge & Props - March Melee Pools',
-        description: 'Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group.',
+        title: 'Office Football Pools & Super Bowl Squares | March Melee Pools',
+        description: 'Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools.',
         keywords: 'Super Bowl Squares, football squares, NFL Playoff Challenge, Side Hustle Props, Super Bowl prop bets, Office Football Pools, Online Pool Manager',
         schemas: homeSchemas,
     },
@@ -77,47 +77,47 @@ export const SEO_CONFIG: Record<string, RouteSeo> = {
         keywords: 'Super Bowl Squares, football squares, gameday squares, squares pool, office squares grid',
     },
     '/march-madness': {
-        title: 'March Madness Bracket Pools - Run Your Bracket Challenge Online',
-        description: 'Host a March Madness bracket pool with automatic scoring, real-time standings, and custom scoring rules. Free to start, easy to invite your group.',
+        title: 'March Madness Bracket Pool Manager | March Melee Pools',
+        description: 'Compare scoring options, try a sample bracket and learn how to invite players before the tournament starts.',
         keywords: 'March Madness bracket pool, NCAA bracket challenge, bracket pool host, office bracket pool',
     },
     '/nfl-playoffs': {
-        title: 'NFL Playoff Challenge - Rank All 14 Playoff Teams',
-        description: 'Host an NFL Playoff Challenge online. Rank all 14 playoff teams, earn points for every win with round multipliers, and follow live scoring and automated standings.',
+        title: 'NFL Playoff Challenge Pool Hosting | March Melee Pools',
+        description: 'See how ranked teams and round multipliers determine points, when the field opens and how to follow the standings.',
         keywords: 'NFL playoff pool, NFL Playoff Challenge, playoff ranking pool, playoff pick pool',
     },
     '/pricing': {
-        title: 'Pricing - March Melee Pools',
-        description: 'Simple, transparent pricing for hosting sports pools. Start free, then pay one flat hosting fee per pool or buy a bundle. No commission on your pot.',
+        title: 'Sports Pool Hosting Fees & Estimator | March Melee Pools',
+        description: 'Compare hosting fees by format and group size, check what counts as an entry and estimate extras before you create a pool.',
         keywords: 'sports pool pricing, pool hosting cost, squares pool fee',
     },
     '/about': {
         title: 'About March Melee Pools',
-        description: 'Learn about March Melee Pools — a commission-free platform for hosting NFL pools, Super Bowl squares, and March Madness brackets with real-time scoring.',
+        description: 'Learn what March Melee Pools provides, who runs each pool and where to get help.',
     },
     '/charity': {
-        title: 'Charity Sports Pools - Raise Money With Your Pool',
-        description: 'Run a charity sports pool and donate a percentage of the pot to a cause. Built-in donation tracker and transparent, auditable payouts.',
+        title: 'Charity Sports Pool Hosting | March Melee Pools',
+        description: 'See a fundraiser budget, separate the charity share from prizes and learn what the organizer needs to track.',
         keywords: 'charity sports pool, fundraiser football pool, charity squares',
     },
     '/features': {
-        title: 'Features - March Melee Pools',
-        description: 'Live scoreboard syncing, a public pool finder, scenario simulators, a setup wizard, and secure auditable payouts. Everything you need to run a pool.',
+        title: 'Sports Pool Commissioner Tools | March Melee Pools',
+        description: 'Follow a commissioner from invitations to results with examples of entry tracking and winner explanations.',
         keywords: 'sports pool features, live scoring, pool manager tools',
     },
     '/how-it-works': {
-        title: 'How It Works - Hosting a Sports Pool',
-        description: 'A step-by-step guide to creating, sharing, and scoring your sports pool on March Melee Pools — from setup wizard to automated payouts.',
+        title: 'Sports Pool Rules & Help Center | March Melee Pools',
+        description: 'Find the next step for your role, check the rules for your format and troubleshoot invitations or missing picks.',
         keywords: 'how to run a sports pool, how to host squares, how to run a bracket pool',
     },
     '/browse': {
-        title: 'Browse Public Sports Pools - March Melee Pools',
-        description: 'Find and join public NFL pools, Super Bowl squares, and bracket challenges open to the community.',
+        title: 'Browse Public Sports Pools | March Melee Pools',
+        description: 'Search public listings by game and availability, or learn how to reopen a private invitation.',
         keywords: 'join public sports pool, find squares pool, open bracket pool',
     },
     '/scoreboard': {
-        title: 'Live NFL Scoreboard - March Melee Pools',
-        description: 'Follow live NFL scores that power automated pool scoring and standings on March Melee Pools.',
+        title: 'How to read live scores | March Melee Pools',
+        description: 'Understand the game status, time of the last update and where to confirm your pool result.',
         keywords: 'live NFL scoreboard, NFL scores',
     },
     '/odds/super-bowl-squares': {
@@ -126,16 +126,16 @@ export const SEO_CONFIG: Record<string, RouteSeo> = {
         keywords: 'Super Bowl squares odds, best squares numbers, squares payout odds',
     },
     '/contact': {
-        title: 'Contact - March Melee Pools',
-        description: 'Get in touch with the March Melee Pools team for support, partnerships, or questions about hosting your pool.',
+        title: 'Contact March Melee Pools Support',
+        description: 'Find out when to contact your commissioner and how to report an account or site issue.',
     },
     '/privacy': {
-        title: 'Privacy Policy - March Melee Pools',
-        description: 'How March Melee Pools collects, uses, and protects your data.',
+        title: 'March Melee Pools Privacy Policy',
+        description: 'Read the current privacy policy and find the contact listed for privacy questions.',
     },
     '/terms': {
-        title: 'Terms of Service - March Melee Pools',
-        description: 'The terms governing your use of March Melee Pools.',
+        title: 'March Melee Pools Terms of Service',
+        description: 'Read the current terms governing use of March Melee Pools.',
     },
 };
 

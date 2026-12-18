@@ -67,7 +67,8 @@ describe('/nfl-playoffs describes the Playoff Challenge', () => {
     const from = seo.indexOf("'/nfl-playoffs': {");
     expect(from).toBeGreaterThan(-1);
     const entry = seo.slice(from, seo.indexOf('},', from));
-    expect(entry).toContain("title: 'NFL Playoff Challenge - Rank All 14 Playoff Teams'");
+    expect(entry).toContain("title: 'NFL Playoff Challenge Pool Hosting | March Melee Pools'");
+    expect(entry).toContain('ranked teams and round multipliers');
     expect(entry).not.toMatch(/bracket|confidence/i);
   });
 
