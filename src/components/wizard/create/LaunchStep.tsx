@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { measure, hostingCheckout } from '../../../analytics';
 import type { PoolType } from '@shared/poolTypes';
 import {
   type AddonKey,
@@ -337,6 +338,7 @@ export function LaunchStep(props: LaunchStepProps) {
     const couponForLaunch = couponInput.trim().toUpperCase();
     const poolId = await createPool(couponForLaunch ? { ...clean, couponCode: couponForLaunch } : clean);
     setCreatedPoolId(poolId);
+    if (poolId) measure('pool_created');
 
     // Remember this commissioner's contact + payout handles so their NEXT pool
     // starts pre-filled. Blanks only — see profilePrefill's docblock.
@@ -401,6 +403,7 @@ export function LaunchStep(props: LaunchStepProps) {
       });
       // Leaves the app for Stripe. If the user cancels/abandons there, the pool
       // simply stays a trial (server side) — nothing to undo here.
+      hostingCheckout(sessionUrl, quote?.total);
       window.location.href = sessionUrl;
     } catch (e) {
       setActionError(
@@ -411,7 +414,7 @@ export function LaunchStep(props: LaunchStepProps) {
     } finally {
       setBusy(null);
     }
-  }, [runCreate, couponInput, name, poolType, estimatedPlayers, addons]);
+  }, [runCreate, couponInput, name, poolType, estimatedPlayers, addons, quote]);
 
   const redeem = useCallback(async (ent: RedeemableEntitlement) => {
     setBusy('redeem');

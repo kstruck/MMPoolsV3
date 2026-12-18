@@ -18,6 +18,8 @@ type AppliedCoupon = {
     discountValue: number;
 };
 
+import { hostingCheckout } from '../../analytics';
+
 interface BillingInvoiceCardProps {
     poolId?: string;
     poolName: string;
@@ -484,6 +486,7 @@ export const BillingInvoiceCard: React.FC<BillingInvoiceCardProps> = ({
 
             if (response?.sessionUrl) {
                 // Redirect securely to Stripe (or the server-computed success URL).
+                hostingCheckout(response.sessionUrl, pricePaid === 0 ? total : undefined);
                 window.location.href = response.sessionUrl;
             } else {
                 setCheckoutError('Failed to generate checkout session url.');
