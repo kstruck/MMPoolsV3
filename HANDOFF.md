@@ -6,7 +6,8 @@
 > On 2026-12-18 a session handed Kevin functions-deploy steps for #900 (email
 > colours only) and stopped them when it saw what else would go out with it.
 > **Kevin's ruling, 2026-12-18: wait, and deploy #888, #889, #897 and #900
-> together.** ACP to-do #196 (agent `kevin`) is that deploy.
+> together.** ACP to-do #196 (agent `kevin`) is that deploy. #886 was not
+> named in the ruling; it is in the table because it may ship with them.
 >
 > **Merged on `main`, touching `functions/src`, `shared/` or `firestore.rules`,
 > since the 2026-12-13 box below** (`git log 5a6f0f23..origin/main -- functions/src shared firestore.rules`, measured at `4856596f`):
@@ -32,10 +33,12 @@
 > for. Nobody in this session ran a deploy. **Unknown is not "not deployed"
 > and is not "deployed": the next deploy must assume all five ship.**
 >
-> **Before the deploy.** #888, #889 and #897 each touch a gated area
-> (authorization, scoring, billing). Read each PR body for its own deploy steps
-> and after-deploy checks; this box does not carry them, because this session
-> did not build those PRs and did not read them.
+> **Before the deploy.** #886, #888, #889 and #897 each touch a gated area
+> (scoring and prize money, authorization, scoring, billing). Read each PR body
+> for its own deploy steps and after-deploy checks; this box does not carry
+> them, because this session did not build those PRs and did not read them.
+> #886 is on this list although Kevin's ruling did not name it: its production
+> state is unknown, so it must be treated as shipping with the rest.
 >
 > **Order (AGENTS.md §3).**
 > 1. `git -C D:\march-melee-pools pull --ff-only origin main`
