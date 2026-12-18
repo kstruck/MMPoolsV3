@@ -13,3 +13,12 @@ with the answer to each. Cap: 10 rounds.
 | 4 P2 | `dbService.createCheckoutSession` has no `expectedTotal` parameter. | **Accepted.** Added to 3.4 and S3. |
 | 5 P2 | An old tab still shows a total lowered by "Previous payments" and sends no `expectedTotal`. | **Accepted.** 3.3 refuses an old-tab request for a pool with `billing.pricePaid > 0`. Emulator test added. The deploy note names the gap. |
 | 6 P3 | The launch step does not go to `?payment=success` after a redeem. | **Accepted.** The plan now names the address and where it comes from (`stripe.ts:773`). |
+
+## Round 2: 2026-12-18, VERDICT REVISE, 1 finding
+
+Round 1 answers 1, 2, 4, 5 and 6 were confirmed as fixed. The partial answer to
+3 was judged reasonable.
+
+| # | Finding | Response |
+|---|---|---|
+| 1 P1 | An old tab with a coupon that expired, or a price that changed, sends none of the three signals and still reaches a paid Stripe page for another amount. The server cannot tell a correct old tab from a wrong one. | **Accepted.** 3.3 is now one rule: a paid hosting checkout with no `expectedTotal` is refused. The three-signal table and the new read of the old fields are gone. The cost is the deploy order, now frontend first (section 6), and edits to existing tests that reach the paid path (S6). |

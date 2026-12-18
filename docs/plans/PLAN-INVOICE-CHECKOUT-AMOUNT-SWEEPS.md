@@ -10,8 +10,7 @@ under `functions/src/shared/` are left out.
 | Site | What it does | In this plan |
 |---|---|---|
 | `src/components/billing/BillingInvoiceCard.tsx:348-378, 576-590` | zeroes the total, renders the box | removed (3.1) |
-| `functions/src/stripe.ts:656-669` | checks the credit exists | kept; old-tab refusal added at price above 0 (3.3) |
-| `functions/src/stripe.ts` (new read) | reads `activeBundleType` / `bundleExpiresAt` for the old-tab refusal | new (3.3) |
+| `functions/src/stripe.ts:656-669` | checks the credit exists | kept, untouched; a paid request with no `expectedTotal` is refused before it matters (3.3) |
 | `functions/src/stripe.ts:719-742` | spends the credit on the price-0 path | kept, untouched |
 | `functions/src/referral.ts:58` | adds 1 to `freePoolsAvailable` | out of scope, new tracker row |
 | `functions/src/adminBillingOps.ts:209-262` | routes an admin grant to the new model | untouched |
@@ -75,4 +74,20 @@ Read of `BillingInvoiceCard.tsx:340-420` and `:720-776`.
 |---|---|
 | `checkoutButtonState.test.ts:76, 79, 120, 123` | four expectations use `useCredit` / `hasUnlimitedPass`; replaced, see 3.1 |
 
-No other existing test is edited.
+Tests that call `createCheckoutSession` and may reach the paid path with no
+`expectedTotal` (`grep -rln "createCheckoutSession" functions/src/__tests__ tests`):
+`checkoutOwnership.test.ts`, `checkoutPricingType.test.ts`,
+`securityHardening.test.ts`, `simCreationBypass.test.ts`,
+`emulator/buyflowWebhook.emulator.test.ts`,
+`emulator/checkoutPricingType.emulator.test.ts`,
+`emulator/securityHardening.emulator.test.ts`. Each call that expects a paid
+session gets the `expectedTotal` it would show, and nothing else in the test
+changes. A call that expects a refusal for another reason must still be refused
+for THAT reason: the new check sits after the ownership, pool-type and quote
+checks. The exact list of edited calls goes into the PR body.
+
+The source tests (`tests/addon-purchase.test.ts`,
+`tests/buyflow-quote-invariants.test.ts`, `tests/onboarding-flow.test.ts`,
+`tests/upgrade-carries-selection.test.ts`,
+`tests/callable-correlation-coverage.test.ts`) read source text; any that
+matches a removed line is listed in the PR body with the reason.
