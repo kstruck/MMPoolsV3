@@ -1739,10 +1739,10 @@ export const dbService = {
     },
 
     /** Redeem one owned Pool Credit to activate a trial pool. */
-    redeemPoolCredit: async (payload: { poolId: string; bundleId?: string; creditId?: string }): Promise<{ bundleId?: string; creditId?: string; bundleStatus?: string }> => {
-        const fn = httpsCallable<typeof payload, { success: boolean; bundleId?: string; creditId?: string; bundleStatus?: string }>(functions, 'redeemPoolCredit');
+    redeemPoolCredit: async (payload: { poolId: string; bundleId?: string; creditId?: string }): Promise<{ bundleId?: string; creditId?: string; bundleStatus?: string; kind?: 'credit' | 'pass' }> => {
+        const fn = httpsCallable<typeof payload, { success: boolean; bundleId?: string; creditId?: string; bundleStatus?: string; kind?: 'credit' | 'pass' }>(functions, 'redeemPoolCredit');
         const res = await fn(payload);
-        return { bundleId: res.data.bundleId, creditId: res.data.creditId, bundleStatus: res.data.bundleStatus };
+        return { bundleId: res.data.bundleId, creditId: res.data.creditId, bundleStatus: res.data.bundleStatus, kind: res.data.kind };
     },
 
     /**

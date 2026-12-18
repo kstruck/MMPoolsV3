@@ -142,6 +142,7 @@ import {
   revokeEntitlementTxn,
   type ProductSnapshot,
 } from '../entitlements';
+import { assertPaidParticipantCeiling, assertPaidCeilingForUpdate } from '../poolOps';
 
 const SNAP: ProductSnapshot = { name: 'B', price: 49, poolType: 'ALL', maxPlayersPerPool: 9999 };
 
@@ -452,3 +453,206 @@ function applyUpdateExternal(path: string, updates: DocData) {
   const cur = store.get(path) || {};
   store.set(path, { ...cur, ...updates });
 }
+
+// ---------------------------------------------------------------------------
+// Unlimited Pass (PLAN-UNLIMITED-PASS-REDEEM, audit finding 3).
+// ---------------------------------------------------------------------------
+
+const PASS_SNAP: ProductSnapshot = { name: 'Season', price: 99, poolType: 'ALL', maxPlayersPerPool: 9999 };
+const FUTURE = Date.now() + 86_400_000;
+const TRIAL_ADDONS = { aiCommissioner: true, smsNotifications: false, whatIfSimulator: true, customBranding: false };
+
+function seedPass(over: Partial<Parameters<typeof grantEntitlementTxn>[1]> = {}) {
+  return seedGrant({
+    ownerId: 'u1', productKind: 'UNLIMITED_PASS', source: 'PURCHASE',
+    productSnapshot: PASS_SNAP, termEndsAt: FUTURE, bundleId: 'pass1', createdAt: 1000, ...over,
+  });
+}
+function seedTrialPool(id = 'p1', over: Record<string, any> = {}) {
+  store.set(`pools/${id}`, {
+    ownerId: 'u1', type: 'NFL_PICKEM',
+    billing: { status: 'trial', tier: 'standard_tier', pricePaid: 0, trialEndsAt: FUTURE, featuresUnlocked: { ...TRIAL_ADDONS } },
+    ...over,
+  });
+}
+const snapshotStore = () => JSON.stringify([...store.entries()].sort(([a], [b]) => a.localeCompare(b)));
+const redeemPass = (over: Record<string, any> = {}) =>
+  redeemPoolCreditForPool({ ownerId: 'u1', poolId: 'p1', preferBundleId: 'pass1', ...over });
+
+describe('redeemPoolCreditForPool — Unlimited Pass', () => {
+  it('a named live pass activates the pool, records the pass and spends no credit', async () => {
+    await seedPass();
+    await seedGrant({ ownerId: 'u1', productKind: 'CREDIT_BUNDLE', source: 'PURCHASE', productSnapshot: SNAP, creditsTotal: 1, bundleId: 'b1' });
+    seedTrialPool();
+    const passBefore = JSON.stringify(store.get('bundles/pass1'));
+
+    const res = await redeemPass();
+    expect(res).toEqual({ bundleId: 'pass1', bundleStatus: 'active', kind: 'pass' });
+
+    const billing = store.get('pools/p1')!.billing;
+    expect(billing).toMatchObject({ status: 'active', paidVia: 'pass', passBundleId: 'pass1', tier: 'standard_tier', maxPlayersAllowed: 9999 });
+    expect(billing.paid).toMatchObject({ tier: 'standard_tier', maxPlayersAllowed: 9999, addons: [] });
+    expect(typeof billing.paid.at).toBe('number');
+    expect(JSON.stringify(store.get('bundles/pass1'))).toBe(passBefore);
+    expect(store.get('bundles/b1')!.creditsUsed).toBe(0);
+  });
+
+  it('one pass activates two pools', async () => {
+    await seedPass();
+    seedTrialPool('p1');
+    seedTrialPool('p2');
+    await redeemPass();
+    await redeemPass({ poolId: 'p2' });
+    expect(store.get('pools/p1')!.billing.status).toBe('active');
+    expect(store.get('pools/p2')!.billing.passBundleId).toBe('pass1');
+  });
+
+  it('turns trial add-ons off, and keeps one that was paid for', async () => {
+    await seedPass();
+    seedTrialPool();
+    await redeemPass();
+    expect(store.get('pools/p1')!.billing.featuresUnlocked).toEqual({
+      aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false,
+    });
+
+    seedTrialPool('p2', {
+      billing: {
+        status: 'grace_period', tier: 'premium_tier', featuresUnlocked: { ...TRIAL_ADDONS },
+        paid: { tier: 'premium_tier', maxPlayersAllowed: 20, addons: ['whatIfSimulator'], at: 1 },
+      },
+    });
+    await redeemPass({ poolId: 'p2' });
+    const b2 = store.get('pools/p2')!.billing;
+    expect(b2.featuresUnlocked).toMatchObject({ aiCommissioner: false, whatIfSimulator: true });
+    expect(b2.paid.addons).toEqual(['whatIfSimulator']);
+    expect(b2.tier).toBe('premium_tier');
+  });
+
+  it('a free-tier pool becomes standard tier, so it does not take the one free pool', async () => {
+    await seedPass();
+    seedTrialPool('p1', { billing: { status: 'free', tier: 'free_tier', pricePaid: 0 } });
+    await redeemPass();
+    const billing = store.get('pools/p1')!.billing;
+    expect(billing.tier).toBe('standard_tier');
+    expect(billing.paid.tier).toBe('standard_tier');
+  });
+
+  it('the same pool and pass again succeeds and writes nothing, also after the pass ended', async () => {
+    await seedPass();
+    seedTrialPool();
+    await redeemPass();
+    const before = snapshotStore();
+
+    await expect(redeemPass()).resolves.toMatchObject({ bundleId: 'pass1', kind: 'pass' });
+    await expect(redeemPoolCreditForPool({ ownerId: 'u1', poolId: 'p1' })).resolves.toMatchObject({ bundleId: 'pass1' });
+    expect(snapshotStore()).toBe(before);
+
+    for (const ended of [{ status: 'expired' }, { status: 'revoked' }, { status: 'active', termEndsAt: 1 }]) {
+      store.set('bundles/pass1', { ...store.get('bundles/pass1')!, ...ended });
+      await expect(redeemPass()).resolves.toMatchObject({ bundleId: 'pass1', kind: 'pass' });
+    }
+    // A different entitlement, or another caller's pass, is still "already active".
+    await expect(redeemPass({ preferBundleId: 'other' })).rejects.toMatchObject({ code: 'failed-precondition' });
+    await expect(redeemPass({ preferCreditId: 'c1' })).rejects.toMatchObject({ code: 'failed-precondition' });
+  });
+
+  it.each([
+    ['an expired term with the status still active', { termEndsAt: 1 }, {}, 'failed-precondition'],
+    ['a revoked pass', {}, { status: 'revoked' }, 'failed-precondition'],
+    ['an expired pass', {}, { status: 'expired' }, 'failed-precondition'],
+    ["another owner's pass", { ownerId: 'u2' }, {}, 'permission-denied'],
+    ['a pass for another pool type', { productSnapshot: { ...PASS_SNAP, poolType: 'BRACKET' as const } }, {}, 'failed-precondition'],
+  ])('refuses %s and writes nothing', async (_name, grant, patch, code) => {
+    await seedPass(grant);
+    store.set('bundles/pass1', { ...store.get('bundles/pass1')!, ...patch });
+    seedTrialPool();
+    const before = snapshotStore();
+    await expect(redeemPass()).rejects.toMatchObject({ code });
+    expect(snapshotStore()).toBe(before);
+  });
+
+  it('refuses a pool whose declared size is over the pass limit, and an unknown pool type', async () => {
+    await seedPass({ productSnapshot: { ...PASS_SNAP, maxPlayersPerPool: 5 } });
+    seedTrialPool('p1', { settings: { maxEntriesTotal: 6 } });
+    seedTrialPool('p2', { type: 'NOT_A_TYPE' });
+    const before = snapshotStore();
+    await expect(redeemPass()).rejects.toMatchObject({ code: 'failed-precondition' });
+    await expect(redeemPass({ poolId: 'p2' })).rejects.toMatchObject({ code: 'failed-precondition' });
+    expect(snapshotStore()).toBe(before);
+  });
+
+  it('a pool with no declared size gets the pass limit, and the join and settings checks enforce it', async () => {
+    await seedPass({ productSnapshot: { ...PASS_SNAP, maxPlayersPerPool: 5 } });
+    seedTrialPool();
+    await redeemPass();
+    const billing = store.get('pools/p1')!.billing;
+    expect(billing.paid.maxPlayersAllowed).toBe(5);
+    expect(billing.maxPlayersAllowed).toBe(5);
+
+    expect(() => assertPaidParticipantCeiling(billing, 4)).not.toThrow();
+    expect(() => assertPaidParticipantCeiling(billing, 5)).toThrow(/full/);
+    expect(() => assertPaidCeilingForUpdate(billing, { maxPlayers: 6 })).toThrow(/paid ceiling/);
+    expect(() => assertPaidCeilingForUpdate(billing, { aiCommissioner: true })).toThrow();
+  });
+
+  it('refuses a hard-closed pool type before anything is written', async () => {
+    const closed = HARD_CLOSED_POOL_TYPES[0];
+    if (!closed) return; // nothing is hard-closed today
+    await seedPass();
+    seedTrialPool('p1', { type: closed });
+    const before = snapshotStore();
+    await expect(redeemPass()).rejects.toBeTruthy();
+    expect(snapshotStore()).toBe(before);
+  });
+
+  it('refuses a pass named together with a credit id', async () => {
+    await seedPass();
+    seedTrialPool();
+    await expect(redeemPass({ preferCreditId: 'c1' })).rejects.toMatchObject({ code: 'invalid-argument' });
+    expect(store.get('pools/p1')!.billing.status).toBe('trial');
+  });
+
+  it('with no entitlement named, uses the oldest live pass that fits and spends no credit', async () => {
+    await seedPass({ bundleId: 'passNew', createdAt: 3000 });
+    await seedPass({ bundleId: 'passOld', createdAt: 2000 });
+    await seedPass({ bundleId: 'passDead', createdAt: 1000, termEndsAt: 1 });
+    await seedPass({ bundleId: 'passWrongType', createdAt: 500, productSnapshot: { ...PASS_SNAP, poolType: 'BRACKET' } });
+    await seedGrant({ ownerId: 'u1', productKind: 'CREDIT_BUNDLE', source: 'PURCHASE', productSnapshot: SNAP, creditsTotal: 1, bundleId: 'b1' });
+    seedTrialPool();
+
+    const res = await redeemPoolCreditForPool({ ownerId: 'u1', poolId: 'p1' });
+    expect(res).toMatchObject({ bundleId: 'passOld', kind: 'pass' });
+    expect(store.get('bundles/b1')!.creditsUsed).toBe(0);
+  });
+
+  it('with no live pass, falls back to a credit', async () => {
+    await seedPass({ termEndsAt: 1 });
+    await seedGrant({ ownerId: 'u1', productKind: 'CREDIT_BUNDLE', source: 'PURCHASE', productSnapshot: SNAP, creditsTotal: 1, bundleId: 'b1' });
+    seedTrialPool();
+    const res = await redeemPoolCreditForPool({ ownerId: 'u1', poolId: 'p1' });
+    expect(res).toMatchObject({ bundleId: 'b1', kind: 'credit' });
+    expect(store.get('pools/p1')!.billing.paidVia).toBe('credit');
+  });
+});
+
+describe('redeemPoolCreditForPool — who may redeem for a pool', () => {
+  const credit = () => seedGrant({ ownerId: 'u1', productKind: 'CREDIT_BUNDLE', source: 'PURCHASE', productSnapshot: SNAP, creditsTotal: 1, bundleId: 'b1' });
+
+  it('refuses a pool with no owner field, for a pass and for a credit, and writes nothing', async () => {
+    await seedPass();
+    await credit();
+    store.set('pools/p1', { type: 'NFL_PICKEM', billing: { status: 'trial' } });
+    const before = snapshotStore();
+    await expect(redeemPass()).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(redeemPoolCreditForPool({ ownerId: 'u1', poolId: 'p1', preferBundleId: 'b1' })).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(snapshotStore()).toBe(before);
+  });
+
+  it('lets the manager redeem, and refuses a first creator who is no longer the owner', async () => {
+    await seedPass();
+    seedTrialPool('p1', { ownerId: 'someone', managerUid: 'u1' });
+    seedTrialPool('p2', { ownerId: 'someone', createdByUid: 'u1' });
+    await expect(redeemPass()).resolves.toMatchObject({ kind: 'pass' });
+    await expect(redeemPass({ poolId: 'p2' })).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+});

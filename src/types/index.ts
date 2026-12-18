@@ -1097,10 +1097,14 @@ export interface PoolBilling {
    * `'credit'` by `redeemPoolCreditForPool` (functions/src/entitlements.ts:449),
    * which activates the pool and deliberately does NOT touch `tier` — so a
    * credit-activated pool can be `active` on `free_tier` with `pricePaid: 0`
-   * and still be fully settled. Typed loosely because the server owns the
-   * vocabulary and may add values without a client release.
+   * and still be fully settled. Written as `'pass'` when an Unlimited Pass
+   * activated the pool; that path also writes `passBundleId`, a standard tier
+   * and `paid` with the pass's player limit. Typed loosely because the server
+   * owns the vocabulary and may add values without a client release.
    */
   paidVia?: string;
+  /** The Unlimited Pass that activated this pool (`bundles/{id}`). */
+  passBundleId?: string;
   featuresUnlocked: {
     aiCommissioner: boolean;
     whatIfSimulator: boolean;
