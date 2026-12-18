@@ -15,8 +15,8 @@ findings, rated 3/5. Goal: fix them one PR at a time.
 | # | Severity | Finding | Verdict | Plan | Status | PR |
 |---|---|---|---|---|---|---|
 | 1 | High | Unpaid bracket entries can win money | CONFIRMED | yes | merged 2026-12-16, not deployed; Kevin chose "only paid entries win" | [PR 886](https://github.com/kstruck/MMPoolsV3/pull/886) |
-| 2 | High | A second finalization leaves old winners | CONFIRMED | yes | built; plan signed 2026-12-16 (`docs/plans/PLAN-BRACKET-AWARD-CORRECTIONS.md`). Needs a Super Admin screen next | [PR 889](https://github.com/kstruck/MMPoolsV3/pull/889) |
-| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | not started | none |
+| 2 | High | A second finalization leaves old winners | CONFIRMED | yes | merged 2026-12-18, not deployed; plan signed 2026-12-16 (`docs/plans/PLAN-BRACKET-AWARD-CORRECTIONS.md`). Needs a Super Admin screen next | [PR 889](https://github.com/kstruck/MMPoolsV3/pull/889) |
+| 3 | High | Unlimited Pass cannot be redeemed | CONFIRMED | yes | plan drafted (`docs/plans/PLAN-UNLIMITED-PASS-REDEEM.md`), waiting for decisions | none |
 | 4 | High | Invoice and checkout amounts disagree | CONFIRMED | yes | not started | none |
 | 5 | High | Two free activations at the same time | CONFIRMED | yes | not started | none |
 | 6 | High | NFL settings can reopen a closed deadline | CONFIRMED, narrow | yes | not started | none |
@@ -67,6 +67,7 @@ Playwright were not run.
 - **Files:** `functions/src/entitlements.ts`, `LaunchStep.tsx`, `dbService.ts`.
 - **Solution:** in the same transaction, accept an owned, active, unexpired pass that fits the pool, and use no credit. Retry on the pool already created.
 - **Tests:** valid, expired and revoked pass; two pools on one pass; repeated request; ordinary credit unchanged.
+- **Also found (2026-12-17, read in the code, not run):** a Pool Credit keeps the add-ons that the trial turned on, with no payment. A pool activated by a credit has no enforced player limit, because the join check reads `billing.paid.maxPlayersAllowed` and the credit path does not write `billing.paid`. Neither is fixed by finding 3.
 
 ### 4. Invoice and checkout amounts disagree
 - **Root cause:** `BillingInvoiceCard.tsx` sets the total to $0 for a legacy pass or a selected legacy credit. `createCheckoutSession` charges `quote.total`, which knows neither.
