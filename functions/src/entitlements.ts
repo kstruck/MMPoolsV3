@@ -28,9 +28,13 @@ import { adminGrantEntitlementSchema, adminRevokeEntitlementSchema } from "./sch
 import { redeemPoolCreditSchema } from "./schemas/billingCheckout";
 import { writeAdminAudit } from "./lib/adminAudit";
 import { writeBillingChargeTxn } from "./lib/billingCharges";
+import { isPoolOwnerOrManager, estimatedPlayersFromPayload } from "./poolOps";
+import { PAID_FEATURE_KEYS } from "./lib/billingAccess";
 import {
   MAX_CREDITS_PER_BUNDLE,
   creditSatisfiesPool,
+  isPassLive,
+  passCoversPool,
   statusAfterConsume,
   type ProductKind,
   type BundleSource,
@@ -328,20 +332,78 @@ export const adminRevokeEntitlement = validated(
 );
 
 // ---------------------------------------------------------------------------
-// redeemPoolCredit — spend one credit to activate a pool.
+// redeemPoolCredit — activate a pool with a Pool Credit or an Unlimited Pass.
 // ---------------------------------------------------------------------------
 
 export interface RedeemResult {
   bundleId: string;
-  creditId: string;
+  /** Absent for an Unlimited Pass: a pass has no credits and spends none. */
+  creditId?: string;
   bundleStatus: string;
+  kind: "credit" | "pass";
+}
+
+type PassBundle = {
+  ownerId?: string;
+  productKind?: ProductKind;
+  status?: string;
+  termEndsAt?: number;
+  createdAt?: number;
+  productSnapshot?: { poolType?: ProductSnapshot["poolType"]; maxPlayersPerPool?: number };
+};
+
+/**
+ * Why this pass cannot activate this pool, or null when it can
+ * (PLAN-UNLIMITED-PASS-REDEEM 4.2). No job marks a pass `expired` when its term
+ * ends, so the term is tested here, at redeem time.
+ */
+function passRefusal(
+  pass: PassBundle,
+  callerUid: string,
+  pool: Record<string, unknown>,
+  nowMs: number,
+): HttpsError | null {
+  if (pass.ownerId !== callerUid) {
+    return new HttpsError("permission-denied", "This Unlimited Pass is not yours.");
+  }
+  if (pass.status === "revoked") {
+    return new HttpsError("failed-precondition", "This Unlimited Pass was revoked.");
+  }
+  if (!isPassLive({ productKind: "UNLIMITED_PASS", status: pass.status as never, termEndsAt: pass.termEndsAt }, nowMs)) {
+    return new HttpsError("failed-precondition", "This Unlimited Pass has expired.");
+  }
+  const limit = pass.productSnapshot?.maxPlayersPerPool;
+  if (typeof limit !== "number" || !Number.isFinite(limit) || limit < 1) {
+    return new HttpsError("failed-precondition", "This Unlimited Pass has no valid player limit. Contact support.");
+  }
+  // Unlike the credit path, an unknown pool type is refused: the pass may be
+  // for one format only, and an unknown type cannot be tested against it.
+  if (!isPoolType(pool.type)) {
+    return new HttpsError("failed-precondition", "This pool's type is not recognised, so a pass cannot activate it.");
+  }
+  // One rule, shared with the launch step. It also holds the Squares and Props
+  // rule: their joins do not read the paid ceiling (sweep S6).
+  const fits = passCoversPool(pass.productSnapshot, pool.type, estimatedPlayersFromPayload(pool));
+  return fits
+    ? null
+    : new HttpsError(
+        "failed-precondition",
+        "This Unlimited Pass does not cover this pool (pool type or size). A pass with a player limit cannot activate a Props pool, or a Squares pool when the limit is under 100.",
+      );
 }
 
 /**
- * Redeem one available Pool Credit owned by `ownerId` to activate `poolId`.
- * In ONE transaction:
- *   1. read the pool, verify it belongs to the owner and is not already active,
- *      derive its poolType + player ceiling;
+ * Activate `poolId` with an entitlement that `ownerId` owns: a live Unlimited
+ * Pass (PLAN-UNLIMITED-PASS-REDEEM), or one available Pool Credit.
+ *
+ * A pass is used when the request names one, or names nothing and a live pass
+ * fits. It is not counted and not changed: only the pool is written, with
+ * `paidVia: 'pass'`, the pass limit in `billing.paid` (which the join and
+ * settings checks read), and the trial's add-ons turned off.
+ *
+ * The credit path, in ONE transaction:
+ *   1. read the pool, verify the caller is its owner or manager and it is not
+ *      already active, derive its poolType + player ceiling;
  *   2. find an AVAILABLE credit (in an ACTIVE, non-expired CREDIT_BUNDLE owned by
  *      the caller) whose constraints satisfy the pool;
  *   3. mark the credit used (+ usedByPoolId, usedAt), increment bundle.creditsUsed,
@@ -371,16 +433,37 @@ export async function redeemPoolCreditForPool(args: {
       ownerId?: string;
       managerUid?: string;
       type?: string;
-      billing?: { status?: string; paid?: { maxPlayersAllowed?: number } };
+      billing?: {
+        status?: string;
+        tier?: string;
+        paidVia?: string;
+        passBundleId?: string;
+        featuresUnlocked?: Record<string, boolean>;
+        paid?: { maxPlayersAllowed?: number; addons?: string[] };
+      };
       maxPlayers?: number;
       settings?: { maxPlayers?: number };
     };
-    // Owner precedence mirrors poolOps.ts (createdByUid primary, then legacy fallbacks).
-    const poolOwner = pool.createdByUid || pool.ownerId || pool.managerUid;
-    if (poolOwner && poolOwner !== ownerId) {
+    // The same rule as the paid checkout (assertCheckoutOwnership). It also
+    // refuses a pool that names no owner at all: the old chain let that through,
+    // and with a pass it would have cost the caller nothing.
+    if (!isPoolOwnerOrManager(pool, ownerId)) {
       throw new HttpsError("permission-denied", "You do not own this pool.");
     }
+    const bundles = db.collection("bundles");
     if (pool.billing?.status === "active") {
+      // A repeat of a pass activation (a lost reply sent again) succeeds and
+      // writes nothing. It is tested BEFORE the pass is tested for being live:
+      // the pool stays active after its pass ends (decision D1), so a late
+      // retry must still get its answer.
+      const passId = pool.billing.paidVia === "pass" ? pool.billing.passBundleId : undefined;
+      if (passId && !args.preferCreditId && (!args.preferBundleId || args.preferBundleId === passId)) {
+        const passSnap = await txn.get(bundles.doc(passId));
+        const pass = passSnap.data() as PassBundle | undefined;
+        if (pass?.ownerId === ownerId) {
+          return { bundleId: passId, bundleStatus: String(pass.status), kind: "pass" as const };
+        }
+      }
       throw new HttpsError("failed-precondition", "This pool is already active.");
     }
     // Hard-closed pool types cannot be activated with a credit either (codex r3).
@@ -389,16 +472,72 @@ export async function redeemPoolCreditForPool(args: {
     const poolMaxPlayers =
       pool.billing?.paid?.maxPlayersAllowed ?? pool.settings?.maxPlayers ?? pool.maxPlayers;
 
+    // --- 1b. Unlimited Pass ---
+    let passToUse: { id: string; pass: PassBundle } | undefined;
+    if (args.preferBundleId) {
+      const namedSnap = await txn.get(bundles.doc(args.preferBundleId));
+      const named = namedSnap.data() as PassBundle | undefined;
+      if (named?.productKind === "UNLIMITED_PASS") {
+        if (args.preferCreditId) {
+          throw new HttpsError("invalid-argument", "An Unlimited Pass has no credits. Do not send a creditId with it.");
+        }
+        const refusal = passRefusal(named, ownerId, pool, now);
+        if (refusal) throw refusal;
+        passToUse = { id: namedSnap.id, pass: named };
+      }
+    } else if (!args.preferCreditId) {
+      // Nothing named: a live pass that fits is used before a credit is spent,
+      // because it costs the commissioner nothing more. Oldest first, sorted
+      // here so that the query needs no orderBy and no new index.
+      const passesSnap = await txn.get(
+        bundles
+          .where("ownerId", "==", ownerId)
+          .where("productKind", "==", "UNLIMITED_PASS")
+          .where("status", "==", "active")
+      );
+      passToUse = passesSnap.docs
+        .map((d) => ({ id: d.id, pass: d.data() as PassBundle }))
+        .filter(({ pass }) => passRefusal(pass, ownerId, pool, now) === null)
+        .sort((a, b) => (Number(a.pass.createdAt) || 0) - (Number(b.pass.createdAt) || 0) || (a.id < b.id ? -1 : 1))[0];
+    }
+    if (passToUse) {
+      const limit = Math.floor(passToUse.pass.productSnapshot!.maxPlayersPerPool as number);
+      // A free or unknown tier becomes standard (what a trial has), so the pool
+      // does not take the commissioner's one free pool.
+      const tier = pool.billing?.tier === "premium_tier" ? "premium_tier" : "standard_tier";
+      // Decision D2: the pass covers the pool only. An add-on stays on only when
+      // it is already in the paid snapshot (a purchase, or a Super Admin grant
+      // on a pool that has paid). A trial's ticked add-ons go off.
+      const paidBefore = Array.isArray(pool.billing?.paid?.addons) ? pool.billing!.paid!.addons! : [];
+      const kept = PAID_FEATURE_KEYS.filter(
+        (k) => paidBefore.includes(k) && pool.billing?.featuresUnlocked?.[k] === true,
+      );
+      const featurePatch: Record<string, boolean> = {};
+      for (const k of PAID_FEATURE_KEYS) featurePatch[`billing.featuresUnlocked.${k}`] = kept.includes(k);
+
+      txn.update(poolRef, {
+        "billing.status": "active",
+        "billing.paidVia": "pass",
+        "billing.passBundleId": passToUse.id,
+        "billing.tier": tier,
+        "billing.maxPlayersAllowed": limit,
+        // What the join checks and updatePoolSettings read as the paid ceiling.
+        "billing.paid": { tier, maxPlayersAllowed: limit, addons: kept, at: now },
+        "billing.pendingSessionId": admin.firestore.FieldValue.delete(),
+        ...featurePatch,
+      });
+      return { bundleId: passToUse.id, bundleStatus: "active", kind: "pass" as const };
+    }
+
     // --- 2. Find an eligible bundle + credit ---
     // Candidate bundles: owner's ACTIVE CREDIT_BUNDLEs. If a specific bundle is
     // requested, scope to it; otherwise scan the owner's active credit bundles.
     let bundleRefs: FirebaseFirestore.DocumentReference[] = [];
     if (args.preferBundleId) {
-      bundleRefs = [db.collection("bundles").doc(args.preferBundleId)];
+      bundleRefs = [bundles.doc(args.preferBundleId)];
     } else {
       const bundlesSnap = await txn.get(
-        db
-          .collection("bundles")
+        bundles
           .where("ownerId", "==", ownerId)
           .where("productKind", "==", "CREDIT_BUNDLE")
           .where("status", "==", "active")
@@ -455,7 +594,7 @@ export async function redeemPoolCreditForPool(args: {
         "billing.pendingSessionId": admin.firestore.FieldValue.delete(),
       });
 
-      return { bundleId: bundleRef.id, creditId: chosen.id, bundleStatus: nextStatus };
+      return { bundleId: bundleRef.id, creditId: chosen.id, bundleStatus: nextStatus, kind: "credit" as const };
     }
 
     throw new HttpsError(
@@ -465,7 +604,7 @@ export async function redeemPoolCreditForPool(args: {
   });
 }
 
-/** Callable wrapper: the authenticated user redeems a credit for their pool. */
+/** Callable wrapper: the authenticated user redeems a credit or a pass for their pool. */
 export const redeemPoolCredit = validated(
   // Ownership + credit-eligibility checks live in redeemPoolCreditForPool's txn.
   { schema: redeemPoolCreditSchema, label: "redeemPoolCredit", appCheck: "monitor" },

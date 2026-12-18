@@ -317,6 +317,23 @@ describe('BillingGate — active state, hosting-fees-paid banner', () => {
     expect(screen.getByText(/pool credit or promotion/i)).toBeTruthy();
   });
 
+  it('names the Unlimited Pass on a pool that a pass activated', () => {
+    // PLAN-UNLIMITED-PASS-REDEEM: the server writes paidVia 'pass'. A legacy
+    // free tier is used here to prove the banner does not depend on the tier.
+    render(
+      <BillingGate
+        pool={createPool(activeBilling({ tier: 'free_tier', pricePaid: 0, paidVia: 'pass' }))}
+        isCommissioner={true}
+      >
+        <TestChild />
+      </BillingGate>
+    );
+
+    expect(screen.getByText(/hosting fees paid/i)).toBeTruthy();
+    expect(screen.getByText(/with your Unlimited Pass/i)).toBeTruthy();
+    expect(screen.queryByText(/pool credit or promotion/i)).toBeNull();
+  });
+
   it('does NOT invent a payment story when the AMOUNT is missing', () => {
     // A coerced 0 would send the copy down the "pool credit or promotion"
     // branch and assert a specific payment method from the absence of data.
