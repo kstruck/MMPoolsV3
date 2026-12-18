@@ -76,6 +76,11 @@ Playwright were not run.
 - **Decision needed:** what a legacy pass or credit is still worth.
 - **Tests:** coupon, free tier, bundle, credit and add-on combinations; shown amount equals charged amount.
 - **Also found:** no server code reads `activeBundleType`, so a legacy pass always shows FREE and never is. The server checks a custom credit only for `isUsed`; the screen also checks expiry, pool type and size.
+- **Also found (2026-12-18, read in the code, not run):**
+  - `referral.ts:58` still grants the referral reward as an old-style credit (`freePoolsAvailable`). No screen can use it at a positive price. Proposed next small fix: grant a new-model Pool Credit.
+  - The invoice subtracts `billing.pricePaid` as "Previous payments"; the server never does. In the plan.
+  - The cutover to the new entitlement model stopped half way: `scripts/migrate-entitlements.mjs` was never run per the archived notes, and how many users hold an old-style credit or pass in production is not measured (no service account key in this checkout).
+  - The launch step tests a credit bundle by its product snapshot; the server tests each credit's own constraints. They differ only for migrated credits. To fix with the migration.
 
 ### 5. Two free activations at the same time
 - **Root cause:** in `createCheckoutSession` the one-free-pool query runs before the transaction. Inside it, a credit is spent without checking the balance or `isUsed` again.

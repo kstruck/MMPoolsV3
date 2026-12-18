@@ -30,3 +30,7 @@ Round 1 answers 1, 2, 4, 5 and 6 were confirmed as fixed. The partial answer to
 | 1 High | S6 misses two paid direct calls in `tests/onboarding-flow.test.ts:350-429`. | **Accepted.** Added to S6 with the totals they get. |
 | 2 High | Section 4 still said "No `expectedTotal`: goes on as today", against 3.3. | **Accepted.** The line is removed. The price-0 case has its own line. |
 | 3 Medium | "Nothing is written" is false in the wizard: the launch step creates the trial pool before checkout. | **Accepted.** The plan now says what checkout does not write, states that the pool stays a trial as it does today on a failed checkout, and adds tests for both. |
+
+## Round 4: 2026-12-18, VERDICT APPROVED
+
+No findings. The three round 3 answers were confirmed as fixed.
