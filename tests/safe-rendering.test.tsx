@@ -94,6 +94,9 @@ describe('GA4 conversion boundaries', () => {
     it('ignores free, test, expired and unverified returns', async () => {
         hostingCheckout('/pool/fake?payment=success', 20);
         hostingCheckout(checkout.replace('cs_live_', 'cs_test_'), 21.25);
+        hostingCheckout(checkout, undefined);
+        hostingCheckout(checkout, 0);
+        expect(events()).toHaveLength(0);
         await confirmedHosting(id, paid);
         hostingCheckout(checkout, 21.25);
         vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 86400001);

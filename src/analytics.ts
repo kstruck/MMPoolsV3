@@ -57,11 +57,11 @@ export function hostingCheckout(url: string, expected: number | undefined) {
     try {
         const checkout = new URL(url);
         if (checkout.origin !== 'https://checkout.stripe.com') return;
-        measure('begin_checkout');
         sessionStorage.removeItem(pending);
         if (!expected || !Number.isFinite(expected) || expected <= 0) return;
         const match = checkout.pathname.match(/^\/c\/pay\/(cs_live_[a-zA-Z0-9]{20,})$/);
         if (!match) return;
+        measure('begin_checkout');
         sessionStorage.setItem(pending, JSON.stringify({
             tail: match[1].slice(-16), cents: Math.round(expected * 100), started: Date.now(),
         }));
@@ -81,6 +81,7 @@ export async function confirmedHosting(session: string | null, billing?: Receipt
         const age = Date.now() - record.started;
         if (record.tail !== session.slice(-16) || record.cents !== Math.round(value * 100) ||
             !Number.isFinite(age) || age < 0 || age > 86400000) return;
+        // Claim synchronously before yielding, including React StrictMode replays.
         sessionStorage.removeItem(pending);
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(session));
         const transaction = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
