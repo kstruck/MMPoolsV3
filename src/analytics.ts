@@ -4,23 +4,40 @@ declare global {
 }
 export const GA_ID = 'G-V051BTG0JZ';
 
+// A production build can also be served locally. Require both the build and exact HTTPS origin.
+function analyticsAllowed(): boolean {
+    try {
+        return import.meta.env.PROD && import.meta.env.MODE === 'production' &&
+            import.meta.env.VITE_USE_FIREBASE_EMULATOR !== 'true' && !navigator.webdriver &&
+            ['https://www.marchmeleepools.com', 'https://marchmeleepools.com'].includes(location.origin);
+    } catch { return false; }
+}
+
 // Google reads arguments objects, not arrays. Analytics must never interrupt a user action.
 function tag(..._args: unknown[]) {
     try {
+        if (!analyticsAllowed()) return;
         // eslint-disable-next-line prefer-rest-params
         (window.dataLayer ??= []).push(arguments);
     } catch { /* blocked or unavailable */ }
 }
 
 export function startAnalytics(): void {
-    tag('js', new Date());
-    const url = new URL(window.location.href);
-    // Never put a checkout session into the page_view URL.
-    if (url.searchParams.has('session_id')) {
-        tag('config', GA_ID, { page_location: url.origin + '/checkout-return', page_title: 'Checkout return', ignore_referrer: true });
-    } else {
-        tag('config', GA_ID);
-    }
+    if (!analyticsAllowed()) return;
+    try {
+        tag('js', new Date());
+        const url = new URL(location.href);
+        // Never put a checkout session into the page_view URL.
+        if (url.searchParams.has('session_id')) {
+            tag('config', GA_ID, { page_location: url.origin + '/checkout-return', page_title: 'Checkout return', ignore_referrer: true });
+        } else {
+            tag('config', GA_ID);
+        }
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.append(script);
+    } catch { /* blocked analytics must never prevent app startup */ }
 }
 
 type Signal = 'sign_up' | 'pool_created' | 'begin_checkout' | 'calculator_used' | 'grid_customized' | 'grid_print_requested';
@@ -36,13 +53,9 @@ export function measure(signal: Signal) {
 // The static guides have their own entry point. Neither field values nor form
 // contents are read. A print request is not evidence that printing completed.
 export function startGuideAnalytics() {
-    if (!['www.marchmeleepools.com', 'marchmeleepools.com'].includes(location.hostname)) return;
+    if (!analyticsAllowed()) return;
     try {
         startAnalytics();
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-        document.head.append(script);
         document.getElementById('pot')?.addEventListener('input', () => measure('calculator_used'), { once: true });
         document.getElementById('labels')?.addEventListener('input', () => measure('grid_customized'), { once: true });
         document.getElementById('print')?.addEventListener('click', () => measure('grid_print_requested'), { once: true });
@@ -55,6 +68,7 @@ export function startGuideAnalytics() {
 const pending = 'mmp.analytics.hosting';
 export function hostingCheckout(url: string, expected: number | undefined) {
     try {
+        if (!analyticsAllowed()) return;
         const checkout = new URL(url);
         if (checkout.origin !== 'https://checkout.stripe.com') return;
         sessionStorage.removeItem(pending);
@@ -71,6 +85,7 @@ export function hostingCheckout(url: string, expected: number | undefined) {
 type Receipt = { status?: string; pricePaid?: number; stripeSessionId?: string };
 export async function confirmedHosting(session: string | null, billing?: Receipt) {
     try {
+        if (!analyticsAllowed()) return;
         if (!session || !/^cs_live_[a-zA-Z0-9]{20,}$/.test(session) ||
             session !== billing?.stripeSessionId || billing.status !== 'active') return;
         const value = billing.pricePaid;
