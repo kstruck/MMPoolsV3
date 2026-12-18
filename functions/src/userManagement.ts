@@ -99,10 +99,10 @@ export const sendAdminPasswordReset = validated(
 
         const bodyHtml = `
             <div style="font-family: sans-serif; padding: 20px;">
-                <h2 style="color: #4f46e5;">Password Reset Request</h2>
+                <h2 style="color: #191915;">Password Reset Request</h2>
                 <p>An administrator has triggered a password reset for your account.</p>
                 <div style="margin: 30px 0;">
-                    <a href="${link}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Reset Password</a>
+                    <a href="${link}" style="background-color: #ff510e; color: #191915; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Reset Password</a>
                 </div>
                 <p style="font-size: 14px; color: #666;">Or copy this link:</p>
                 <p style="font-size: 12px; font-family: monospace; word-break: break-all;">${link}</p>

@@ -92,3 +92,37 @@ describe('every email template ends with the blurb', () => {
         expect(src).not.toContain('Want to create and host your own pool?');
     });
 });
+
+describe('email HTML uses the Melee Kit colours, not the old indigo (Kevin, 2026-12-18)', () => {
+    // The redesign (#860) left the pre-kit indigo in email HTML. These are the
+    // files that build email or email-preference markup.
+    const FILES = [
+        'functions/src/announcements.ts',
+        'functions/src/emailPrefsPage.ts',
+        'functions/src/emailStyles.ts',
+        'functions/src/invites.ts',
+        'functions/src/nflPickConfirmation.ts',
+        'functions/src/playoffPools.ts',
+        'functions/src/userManagement.ts',
+        'shared/emailPromo.ts',
+        'src/services/emailService.ts',
+    ];
+    const INDIGO = /#(4f46e5|6366f1|4338ca|818cf8|eef2ff|e0e7ff|c7d2fe|a5b4fc)\b/i;
+
+    it.each(FILES)('%s has no indigo hex', (file) => {
+        const src = readFileSync(join(__dirname, '..', ...file.split('/')), 'utf8');
+        expect(src).not.toMatch(INDIGO);
+    });
+
+    it('the shared button is an orange fill with an ink label, never white on orange', () => {
+        const html = renderEmailHtml('Title', '<p>Body</p>', 'https://example.com/x', 'Open');
+        expect(html).toContain('background-color: #ff510e; color: #191915;');
+        expect(html).not.toMatch(/background-color: #ff510e; color: (white|#fff)/i);
+    });
+
+    it('the promo box is cream with an ink-on-orange button', () => {
+        const html = renderEmailPromoHtml(DEFAULT_EMAIL_PROMO);
+        expect(html).toContain('background-color: #faf5e9; border: 1px solid #d6d1c2;');
+        expect(html).toContain('background-color: #ff510e; color: #191915;');
+    });
+});

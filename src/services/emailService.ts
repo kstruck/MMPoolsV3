@@ -130,7 +130,7 @@ export const emailService = {
         const weights = config.payouts?.hybridWeights || config.ruleVariations?.scoreChangeHybridWeights;
 
         if (isHybrid && weights) {
-            rulesHtml += `<li><strong>Payout Strategy:</strong> <span style="color: #6366f1; font-weight: bold;">Hybrid</span>
+            rulesHtml += `<li><strong>Payout Strategy:</strong> <span style="color: #c24208; font-weight: bold;">Hybrid</span>
                 <ul style="margin-top: 5px; padding-left: 20px; font-size: 13px;">
                     <li>Final Score: ${weights.final || 0}%</li>
                     <li>Halftime: ${weights.halftime || 0}%</li>
@@ -150,7 +150,7 @@ export const emailService = {
 
         // Reverse Winners
         if (config.ruleVariations.reverseWinners) {
-            rulesHtml += `<li><strong>Reverse Winners:</strong> <span style="color: #6366f1; font-weight: bold;">Active</span> (Prizes split 50/50 with reverse digits)</li>`;
+            rulesHtml += `<li><strong>Reverse Winners:</strong> <span style="color: #c24208; font-weight: bold;">Active</span> (Prizes split 50/50 with reverse digits)</li>`;
         }
 
         // Charity
@@ -220,7 +220,7 @@ export const emailService = {
                 ${paymentHtml}
                 
                 <div style="margin-top: 30px; text-align: center;">
-                    <a href="${link}" style="background-color: #4f46e5; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px;">View Pool Dashboard</a>
+                    <a href="${link}" style="background-color: #ff510e; color: #191915; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px;">View Pool Dashboard</a>
                 </div>
                 
                 <p style="margin-top: 30px; font-size: 14px; color: #94a3b8; text-align: center;">Good luck!</p>
@@ -303,7 +303,7 @@ Share the fun!`;
 
         const html = `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                <h1 style="color: #4f46e5;">Welcome to March Melee Pools!</h1>
+                <h1 style="color: #191915;">Welcome to March Melee Pools!</h1>
                 <p>Hi ${name},</p>
                 <p>Your account has been successfully verified.</p>
                 <p>You can now:</p>
@@ -313,7 +313,7 @@ Share the fun!`;
                     <li>Track live scores and winners automatically</li>
                 </ul>
                 <div style="margin: 30px 0;">
-                    <a href="${link}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Go to Dashboard</a>
+                    <a href="${link}" style="background-color: #ff510e; color: #191915; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Go to Dashboard</a>
                 </div>
                 <p style="font-size: 14px; color: #666;">Your Referral Code: <strong>${referralCode}</strong></p>
             </div>

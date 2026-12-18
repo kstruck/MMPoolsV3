@@ -93,10 +93,10 @@ describe('buildPickConfirmationEmail', () => {
     it('lists every pick with full names, the pick highlighted, kickoff and points — and uses no table', () => {
         const { html } = buildPickConfirmationEmail(base({ picks: { g1: 'KC', g2: 'MIA' }, confidence: { g1: 5, g2: 1 } }));
         expect(html).not.toMatch(/<table[\s>][\s\S]*Kansas City Chiefs/);
-        expect(html).toContain('Kansas City Chiefs <span style="font-weight: normal; color: #4f46e5;">· 5 points</span>');
-        expect(html).toContain('Miami Dolphins <span style="font-weight: normal; color: #4f46e5;">· 1 point</span>');
-        expect(html).toContain('<strong style="color: #4f46e5;">Kansas City Chiefs</strong> at Baltimore Ravens');
-        expect(html).toContain('Buffalo Bills at <strong style="color: #4f46e5;">Miami Dolphins</strong>');
+        expect(html).toContain('Kansas City Chiefs <span style="font-weight: normal; color: #c24208;">· 5 points</span>');
+        expect(html).toContain('Miami Dolphins <span style="font-weight: normal; color: #c24208;">· 1 point</span>');
+        expect(html).toContain('<strong style="color: #c24208;">Kansas City Chiefs</strong> at Baltimore Ravens');
+        expect(html).toContain('Buffalo Bills at <strong style="color: #c24208;">Miami Dolphins</strong>');
         expect(html).toContain('Thu, Sep 17 · 8:15 PM ET');
         expect(html).toContain('Your Week 3 picks');
         // Picks come before the pool/entry details box.
@@ -107,7 +107,7 @@ describe('buildPickConfirmationEmail', () => {
         const { html } = buildPickConfirmationEmail(base({ poolType: 'NFL_SURVIVOR', picks: { '3': 'DAL' } }));
         expect(html).toContain('Here is your pick:');
         expect(html).toContain('Your Week 3 pick</h3>');
-        expect(html).toContain('<strong style="color: #4f46e5;">Dallas Cowboys</strong> at New York Giants');
+        expect(html).toContain('<strong style="color: #c24208;">Dallas Cowboys</strong> at New York Giants');
     });
 
     it('uses the preseason week label for seasonType 1', () => {
@@ -160,8 +160,8 @@ describe('sendNFLPickConfirmation', () => {
         expect(to).toBe('a@b.com');
         expect(subject).toBe('Picks saved: Office Pool — Week 3');
         expect(html).toContain('Hi user-u1');
-        expect(html).toContain('<strong style="color: #4f46e5;">Kansas City Chiefs</strong> at Baltimore Ravens');
-        expect(html).toContain('Buffalo Bills at <strong style="color: #4f46e5;">Miami Dolphins</strong>');
+        expect(html).toContain('<strong style="color: #c24208;">Kansas City Chiefs</strong> at Baltimore Ravens');
+        expect(html).toContain('Buffalo Bills at <strong style="color: #c24208;">Miami Dolphins</strong>');
         expect(html).toContain('Sam #2');
         expect(html).toContain('Tiebreaker: <strong>44</strong>');
         expect(ctx).toEqual({ type: 'nfl_picks_submitted', poolId: 'p1', uid: 'u1', week: 3 });
@@ -179,7 +179,7 @@ describe('sendNFLPickConfirmation', () => {
             uid: 'u1', poolId: 'p1', week: 3, saved: { entryId: 'u1', picks: { '3': 'DAL' } },
         });
         expect(sent()[1]).toBe('auth@b.com');
-        expect(sent()[3]).toContain('<strong style="color: #4f46e5;">Dallas Cowboys</strong> at New York Giants');
+        expect(sent()[3]).toContain('<strong style="color: #c24208;">Dallas Cowboys</strong> at New York Giants');
     });
 
     it('never throws — a lookup failure is swallowed and nothing is sent', async () => {

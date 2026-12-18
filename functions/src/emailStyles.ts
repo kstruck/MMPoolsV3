@@ -29,7 +29,7 @@ export const STYLES = {
     h1: "color: #0f172a; font-size: 24px; margin-bottom: 10px;",
     p: "font-size: 16px; margin-bottom: 20px;",
     footer: "margin-top: 30px; font-size: 14px; color: #94a3b8; text-align: center;",
-    button: "background-color: #4f46e5; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;",
+    button: "background-color: #ff510e; color: #191915; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;",
     buttonContainer: "margin-top: 30px; text-align: center;"
 };
 
