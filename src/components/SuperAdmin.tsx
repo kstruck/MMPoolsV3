@@ -1436,7 +1436,7 @@ export const SuperAdmin: React.FC = () => {
                                                                         locked: 'bg-navy-700/40 text-[color:var(--text)]',
                                                                         live: 'bg-brandred-600 text-white',
                                                                         final: 'bg-surface text-muted border border-line',
-                                                                        closed: 'bg-[#3B4A66]/30 text-[#c9c4b5] border border-[#3B4A66]/50',
+                                                                        closed: 'bg-[#191915]/10 text-[#494944] border border-[#191915]/25 dark:bg-[#3B4A66]/30 dark:text-[#c9c4b5] dark:border-[#3B4A66]/50',
                                                                     };
                                                                     return (
                                                                         <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-display font-bold uppercase tracking-[0.08em] ${styles[lc]}`}>
