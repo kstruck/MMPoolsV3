@@ -18,13 +18,16 @@
 > | #897 | A live Unlimited Pass activates a pool | `07fa457e` | billing |
 > | #900 | Email HTML uses the Melee Kit colours | `4856596f` | none (inline colour strings) |
 >
-> **The order that was used, and the one to use again: functions, then `www`,
-> wait one hour, then rules.** It is #888's own order
+> **The order that was used FOR THIS DEPLOY: functions, then `www`, wait one
+> hour, then rules.** 🛑 **It is not a general order. #902, still owed below,
+> needs the opposite: `www` BEFORE functions.** Each PR's own body sets its
+> order. This one is #888's order
 > (`docs/security/SECURITY-HARDENING.md` §9): the new rules refuse some values
 > that an old open browser tab sends, so the new site must be out first.
 > ⚠️ **The first version of this box listed rules before `www`. That was
 > wrong** — written before #888's body was read. AGENTS.md §3 says only
 > "functions before rules"; it does not place `www`, so a PR's own order wins.
+> The steps below are the record of what was run, not a runbook to reuse.
 >
 > 1. `git -C D:\march-melee-pools pull --ff-only origin main`
 > 2. `npm --prefix functions ci`
