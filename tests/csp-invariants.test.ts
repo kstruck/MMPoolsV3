@@ -364,6 +364,43 @@ describe('CSP — only the origins the site uses', () => {
   });
 });
 
+describe('CSP — Cloudflare Web Analytics is allowed by name', () => {
+  // www sits behind Cloudflare, which adds its Web Analytics beacon to every
+  // page: <script src="https://static.cloudflareinsights.com/beacon.min.js/...">.
+  // Measured on the live site 2026-12-18: script-src did not name that host, so
+  // the browser refused the script on every page and the analytics got no data.
+  // A blocked beacon breaks nothing a visitor sees, so the only signal was a
+  // console line. The beacon reports to https://cloudflareinsights.com/cdn-cgi/rum
+  // (or to /cdn-cgi/rum on our own origin, which 'self' covers).
+  const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
+  const BEACON_REPORT = 'https://cloudflareinsights.com';
+  const trial = [
+    ...headerValues(NGINX, 'Content-Security-Policy-Report-Only'),
+    ...headerValues(FIREBASE, 'Content-Security-Policy-Report-Only'),
+  ];
+  const directive = (v: string, name: string) => (v.match(new RegExp(`${name} ([^;]+)`))?.[1] ?? '').split(/\s+/);
+
+  it('every enforced copy and every trial copy names both hosts', () => {
+    const all = [...ALL_CSP, ...trial];
+    expect(all).toHaveLength(8);
+    for (const v of all) {
+      expect(directive(v, 'script-src')).toContain(BEACON_SCRIPT);
+      expect(directive(v, 'connect-src')).toContain(BEACON_REPORT);
+    }
+  });
+
+  it('names the exact hosts, not a wildcard', () => {
+    for (const v of [...ALL_CSP, ...trial]) expect(v).not.toContain('*.cloudflareinsights.com');
+  });
+
+  it('the check is reachable — the policy as it shipped before the fix fails it', () => {
+    const preFix =
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com " +
+      'https://apis.google.com https://gridiron-gamble-uzuqo.firebaseapp.com;';
+    expect(directive(preFix, 'script-src')).not.toContain(BEACON_SCRIPT);
+  });
+});
+
 describe('security headers — every nginx location that sets a header keeps nosniff', () => {
   it('no location drops it', () => {
     const blocks = NGINX.replace(/^\s*#.*$/gm, '').split(/\n\s*location\s/).slice(1).map(b => b.split(/\n {4}\}/)[0]);
