@@ -151,3 +151,17 @@ Simplification and documentation (phases 4 and 5 of the brief) start after the
 correctness rows. Checked so far: `README.md` still claims 1,000+ random
 combinations for a suite of 26 tests, and `eslint.config.js` still says only
 errors block CI.
+
+## Referral program (found 2026-12-18; read in the code, not run; production not measured)
+
+Started as "the referral reward grants an old-style credit". Reading the whole path shows that the program does not work at any step. Kevin's decision, 2026-12-18: turn the promise off now, rebuild later as its own plan. The profile page's referral box, the `?ref=` in the email footer and the "Your Referral Code" line of the welcome email are removed (`tests/referral-promise-off.test.ts`). Items 1 to 9 below stay open for the rebuild; no server code, rule or data is changed.
+
+1. **The live link resolves to nobody.** The profile page shows `/?ref=<uid>` (`src/components/UserProfile.tsx:229`), and promo emails use the same code. Sign-up passes that value to `resolveReferralToken`, which looks it up as a document id in `referralTokens` (`functions/src/referral.ts`). A uid is not a token id, so the answer is `not-found` and `referredBy` is never set (`src/services/authService.ts:73-93`).
+2. **The token link is dead code.** `ReferralSharePanel.tsx` builds `/#/?ref=<token>`, but no screen mounts that panel, and the app uses `BrowserRouter`, where `window.location.search` is empty for a `/#/?ref=` address (`src/App.tsx:158-167`).
+3. **No referral record is ever created.** `referralService.createReferralRecord` has no caller, and no server code writes `referrals`. `creditReferralOnPayment` therefore always stops at `referralsSnap.empty`.
+4. **The reward field is dead.** At the threshold the trigger increments `users.freePoolsAvailable`, which nothing can redeem.
+5. **Any activation would count, not only a payment.** The trigger fires on every change of `billing.status` to `active`: a free pool, a Pool Credit, a pass, a 100% coupon.
+6. **The reward is not safe against two events at once.** The pending referral is read outside the transaction.
+7. **`rewardType: 'discount'` does nothing on the server.** The Super Admin setting exists; no server code reads it.
+8. **The referrer's counter cannot be written.** Sign-up tries to increment another user's `referralCount` from the browser; the rules do not allow a user to update another user's document.
+9. **A client may create a `referrals` document** for itself with any `referrerId` (`firestore.rules:1507`). Harmless today only because of items 1 to 4.
