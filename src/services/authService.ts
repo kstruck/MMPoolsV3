@@ -112,7 +112,7 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
     // NEW USER: If Google user (auto-verified), send welcome email immediately
     if (user.emailVerified) {
       // We can treat this as "verified"
-      await emailService.sendWelcomeEmail(user.email, user.name, user.id);
+      await emailService.sendWelcomeEmail(user.email, user.name);
       await updateDoc(userRef, { welcomeEmailSent: true });
       newUserData.welcomeEmailSent = true;
     }
@@ -126,7 +126,7 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
     let welcomeSent = existingData.welcomeEmailSent;
     if (user.emailVerified && !welcomeSent) {
       logger.log("User verified! Sending welcome email...");
-      await emailService.sendWelcomeEmail(user.email, user.name || existingData.name, user.id);
+      await emailService.sendWelcomeEmail(user.email, user.name || existingData.name);
       welcomeSent = true;
     }
 

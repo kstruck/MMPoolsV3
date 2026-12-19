@@ -154,7 +154,7 @@ errors block CI.
 
 ## Referral program (found 2026-12-18; read in the code, not run; production not measured)
 
-Started as "the referral reward grants an old-style credit". Reading the whole path shows that the program does not work at any step. Nothing is fixed yet; the scope is Kevin's decision.
+Started as "the referral reward grants an old-style credit". Reading the whole path shows that the program does not work at any step. Kevin's decision, 2026-12-18: turn the promise off now, rebuild later as its own plan. The profile page's referral box, the `?ref=` in the email footer and the "Your Referral Code" line of the welcome email are removed (`tests/referral-promise-off.test.ts`). Items 1 to 9 below stay open for the rebuild; no server code, rule or data is changed.
 
 1. **The live link resolves to nobody.** The profile page shows `/?ref=<uid>` (`src/components/UserProfile.tsx:229`), and promo emails use the same code. Sign-up passes that value to `resolveReferralToken`, which looks it up as a document id in `referralTokens` (`functions/src/referral.ts`). A uid is not a token id, so the answer is `not-found` and `referredBy` is never set (`src/services/authService.ts:73-93`).
 2. **The token link is dead code.** `ReferralSharePanel.tsx` builds `/#/?ref=<token>`, but no screen mounts that panel, and the app uses `BrowserRouter`, where `window.location.search` is empty for a `/#/?ref=` address (`src/App.tsx:158-167`).
