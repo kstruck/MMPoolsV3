@@ -228,7 +228,7 @@ Two findings from the same read:
   does not inherit the server's. The exposure is small: a browser learns HSTS
   from the page, and these responses are not documents a frame attack can use.
   Fixed by PR #911 and live: measured 2026-12-20 08:09 UTC, after the `www`
-  redeploy, on a script, a style file, an image and four missing files. They
+  redeploy, on a script, a style file, an image and five missing files. They
   still get no CSP, on purpose: they are not pages. Cloudflare keeps serving
   copies it cached before the redeploy, without the new headers, until they
   expire or the cache is purged.
