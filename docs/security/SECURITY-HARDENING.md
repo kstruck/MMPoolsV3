@@ -2,7 +2,7 @@
 
 Written 2026-12-16 on branch `security/hardening-2026-12`. Merged the same day
 as PR #888 (`8bb11da5`). Plan:
-[`PLAN-SECURITY-HARDENING.md`](../plans/PLAN-SECURITY-HARDENING.md).
+[`PLAN-SECURITY-HARDENING.md`](../archive/PLAN-SECURITY-HARDENING.md).
 
 **Deploy state, 2026-12-20 06:10 UTC (the evening of 2026-12-19 in Denver):**
 
@@ -227,9 +227,11 @@ Two findings from the same read:
   `X-Frame-Options` or the CSP.** In nginx a location with its own `add_header`
   does not inherit the server's. The exposure is small: a browser learns HSTS
   from the page, and these responses are not documents a frame attack can use.
-  It is listed in §7. Fixed in `nginx.conf` after this check: these responses
-  now get HSTS and `X-Frame-Options` too. It is live only after the next `www`
-  redeploy. They still get no CSP, on purpose: they are not pages.
+  Fixed by PR #911 and live: measured 2026-12-20 08:09 UTC, after the `www`
+  redeploy, on a script, a style file, an image and five missing files. They
+  still get no CSP, on purpose: they are not pages. Cloudflare keeps serving
+  copies it cached before the redeploy, without the new headers, until they
+  expire or the cache is purged.
 
 ## 7. Remaining risks
 
@@ -247,7 +249,6 @@ Two findings from the same read:
 | Direct pool writes check fewer fields than the functions do | The rules engine stops at 1000 steps per request, and the rule was already near that |
 | A Playoff Challenge save that changes every text field at once is refused | Same limit of 1000 steps. `main` refuses it too |
 | A super admin can write almost any pool field | By design |
-| Asset and 404 responses on the live site carry `nosniff` only, not HSTS or `X-Frame-Options` | Measured live 2026-12-20 (§6). Small exposure. Fixed in `nginx.conf`; waits for a `www` redeploy |
 
 ## 8. Manual steps in Firebase, Google Cloud and Cloudflare
 
