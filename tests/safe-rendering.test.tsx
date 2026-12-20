@@ -51,18 +51,33 @@ describe('raw HTML', () => {
     });
 });
 
+function productionBrowser() {
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('MODE', 'production');
+    vi.stubEnv('VITE_USE_FIREBASE_EMULATOR', 'false');
+    vi.stubGlobal('location', new URL('https://www.marchmeleepools.com/'));
+    vi.spyOn(document.head, 'append').mockImplementation(() => {});
+}
+
 describe('analytics start-up', () => {
+    beforeEach(productionBrowser);
+    afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
     beforeEach(() => { delete window.dataLayer; });
     it('queues the same two commands the inline script did, as arguments objects', () => {
         startAnalytics();
         const q = window.dataLayer as IArguments[];
         expect(q.map((a) => Object.prototype.toString.call(a))).toEqual(['[object Arguments]', '[object Arguments]']);
         expect([q[0][0], q[1][0], q[1][1]]).toEqual(['js', 'config', GA_ID]);
-        expect(readFileSync('index.html', 'utf8')).toContain(`gtag/js?id=${GA_ID}`);
+        expect(readFileSync('index.html', 'utf8')).not.toContain('googletagmanager.com/gtag');
+        expect(vi.mocked(document.head.append).mock.calls[0][0]).toMatchObject({
+            src: 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID,
+        });
     });
 });
 
 describe('GA4 conversion boundaries', () => {
+    beforeEach(productionBrowser);
+    afterEach(() => vi.unstubAllEnvs());
     beforeEach(() => { delete window.dataLayer; });
     const id = 'cs_live_123456789012345678901234567890';
     const checkout = 'https://checkout.stripe.com/c/pay/' + id + '#fragment';
@@ -74,6 +89,33 @@ describe('GA4 conversion boundaries', () => {
         delete window.dataLayer;
         sessionStorage.clear();
         window.history.replaceState({}, '', '/');
+    });
+    it.each([
+        'http://localhost:5199', 'https://localhost', 'http://127.0.0.1', 'https://[::1]',
+        'https://preview.marchmeleepools.com', 'https://marchmeleepools.com.invalid',
+        'http://www.marchmeleepools.com', 'https://marchmeleepools.com:5199',
+        'emulator', 'development', 'e2e', 'webdriver',
+    ])('no scripts, events or checkout storage on %s', async (target) => {
+        if (target === 'emulator') vi.stubEnv('VITE_USE_FIREBASE_EMULATOR', 'true');
+        else if (target === 'development') vi.stubEnv('PROD', false);
+        else if (target === 'e2e') vi.stubEnv('MODE', 'e2e');
+        else if (target === 'webdriver') vi.stubGlobal('navigator', { webdriver: true });
+        else vi.stubGlobal('location', new URL(target));
+        startAnalytics();
+        startGuideAnalytics();
+        for (const event of ['sign_up', 'pool_created', 'begin_checkout', 'calculator_used', 'grid_customized', 'grid_print_requested'] as const) measure(event);
+        hostingCheckout(checkout, 21.25);
+        expect(sessionStorage.length).toBe(0);
+        sessionStorage.setItem('mmp.analytics.hosting', JSON.stringify({ tail: id.slice(-16), cents: 2125, started: Date.now() }));
+        await confirmedHosting(id, paid);
+        expect(sessionStorage.length).toBe(1);
+        expect(document.head.append).not.toHaveBeenCalled();
+        expect(window.dataLayer).toBeUndefined();
+    });
+    it('allows the production apex', () => {
+        vi.stubGlobal('location', new URL('https://marchmeleepools.com'));
+        startAnalytics();
+        expect(document.head.append).toHaveBeenCalledOnce();
     });
     it('requires same-tab live checkout, matching server session and amount, and counts once', async () => {
         await confirmedHosting(id, paid);
@@ -104,7 +146,7 @@ describe('GA4 conversion boundaries', () => {
         expect(events().some(e => e[1] === 'purchase')).toBe(false);
     });
     it('keeps checkout and private values out of the event payload', () => {
-        history.replaceState({}, '', '/pool/private?payment=success&session_id=' + id);
+        vi.stubGlobal('location', new URL('https://www.marchmeleepools.com/pool/private?payment=success&session_id=' + id));
         startAnalytics();
         measure('pool_created');
         measure('sign_up');
