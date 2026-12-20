@@ -6,9 +6,9 @@ import { sendEmail } from "./reminders";
 import { renderEmailHtml, escapeHtml } from "./emailStyles";
 import { validated } from "./lib/validated";
 import { requireQuota, callerIp, HOUR_MS, DAY_MS } from "./lib/callerQuota";
+import { SUPPORT_EMAIL } from "./lib/siteConfig";
 import { contactMessageSchema } from "./schemas/contact";
 
-export const SUPPORT_EMAIL = "support@marchmeleepools.com";
 export const CONTACT_MESSAGES = "contact_messages";
 export const CONTACT_MAX_PER_HOUR = 5;
 /** All senders together. Protects the mail quota that pool emails also use. */

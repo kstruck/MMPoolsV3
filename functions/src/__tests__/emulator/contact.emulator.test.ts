@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
-import { sendContactMessage, CONTACT_MESSAGES, CONTACT_MAX_PER_HOUR, CONTACT_MAX_PER_DAY_TOTAL, SUPPORT_EMAIL } from '../../contact';
+import { sendContactMessage, CONTACT_MESSAGES, CONTACT_MAX_PER_HOUR, CONTACT_MAX_PER_DAY_TOTAL } from '../../contact';
+import { SUPPORT_EMAIL } from '../../lib/siteConfig';
 import { QUOTA_COLLECTION, takeQuota, DAY_MS } from '../../lib/callerQuota';
 import * as reminders from '../../reminders';
 
