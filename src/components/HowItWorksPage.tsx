@@ -5,7 +5,7 @@ import type { User } from '../types';
 import { HelpCircle, CheckCircle, Shield, Trophy, LayoutGrid, BookOpen, AlertCircle, Mail, Sparkles, Zap, Star, Lightbulb, MessageCircle } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { canAccessPoolCreation } from '../utils/auth';
-import { emailService } from '../services/emailService';
+import { sendContactMessage, contactErrorText, CONTACT_LIMITS } from '../services/contactService';
 import { logger } from '../utils/logger';
 import { Input, Select, FieldLabel, Checkbox, Button } from './ui';
 
@@ -240,6 +240,7 @@ export const HowItWorksPage: React.FC<Props> = (props) => {
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+    const [submitErrorText, setSubmitErrorText] = useState('');
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -262,39 +263,19 @@ export const HowItWorksPage: React.FC<Props> = (props) => {
         setSubmitStatus('idle');
 
         try {
-            const emailBody = `
-Support Request via Unified Help Center
-Name: ${supportData.name}
-Email: ${supportData.email}
-Topic: ${supportData.supportType}
-
-Message:
-${supportData.message}
-
----
-Sent via March Melee Pools Central FAQ Support Form
-            `;
-
-            await emailService.sendEmail(
-                'support@marchmeleepools.com',
-                `Help Center Support: ${supportData.supportType}`,
-                emailBody,
-                undefined,
-                { replyTo: supportData.email }
-            );
-
-            if (supportData.sendCopy) {
-                await emailService.sendEmail(
-                    supportData.email,
-                    `Copy: Your March Melee Pools Support Ticket`,
-                    `Thank you for contacting March Melee Pools support. Here is a copy of your request:\n\n${emailBody}\n\nWe will get back to you within 48 hours.`
-                );
-            }
-
+            await sendContactMessage({
+                source: 'help-center',
+                name: supportData.name,
+                email: supportData.email,
+                topic: supportData.supportType,
+                message: supportData.message,
+                sendCopy: supportData.sendCopy,
+            });
             setSubmitStatus('success');
             setSupportData({ name: '', email: '', supportType: '', message: '', sendCopy: false });
         } catch (error) {
             logger.error('Help Center Support form error:', error);
+            setSubmitErrorText(contactErrorText(error));
             setSubmitStatus('error');
         } finally {
             setIsSubmitting(false);
@@ -502,7 +483,7 @@ Sent via March Melee Pools Central FAQ Support Form
 
                                 {/* Form Alerts */}
                                 {submitStatus === 'success' && (
-                                    <div className="bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-2xl p-6 flex gap-3">
+                                    <div role="status" className="bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-2xl p-6 flex gap-3">
                                         <CheckCircle className="text-emerald-400 shrink-0" size={24} />
                                         <div>
                                             <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message Sent Successfully!</h4>
@@ -512,11 +493,11 @@ Sent via March Melee Pools Central FAQ Support Form
                                 )}
 
                                 {submitStatus === 'error' && (
-                                    <div className="bg-brandred-600/15 border border-brandred-600/35 rounded-2xl p-6 flex gap-3">
+                                    <div role="alert" className="bg-brandred-600/15 border border-brandred-600/35 rounded-2xl p-6 flex gap-3">
                                         <AlertCircle className="text-brandred-500 shrink-0" size={24} />
                                         <div>
                                             <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Failed to Send Message</h4>
-                                            <p className="font-body text-muted text-sm">Something went wrong. Please check your network connection or try again.</p>
+                                            <p className="font-body text-muted text-sm">{submitErrorText} You can also email us at <a href="mailto:support@marchmeleepools.com" className="underline">support@marchmeleepools.com</a>.</p>
                                         </div>
                                     </div>
                                 )}
@@ -528,6 +509,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                             <Input
                                                 type="text"
                                                 required
+                                                maxLength={CONTACT_LIMITS.name}
                                                 value={supportData.name}
                                                 onChange={(e) => setSupportData({ ...supportData, name: e.target.value })}
                                                 placeholder="John Doe"
@@ -538,6 +520,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                             <Input
                                                 type="email"
                                                 required
+                                                maxLength={CONTACT_LIMITS.email}
                                                 value={supportData.email}
                                                 onChange={(e) => setSupportData({ ...supportData, email: e.target.value })}
                                                 placeholder="john@example.com"
@@ -566,6 +549,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                         <textarea
                                             required
                                             rows={6}
+                                            maxLength={CONTACT_LIMITS.message}
                                             value={supportData.message}
                                             onChange={(e) => setSupportData({ ...supportData, message: e.target.value })}
                                             className={textareaClass}
@@ -573,7 +557,7 @@ Sent via March Melee Pools Central FAQ Support Form
                                         />
                                     </div>
 
-                                    <div className="flex items-start gap-3">
+                                    {props.user?.emailVerified && <div className="flex items-start gap-3">
                                         <Checkbox
                                             id="sendCopy"
                                             checked={supportData.sendCopy}
@@ -581,9 +565,9 @@ Sent via March Melee Pools Central FAQ Support Form
                                             className="mt-1"
                                         />
                                         <label htmlFor="sendCopy" className="text-xs font-body text-muted cursor-pointer">
-                                            Send me a confirmation copy of this ticket for my records
+                                            Send a copy of this ticket to {props.user.email}
                                         </label>
-                                    </div>
+                                    </div>}
 
                                     <Button
                                         type="submit"

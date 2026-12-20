@@ -42,6 +42,7 @@ export { onGameComplete } from "./postGameEmail";
 export { onAnnouncementCreated } from "./announcements";
 export { submitPlayoffPicks, calculatePlayoffScores, updateGlobalPlayoffResults, checkPlayoffScores, onPlayoffConfigUpdate, syncPlayoffPools, managePlayoffEntry } from "./playoffPools";
 export { joinWaitlist, onSquareReleased } from "./waitlist";
+export { sendContactMessage } from "./contact";
 export { generateTestScenario, validateTestResults, generateTestReport } from "./aiTesting";
 export { setUserRole, setSuperAdminClaim, syncMyClaims, backfillUserRoles } from "./adminClaims";
 export { logAdminAction } from "./adminOps";
