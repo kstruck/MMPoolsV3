@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { addDoc, collection, doc, serverTimestamp, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({
     projectId: 'gridiron-gamble-uzuqo',
@@ -129,6 +129,8 @@ console.log('REFERRALS AND QUOTAS');
     await check('refuses a self-referral', assertFails(add({ ...good, referrerId: PLAYER })));
     await check('refuses a referrer that is not text', assertFails(add({ ...good, referrerId: { a: 1 } })));
     await check('nobody can reset a use counter', assertFails(setDoc(doc(as(PLAYER), 'call_quotas', 'x'), { count: 0 })));
+    await check('nobody can write a contact message directly', assertFails(setDoc(doc(as(PLAYER), 'contact_messages', 'x'), { message: 'x' })));
+    await check('nobody can read contact messages', assertFails(getDoc(doc(as(PLAYER), 'contact_messages', 'x'))));
 }
 
 await env.cleanup();

@@ -21,6 +21,8 @@
 
 export const PRODUCTION_SITE_ORIGIN = "https://www.marchmeleepools.com";
 export const PRODUCTION_PROJECT_ID = "gridiron-gamble-uzuqo";
+/** The support inbox. One inbox reads every environment. */
+export const SUPPORT_EMAIL = "support@marchmeleepools.com";
 
 /**
  * Every host that serves (or redirects to) production. A non-production

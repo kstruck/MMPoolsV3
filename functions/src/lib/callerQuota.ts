@@ -10,6 +10,7 @@
  */
 import { createHash } from "crypto";
 import * as admin from "firebase-admin";
+import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
 export const QUOTA_COLLECTION = "call_quotas";
@@ -63,7 +64,7 @@ export async function takeQuota(db: admin.firestore.Firestore, quotas: Quota[], 
             bucket: quotas[i].bucket,
             ...d.next,
             // For an optional Firestore TTL policy. Nothing reads it here.
-            expiresAt: admin.firestore.Timestamp.fromMillis(d.next.windowStart + quotas[i].windowMs),
+            expiresAt: Timestamp.fromMillis(d.next.windowStart + quotas[i].windowMs),
         }));
         return true;
     });
