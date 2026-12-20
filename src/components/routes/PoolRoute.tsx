@@ -1,6 +1,6 @@
 import { safeHttpUrl, venmoProfileUrl } from '@shared/safeUrl';
 import { OverlayRoot } from '../ui/OverlayRoot';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Loader, Shield, Edit2, Lock, Zap, HelpCircle, ExternalLink, Check, Copy, Heart, DollarSign } from 'lucide-react';
 
@@ -68,12 +68,21 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
     const [pool, setPool] = useState<Pool | null>(null);
     const [isFetchingPool, setIsFetchingPool] = useState(true);
 
+    // The app-wide public pool list, read when the subscription starts and NOT a
+    // dependency of it. That list gets a new identity whenever any public pool
+    // changes. As a dependency it put a private pool (never in the list) back to
+    // "Loading Pool...", which unmounted the dashboard and lost unsaved input.
+    // Same fix as `AdminRoute`.
+    const poolsRef = useRef(pools);
+    useEffect(() => {
+        poolsRef.current = pools;
+    }, [pools]);
+
     useEffect(() => {
         if (!id) return;
 
         // Optimistically set from global cache if available to prevent flash
-        // We do not add pools to default dependency to avoid re-subscribing on every global update
-        const cached = pools.find(p => p.id === id || ('slug' in p && p.slug === id) || ('urlSlug' in p && p.urlSlug === id));
+        const cached = poolsRef.current.find(p => p.id === id || ('slug' in p && p.slug === id) || ('urlSlug' in p && p.urlSlug === id));
         if (cached) {
             setPool(cached);
             setIsFetchingPool(false);
@@ -86,7 +95,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             setIsFetchingPool(false);
         });
         return () => unsubscribe();
-    }, [id, pools]);
+    }, [id]);
 
     // State for winners
     const [winners, setWinners] = useState<Winner[]>([]);

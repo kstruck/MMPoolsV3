@@ -227,7 +227,9 @@ Two findings from the same read:
   `X-Frame-Options` or the CSP.** In nginx a location with its own `add_header`
   does not inherit the server's. The exposure is small: a browser learns HSTS
   from the page, and these responses are not documents a frame attack can use.
-  It is listed in §7.
+  It is listed in §7. Fixed in `nginx.conf` after this check: these responses
+  now get HSTS and `X-Frame-Options` too. It is live only after the next `www`
+  redeploy. They still get no CSP, on purpose: they are not pages.
 
 ## 7. Remaining risks
 
@@ -245,7 +247,7 @@ Two findings from the same read:
 | Direct pool writes check fewer fields than the functions do | The rules engine stops at 1000 steps per request, and the rule was already near that |
 | A Playoff Challenge save that changes every text field at once is refused | Same limit of 1000 steps. `main` refuses it too |
 | A super admin can write almost any pool field | By design |
-| Asset and 404 responses carry `nosniff` only, not HSTS or `X-Frame-Options` | Measured live 2026-12-20 (§6). Small exposure; needs an `nginx.conf` change and a `www` deploy |
+| Asset and 404 responses on the live site carry `nosniff` only, not HSTS or `X-Frame-Options` | Measured live 2026-12-20 (§6). Small exposure. Fixed in `nginx.conf`; waits for a `www` redeploy |
 
 ## 8. Manual steps in Firebase, Google Cloud and Cloudflare
 
