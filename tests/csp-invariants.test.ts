@@ -170,7 +170,8 @@ describe('CSP — clickjacking: frame-ancestors and X-Frame-Options agree', () =
     // XFO is still what old browsers read. If one is loosened without the other,
     // the site's framing policy depends on which header the browser prefers.
     const xfo = [...headerValues(NGINX, 'X-Frame-Options'), ...headerValues(FIREBASE, 'X-Frame-Options')];
-    expect(xfo.length).toBe(4);
+    // 3 page copies and 2 static-file locations in nginx.conf, 1 in firebase.json.
+    expect(xfo.length).toBe(6);
     expect(new Set(xfo)).toEqual(new Set(['DENY']));
   });
 
@@ -272,13 +273,13 @@ describe('security headers — HSTS is declared identically everywhere', () => {
   // includeSubDomains are both present, but the `preload` token is absent, and
   // submission to hstspreload.org is effectively irreversible and is Kevin's
   // call, not a code change. Pinned here so that when the token IS added it
-  // lands in all four copies at once rather than in one of them.
-  it('all four Strict-Transport-Security values are identical', () => {
+  // lands in all six copies at once rather than in one of them.
+  it('all six Strict-Transport-Security values are identical', () => {
     const hsts = [
       ...headerValues(NGINX, 'Strict-Transport-Security'),
       ...headerValues(FIREBASE, 'Strict-Transport-Security'),
     ];
-    expect(hsts).toHaveLength(4);
+    expect(hsts).toHaveLength(6);
     expect(new Set(hsts).size).toBe(1);
     expect(hsts[0]).toMatch(/^max-age=(\d+); includeSubDomains(; preload)?$/);
     expect(Number(hsts[0].match(/max-age=(\d+)/)![1])).toBeGreaterThanOrEqual(31536000);
@@ -401,12 +402,20 @@ describe('CSP — Cloudflare Web Analytics is allowed by name', () => {
   });
 });
 
-describe('security headers — every nginx location that sets a header keeps nosniff', () => {
-  it('no location drops it', () => {
+describe('security headers — every nginx location that sets a header keeps the base three', () => {
+  // add_header does not inherit into a location that sets its own. The js/css and
+  // image locations sent only nosniff until 2026-12-20, and they also answer for
+  // every missing file, so real 404s had neither HSTS nor X-Frame-Options.
+  // `always` matters: without it nginx drops the header on a 404.
+  it.each([
+    ['nosniff', /^\s*add_header\s+X-Content-Type-Options\s+"nosniff"\s+always;/m],
+    ['X-Frame-Options', /^\s*add_header\s+X-Frame-Options\s+"DENY"\s+always;/m],
+    ['HSTS', /^\s*add_header\s+Strict-Transport-Security\s+"max-age=31536000; includeSubDomains"\s+always;/m],
+  ])('no location drops %s', (_name, header) => {
     const blocks = NGINX.replace(/^\s*#.*$/gm, '').split(/\n\s*location\s/).slice(1).map(b => b.split(/\n {4}\}/)[0]);
     const setting = blocks.filter(b => b.includes('add_header'));
     expect(setting).toHaveLength(4);
-    for (const b of setting) expect(b).toMatch(/X-Content-Type-Options\s+"nosniff"\s+always/);
+    for (const b of setting) expect(b).toMatch(header);
   });
 
   it('firebase.json sends the same referrer and permissions policy as nginx', () => {
