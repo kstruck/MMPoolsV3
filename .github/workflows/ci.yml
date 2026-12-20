@@ -132,7 +132,7 @@ jobs:
         run: docker run --rm -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t
       # 2026-12-03 outage: Cloudflare cached 404s for new bundles. A missing
       # static file must be no-store; a real one must stay cacheable.
-      - name: Missing assets are never cacheable, real ones are
+      - name: Missing assets are never cacheable, and every response has the base security headers
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/html/assets"
@@ -156,6 +156,18 @@ jobs:
           check /assets/missing.js  404 'no-store'         'max-age\|immutable'
           check /assets/missing.css 404 'no-store'         'max-age\|immutable'
           check /assets/missing.png 404 'no-store'         'max-age\|public'
+          # add_header does not inherit, so each location must send these itself.
+          # Exactly once each: a duplicate X-Frame-Options is an invalid value.
+          for path in / /pool/abc /assets/real.js /assets/real.png \
+                      /assets/missing.js /assets/missing.css /assets/missing.png; do
+            headers=$(curl -sS -o /dev/null -D - "http://localhost:8080$path" | tr -d '\r')
+            for want in 'X-Content-Type-Options: nosniff' 'X-Frame-Options: DENY' \
+                        'Strict-Transport-Security: max-age=31536000; includeSubDomains'; do
+              n=$(grep -cixF "$want" <<<"$headers" || true)
+              echo "$path: $n x $want"
+              [ "$n" = 1 ] || { echo "expected exactly one: $want"; exit 1; }
+            done
+          done
 
   # Builds the real `www` image from the tracked Dockerfile and runs it
   # (ACP #79). `nginx-validate` above mounts nginx.conf into the STOCK image,
