@@ -10,10 +10,10 @@ as PR #888 (`8bb11da5`). Plan:
 |---|---|---|
 | `www` (headers, CSP, site code) | Live | Measured: the live headers equal `nginx.conf` on `main` `99a12707`. See §6 |
 | Firestore rules | Live | Kevin found `profileKeys` in the published rules in the Firebase console |
-| Functions | **Not measured in this check** | `functions:list` shows no deploy time. Confirm from the deploy output |
+| Functions | Live since 2026-12-18 | Recorded in `HANDOFF.md` (2026-12-18 box): Kevin's deploy ended in `Deploy complete!`, built from `4b56f48a`, which includes #888. Not re-measured in this check |
 
 The work itself changed no production data, credential or cloud setting. Kevin
-ran the deploys.
+ran the deploys on 2026-12-18, together with #886, #889, #897 and #900.
 
 Labels used below: **verified** means a test or a command showed it.
 **Pending** means only production or a cloud console can show it.
@@ -361,9 +361,9 @@ website work with the new data; `call_quotas` is then not used.
 for a Firebase web app: they ask that the public config and the function names
 are not visible.
 
-**Effective security: 6 of 6 in the code.** In production the website and the
-rules are confirmed live (see the deploy state at the top). The functions
-deploy was not measured in the 2026-12-20 check, so the server-side fixes in
-§3 (bracket password, rebuy week, credits, use limits, ban check) count as live
-only once that deploy is confirmed. App Check and the strict CSP are extra
-layers that are prepared and not active; neither is counted as a pass.
+**Effective security: 6 of 6, in the code and in production.** The functions,
+the website and the rules are all deployed (see the deploy state at the top).
+The 2026-12-20 check measured the website headers itself; the functions and
+rules states come from the deploy record and from Kevin. App Check and the
+strict CSP are extra layers that are prepared and not active; neither is
+counted as a pass.
