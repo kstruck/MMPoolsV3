@@ -494,7 +494,8 @@ pins that). There is NO pre-push hook.
 **Required status checks — VERIFIED 2026-09-03 by reading the ruleset, not the
 docs.** Ruleset `11714546` ("Required Checks", main-scoped, enforcement active)
 requires SIX contexts: `build-and-test`, `emulator-tests`, `nginx-validate`,
-`lint`, `secrets-scan`, `security-audit`. `e2e-playwright` runs but is NOT
+`lint`, `secrets-scan`, `security-audit`. `e2e-playwright` runs (except on a PR
+that changes only `.md` files, where the `changes` job skips it) but is NOT
 required. The ruleset also enforces strict up-to-date-with-main and required
 review-thread resolution, and its review rule is unsatisfiable by the sole
 author, so every merge is Kevin's `--admin` bypass — see HANDOFF's
