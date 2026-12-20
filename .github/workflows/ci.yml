@@ -156,6 +156,40 @@ jobs:
           check /assets/missing.js  404 'no-store'         'max-age\|immutable'
           check /assets/missing.css 404 'no-store'         'max-age\|immutable'
           check /assets/missing.png 404 'no-store'         'max-age\|public'
+      # Scanner paths (dot-files, .php) get a real 404 with the security headers
+      # still on it; /.well-known/ and the app's own routes are not caught.
+      - name: Dot-files and .php paths are 404, real routes are not
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/html2/.well-known" "$RUNNER_TEMP/html2/assets"
+          echo shell   > "$RUNNER_TEMP/html2/index.html"
+          echo catalog > "$RUNNER_TEMP/html2/.well-known/api-catalog"
+          echo SECRET  > "$RUNNER_TEMP/html2/.env"
+          echo SECRET  > "$RUNNER_TEMP/html2/info.php"
+          echo ok      > "$RUNNER_TEMP/html2/assets/real.js"
+          docker rm -f mmp-nginx >/dev/null 2>&1 || true
+          docker run -d --name mmp-nginx2 -p 8081:80 \
+            -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$RUNNER_TEMP/html2:/usr/share/nginx/html:ro" nginx:alpine
+          curl -sS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8081/
+          status() { curl -sS -o /dev/null -w '%{http_code}' "http://localhost:8081$1"; }
+          expect() { got=$(status "$1"); echo "$1 -> $got (want $2)"; [ "$got" = "$2" ]; }
+          for p in /.env /.env.local /.git/config /.vscode/settings.json /.env.js /a/.htaccess \
+                   /wp-login.php /xmlrpc.php /info.php /INDEX.PHP /index.php/x /.well-known; do
+            expect "$p" 404
+          done
+          for p in / /pricing /pool/abc /join/abc /config.json /.well-known/api-catalog /assets/real.js; do
+            expect "$p" 200
+          done
+          # A file that EXISTS under a blocked name must not be served either.
+          if curl -sS http://localhost:8081/.env | grep -q SECRET; then echo "served /.env"; exit 1; fi
+          if curl -sS http://localhost:8081/info.php | grep -q SECRET; then echo "served /info.php"; exit 1; fi
+          curl -sS http://localhost:8081/.well-known/api-catalog | grep -q catalog
+          # The 404 keeps the server-level security headers.
+          headers=$(curl -sS -o /dev/null -D - http://localhost:8081/.env | tr -d '\r')
+          grep -qiE '^x-content-type-options: nosniff' <<<"$headers"
+          grep -qiE '^content-security-policy: ' <<<"$headers"
+          grep -qiE '^strict-transport-security: ' <<<"$headers"
 
   # Builds the real `www` image from the tracked Dockerfile and runs it
   # (ACP #79). `nginx-validate` above mounts nginx.conf into the STOCK image,
