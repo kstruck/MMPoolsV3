@@ -18,5 +18,5 @@ Reviewer: codex (`gpt-5.6-terra`, `codex exec review --base origin/main`).
   is refused by the limit. `main` refuses it too, so this is not new.
 
 **Status: CLOSED.** Round 3 is clean and the author's own read agrees. The
-later merges of `main` did not change the hardening code. No second reviewer has
-reported yet: Greptile reads the pull request, and none is open.
+later merges of `main` did not change the hardening code. No second reviewer
+reported on PR #888: Greptile is paused (no credits). The PR merged on 2026-12-16.

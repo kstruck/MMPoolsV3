@@ -1,5 +1,8 @@
 # PLAN-SECURITY-HARDENING — sweeps
 
+**Status: CLOSED.** The work shipped as PR #888. This is the state on 2026-12-16,
+not a current list.
+
 Measured 2026-12-16 on the branch. Each line gives the search and the answer.
 
 | Sweep | Result |
