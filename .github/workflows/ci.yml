@@ -197,6 +197,23 @@ jobs:
       # edits package.json on purpose and says why in the PR.
       - run: npm run lint:ratchet
 
+  # Says whether a pull request changes only .md files. Only `e2e-playwright`
+  # reads it: the app never loads a .md file, so a browser run proves nothing
+  # there. The other jobs stay on for docs, because tests/ reads the docs.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.docs.outputs.docs_only }}
+    steps:
+      # fetch-depth: 2 = the pull request's merge commit plus its base parent.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Detect a docs-only pull request
+        id: docs
+        if: github.event_name == 'pull_request'
+        run: node scripts/docsOnly.mjs >> "$GITHUB_OUTPUT"
+
   # ---------------------------------------------------------------------------
   # NON-BLOCKING (Kevin, decision D4, 2026-08-24). The Playwright e2e suite —
   # revived in PR #556 — runs the real app against real Firebase emulators
@@ -221,6 +238,12 @@ jobs:
   # continue-on-error or retries.
   # ---------------------------------------------------------------------------
   e2e-playwright:
+    # Skipped on a docs-only pull request (Kevin, 2026-12-19). `!cancelled()`
+    # keeps it running when `changes` fails: only an explicit `true` skips it.
+    # A job skipped by `if:` reports success, so this stays safe after the flip
+    # to required described above.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     # Local wall time is ~2.2 min; CI adds installs + a cold functions-emulator
     # boot. The cap exists so a wedged emulator fails in half an hour instead of
