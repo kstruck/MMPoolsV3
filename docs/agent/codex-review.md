@@ -238,8 +238,8 @@ node scripts/agent/pre-review.mjs             # exit 0 CLEAN, 1 FINDINGS, 2 INCO
 ```
 
 It does not change the stopping rule, and it never substitutes for codex or
-for whichever second reviewer §2b names (Greptile today; qodo until its
-2026-12-02 cancellation). The reason is the one this section is built on: a second model does not
+for whichever second reviewer §2b names (none is working today: Greptile is
+paused with no credits; qodo was cancelled 2026-12-02). The reason is the one this section is built on: a second model does not
 share the first one's blind spots, and this reviewer is the same model family
 as the author, so it shares them. A clean pre-review is not a clean round. Exit
 2 means the review did not complete (no key, credit exhausted, budget or turn
@@ -291,8 +291,9 @@ wrong is the code written last, to close somebody else's finding.
 
 **The stopping rule is evidence, not the counter**: stop when **a codex round
 comes back clean AND your own read of the diff agrees**, plus the second
-reviewer §2b currently names — Greptile today — having **reported** with every
-finding absorbed or rejected in writing. The qodo condition is gone with the
+reviewer §2b currently names, when one is working, having **reported** with every
+finding absorbed or rejected in writing. §2b names none today: Greptile is
+paused with no credits (Kevin, 2026-12-16). The qodo condition is gone with the
 subscription (2026-12-02), so do not hold a PR for it; and an unavailable
 reviewer is never a clean reviewer, so if the named one cannot report, write
 that into the PR body in those words rather than counting the gate satisfied.

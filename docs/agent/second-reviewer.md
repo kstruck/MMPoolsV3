@@ -11,7 +11,7 @@ for the rule and this file for the detail.
 
 ---
 
-## 2b. The second reviewer — qodo is CANCELLED; Greptile is on trial (Kevin, 2026-12-02)
+## 2b. The second reviewer — qodo is CANCELLED; Greptile is PAUSED, no credits (Kevin, 2026-12-16)
 
 <!-- Dates in this repo are ET (#259). Commits from a late-evening session stamp
      the PREVIOUS day in local MT (-0600) — e.g. 07-24 22:24 MT is 07-25 00:24 ET.
@@ -32,15 +32,44 @@ because it could not. A mandatory gate that no longer has a reviewer behind it
 is unsatisfiable, and a PR parked at it waits forever. That is the whole reason
 this section is rewritten rather than annotated.
 
-### The stopping rule is TWO conditions plus a named second reviewer
+### Greptile is PAUSED — no credits (Kevin, 2026-12-16)
+
+Kevin, 2026-12-16, after PR #888's body and the chat both told him to wait for
+a Greptile report: *"Greptile is paused - no credits, I have told you this
+multiple times. I merged 888."*
+
+What is measured:
+
+- Its credits ran out on 2026-12-03 (the `neutral` check below). Since then
+  `Greptile Security` has returned `neutral` or `skipping` and `Greptile
+  Review` has not appeared: on #856 (still open), on the five PRs merged
+  2026-12-13, and on #888 (`Greptile Security  skipping`, 2026-12-16).
+- Kevin merged the five and #888 without it.
+
+So the seat is **empty**, and this is the same failure the qodo text above
+records: a gate with no reviewer behind it cannot be satisfied, and a PR parked
+at it waits for nothing. The rule in `AGENTS.md` §2b now says so in the first
+lines a session reads:
+
+- Do not wait for Greptile, toggle draft to trigger it, list it as pending, or
+  tell Kevin to hold a merge for it.
+- The merge gate is CI green, a clean codex round and your own read (§2c).
+- The PR body carries one line: "No second reviewer: Greptile is paused (no
+  credits)."
+
+This ends when Kevin says Greptile has credits again, or names another
+reviewer. Until then everything below about Greptile is a record of how it
+behaved, kept for that day.
+
+### The stopping rule is TWO conditions; a second reviewer is added when one works
 
 Stop when **a codex round comes back clean AND your own read of the diff agrees**
-(§2c), and when the second reviewer currently on trial has **reported and had
-every finding absorbed or rejected with written evidence**. Greptile fills that
-seat today. If no second reviewer is working, say so in the PR body in those
-words and let Kevin decide — never report the gate as satisfied.
+(§2c). When a second reviewer is working, it must also have **reported and had
+every finding absorbed or rejected with written evidence**. Greptile filled that
+seat from 2026-12-02 until its credits ran out; the seat is empty now (see
+above). Never report a second review as done when none ran.
 
-### Greptile — on trial, and these are its measured limits
+### Greptile — its measured limits, for when it has credits again
 
 Greptile reviews automatically on a non-draft PR; it **skips drafts**, so a PR
 opened as a draft gets no review until it is marked ready. Measured over #820
