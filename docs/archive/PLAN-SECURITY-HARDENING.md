@@ -1,6 +1,7 @@
 # PLAN — security hardening: server-side validation, abuse limits, CSP
 
-> **STATUS: BUILT on `security/hardening-2026-12`. Not merged, not deployed.**
+> **STATUS: SHIPPED.** Merged 2026-12-16 as PR #888 (`8bb11da5`). Functions, `www`
+> and Firestore rules were deployed on 2026-12-18.
 > The full record (findings, evidence, deploy order, rollback) is
 > [`docs/security/SECURITY-HARDENING.md`](../security/SECURITY-HARDENING.md).
 > Review log: `PLAN-SECURITY-HARDENING-REVIEW-LOG.md`.
