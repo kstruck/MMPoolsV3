@@ -149,25 +149,6 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
                     {/* Contact Form */}
                     <div className="lg:col-span-2">
-                        {status === 'success' && (
-                            <div role="status" className="mb-6 bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-xl p-5 flex items-start gap-3">
-                                <CheckCircle className="text-[#0F7B4A] dark:text-emerald-400 shrink-0 mt-0.5" size={20} />
-                                <div>
-                                    <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message sent!</h3>
-                                    <p className="text-sm text-muted">We'll get back to you within 48 business hours.</p>
-                                </div>
-                            </div>
-                        )}
-                        {status === 'error' && (
-                            <div role="alert" className="mb-6 bg-brandred-600/15 border border-brandred-600/35 rounded-xl p-5 flex items-start gap-3">
-                                <AlertCircle className="text-brandred-500 shrink-0 mt-0.5" size={20} />
-                                <div>
-                                    <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Something went wrong</h3>
-                                    <p className="text-sm text-muted">{errorText} You can also email us at <a href="mailto:support@marchmeleepools.com" className="underline">support@marchmeleepools.com</a>.</p>
-                                </div>
-                            </div>
-                        )}
-
                         <section data-guide="P24" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
                             <h2 className="font-display font-bold uppercase text-xl">Where should I send my question?</h2>
                             <p className="mt-3 leading-relaxed">Ask your commissioner about entry fees, invitations and prizes. For a site issue, include the page, device, time and error message below. Omit passwords, payment details and private links.</p>
@@ -250,6 +231,25 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                     Send a copy of this message to {user.email}
                                 </label>
                             </div>}
+
+                            {status === 'success' && (
+                                <div role="status" className="bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-xl p-5 flex items-start gap-3">
+                                    <CheckCircle className="text-[#0F7B4A] dark:text-emerald-400 shrink-0 mt-0.5" size={20} />
+                                    <div>
+                                        <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message sent!</h3>
+                                        <p className="text-sm text-muted">We'll get back to you within 48 business hours.</p>
+                                    </div>
+                                </div>
+                            )}
+                            {status === 'error' && (
+                                <div role="alert" className="bg-brandred-600/15 border border-brandred-600/35 rounded-xl p-5 flex items-start gap-3">
+                                    <AlertCircle className="text-brandred-500 shrink-0 mt-0.5" size={20} />
+                                    <div>
+                                        <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Something went wrong</h3>
+                                        <p className="text-sm text-muted">{errorText} You can also email us at <a href="mailto:support@marchmeleepools.com" className="underline">support@marchmeleepools.com</a>.</p>
+                                    </div>
+                                </div>
+                            )}
 
                             <Button
                                 type="submit"

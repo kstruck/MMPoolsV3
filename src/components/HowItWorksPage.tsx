@@ -481,27 +481,6 @@ export const HowItWorksPage: React.FC<Props> = (props) => {
                                     <p className="font-body text-muted text-sm">Send us a ticket, and our support representatives will respond within 48 hours.</p>
                                 </div>
 
-                                {/* Form Alerts */}
-                                {submitStatus === 'success' && (
-                                    <div role="status" className="bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-2xl p-6 flex gap-3">
-                                        <CheckCircle className="text-emerald-400 shrink-0" size={24} />
-                                        <div>
-                                            <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message Sent Successfully!</h4>
-                                            <p className="font-body text-muted text-sm">Thank you. We have received your query and will reply within 48 hours.</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {submitStatus === 'error' && (
-                                    <div role="alert" className="bg-brandred-600/15 border border-brandred-600/35 rounded-2xl p-6 flex gap-3">
-                                        <AlertCircle className="text-brandred-500 shrink-0" size={24} />
-                                        <div>
-                                            <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Failed to Send Message</h4>
-                                            <p className="font-body text-muted text-sm">{submitErrorText} You can also email us at <a href="mailto:support@marchmeleepools.com" className="underline">support@marchmeleepools.com</a>.</p>
-                                        </div>
-                                    </div>
-                                )}
-
                                 <form onSubmit={handleSupportSubmit} className={`${contentCard} rounded-3xl p-6 md:p-8 space-y-6`}>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
@@ -568,6 +547,27 @@ export const HowItWorksPage: React.FC<Props> = (props) => {
                                             Send a copy of this ticket to {props.user.email}
                                         </label>
                                     </div>}
+
+                                    {/* Beside the button: above the form they were off the screen. */}
+                                    {submitStatus === 'success' && (
+                                        <div role="status" className="bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-2xl p-6 flex gap-3">
+                                            <CheckCircle className="text-emerald-400 shrink-0" size={24} />
+                                            <div>
+                                                <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message Sent Successfully!</h4>
+                                                <p className="font-body text-muted text-sm">Thank you. We have received your query and will reply within 48 hours.</p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {submitStatus === 'error' && (
+                                        <div role="alert" className="bg-brandred-600/15 border border-brandred-600/35 rounded-2xl p-6 flex gap-3">
+                                            <AlertCircle className="text-brandred-500 shrink-0" size={24} />
+                                            <div>
+                                                <h4 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Failed to Send Message</h4>
+                                                <p className="font-body text-muted text-sm">{submitErrorText} You can also email us at <a href="mailto:support@marchmeleepools.com" className="underline">support@marchmeleepools.com</a>.</p>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     <Button
                                         type="submit"

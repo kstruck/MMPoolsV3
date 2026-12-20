@@ -55,7 +55,7 @@ describe.each(forms)('$name form', ({ page, source, topic, sent, placeholders })
         call.mockResolvedValue({ data: { success: true } });
         render(page(null));
         const message = fillAndSend();
-        expect(await screen.findByText(sent)).toBeTruthy();
+        expect(message.closest('form')!.contains(await screen.findByText(sent))).toBe(true);
         expect(message.value).toBe('');
         expect(call).toHaveBeenCalledTimes(1);
         expect(call.mock.calls[0][0]).toBe('sendContactMessage');
@@ -67,6 +67,8 @@ describe.each(forms)('$name form', ({ page, source, topic, sent, placeholders })
         render(page(null));
         const message = fillAndSend();
         const alert = await screen.findByRole('alert');
+        // Beside the button. Above the form it was off the screen, unseen.
+        expect(message.closest('form')!.contains(alert)).toBe(true);
         expect(alert.textContent).toMatch(/Too many messages/);
         expect(alert.querySelector('a')?.getAttribute('href')).toBe('mailto:support@marchmeleepools.com');
         expect(screen.queryByText(sent)).toBeNull();
