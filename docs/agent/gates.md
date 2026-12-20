@@ -23,7 +23,7 @@ npm --prefix functions run test:rules          # firestore rules
 npx tsc -b  &&  npm run build                  # FRONTEND typecheck + build
 npm --prefix functions run typecheck           # FUNCTIONS typecheck (tsconfig.test.json)
 npm --prefix functions run build               # FUNCTIONS build (tsconfig.json)
-npm run lint:ratchet                           # --max-warnings 993; exits 1 ABOVE THE CAP (see below)
+npm run lint:ratchet                           # --max-warnings 971; exits 1 ABOVE THE CAP (see below)
 ```
 
 🛑 **THE AUDIT GATE RUNS IN **THREE** TREES, AND A ROOT-ONLY RUN LOOKS CLEAN
@@ -120,10 +120,11 @@ emit step that `firebase deploy` actually performs was exercised by nothing but 
 deploy. That is fixed in `.github/workflows/ci.yml` (`Build functions (deploy
 config)`).
 
-**The lint baseline is 993 warnings / 0 errors, and it is MACHINE-ENFORCED as
-of 2026-09-19.** (Lowered from 1855 by the lint cleanup PR, 2026-11-30: the
+**The lint baseline is 971 warnings / 0 errors, and it is MACHINE-ENFORCED as
+of 2026-09-19.** (Lowered from 1855 to 993 by the lint cleanup PR, 2026-11-30: the
 deprecated `label-has-for` rule is off, test files may use `any`, and the
-`_` prefix marks intentionally unused names.) Run `npm run lint:ratchet` — `eslint . --max-warnings 993` —
+`_` prefix marks intentionally unused names. Lowered to 971 on 2026-12-20,
+after other PRs had removed 22 more.) Run `npm run lint:ratchet` — `eslint . --max-warnings 971` —
 which is also what CI's `lint` job runs. Bare `npm run lint` is `eslint .`: it
 exits 0 at any warning count, so it only ever gated *errors*.
 
@@ -133,12 +134,12 @@ is that the number written here was **1881** while the measured count on
 `37ac1aa` was **1855** — 26 low, drifting in the direction nobody checks. A
 ratchet whose pawl is a human procedure is not a ratchet.
 
-⚠️ **THE CAP IS A CEILING, NOT A ZERO-DELTA GATE.** `--max-warnings 993` exits
-1 only ABOVE 993, so while the measured count sits below the cap the difference
+⚠️ **THE CAP IS A CEILING, NOT A ZERO-DELTA GATE.** `--max-warnings 971` exits
+1 only ABOVE 971, so while the measured count sits below the cap the difference
 is headroom: new warnings up to that many pass CI's required `lint` job. The
 gate-list line above claimed "exits 1 on ANY new warning" until 2026-11-18,
 which is the stronger promise the machine does not make (qodo's finding on
-#699). Measured when the cap was lowered: **993**, i.e. no headroom: the cap now equals the floor.
+#699). Measured when the cap was last lowered (2026-12-20): **971**, i.e. no headroom: the cap now equals the floor.
 
 So until the cap is lowered to meet the floor, **a PR that adds warnings must
 compare its own count against `origin/main`** rather than trusting a green
