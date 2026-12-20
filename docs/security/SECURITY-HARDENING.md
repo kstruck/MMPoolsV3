@@ -1,11 +1,22 @@
 # Security hardening — record, scorecard and operating steps
 
-Branch `security/hardening-2026-12`, written 2026-12-16. **Nothing here is
-deployed.** No production data, credential or cloud setting was changed. Plan:
+Written 2026-12-16 on branch `security/hardening-2026-12`. Merged the same day
+as PR #888 (`8bb11da5`). Plan:
 [`PLAN-SECURITY-HARDENING.md`](../plans/PLAN-SECURITY-HARDENING.md).
 
-Labels used below: **verified** means a test or a command on this branch showed
-it. **Pending** means only production or a cloud console can show it.
+**Deploy state, 2026-12-20 06:10 UTC (the evening of 2026-12-19 in Denver):**
+
+| Part | State | How it is known |
+|---|---|---|
+| `www` (headers, CSP, site code) | Live | Measured: the live headers equal `nginx.conf` on `main` `99a12707`. See §6 |
+| Firestore rules | Live | Kevin found `profileKeys` in the published rules in the Firebase console |
+| Functions | Live since 2026-12-18 | Recorded in `HANDOFF.md` (2026-12-18 box): Kevin's deploy ended in `Deploy complete!`, built from `4b56f48a`, which includes #888. Not re-measured in this check |
+
+The work itself changed no production data, credential or cloud setting. Kevin
+ran the deploys on 2026-12-18, together with #886, #889, #897 and #900.
+
+Labels used below: **verified** means a test or a command showed it.
+**Pending** means only production or a cloud console can show it.
 
 ## 1. Summary
 
@@ -31,10 +42,10 @@ The work found and fixed problems the audit did not list. The important ones:
 |---|---|---|---|
 | 1 | Client-side secrets: FAIL | The bundle holds the Firebase web config. It is public by design and grants nothing. No private key, Stripe secret, AI key or service account is in the bundle | No exposure. The bundle is now scanned in CI. **Verified** |
 | 2 | XSS protection: PASS | React escapes everything; one raw HTML sink (JSON-LD). Links from `charity.url` were not checked, and emails had unescaped names | Gaps closed. **Verified** |
-| 3 | Clickjacking: PASS | `X-Frame-Options: DENY` and `frame-ancestors 'none'` in all four copies; seen live on 2026-12-15 | Kept. **Verified** |
+| 3 | Clickjacking: PASS | `X-Frame-Options: DENY` and `frame-ancestors 'none'` in all four copies; seen live on 2026-12-15 and again on 2026-12-20 | Kept. **Verified** |
 | 4 | API exposure: FAIL | Function names are visible, as in every Firebase app. Privileged functions check the role against both the token and the database | Not a hole by itself. The ban gap was real and is closed. **Verified** |
 | 5 | Input validation: FAIL | True. Profile writes had a list of six forbidden fields and no checks of type, length or format | Fixed. **Verified** |
-| 6 | Security headers: PASS | True for pages. Script and image files had no `nosniff`; `firebase.json` lacked two headers nginx sends | Fixed. **Verified** in the config, **pending** live |
+| 6 | Security headers: PASS | True for pages. Script and image files had no `nosniff`; `firebase.json` lacked two headers nginx sends | Fixed. **Verified** in the config and on the live site (2026-12-20, §6) |
 
 ## 3. What was fixed
 
@@ -182,8 +193,41 @@ now expects that a check uses nothing up; that is a deliberate change. Its
 bracket pools got the `type` that real ones have. Two rules tests now send the
 same data as the real site. No check was made weaker.
 
-Not run: `nginx -t` and the container tests (Docker was not running on the
-machine). CI runs both on the pull request.
+Not run locally: `nginx -t` and the container tests (Docker was not running on
+the machine). CI ran both on PR #888: `nginx-validate` and `www-image` passed.
+
+### Live header check, 2026-12-20 06:10 UTC
+
+Read from `https://www.marchmeleepools.com` with plain HTTP requests, after the
+`www` redeploy. Live bundle: `/assets/index-DC5gWdwd.js`. `main` was at
+`99a12707`, which includes #906 (the Cloudflare Web Analytics hosts in the CSP).
+
+| Check | Result |
+|---|---|
+| `Content-Security-Policy` on `/` | Equal to `nginx.conf` on `main`, directive for directive |
+| `Content-Security-Policy-Report-Only` on `/` | Present, equal to `main`. `script-src` has no `'unsafe-inline'` |
+| `X-Frame-Options: DENY`, `frame-ancestors 'none'` | Present on pages |
+| `Strict-Transport-Security: max-age=31536000; includeSubDomains` | Present on pages |
+| `X-Content-Type-Options: nosniff` on pages | Present |
+| `nosniff` on `/assets/index-*.js` and `/assets/index-*.css` | Present. Missing on 2026-12-15 |
+| `nosniff` on real 404 responses (`/favicon.ico`, a missing asset) | Present. Missing on 2026-12-15 |
+| `Referrer-Policy`, `Permissions-Policy` | Present on pages |
+| `Reporting-Endpoints` and `report-uri` | Point at `cspReport` |
+| `*.firebaseapp.com` wildcard, Gemini host, Google Fonts hosts | Not in the live policy |
+| Source map for the main bundle | None. The `.map` address returns the app page (`text/html`), not a map |
+
+Two findings from the same read:
+
+- **Cloudflare still changes the page.** The live HTML holds Rocket Loader
+  (`/cdn-cgi/scripts/.../rocket-loader.min.js`) and one inline script that loads
+  `/cdn-cgi/challenge-platform/...`. The enforced policy allows them. The
+  report-only policy would refuse the inline one, so it must stay report-only
+  until those two Cloudflare features are off (§8 D).
+- **Script files, style files and 404 responses send `nosniff` but not HSTS,
+  `X-Frame-Options` or the CSP.** In nginx a location with its own `add_header`
+  does not inherit the server's. The exposure is small: a browser learns HSTS
+  from the page, and these responses are not documents a frame attack can use.
+  It is listed in §7.
 
 ## 7. Remaining risks
 
@@ -201,6 +245,7 @@ machine). CI runs both on the pull request.
 | Direct pool writes check fewer fields than the functions do | The rules engine stops at 1000 steps per request, and the rule was already near that |
 | A Playoff Challenge save that changes every text field at once is refused | Same limit of 1000 steps. `main` refuses it too |
 | A super admin can write almost any pool field | By design |
+| Asset and 404 responses carry `nosniff` only, not HSTS or `X-Frame-Options` | Measured live 2026-12-20 (§6). Small exposure; needs an `nginx.conf` change and a `www` deploy |
 
 ## 8. Manual steps in Firebase, Google Cloud and Cloudflare
 
@@ -307,15 +352,18 @@ website work with the new data; `call_quotas` is then not used.
 |---|---|---|---|
 | Client-side secrets | FAIL | FAIL on the literal check, PASS in effect | The public Firebase config is still in the bundle, as Firebase requires. `node scripts/scanBundle.mjs`: no private credential |
 | XSS protection | PASS | PASS | `tests/safe-rendering.test.tsx`, `tests/pool-fields.test.ts`, `securityHardening.test.ts` |
-| Clickjacking | PASS | PASS | `tests/csp-invariants.test.ts`; live headers read 2026-12-15 |
+| Clickjacking | PASS | PASS | `tests/csp-invariants.test.ts`; live headers read 2026-12-15 and 2026-12-20 |
 | API exposure | FAIL | FAIL on the literal check, PASS in effect | Names are still visible. Access is refused: `validated.test.ts`, `rawCallableExceptions.test.ts`, `securityHardening.emulator.test.ts` |
 | Input validation | FAIL | PASS | `userProfileFields.rules.test.mjs`, `clientWritePayloads.rules.test.mjs`, `tests/profile-fields.test.ts` |
-| Security headers | PASS | PASS in the configuration; live **pending verification** | `tests/csp-invariants.test.ts` |
+| Security headers | PASS | PASS, **verified live** 2026-12-20 | `tests/csp-invariants.test.ts`; live header check in §6 |
 
 **Literal checklist: 3 of 6 before, 4 of 6 after.** Two checks can never pass
 for a Firebase web app: they ask that the public config and the function names
 are not visible.
 
-**Effective security: 6 of 6 in the code on this branch.** It becomes true for
-production only after §9. App Check and the strict CSP are extra layers that
-are prepared and not active; neither is counted as a pass.
+**Effective security: 6 of 6, in the code and in production.** The functions,
+the website and the rules are all deployed (see the deploy state at the top).
+The 2026-12-20 check measured the website headers itself; the functions and
+rules states come from the deploy record and from Kevin. App Check and the
+strict CSP are extra layers that are prepared and not active; neither is
+counted as a pass.
