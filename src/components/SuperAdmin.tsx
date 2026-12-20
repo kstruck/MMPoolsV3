@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '@shared/safeUrl';
 import { OverlayRoot } from './ui/OverlayRoot';
 import { logger } from '../utils/logger';
 import { nflWeekLabel } from '../utils/nflWeekLabel';
@@ -1435,7 +1436,7 @@ export const SuperAdmin: React.FC = () => {
                                                                         locked: 'bg-navy-700/40 text-[color:var(--text)]',
                                                                         live: 'bg-brandred-600 text-white',
                                                                         final: 'bg-surface text-muted border border-line',
-                                                                        closed: 'bg-[#3B4A66]/30 text-[#c9c4b5] border border-[#3B4A66]/50',
+                                                                        closed: 'bg-[#191915]/10 text-[#494944] border border-[#191915]/25 dark:bg-[#3B4A66]/30 dark:text-[#c9c4b5] dark:border-[#3B4A66]/50',
                                                                     };
                                                                     return (
                                                                         <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-display font-bold uppercase tracking-[0.08em] ${styles[lc]}`}>
@@ -2576,7 +2577,7 @@ export const SuperAdmin: React.FC = () => {
                                                 <div className="flex-1 min-w-0">
                                                     <h4 className="text-brandred-500 text-xs font-display font-bold uppercase tracking-[0.08em] mb-1">Fundraising for Charity</h4>
                                                     <p className="text-[color:var(--text)] font-bold text-lg">{(viewingPool as GameState).charity?.name}</p>
-                                                    <a href={(viewingPool as GameState).charity?.url} target="_blank" rel="noreferrer" className="text-brandred-500 text-sm hover:underline truncate block mt-0.5">{(viewingPool as GameState).charity?.url}</a>
+                                                    <a href={safeHttpUrl((viewingPool as GameState).charity?.url) ?? undefined} target="_blank" rel="noreferrer" className="text-brandred-500 text-sm hover:underline truncate block mt-0.5">{(viewingPool as GameState).charity?.url}</a>
                                                     <p className="text-xs text-brandred-500/80 mt-2 bg-brandred-600/10 px-3 py-1.5 rounded-lg w-fit num">Donating {(viewingPool as GameState).charity?.percentage}% of the pot</p>
                                                 </div>
                                             </div>

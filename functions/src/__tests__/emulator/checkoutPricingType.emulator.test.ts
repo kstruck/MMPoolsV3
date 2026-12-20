@@ -48,9 +48,11 @@ async function seedPool(id: string, type: string | undefined): Promise<void> {
   });
 }
 
-const attempt = (poolId: string, poolType: string) =>
+// `expectedTotal`: a paid checkout must name the amount the screen showed
+// (PLAN-INVOICE-CHECKOUT-AMOUNT). Left out where the price is 0.
+const attempt = (poolId: string, poolType: string, expectedTotal?: number) =>
   checkout({
-    data: { poolId, poolName: 'x', poolType, estimatedPlayers: 40, addons: NONE },
+    data: { poolId, poolName: 'x', poolType, estimatedPlayers: 40, addons: NONE, ...(expectedTotal === undefined ? {} : { expectedTotal }) },
     auth: owner,
   } as never);
 
@@ -75,7 +77,7 @@ describe('checkout prices the STORED pool type (qodo #786 finding 1)', () => {
   // $0 FREE PATH — no session record, tier free_tier.
   it('an NFL pool sent as "SQUARES" is charged as NFL, not activated free', async () => {
     await seedPool('nfl-1', 'NFL_PICKEM');
-    await attempt('nfl-1', 'SQUARES');
+    await attempt('nfl-1', 'SQUARES', 29);
     const sessions = (await db.collection('checkoutSessions').where('poolId', '==', 'nfl-1').get()).docs.map((d) => d.data());
     expect(sessions).toHaveLength(1);
     expect(sessions[0].poolType).toBe('NFL_PICKEM');
@@ -97,7 +99,7 @@ describe('checkout prices the STORED pool type (qodo #786 finding 1)', () => {
   // 'bracket' band, $19 here) — not fail on an unmapped PLAYOFF.
   it('a legacy "playoff" pool is priced as NFL_PLAYOFFS through the real checkout', async () => {
     await seedPool('po-1', 'playoff');
-    await attempt('po-1', 'SQUARES');
+    await attempt('po-1', 'SQUARES', 19);
     const sessions = (await db.collection('checkoutSessions').where('poolId', '==', 'po-1').get()).docs.map((d) => d.data());
     expect(sessions).toHaveLength(1);
     expect(sessions[0].poolType).toBe('NFL_PLAYOFFS');

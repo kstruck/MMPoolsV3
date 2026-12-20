@@ -24,8 +24,6 @@ const freeAllocation: CheckoutButtonInputs = {
     subtotal: 0,
     total: 0,
     hasAppliedCoupon: false,
-    useCredit: false,
-    hasUnlimitedPass: false,
     activeFreePoolsCount: 0,
 };
 
@@ -69,15 +67,10 @@ describe('checkoutButtonState — the free-allocation dead end', () => {
         expect(s.muted).toBe(true);
     });
 
-    it('a non-ready price beats every other state, including a priced pool and an unlimited pass', () => {
+    it('a non-ready price beats every other state, including a priced pool', () => {
         for (const priceState of ['pending', 'unavailable'] as const) {
             expect(checkoutButtonState({ ...priced, priceState }).disabled).toBe(true);
-            expect(
-                checkoutButtonState({ ...freeAllocation, priceState, hasUnlimitedPass: true }).disabled
-            ).toBe(true);
-            expect(
-                checkoutButtonState({ ...freeAllocation, priceState, useCredit: true }).disabled
-            ).toBe(true);
+            expect(checkoutButtonState({ ...freeAllocation, priceState }).disabled).toBe(true);
         }
     });
 
@@ -115,13 +108,17 @@ describe('checkoutButtonState — the free-allocation dead end', () => {
         expect(s.muted).toBe(true);
     });
 
-    it('a credit or an unlimited pass overrides the free-pool limit', () => {
-        expect(
-            checkoutButtonState({ ...priced, total: 0, useCredit: true, activeFreePoolsCount: 1 }).disabled
-        ).toBe(false);
-        expect(
-            checkoutButtonState({ ...priced, total: 0, hasUnlimitedPass: true, activeFreePoolsCount: 1 }).disabled
-        ).toBe(false);
+    // PLAN-INVOICE-CHECKOUT-AMOUNT. This case used to read "a credit or an
+    // unlimited pass overrides the free-pool limit": the card set the total to
+    // 0 for an old-style credit and the button went live. The server charged
+    // the full price. The button no longer has those inputs; a Pool Credit or
+    // a pass is redeemed by its own Redeem row, not by this button.
+    it('has no credit or pass input: a zero total with nothing behind it is not a checkout', () => {
+        const s = checkoutButtonState({ ...priced, total: 0, activeFreePoolsCount: 1 });
+        expect(s.kind).toBe('nothing-due');
+        expect(s.disabled).toBe(true);
+        // That the two inputs are gone from the source is pinned in
+        // tests/invoice-checkout-amount.test.ts.
     });
 });
 

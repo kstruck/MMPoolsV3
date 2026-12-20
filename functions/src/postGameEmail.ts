@@ -1,6 +1,6 @@
 import * as functions from "firebase-functions/v2";
 import * as admin from "firebase-admin";
-import { renderEmailHtml, BASE_URL } from "./emailStyles";
+import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { sendEmail } from "./reminders";
 import { isAdminCloseTransition } from "./lib/lifecycle";
 
@@ -102,15 +102,15 @@ export const onGameComplete = functions.firestore.onDocumentUpdated(
 
             const winnersHtml = winners.map(w => `
                 <tr>
-                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; color: #334155;">${periodLabels[w.period] || w.period}</td>
-                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; color: #64748b;">${w.winner || 'N/A'}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; color: #334155;">${escapeHtml(periodLabels[w.period] || w.period)}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; color: #64748b;">${escapeHtml(w.winner) || 'N/A'}</td>
                     <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; color: #334155;">$${w.amount?.toFixed(2) || '0.00'}</td>
                 </tr>
             `).join('');
 
             const emailBody = `
                 <div style="text-align: center; margin-bottom: 24px;">
-                    <h2 style="color: #0f172a; margin: 0;">${after.awayTeam || 'Away'} @ ${after.homeTeam || 'Home'}</h2>
+                    <h2 style="color: #0f172a; margin: 0;">${escapeHtml(after.awayTeam) || 'Away'} @ ${escapeHtml(after.homeTeam) || 'Home'}</h2>
                     <div style="font-size: 32px; font-weight: bold; color: #10b981; margin: 10px 0;">${awayScore} - ${homeScore}</div>
                 </div>
                 
@@ -134,7 +134,7 @@ export const onGameComplete = functions.firestore.onDocumentUpdated(
                 </div>
             `;
 
-            const emailHtml = renderEmailHtml('Game Complete!', emailBody, `${BASE_URL}/pool/${after.urlSlug || poolId}`, 'View Pool Result');
+            const emailHtml = renderEmailHtml('Game Complete!', emailBody, `${BASE_URL}/pool/${encodeURIComponent(after.urlSlug || poolId)}`, 'View Pool Result');
 
             // Store email request for EmailJS or other email service to process
             const summarySubject = `🏈 Game Complete: ${after.awayTeam || 'Away'} ${awayScore} - ${after.homeTeam || 'Home'} ${homeScore}`;

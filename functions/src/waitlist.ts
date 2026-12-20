@@ -1,11 +1,15 @@
 import * as functions from "firebase-functions/v2";
+import { requireQuota, takeQuota, callerIp, HOUR_MS, DAY_MS } from "./lib/callerQuota";
 import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 
 import { sendEmail } from "./reminders";
-import { renderEmailHtml, BASE_URL } from "./emailStyles";
+import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { validated } from "./lib/validated";
 import { joinWaitlistSchema } from "./schemas/reminderWaitlist";
+
+/** One full grid's worth of people waiting for one full grid. */
+export const MAX_WAITLIST = 100;
 
 export const joinWaitlist = validated(
     // PUBLIC (guest flow): strict { poolId, name, email } is the gate.
@@ -13,6 +17,13 @@ export const joinWaitlist = validated(
     async (input, request) => {
     const db = admin.firestore();
     const { poolId, name, email } = input;
+
+    // PUBLIC, and it mails an address the caller typed. Without a limit it was
+    // an open mailer: any script could send our confirmation to any inbox.
+    const tooMany = "Too many waitlist requests. Try again later.";
+    await requireQuota(db, [
+        { bucket: "waitlist:ip", key: callerIp(request), max: 10, windowMs: HOUR_MS },
+    ], tooMany);
 
     const poolRef = db.collection("pools").doc(poolId);
     let poolName = "March Melee Pool"; // Default
@@ -25,16 +36,27 @@ export const joinWaitlist = validated(
             }
 
             const poolData = doc.data();
+            // Only a squares grid has a waitlist. No `type` means squares: the
+            // field did not exist when the app was squares-only.
+            if ((poolData?.type || "SQUARES") !== "SQUARES") {
+                throw new functions.https.HttpsError("failed-precondition", "This pool does not have a waitlist.");
+            }
             poolName = poolData?.name || poolName;
             const waitlist = poolData?.waitlist || [];
 
             // Check if already on waitlist
             const isAlreadyOnList = waitlist.some((entry: any) =>
-                entry.email.toLowerCase() === email.toLowerCase()
+                String(entry?.email ?? "").toLowerCase() === email.toLowerCase()
             );
 
             if (isAlreadyOnList) {
                 throw new functions.https.HttpsError("already-exists", "You are already on the waitlist.");
+            }
+
+            // The list lives on the pool document, which has a 1 MiB limit, and
+            // every released square mails the whole list.
+            if (waitlist.length >= MAX_WAITLIST) {
+                throw new functions.https.HttpsError("resource-exhausted", "The waitlist for this pool is full.");
             }
 
             const entry = {
@@ -50,14 +72,22 @@ export const joinWaitlist = validated(
             });
         });
 
+        // The recipient's limit is taken HERE, for a join that really happened.
+        // Taken up front, five calls with a made-up pool id would have locked
+        // somebody else's address out of every waitlist for a day (codex r2).
+        // Over the limit the join still stands; only the email is skipped.
+        if (!(await takeQuota(db, [{ bucket: "waitlist:to", key: email, max: 5, windowMs: DAY_MS }]))) {
+            return { success: true };
+        }
+
         // Send Confirmation Email
         const subject = `You're on the Waitlist: ${poolName}`;
         const body = `
-            <p>Hi ${name},</p>
-            <p>You have successfully joined the waitlist for <strong>${poolName}</strong>.</p>
+            <p>Hi ${escapeHtml(name)},</p>
+            <p>You have successfully joined the waitlist for <strong>${escapeHtml(poolName)}</strong>.</p>
             <p>If a square becomes available, we will notify you immediately via email.</p>
         `;
-        const html = renderEmailHtml("Waitlist Confirmed", body, `${BASE_URL}/pool/${poolId}`, "View Pool");
+        const html = renderEmailHtml("Waitlist Confirmed", body, `${BASE_URL}/pool/${encodeURIComponent(poolId)}`, "View Pool");
 
         // Fire and forget email (don't block response) - checking promise for clean logs though
         sendEmail(db, email, subject, html, { poolId, reason: 'WAITLIST_JOIN' })

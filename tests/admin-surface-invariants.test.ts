@@ -659,3 +659,23 @@ describe('Production Watchdog — no unsupported all-clear', () => {
     expect(card).toContain('partial');
   });
 });
+
+describe('Pools table lifecycle badge is readable in both themes (Kevin, 2026-12-18)', () => {
+  // The CLOSED badge used light-grey text (#c9c4b5) on a light-grey fill with no
+  // dark: prefix, so on the cream light theme it was an empty grey box.
+  const src = read('src/components/SuperAdmin.tsx');
+  const line = src.split(/\r?\n/).find(l => /^\s*closed: '/.test(l)) ?? '';
+
+  it('has a closed style', () => {
+    expect(line).not.toBe('');
+  });
+
+  it('keeps the pale text for dark mode only', () => {
+    expect(line).toContain('dark:text-[#c9c4b5]');
+    expect(line).not.toMatch(/(^|[\s'])text-\[#c9c4b5\]/);
+  });
+
+  it('uses dark ink text in light mode', () => {
+    expect(line).toMatch(/(^|[\s'])text-\[#494944\]/);
+  });
+});

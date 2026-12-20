@@ -71,7 +71,7 @@ A prepaid multi-pool purchase made by a Commissioner. Exactly two kinds: a Credi
 A single redeemable right to activate one Pool, granted by purchasing a Credit Bundle or by Super-Admin adjustment. A Pool Credit never expires on its own; it remains redeemable until it is used or a Super Admin revokes it. A Pool Credit may carry constraints (allowed pool format, maximum players per pool).
 
 ### Unlimited Pass
-A Bundle granting unlimited Pool activations during its stated term (e.g. one year). Unlike Pool Credits, an Unlimited Pass expires at the end of its term. A Super Admin may also revoke it early.
+A Bundle granting unlimited Pool activations during its stated term (e.g. one year). Unlike Pool Credits, an Unlimited Pass expires at the end of its term. A Super Admin may also revoke it early. A Pool that a pass activated stays active after the pass ends. A pass covers hosting only: add-ons are bought separately, and the Pool cannot grow past the pass's player limit (Kevin, 2026-12-18).
 
 ### Coupon
 A discount code a Commissioner applies to a Billing purchase (pool activation or Bundle). Attributes: discount (percentage or flat), active flag, optional expiration date, optional global max uses, optional per-user limit, optional allowed pool formats. A Coupon use belongs to exactly one completed purchase; abandoned checkouts do not consume uses.

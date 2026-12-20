@@ -60,7 +60,7 @@ const loadPoolAndAssertManager = async (
     if (!poolSnap.exists) {
         throw new HttpsError("not-found", "Pool not found.");
     }
-    const pool = { id: poolSnap.id, ...poolSnap.data() } as any;
+    const pool = { ...poolSnap.data(), id: poolSnap.id } as any;
     gate(pool, uid, role);
     return { poolRef, pool };
 };

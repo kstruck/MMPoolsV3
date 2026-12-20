@@ -173,6 +173,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                             </div>
                         )}
 
+                        <section data-guide="P24" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                            <h2 className="font-display font-bold uppercase text-xl">Where should I send my question?</h2>
+                            <p className="mt-3 leading-relaxed">Ask your commissioner about entry fees, invitations and prizes. For a site issue, include the page, device, time and error message below. Omit passwords, payment details and private links.</p>
+                        </section>
                         <form
                             onSubmit={handleSubmit}
                             className="bg-card border border-line rounded-2xl p-8 space-y-5"

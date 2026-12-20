@@ -1,5 +1,6 @@
+import { safeHttpUrl, venmoProfileUrl } from '@shared/safeUrl';
 import { OverlayRoot } from '../ui/OverlayRoot';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Loader, Shield, Edit2, Lock, Zap, HelpCircle, ExternalLink, Check, Copy, Heart, DollarSign } from 'lucide-react';
 
@@ -10,6 +11,7 @@ import { PoolTimer } from '../PoolTimer';
 import { Grid } from '../Grid';
 import { AuditLog } from '../AuditLog';
 import { AICommissioner } from '../AICommissioner';
+import type { PoolBilling } from '../../types';
 import { PaymentSuccessBanner } from '../billing/PaymentSuccessBanner';
 import { AddonUpgradeButton } from '../billing/AddonUpgradeButton';
 import { SquaresScoreStrip, SquaresFactChips, FactChip, SquaresInfoTabs } from '../squares/SquaresPageParts';
@@ -66,12 +68,21 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
     const [pool, setPool] = useState<Pool | null>(null);
     const [isFetchingPool, setIsFetchingPool] = useState(true);
 
+    // The app-wide public pool list, read when the subscription starts and NOT a
+    // dependency of it. That list gets a new identity whenever any public pool
+    // changes. As a dependency it put a private pool (never in the list) back to
+    // "Loading Pool...", which unmounted the dashboard and lost unsaved input.
+    // Same fix as `AdminRoute`.
+    const poolsRef = useRef(pools);
+    useEffect(() => {
+        poolsRef.current = pools;
+    }, [pools]);
+
     useEffect(() => {
         if (!id) return;
 
         // Optimistically set from global cache if available to prevent flash
-        // We do not add pools to default dependency to avoid re-subscribing on every global update
-        const cached = pools.find(p => p.id === id || ('slug' in p && p.slug === id) || ('urlSlug' in p && p.urlSlug === id));
+        const cached = poolsRef.current.find(p => p.id === id || ('slug' in p && p.slug === id) || ('urlSlug' in p && p.urlSlug === id));
         if (cached) {
             setPool(cached);
             setIsFetchingPool(false);
@@ -84,7 +95,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             setIsFetchingPool(false);
         });
         return () => unsubscribe();
-    }, [id, pools]);
+    }, [id]);
 
     // State for winners
     const [winners, setWinners] = useState<Winner[]>([]);
@@ -212,6 +223,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 a payment that pool never received. */}
             <PaymentSuccessBanner
                 key={pool.id}
+                receipt={isManager ? (pool as { billing?: PoolBilling }).billing : undefined}
                 status={(pool as { billing?: { status?: BillingStatus } }).billing?.status}
             />
             {node}
@@ -697,7 +709,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                 <div className="space-y-4 w-full">
                                     {(squaresPool.paymentHandles?.venmo || squaresPool.paymentHandles?.zelle) ? (
                                         <div className="flex flex-col gap-2">
-                                            {squaresPool.paymentHandles?.venmo && <a href={`https://venmo.com/u/${squaresPool.paymentHandles.venmo.replace('@', '')}`} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 min-h-[44px] rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">Venmo: {squaresPool.paymentHandles.venmo} <ExternalLink size={14} /></a>}
+                                            {squaresPool.paymentHandles?.venmo && <a href={venmoProfileUrl(squaresPool.paymentHandles.venmo)} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 min-h-[44px] rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">Venmo: {squaresPool.paymentHandles.venmo} <ExternalLink size={14} /></a>}
                                             {squaresPool.paymentHandles?.zelle && <div className="bg-page border border-line text-[color:var(--text)] px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-2 justify-center w-full font-body">Zelle: {squaresPool.paymentHandles.zelle} <button aria-label="Copy Zelle handle" onClick={() => { navigator.clipboard.writeText(squaresPool.paymentHandles?.zelle || ''); setZelleCopied(true); setTimeout(() => setZelleCopied(false), 2000); }} className="ml-2 bg-card hover:bg-surface p-1.5 rounded transition-colors duration-150 border border-line">{zelleCopied ? <Check size={14} className="text-[#0F7B4A]" /> : <Copy size={14} className="text-muted opacity-80" />}</button></div>}
                                         </div>
                                     ) : <div className="text-faint text-xs italic font-body">No digital payment methods configured.</div>}
@@ -1013,7 +1025,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                     <div>
                                         <h4 className="text-gold-600 font-display font-bold text-sm uppercase tracking-[0.05em]">Fundraiser Pool</h4>
                                         <p className="text-[color:var(--text)] text-sm mb-1 font-body"><span className="font-bold num">{squaresPool.charity.percentage}%</span> of all proceeds go directly to <span className="font-bold">{squaresPool.charity.name}</span>.</p>
-                                        {squaresPool.charity.url && <a href={squaresPool.charity.url} target="_blank" rel="noreferrer" className="text-xs text-gold-600 hover:text-gold-500 underline font-body">Learn more about this cause</a>}
+                                        {safeHttpUrl(squaresPool.charity.url) && <a href={safeHttpUrl(squaresPool.charity.url)!} target="_blank" rel="noreferrer" className="text-xs text-gold-600 hover:text-gold-500 underline font-body">Learn more about this cause</a>}
                                     </div>
                                 </div>
                             )}

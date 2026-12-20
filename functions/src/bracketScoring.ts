@@ -1,12 +1,24 @@
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 import { validated } from "./lib/validated";
-import { scoreBracketEntriesSchema, finalizeTournamentPayoutsSchema } from "./schemas/bracketScoring";
+import { scoreBracketEntriesSchema, finalizeTournamentPayoutsSchema, correctBracketAwardsSchema } from "./schemas/bracketScoring";
 import { Tournament, BracketPool, BracketEntry } from "./types";
 import { sendEmail } from "./reminders";
 import { renderEmailHtml, escapeHtml, BASE_URL } from "./emailStyles";
 import { rethrowOrInternal } from "./lib/safeError";
+import { writeAuditEvent, computeDigitsHash } from "./audit";
+import type { PayoutRecord } from "./shared/payoutRecords";
+import {
+    planBracketPayouts,
+    reconcileBracketAwards,
+    isTournamentFinished,
+    hasSavedAward,
+    type AwardChange,
+    type LedgerConflict,
+    type PayoutSkipReason,
+} from "./lib/bracketPayouts";
 
 
 // Scoring Constants — must match ROUND_CONFIG in BracketWizard.tsx
@@ -191,13 +203,14 @@ export const calculateEntryScore = (
 };
 
 /**
- * Internal logic to score all entries for a tournament.
+ * Score and rank one pool's entries. Pure, and the only ranking rule: the scorer
+ * saves its result, and the payout code uses it to prove the saved ranks are current.
  */
-export const scoreTournamentEntries = async (db: admin.firestore.Firestore, tournamentId: string) => {
-    const tournamentSnap = await db.collection('tournaments').doc(tournamentId).get();
-    if (!tournamentSnap.exists) throw new Error('Tournament not found');
-
-    const tournament = tournamentSnap.data() as Tournament;
+export function rankBracketEntries<T extends BracketEntry>(
+    entries: readonly T[],
+    tournament: Tournament,
+    settings: BracketPool['settings'],
+) {
     const eliminatedTeams = getEliminatedTeams(tournament);
 
     // Find championship to evaluate tiebreakers if finished
@@ -210,6 +223,78 @@ export const scoreTournamentEntries = async (db: admin.firestore.Firestore, tour
         actualTotal = (championshipGame.homeScore || 0) + (championshipGame.awayScore || 0);
     }
 
+    // 1. Calculate Score & Max for all
+    const scoredEntries = entries.map(originalEntry => ({
+        entry: { ...originalEntry, score: calculateEntryScore(originalEntry, tournament, settings) },
+        max: calculateEntryMaxScore(originalEntry, tournament, settings, eliminatedTeams),
+        originalEntry,
+    }));
+
+    // 2. Sort to compute Rank
+    scoredEntries.sort((a, b) => {
+        // Primary: Current score desc
+        if (b.entry.score !== a.entry.score) return b.entry.score - a.entry.score;
+
+        // Secondary: Max possible desc
+        if (b.max !== a.max) return b.max - a.max;
+
+        // Tiebreaker if Championship is finalized
+        if (actualTotal !== null && a.entry.tieBreakerPrediction !== undefined && b.entry.tieBreakerPrediction !== undefined) {
+            const diffA = a.entry.tieBreakerPrediction - actualTotal;
+            const diffB = b.entry.tieBreakerPrediction - actualTotal;
+
+            if (settings.tieBreakers?.closestUnder) {
+                const aUnder = diffA <= 0;
+                const bUnder = diffB <= 0;
+                if (aUnder && !bUnder) return -1;
+                if (!aUnder && bUnder) return 1;
+                if (aUnder && bUnder) return Math.abs(diffA) - Math.abs(diffB);
+            }
+
+            return Math.abs(diffA) - Math.abs(diffB);
+        }
+        return 0;
+    });
+
+    // 3. Assign Ranks
+    let currentRank = 1;
+    scoredEntries.forEach((se, idx) => {
+        if (idx > 0) {
+            const prev = scoredEntries[idx - 1];
+            let trulyTied = se.entry.score === prev.entry.score && se.max === prev.max;
+            if (trulyTied && actualTotal !== null) {
+                if (se.entry.tieBreakerPrediction !== undefined && prev.entry.tieBreakerPrediction !== undefined) {
+                    const diffSe = se.entry.tieBreakerPrediction - actualTotal;
+                    const diffPrev = prev.entry.tieBreakerPrediction - actualTotal;
+
+                    if (settings.tieBreakers?.closestUnder) {
+                        const seUnder = diffSe <= 0;
+                        const prevUnder = diffPrev <= 0;
+                        if (seUnder !== prevUnder || Math.abs(diffSe) !== Math.abs(diffPrev)) trulyTied = false;
+                    } else {
+                        if (Math.abs(diffSe) !== Math.abs(diffPrev)) trulyTied = false;
+                    }
+                } else if (se.entry.tieBreakerPrediction !== prev.entry.tieBreakerPrediction) {
+                    trulyTied = false;
+                }
+            }
+
+            if (!trulyTied) currentRank = idx + 1;
+        }
+        se.entry.rank = currentRank;
+    });
+
+    return scoredEntries;
+}
+
+/**
+ * Internal logic to score all entries for a tournament.
+ */
+export const scoreTournamentEntries = async (db: admin.firestore.Firestore, tournamentId: string) => {
+    const tournamentSnap = await db.collection('tournaments').doc(tournamentId).get();
+    if (!tournamentSnap.exists) throw new Error('Tournament not found');
+
+    const tournament = tournamentSnap.data() as Tournament;
     const poolsSnap = await db.collection('pools')
         .where('type', '==', 'BRACKET')
         .where('tournamentId', '==', tournamentId)
@@ -227,74 +312,13 @@ export const scoreTournamentEntries = async (db: admin.firestore.Firestore, tour
         const entriesSnap = await db.collection('pools').doc(pool.id).collection('entries').get();
         if (entriesSnap.empty) continue;
 
-        // 1. Calculate Score & Max for all
-        const scoredEntries = entriesSnap.docs.map(doc => {
-            const entry = doc.data() as BracketEntry;
-            const newScore = calculateEntryScore(entry, tournament, pool.settings);
-            const newMax = calculateEntryMaxScore(entry, tournament, pool.settings, eliminatedTeams);
-            return {
-                docRef: doc.ref,
-                entry: { ...entry, score: newScore },
-                max: newMax,
-                originalEntry: entry
-            };
-        });
+        const scoredEntries = rankBracketEntries(
+            entriesSnap.docs.map(doc => ({ ...(doc.data() as BracketEntry), docRef: doc.ref })),
+            tournament,
+            pool.settings,
+        );
 
-        // 2. Sort to compute Rank
-        scoredEntries.sort((a, b) => {
-            // Primary: Current score desc
-            if (b.entry.score !== a.entry.score) return b.entry.score - a.entry.score;
-
-            // Secondary: Max possible desc
-            if (b.max !== a.max) return b.max - a.max;
-
-            // Tiebreaker if Championship is finalized
-            if (actualTotal !== null && a.entry.tieBreakerPrediction !== undefined && b.entry.tieBreakerPrediction !== undefined) {
-                const diffA = a.entry.tieBreakerPrediction - actualTotal;
-                const diffB = b.entry.tieBreakerPrediction - actualTotal;
-
-                if (pool.settings.tieBreakers?.closestUnder) {
-                    const aUnder = diffA <= 0;
-                    const bUnder = diffB <= 0;
-                    if (aUnder && !bUnder) return -1;
-                    if (!aUnder && bUnder) return 1;
-                    if (aUnder && bUnder) return Math.abs(diffA) - Math.abs(diffB);
-                }
-
-                return Math.abs(diffA) - Math.abs(diffB);
-            }
-            return 0;
-        });
-
-        // 3. Assign Ranks
-        let currentRank = 1;
-        scoredEntries.forEach((se, idx) => {
-            if (idx > 0) {
-                const prev = scoredEntries[idx - 1];
-                let trulyTied = se.entry.score === prev.entry.score && se.max === prev.max;
-                if (trulyTied && actualTotal !== null) {
-                    if (se.entry.tieBreakerPrediction !== undefined && prev.entry.tieBreakerPrediction !== undefined) {
-                        const diffSe = se.entry.tieBreakerPrediction - actualTotal;
-                        const diffPrev = prev.entry.tieBreakerPrediction - actualTotal;
-
-                        if (pool.settings.tieBreakers?.closestUnder) {
-                            const seUnder = diffSe <= 0;
-                            const prevUnder = diffPrev <= 0;
-                            if (seUnder !== prevUnder || Math.abs(diffSe) !== Math.abs(diffPrev)) trulyTied = false;
-                        } else {
-                            if (Math.abs(diffSe) !== Math.abs(diffPrev)) trulyTied = false;
-                        }
-                    } else if (se.entry.tieBreakerPrediction !== prev.entry.tieBreakerPrediction) {
-                        trulyTied = false;
-                    }
-                }
-
-                if (!trulyTied) currentRank = idx + 1;
-            }
-            se.entry.rank = currentRank;
-        });
-
-        // 4. Batch Updates
+        // Batch Updates
         const updates = scoredEntries.filter(se =>
             se.entry.score !== se.originalEntry.score ||
             se.entry.rank !== se.originalEntry.rank ||
@@ -306,7 +330,7 @@ export const scoreTournamentEntries = async (db: admin.firestore.Firestore, tour
             let batchCount = 0;
 
             for (const upd of updates) {
-                batch.update(upd.docRef, {
+                batch.update(upd.originalEntry.docRef, {
                     score: upd.entry.score,
                     rank: upd.entry.rank,
                     maxScore: upd.max,
@@ -381,8 +405,182 @@ export const scoreBracketEntries = validated(
 
 
 
+type AwardRefusal = PayoutSkipReason | 'TOURNAMENT_NOT_FINISHED' | 'STANDINGS_OUT_OF_DATE';
+
+interface AwardEvaluation {
+    pool: BracketPool;
+    tournament: Tournament;
+    entries: BracketEntry[];
+    pot: number;
+    remainder: number;
+    changes: AwardChange[];
+    conflicts: LedgerConflict[];
+}
+
 /**
- * Cloud Function to finalize pot distribution and payouts for a completed tournament.
+ * What a pool's awards should be, against what is saved. Reads only, and all of
+ * it through `tx`, so the caller's writes rest on exactly these facts.
+ */
+async function evaluateBracketAwards(
+    tx: admin.firestore.Transaction,
+    poolRef: admin.firestore.DocumentReference,
+): Promise<AwardEvaluation | { refused: AwardRefusal; detail?: string }> {
+    const poolSnap = await tx.get(poolRef);
+    const stored = poolSnap.data();
+    if (!stored || stored.type !== 'BRACKET') throw new HttpsError('not-found', 'Bracket pool not found');
+    const pool = { ...stored, id: poolRef.id } as BracketPool;
+    if (!pool.tournamentId) throw new HttpsError('failed-precondition', 'This pool has no tournament');
+
+    const tournament = (await tx.get(poolRef.firestore.collection('tournaments').doc(pool.tournamentId))).data() as Tournament | undefined;
+    if (!tournament) throw new HttpsError('not-found', 'Tournament not found');
+    if (!isTournamentFinished(tournament)) return { refused: 'TOURNAMENT_NOT_FINISHED' };
+
+    const entries = (await tx.get(poolRef.collection('entries'))).docs
+        .map(d => ({ ...(d.data() as BracketEntry), id: d.id }));
+    // Prizes follow the saved ranks. A result corrected since the last scoring
+    // run would otherwise pay the wrong entry.
+    const current = rankBracketEntries(entries, tournament, pool.settings)
+        .every(({ entry, originalEntry }) => entry.rank === originalEntry.rank && entry.score === originalEntry.score);
+    if (!current) return { refused: 'STANDINGS_OUT_OF_DATE' };
+
+    // Charity is read from both places, as calculatePoolPot does.
+    const plan = planBracketPayouts({ ...pool.settings, charity: stored.charity || stored.settings?.charity }, entries);
+    if (plan.kind === 'skipped') return { refused: plan.reason, detail: plan.detail };
+
+    const ledger = (await tx.get(poolRef.collection('payoutRecords'))).docs.map(d => d.data() as PayoutRecord);
+    const { pot, remainder, awards } = plan.kind === 'awards' ? plan : { pot: 0, remainder: 0, awards: [] };
+    return { pool, tournament, entries, pot, remainder, ...reconcileBracketAwards(awards, entries, ledger) };
+}
+
+/**
+ * Save the changes. An entry that no longer wins loses both fields, as if it never won.
+ *
+ * All of a pool's changes go in one transaction, so it is never left half
+ * corrected. Firestore removed the 500-write limit for commits and transactions
+ * on 2023-03-29; the limit is now the request size, 18 MiB
+ * (https://cloud.google.com/firestore/docs/release-notes).
+ */
+function writeAwardChanges(
+    tx: admin.firestore.Transaction,
+    poolRef: admin.firestore.DocumentReference,
+    changes: AwardChange[],
+) {
+    for (const { id, to } of changes) {
+        tx.update(poolRef.collection('entries').doc(id), {
+            amountWon: to > 0 ? to : FieldValue.delete(),
+            isWinner: to > 0 ? true : FieldValue.delete(),
+            updatedAt: Date.now(),
+        });
+    }
+}
+
+/** Only for entries that passed `evaluateBracketAwards`, which proves each rank is set. */
+const rankOf = (e: BracketEntry): number => e.rank as number;
+
+/** A person with several entries is represented by the best one. */
+function bestEntryPerOwner(entries: BracketEntry[]): Map<string, BracketEntry> {
+    const best = new Map<string, BracketEntry>();
+    for (const e of entries) {
+        if (!e.ownerUid) continue;
+        const current = best.get(e.ownerUid);
+        if (!current || rankOf(e) < rankOf(current)) best.set(e.ownerUid, e);
+    }
+    return best;
+}
+
+/** users/{uid}/seasonHistory/{poolId}, one per person. A rewrite keeps the first `completedAt`. */
+async function writeBracketSeasonHistory(
+    db: admin.firestore.Firestore,
+    { pool, tournament, entries }: Pick<AwardEvaluation, 'pool' | 'tournament' | 'entries'>,
+): Promise<number> {
+    const owners = [...bestEntryPerOwner(entries)];
+    if (owners.length === 0) return 0;
+    const refs = owners.map(([uid]) => db.collection('users').doc(uid).collection('seasonHistory').doc(pool.id));
+    const saved = await db.getAll(...refs);
+    const season = tournament.seasonYear
+        || (pool as unknown as { season?: number }).season
+        || pool.seasonYear
+        || new Date().getFullYear();
+
+    const batch = db.batch();
+    owners.forEach(([, entry], i) => {
+        batch.set(refs[i], {
+            poolId: pool.id,
+            poolName: pool.name,
+            poolType: 'BRACKET',
+            season,
+            finalRank: rankOf(entry),
+            totalEntries: entries.length,
+            points: entry.score || 0,
+            entryName: entry.name,
+            isChampion: rankOf(entry) === 1,
+            completedAt: saved[i].data()?.completedAt ?? Date.now(),
+        }, { merge: true });
+    });
+    await batch.commit();
+    return owners.length;
+}
+
+/** The "Final results" email, once per person per pool. A failed one is tried again on the next run. */
+async function sendBracketRecapEmails(
+    db: admin.firestore.Firestore,
+    { pool, entries }: Pick<AwardEvaluation, 'pool' | 'entries'>,
+): Promise<number> {
+    let sent = 0;
+    const ranked = [...entries].sort((a, b) => rankOf(a) - rankOf(b));
+    const champion = ranked[0];
+    const podium = ranked.slice(0, 3);
+    const ordinal = (n: number): string => {
+        const rem = n % 100;
+        if (rem >= 11 && rem <= 13) return `${n}th`;
+        switch (n % 10) {
+            case 1: return `${n}st`;
+            case 2: return `${n}nd`;
+            case 3: return `${n}rd`;
+            default: return `${n}th`;
+        }
+    };
+    const medals = ['🥇', '🥈', '🥉'];
+    const podiumHtml = podium.map((e, i) =>
+        `<li style="margin-bottom: 6px;">${medals[i] || ''} <strong>${escapeHtml(e.name)}</strong> — ${ordinal(rankOf(e))} place, ${e.score || 0} pts</li>`
+    ).join('');
+
+    // One email per owner, also when the owner has several entries.
+    for (const [uid, entry] of bestEntryPerOwner(entries)) {
+        const userSnap = await db.collection('users').doc(uid).get();
+        const email = userSnap.exists ? (userSnap.data()?.email as string | undefined) : undefined;
+        if (!email || !email.includes('@')) continue;
+
+        const rank = rankOf(entry);
+        const finishLine = rank === 1
+            ? `🏆 Congratulations — <strong>you won the pool</strong> with &quot;${escapeHtml(entry.name)}&quot;!`
+            : `You finished <strong>${ordinal(rank)} of ${entries.length}</strong> with &quot;${escapeHtml(entry.name)}&quot; (${entry.score || 0} pts).`;
+
+        const body = `
+            <p style="font-size: 18px;">🏆 <strong>${escapeHtml(champion.name)}</strong> is the champion of <strong>${escapeHtml(pool.name)}</strong>!</p>
+            <p style="font-size: 16px; margin-bottom: 8px;"><strong>Final podium:</strong></p>
+            <ul style="font-size: 16px; padding-left: 20px; margin-top: 0;">${podiumHtml}</ul>
+            <p style="font-size: 16px;">${finishLine}</p>
+            <p style="font-size: 16px;">Thanks for playing this season — see you next year!</p>
+        `;
+        const html = renderEmailHtml(`Final results: ${pool.name}`, body, `${BASE_URL}/pool/${pool.id}`, 'View Final Standings');
+        const outcome = await sendEmail(db, email, `Final results: ${pool.name}`, html, {
+            poolId: pool.id,
+            category: 'results',
+            idempotencyKey: `bracket-recap:${pool.id}:${uid}`,
+        });
+        if (outcome === 'queued') sent++;
+    }
+    return sent;
+}
+
+type SkipReason = AwardRefusal | 'NEEDS_CORRECTION' | 'LEDGER_CONFLICT' | 'FAILED';
+
+/**
+ * Save the FIRST awards for every pool of a finished tournament. The money rule
+ * is `planBracketPayouts`. A pool that already has different awards is never
+ * changed here: it is named in `skippedPools`, and `correctBracketAwards` is the
+ * only way to replace a saved winner (PLAN-BRACKET-AWARD-CORRECTIONS).
  */
 export const finalizeTournamentPayouts = validated(
     { schema: finalizeTournamentPayoutsSchema, label: "finalizeTournamentPayouts", role: "SUPER_ADMIN", appCheck: "monitor" },
@@ -390,227 +588,122 @@ export const finalizeTournamentPayouts = validated(
     const db = admin.firestore();
     const tournamentSnap = await db.collection('tournaments').doc(tournamentId).get();
     if (!tournamentSnap.exists) throw new HttpsError('not-found', 'Tournament not found');
-    const tournament = tournamentSnap.data() as Tournament;
-
-    if (!tournament.isFinalized) {
-        logger.warn(`Admin finalizing payouts for unfinalized tournament: ${tournamentId}`);
+    if (!isTournamentFinished(tournamentSnap.data() as Tournament)) {
+        throw new HttpsError('failed-precondition', 'TOURNAMENT_NOT_FINISHED: every game must be final and have a winner.');
     }
 
     const poolsSnap = await db.collection('pools').where('type', '==', 'BRACKET').get();
     const pools = poolsSnap.docs.filter(p => (p.data() as BracketPool).tournamentId === tournamentId);
 
     let payoutCount = 0;
-
-    for (const poolDoc of pools) {
-        const pool = Object.assign(poolDoc.data(), { id: poolDoc.id }) as BracketPool;
-        const entryFee = pool.settings?.entryFee || 0;
-        if (entryFee <= 0) continue; // Free pool
-
-        const entriesSnap = await db.collection('pools').doc(pool.id).collection('entries').get();
-        if (entriesSnap.empty) continue;
-
-        // Count entries that have paidStatus === 'PAID'
-        const paidEntries = entriesSnap.docs.map(d => d.data() as BracketEntry).filter(e => e.paidStatus === 'PAID');
-        const pot = paidEntries.length * entryFee;
-        if (pot <= 0) continue;
-
-        const eligibleEntries = entriesSnap.docs.map(doc => Object.assign(doc.data(), { _ref: doc.ref }) as BracketEntry & { _ref: admin.firestore.DocumentReference });
-
-        // Group explicitly by rank (so ties are naturally array length > 1)
-        const entriesByRank: Record<number, typeof eligibleEntries> = {};
-        eligibleEntries.forEach(entry => {
-            if (!entry.rank) return;
-            if (!entriesByRank[entry.rank]) entriesByRank[entry.rank] = [];
-            entriesByRank[entry.rank].push(entry);
-        });
-
-        const payouts = pool.settings.payouts?.places || [];
-        if (payouts.length === 0) continue;
-
-        let placeIndex = 0;
-        let nextRank = 1;
-
-        const winningsUpdates: { ref: admin.firestore.DocumentReference, amountWon: number }[] = [];
-
-        while (placeIndex < payouts.length) {
-            const tiedEntries = entriesByRank[nextRank] || [];
-            if (tiedEntries.length === 0) {
-                nextRank++;
-                if (nextRank > eligibleEntries.length) break;
-                continue;
-            }
-
-            const numTied = tiedEntries.length;
-            let availablePercentage = 0;
-            const consumedPlaces = Math.min(numTied, payouts.length - placeIndex);
-
-            for (let i = 0; i < consumedPlaces; i++) {
-                availablePercentage += payouts[placeIndex + i].percentage;
-            }
-
-            const splitPayout = (pot * (availablePercentage / 100)) / numTied;
-
-            if (splitPayout > 0) {
-                for (const entry of tiedEntries) {
-                    winningsUpdates.push({ ref: entry._ref, amountWon: splitPayout });
-                    payoutCount++;
-                }
-            }
-
-            placeIndex += consumedPlaces;
-            nextRank++;
-        }
-
-        // Apply batch updates
-        if (winningsUpdates.length > 0) {
-            let batch = db.batch();
-            let count = 0;
-            for (const upd of winningsUpdates) {
-                batch.update(upd.ref, { amountWon: upd.amountWon, isWinner: true, updatedAt: Date.now() });
-                count++;
-                if (count >= 400) {
-                    await batch.commit();
-                    batch = db.batch();
-                    count = 0;
-                }
-            }
-            if (count > 0) await batch.commit();
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // Additive post-finalization steps (UX overhaul Phase 4.1/4.2):
-    // season history writes + season recap emails. Each step runs in its
-    // own try/catch so a failure here can NEVER break payout finalization.
-    // ------------------------------------------------------------------
+    let unchangedPools = 0;
     let historyWrites = 0;
     let recapEmails = 0;
+    const skippedPools: { poolId: string; reason: SkipReason }[] = [];
+    const skip = (poolId: string, reason: SkipReason, detail?: unknown) => {
+        logger.warn(`finalizeTournamentPayouts: no awards made for pool ${poolId}`, { reason, detail });
+        skippedPools.push({ poolId, reason });
+    };
 
-    for (const poolDoc of pools) {
-        const pool = Object.assign(poolDoc.data(), { id: poolDoc.id }) as BracketPool;
-
-        let entries: BracketEntry[] = [];
+    for (const { id: poolId, ref: poolRef } of pools) {
+        // One bad pool must not stop the others.
         try {
-            const entriesSnap = await db.collection('pools').doc(pool.id).collection('entries').get();
-            entries = entriesSnap.docs.map(d => Object.assign(d.data(), { id: d.id }) as BracketEntry);
-        } catch (err) {
-            logger.error(`Season history: failed to load entries for pool ${pool.id}`, err);
-            continue;
-        }
-        if (entries.length === 0) continue;
-
-        // Final ranks: prefer the rank stored by scoreTournamentEntries (which
-        // applies the full tiebreaker logic). Fallback: competition-rank by
-        // score desc — tied scores share the minimum rank (1, 1, 3, ...).
-        const byScore = [...entries].sort((a, b) => (b.score || 0) - (a.score || 0));
-        const fallbackRank = new Map<string, number>();
-        byScore.forEach((e, idx) => {
-            const prev = idx > 0 ? byScore[idx - 1] : null;
-            const rank = (prev && (e.score || 0) === (prev.score || 0))
-                ? (fallbackRank.get(prev.id) || idx + 1)
-                : idx + 1;
-            fallbackRank.set(e.id, rank);
-        });
-        const finalRankOf = (e: BracketEntry): number =>
-            (typeof e.rank === 'number' && e.rank > 0) ? e.rank : (fallbackRank.get(e.id) || entries.length);
-
-        const season = tournament.seasonYear
-            || (pool as unknown as { season?: number }).season
-            || pool.seasonYear
-            || new Date().getFullYear();
-
-        // One seasonHistory doc per pool per user: a user with multiple
-        // entries gets their BEST (lowest final rank) entry recorded.
-        const bestByUser = new Map<string, BracketEntry>();
-        entries.forEach(e => {
-            if (!e.ownerUid) return;
-            const current = bestByUser.get(e.ownerUid);
-            if (!current || finalRankOf(e) < finalRankOf(current)) bestByUser.set(e.ownerUid, e);
-        });
-
-        // Step 1 (4.2): season history writes — users/{uid}/seasonHistory/{poolId}
-        try {
-            let batch = db.batch();
-            let count = 0;
-            for (const [uid, entry] of bestByUser) {
-                const rank = finalRankOf(entry);
-                batch.set(
-                    db.collection('users').doc(uid).collection('seasonHistory').doc(pool.id),
-                    {
-                        poolId: pool.id,
-                        poolName: pool.name,
-                        poolType: 'BRACKET',
-                        season,
-                        finalRank: rank,
-                        totalEntries: entries.length,
-                        points: entry.score || 0,
-                        entryName: entry.name,
-                        isChampion: rank === 1,
-                        completedAt: Date.now(),
-                    },
-                    { merge: true }
-                );
-                count++;
-                historyWrites++;
-                if (count >= 400) {
-                    await batch.commit();
-                    batch = db.batch();
-                    count = 0;
+            const result = await db.runTransaction(async (tx) => {
+                const found = await evaluateBracketAwards(tx, poolRef);
+                if ('refused' in found) return found;
+                if (found.conflicts.length > 0) return { refused: 'LEDGER_CONFLICT' as const, detail: found.conflicts };
+                if (found.changes.length > 0 && found.entries.some(hasSavedAward)) {
+                    return { refused: 'NEEDS_CORRECTION' as const, detail: found.changes };
                 }
+                writeAwardChanges(tx, poolRef, found.changes);
+                return found;
+            });
+            if ('refused' in result) {
+                skip(poolId, result.refused, result.detail);
+                continue;
             }
-            if (count > 0) await batch.commit();
-        } catch (err) {
-            logger.error(`Season history writes failed for pool ${pool.id}`, err);
-        }
+            payoutCount += result.changes.length;
+            if (result.changes.length === 0) unchangedPools++;
+            logger.info(`finalizeTournamentPayouts: pool ${poolId}`, { pot: result.pot, remainder: result.remainder, awards: result.changes.length });
 
-        // Step 2 (4.1): season recap email to every entry owner (category 'results')
-        try {
-            const ranked = [...entries].sort((a, b) => finalRankOf(a) - finalRankOf(b));
-            const champion = ranked[0];
-            const podium = ranked.slice(0, 3);
-            const ordinal = (n: number): string => {
-                const rem = n % 100;
-                if (rem >= 11 && rem <= 13) return `${n}th`;
-                switch (n % 10) {
-                    case 1: return `${n}st`;
-                    case 2: return `${n}nd`;
-                    case 3: return `${n}rd`;
-                    default: return `${n}th`;
-                }
-            };
-            const medals = ['🥇', '🥈', '🥉'];
-            const podiumHtml = podium.map((e, i) =>
-                `<li style="margin-bottom: 6px;">${medals[i] || ''} <strong>${escapeHtml(e.name)}</strong> — ${ordinal(finalRankOf(e))} place, ${e.score || 0} pts</li>`
-            ).join('');
-
-            // bestByUser is keyed by uid, so each owner gets exactly one email.
-            for (const [uid, entry] of bestByUser) {
-                const userSnap = await db.collection('users').doc(uid).get();
-                const email = userSnap.exists ? (userSnap.data()?.email as string | undefined) : undefined;
-                if (!email || !email.includes('@')) continue;
-
-                const rank = finalRankOf(entry);
-                const finishLine = rank === 1
-                    ? `🏆 Congratulations — <strong>you won the pool</strong> with &quot;${escapeHtml(entry.name)}&quot;!`
-                    : `You finished <strong>${ordinal(rank)} of ${entries.length}</strong> with &quot;${escapeHtml(entry.name)}&quot; (${entry.score || 0} pts).`;
-
-                const body = `
-                    <p style="font-size: 18px;">🏆 <strong>${escapeHtml(champion.name)}</strong> is the champion of <strong>${escapeHtml(pool.name)}</strong>!</p>
-                    <p style="font-size: 16px; margin-bottom: 8px;"><strong>Final podium:</strong></p>
-                    <ul style="font-size: 16px; padding-left: 20px; margin-top: 0;">${podiumHtml}</ul>
-                    <p style="font-size: 16px;">${finishLine}</p>
-                    <p style="font-size: 16px;">Thanks for playing this season — see you next year!</p>
-                `;
-                const html = renderEmailHtml(`Final results: ${pool.name}`, body, `${BASE_URL}/pool/${pool.id}`, 'View Final Standings');
-                await sendEmail(db, email, `Final results: ${pool.name}`, html, { poolId: pool.id, category: 'results' });
-                recapEmails++;
+            // After the awards, and each on its own: a failure here never undoes a payout.
+            try {
+                historyWrites += await writeBracketSeasonHistory(db, result);
+            } catch (err) {
+                logger.error(`Season history writes failed for pool ${poolId}`, err);
+            }
+            try {
+                recapEmails += await sendBracketRecapEmails(db, result);
+            } catch (err) {
+                logger.error(`Season recap emails failed for pool ${poolId}`, err);
             }
         } catch (err) {
-            logger.error(`Season recap emails failed for pool ${pool.id}`, err);
+            logger.error(`finalizeTournamentPayouts: pool ${poolId} failed`, err);
+            skip(poolId, 'FAILED');
         }
     }
 
-    logger.info(`finalizeTournamentPayouts(${tournamentId}): ${payoutCount} payouts, ${historyWrites} season-history docs, ${recapEmails} recap emails.`);
-    return { success: true, payoutCount, historyWrites, recapEmails };
+    logger.info(`finalizeTournamentPayouts(${tournamentId}): ${payoutCount} payouts, ${unchangedPools} pools unchanged, ${skippedPools.length} pools skipped, ${historyWrites} season-history docs, ${recapEmails} recap emails.`);
+    return { success: true, payoutCount, unchangedPools, skippedPools, historyWrites, recapEmails };
+    },
+);
+
+/** An audit document holds at most 1 MiB, so a very large correction is split. */
+const CHANGES_PER_AUDIT_EVENT = 500;
+
+/**
+ * Replace the saved winners of ONE pool. Without a `previewId` it only shows what
+ * would change. With one, it saves exactly that preview or refuses: the result is
+ * worked out again inside the transaction and must still match. The old and new
+ * amounts go to the pool audit log in the same commit. Nobody is emailed (D3).
+ */
+export const correctBracketAwards = validated(
+    { schema: correctBracketAwardsSchema, label: "correctBracketAwards", role: "SUPER_ADMIN", appCheck: "monitor" },
+    async (input, request) => {
+    const db = admin.firestore();
+    const poolRef = db.collection('pools').doc(input.poolId);
+    const apply = 'previewId' in input ? input : undefined;
+
+    const result = await db.runTransaction(async (tx) => {
+        const found = await evaluateBracketAwards(tx, poolRef);
+        if ('refused' in found) {
+            throw new HttpsError('failed-precondition', found.detail ? `${found.refused}: ${found.detail}` : found.refused);
+        }
+        const { pot, remainder, changes, conflicts } = found;
+        const previewId = computeDigitsHash({ poolId: input.poolId, pot, remainder, changes, conflicts });
+        if (apply) {
+            if (apply.previewId !== previewId) {
+                throw new HttpsError('failed-precondition', 'PREVIEW_STALE: the result changed after the preview. Preview again.');
+            }
+            if (conflicts.length > 0) {
+                throw new HttpsError('failed-precondition', 'LEDGER_CONFLICT: correct the payout ledger first.');
+            }
+            writeAwardChanges(tx, poolRef, changes);
+            for (let i = 0; i < changes.length; i += CHANGES_PER_AUDIT_EVENT) {
+                await writeAuditEvent({
+                    poolId: input.poolId,
+                    type: 'BRACKET_AWARDS_CORRECTED',
+                    message: `Bracket awards corrected (${changes.length} entries): ${apply.reason}`,
+                    severity: 'WARNING',
+                    actor: { uid: request.auth!.uid, role: 'ADMIN', label: 'Super admin' },
+                    payload: { reason: apply.reason, previewId, pot, changes: changes.slice(i, i + CHANGES_PER_AUDIT_EVENT) },
+                }, tx);
+            }
+        }
+        return { ...found, previewId };
+    });
+
+    let historyWrites = 0;
+    if (apply) {
+        try {
+            // The champion may have changed. Confirming an empty preview repeats this step.
+            historyWrites = await writeBracketSeasonHistory(db, result);
+        } catch (err) {
+            logger.error(`Season history writes failed for pool ${input.poolId}`, err);
+        }
+        logger.info(`correctBracketAwards: pool ${input.poolId}, ${result.changes.length} entries changed`, { previewId: result.previewId });
+    }
+    const { pot, remainder, changes, conflicts, previewId } = result;
+    return { applied: !!apply, previewId, pot, remainder, changes, conflicts, historyWrites };
     },
 );

@@ -7,8 +7,8 @@
  * dist/<route>/index.html with that route's head tags baked in (from the same
  * src/seoConfig.ts the runtime uses — single source of truth).
  *
- * The <body> stays the SPA shell: Google renders JS for full content, and no-JS
- * crawlers get correct head metadata. Firebase Hosting / nginx serve
+ * The odds article includes its full content. Other routes keep the SPA body.
+ * Firebase Hosting / nginx serve
  * dist/<route>/index.html for /<route> via their existing SPA fallback rules.
  *
  * Run: `tsx scripts/prerender.ts` (wired as `npm run build:static`).
@@ -16,7 +16,9 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderOddsPage, oddsPath } from './render-odds';
 import { renderSquaresShell } from './squares-shell';
+import { serializeJsonLd } from '../shared/jsonLd';
 import { SEO_CONFIG, SITE_URL, DEFAULT_OG_IMAGE } from '../src/seoConfig';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -37,7 +39,8 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, value: st
 function renderRoute(path: string, template: string): string {
     const seo = SEO_CONFIG[path];
     const url = `${SITE_URL}${path === '/' ? '/' : path}`;
-    let html = template;
+    // A second prerender starts from the generated homepage.
+    let html = template.replace(/<!-- route-head -->[\s\S]*?<!-- end-route-head -->\n?/, '');
 
     // <title>
     html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(seo.title)}</title>`);
@@ -51,14 +54,14 @@ function renderRoute(path: string, template: string): string {
     html = setMeta(html, 'name', 'twitter:description', seo.description);
 
     // Per-route canonical + optional keywords + JSON-LD, injected before </head>.
-    const head: string[] = [`  <link rel="canonical" href="${url}" />`];
+    const head: string[] = [`  <link rel="canonical" href="${url}" data-prerender />`];
     if (seo.keywords) head.push(`  <meta name="keywords" content="${escapeHtml(seo.keywords)}" />`);
     for (const schema of seo.schemas ?? []) {
-        head.push(`  <script type="application/ld+json">${JSON.stringify(schema)}</script>`);
+        head.push(`  <script type="application/ld+json">${serializeJsonLd(schema)}</script>`);
     }
-    html = html.replace('</head>', `${head.join('\n')}\n</head>`);
+    html = html.replace('</head>', '<!-- route-head -->\n' + head.join('\n') + '\n<!-- end-route-head -->\n</head>');
 
-    return html;
+    return path === oddsPath ? renderOddsPage(html) : html;
 }
 
 const template = readFileSync(templatePath, 'utf8');

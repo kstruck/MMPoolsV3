@@ -278,6 +278,12 @@ export const checkoutPoolInputSchema = z.object({
   usedCredit: z.boolean().optional().default(false),
   customCreditId: z.string().trim().min(1).optional(),
   purchaseKind: z.enum(PURCHASE_KINDS).optional().default('pool'),
+  /**
+   * The total the buyer's screen showed, in dollars (PLAN-INVOICE-CHECKOUT-AMOUNT).
+   * A hosting checkout with something to pay is refused without it, and refused
+   * when it is not the server's own amount. It never sets a price.
+   */
+  expectedTotal: z.number().finite().min(0).optional(),
 });
 export type CheckoutPoolInput = z.infer<typeof checkoutPoolInputSchema>;
 
