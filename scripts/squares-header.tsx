@@ -12,6 +12,7 @@ import { HelpProvider } from '../src/components/help/HelpPanel';
 import { AuthModal } from '../src/components/modals/AuthModal';
 import { ThemeProvider } from '../src/contexts/ThemeContext';
 import { ToastProvider } from '../src/components/ui/Toast';
+import { startGuideAnalytics } from '../src/analytics';
 import { authService } from '../src/services/authService';
 import { isSuperAdmin } from '../src/utils/auth';
 import type { User } from '../src/types';
@@ -67,6 +68,7 @@ function SiteHeader() {
     );
 }
 
+startGuideAnalytics();
 const location = window.location;
 createRoot(document.getElementById('site-header')!).render(
     <Router location={location} navigator={navigator}>

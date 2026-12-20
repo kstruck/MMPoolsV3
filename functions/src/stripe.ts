@@ -64,6 +64,7 @@ import {
 } from "./shared/schemas/bundle";
 import { rethrowOrInternal } from "./lib/safeError";
 import { SITE_ORIGIN } from "./lib/siteConfig";
+import { assertShownAmount } from "./lib/checkoutAmount";
 
 const db = admin.firestore();
 
@@ -602,6 +603,12 @@ export const createCheckoutSession = validated(
         }
     }
 
+    // The amount the buyer's screen showed must be the amount computed here.
+    // Hosting only: the add-on button shows no price (AddonUpgradeButton.tsx).
+    // Throws, and it is placed before the free path, the Stripe gate and every
+    // write below. (PLAN-INVOICE-CHECKOUT-AMOUNT 3.3, 3.4)
+    if (!isAddonPurchase) assertShownAmount(input.expectedTotal, serverPrice);
+
     // Pending billable snapshot — copied to billing.paid ONLY on success.
     //
     // ⚠️ For an ADD-ON purchase the snapshot carries the pool's EXISTING tier
@@ -720,6 +727,18 @@ export const createCheckoutSession = validated(
                 const userRef = db.collection("users").doc(userId);
                 const uSnap = await txn.get(userRef);
                 const uData = uSnap.data() as any;
+                // 🛑 RE-CHECK THE CREDIT AS READ IN THIS TRANSACTION. The check
+                // before the transaction is a fast refusal, not the gate: two
+                // checkouts started together for two pools both pass it, and
+                // one credit then activated both.
+                if (customCreditId) {
+                    const credit = (uData?.poolCredits || []).find((c: any) => c.id === customCreditId);
+                    if (!credit || credit.isUsed) {
+                        throw new HttpsError("failed-precondition", "Specific custom pool credit is missing or already used.");
+                    }
+                } else if ((uData?.freePoolsAvailable || 0) <= 0) {
+                    throw new HttpsError("failed-precondition", "No universal pool credits available.");
+                }
                 if (customCreditId) {
                     const updated = (uData?.poolCredits || []).map((c: any) =>
                         c.id === customCreditId ? { ...c, isUsed: true, usedForPoolId: poolId } : c
@@ -1477,7 +1496,8 @@ export const handleStripeWebhook = functions.https.onRequest({ secrets: [stripeS
         event = stripe.webhooks.constructEvent(req.rawBody, sig, stripeWebhookSecret.value());
     } catch (err: any) {
         console.error("[Stripe Webhook] Signature verification failed:", err?.message);
-        res.status(400).send(`Webhook Error: ${err?.message}`);
+        // The reason is in the log above. Stripe only needs the status code.
+        res.status(400).send("Webhook signature verification failed");
         return;
     }
 

@@ -281,7 +281,7 @@ Emulator-mode gotchas (verified in `src/firebase.ts` and e2e specs):
   platform income lives in `billingCharges` → `admin_stats/revenue` only.
 - **T10 Non-idempotent admin ops.** `backfillPools` double-counts stats on re-run
   (`functions/src/backfill.ts:53-84`, FieldValue.increment, no dry-run);
-  `finalizeTournamentPayouts` re-sends recap emails on re-run
+  `finalizeTournamentPayouts` re-sent recap emails on re-run until 2026-12-16 (now once per person per pool)
   (`functions/src/bracketScoring.ts:386-617`); `importNFLSchedule` deletes all
   season games in one unbounded batch before re-import (`nflSchedule.ts:168-186`).
   When triaging "duplicate emails" or "doubled stats", ask "did someone re-run an

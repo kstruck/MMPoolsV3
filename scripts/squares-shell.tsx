@@ -7,7 +7,7 @@ import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { Footer } from '../src/components/Footer';
 
-// Build separately so adding navigation to the two documents cannot change
+// Build separately so adding navigation to these documents cannot change
 // the SPA's chunk graph. Reuse the exact CSS already linked by the app.
 export async function renderSquaresShell(dist: string, template: string) {
     const css = template.match(/<link[^>]+href="(\/assets\/index-[^"]+\.css)"/)?.[1];
@@ -28,7 +28,17 @@ export async function renderSquaresShell(dist: string, template: string) {
     if (!('output' in result)) throw new Error('Unexpected header build output');
     const entry = result.output.find(chunk => chunk.type === 'chunk' && chunk.isEntry);
     if (!entry) throw new Error('Missing built header');
-    for (const route of ['/gameday-squares/how-to-play/', '/printable-football-squares/']) {
+    const guides = [
+        '/nfl-survivor/',
+        '/nfl-pickem/',
+        '/football-confidence-pools/',
+        '/nfl-margin-pools/',
+        '/football-prop-pools/',
+        '/compare/office-pool-hosting/',
+        '/compare/runyourpool-alternative/',
+        '/compare/officefootballpool-alternative/',
+    ];
+    for (const route of [...guides, '/gameday-squares/how-to-play/', '/printable-football-squares/', '/football-squares-generator/', '/football-squares-payout-calculator/']) {
         const path = resolve(dist, '.' + route, 'index.html');
         const footer = renderToStaticMarkup(
             React.createElement(StaticRouter, { location: route }, React.createElement(Footer)),

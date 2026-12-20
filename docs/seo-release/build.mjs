@@ -10,6 +10,8 @@ const dir='docs/seo-release/',out=dir+'dist/'
 const read=file=>readFileSync(file,'utf8').replaceAll('\r','')
 const save=(file,value)=>writeFileSync(out+file,value)
 const routes=JSON.parse(read(dir+'routes.json'))
+// Already shipped destinations remain available to new articles.
+for(const n of [3,4]) if(existsSync('public'+new URL(routes[n].url).pathname+'/index.html')) routes[n].status='Existing'
 Object.assign(routes[6],home)
 Object.assign(routes[5],{heading:'Super Bowl squares odds by quarter',description:'Explore ten Super Bowls from 2016 to 2025. Count the winning score digits at each break and download the data.'})
 Object.assign(routes[23],{title:'How to read live scores | March Melee Pools',heading:'How to read a live score',description:'Understand the game status, time of the last update and where to confirm your pool result.'})
@@ -61,7 +63,7 @@ ${board}</div></section>
 <section><h2>After printing</h2><p>Write player names in the 100 squares first. Shuffle 0 through 9 for the top row and shuffle again for the left column. Leave the corner empty. At each break, follow the last digit of each score to the winning square.</p>
 <p>Labels stay in your browser. Printing does not reserve squares or draw numbers online.</p></section>`}
 const list=Object.keys(routes).map(Number).filter(n=>n>=3)
-const label=n=>n===6?'Metadata only':n>24?'Legal text unchanged':routes[n].status==='Proposed'?'New page':'Existing page · review separately'
+const label=n=>n===6?'Metadata only':n>24?'Legal text unchanged':routes[n].status==='Guide'?'Public guide':'Existing page · review separately'
 const names=['','','','Squares generator','Payout calculator','Squares odds','Home','Pricing','NFL Survivor','NFL Pick’em','Confidence','Margin','NFL Playoffs','Party props','March Madness','How it works','Charity','Compare hosts','RunYourPool','OfficeFootballPool','About','Features','Public pools','Live Scores','Contact','Privacy','Terms']
 const tools=[3,4,5,7,10,12,13,22]
 function render(n,body){

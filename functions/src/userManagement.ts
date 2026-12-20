@@ -1,4 +1,6 @@
 import * as functions from "firebase-functions/v2";
+import { maskEmail, maskPhone } from "./lib/maskPii";
+import { takeQuota, DAY_MS } from "./lib/callerQuota";
 import * as admin from "firebase-admin";
 import { renderEmailHtml, escapeHtml } from "./emailStyles";
 import { courierAuthToken, sendCourierSMS } from "./notifications/smsService";
@@ -86,7 +88,7 @@ export const sendAdminPasswordReset = validated(
     const { email } = input;
 
     try {
-        console.log(`[PasswordReset] Generating link for ${email}`);
+        console.log(`[PasswordReset] Generating link for ${maskEmail(email)}`);
 
         // 2. Generate Link
         const link = await auth.generatePasswordResetLink(email);
@@ -97,10 +99,10 @@ export const sendAdminPasswordReset = validated(
 
         const bodyHtml = `
             <div style="font-family: sans-serif; padding: 20px;">
-                <h2 style="color: #4f46e5;">Password Reset Request</h2>
+                <h2 style="color: #191915;">Password Reset Request</h2>
                 <p>An administrator has triggered a password reset for your account.</p>
                 <div style="margin: 30px 0;">
-                    <a href="${link}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Reset Password</a>
+                    <a href="${link}" style="background-color: #ff510e; color: #191915; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Reset Password</a>
                 </div>
                 <p style="font-size: 14px; color: #666;">Or copy this link:</p>
                 <p style="font-size: 12px; font-family: monospace; word-break: break-all;">${link}</p>
@@ -172,6 +174,17 @@ export const sendSecuritySMSAlert = validated(
         return { success: true, message: "No SMS sent, user not opted in or no phone number." };
     }
 
+    // The number is whatever the caller put on their own profile, and this text
+    // is exempt from the member-SMS switch. Without a limit a free account could
+    // flood somebody else's phone at our cost.
+    if (!(await takeQuota(db, [
+        { bucket: "security-sms:uid", key: uid, max: 3, windowMs: DAY_MS },
+        { bucket: "security-sms:phone", key: String(userData.phone).replace(/\D/g, ""), max: 3, windowMs: DAY_MS },
+        { bucket: "security-sms:all", key: "all", max: 100, windowMs: DAY_MS },
+    ]))) {
+        return { success: false, message: "SMS limit reached." };
+    }
+
     try {
         const message = "Security Alert: A request to change your account email has been initiated.";
         // 'skipped' = Courier not configured; not an error, but nothing was sent.
@@ -228,8 +241,8 @@ export const testSmsHttp = functions.https.onRequest({ secrets: [courierAuthToke
     const digits = phone.replace(/\D/g, "");
     const e164 = digits.length === 10 ? `+1${digits}` : (digits.startsWith("1") && digits.length === 11 ? `+${digits}` : `+${digits}`);
 
-    console.log(`[TestSMS] Raw phone: ${phone}, E.164: ${e164}`);
-    console.log(`[TestSMS] Token present: ${!!courierAuthToken.value()}, Token length: ${courierAuthToken.value()?.length}`);
+    console.log(`[TestSMS] Phone: ${maskPhone(phone)}`);
+    console.log(`[TestSMS] Token present: ${!!courierAuthToken.value()}`);
 
     // The verified admin's uid, not an empty context: a `sms.test` event with
     // no user attached cannot be traced to whoever asked for the paid send,

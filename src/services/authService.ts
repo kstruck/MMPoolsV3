@@ -1,4 +1,5 @@
 import {
+  getAdditionalUserInfo,
   signInWithPopup,
   GoogleAuthProvider,
   signOut,
@@ -18,6 +19,9 @@ import { emailService } from "./emailService";
 import { referralService } from "./referralService";
 import { logger } from '../utils/logger';
 import { pickNameOnSync } from '@shared/displayName';
+import { cleanProfileName, cleanProfilePicture } from '@shared/profileFields';
+
+import { measure } from '../analytics';
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -36,9 +40,11 @@ const mapUser = (firebaseUser: FirebaseUser | null): User | null => {
 
   return {
     id: firebaseUser.uid,
-    name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || "Unknown User",
+    // Cleaned here because firestore.rules refuses a profile write whose name or
+    // picture it cannot store, and a refused write fails the whole sign-in.
+    name: cleanProfileName(firebaseUser.displayName) || cleanProfileName(firebaseUser.email?.split('@')[0]) || "Unknown User",
     email: firebaseUser.email || "",
-    picture: firebaseUser.photoURL || null, // FIX: Use null, not undefined
+    picture: cleanProfilePicture(firebaseUser.photoURL), // FIX: Use null, not undefined
     registrationMethod: method,
     role: 'MEMBER', // Default, will be overwritten by Firestore data if exists
     provider: method === 'email' ? 'password' : 'google',
@@ -106,7 +112,7 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
     // NEW USER: If Google user (auto-verified), send welcome email immediately
     if (user.emailVerified) {
       // We can treat this as "verified"
-      await emailService.sendWelcomeEmail(user.email, user.name, user.id);
+      await emailService.sendWelcomeEmail(user.email, user.name);
       await updateDoc(userRef, { welcomeEmailSent: true });
       newUserData.welcomeEmailSent = true;
     }
@@ -120,7 +126,7 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
     let welcomeSent = existingData.welcomeEmailSent;
     if (user.emailVerified && !welcomeSent) {
       logger.log("User verified! Sending welcome email...");
-      await emailService.sendWelcomeEmail(user.email, user.name || existingData.name, user.id);
+      await emailService.sendWelcomeEmail(user.email, user.name || existingData.name);
       welcomeSent = true;
     }
 
@@ -180,7 +186,11 @@ export const authService = {
       const result = await signInWithPopup(auth, googleProvider);
       const user = mapUser(result.user);
       if (user) {
-        return await syncUserToFirestore(user);
+        const synced = await syncUserToFirestore(user);
+        try {
+          if (getAdditionalUserInfo(result)?.isNewUser) measure('sign_up');
+        } catch { /* missing provider metadata must not affect login */ }
+        return synced;
       }
       return null;
     } catch (error: unknown) {
@@ -207,7 +217,9 @@ export const authService = {
       await authService.sendVerificationEmail(result.user);
 
       const user = mapUser({ ...result.user, displayName: name }) as User;
-      return await syncUserToFirestore(user, { typedAtRegistration: true });
+      const synced = await syncUserToFirestore(user, { typedAtRegistration: true });
+      measure('sign_up');
+      return synced;
     } catch (error) {
       logger.error("Registration Error", error);
       throw error;

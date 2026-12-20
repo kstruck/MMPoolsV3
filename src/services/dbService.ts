@@ -63,6 +63,7 @@ import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropC
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
 import type { PublicProfile } from "@shared/profile";
+import type { ProfileEdit } from "@shared/profileFields";
 import { playoffSeasonFor } from "@shared/playoffRules";
 import type { PoolSettlement, SettlementPreview } from "@shared/settlement";
 import type { PropGradeSuggestResult } from "../components/Props/gradeSuggest";
@@ -825,7 +826,7 @@ export const dbService = {
         });
     },
 
-    createBracketEntry: async (poolId: string, data: { name: string; tiebreakerScore?: number }): Promise<{ success: boolean; entryId?: string; message?: string }> => {
+    createBracketEntry: async (poolId: string, data: { name: string; tiebreakerScore?: number; password?: string }): Promise<{ success: boolean; entryId?: string; message?: string }> => {
         try {
             const fn = httpsCallable(functions, 'createBracketEntry');
             const result = await fn(withCorrelationId({ poolId, ...data }));
@@ -833,7 +834,7 @@ export const dbService = {
         } catch (error: unknown) {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
-                context: { operation: 'createBracketEntry', poolId, data }
+                context: { operation: 'createBracketEntry', poolId, name: data.name }
             });
             const msg = error instanceof Error ? error.message : 'Failed to create entry';
             return { success: false, message: msg };
@@ -1738,10 +1739,10 @@ export const dbService = {
     },
 
     /** Redeem one owned Pool Credit to activate a trial pool. */
-    redeemPoolCredit: async (payload: { poolId: string; bundleId?: string; creditId?: string }): Promise<{ bundleId?: string; creditId?: string; bundleStatus?: string }> => {
-        const fn = httpsCallable<typeof payload, { success: boolean; bundleId?: string; creditId?: string; bundleStatus?: string }>(functions, 'redeemPoolCredit');
+    redeemPoolCredit: async (payload: { poolId: string; bundleId?: string; creditId?: string }): Promise<{ bundleId?: string; creditId?: string; bundleStatus?: string; kind?: 'credit' | 'pass' }> => {
+        const fn = httpsCallable<typeof payload, { success: boolean; bundleId?: string; creditId?: string; bundleStatus?: string; kind?: 'credit' | 'pass' }>(functions, 'redeemPoolCredit');
         const res = await fn(payload);
-        return { bundleId: res.data.bundleId, creditId: res.data.creditId, bundleStatus: res.data.bundleStatus };
+        return { bundleId: res.data.bundleId, creditId: res.data.creditId, bundleStatus: res.data.bundleStatus, kind: res.data.kind };
     },
 
     /**
@@ -1886,19 +1887,18 @@ export const dbService = {
     },
 
     // --- USERS ---
-    saveUser: async (user: User) => {
-        try {
-            const success = await userRepository.save(user.id, {
-                ...user,
-                lastLogin: Date.now()
-            });
-            if (!success) throw new Error('Failed to save user via repository');
-        } catch (error) {
-            await errorHandler.handleError(error, {
-                severity: ErrorSeverity.HIGH,
-                context: { operation: 'saveUser', user }
-            });
-        }
+    /**
+     * Save the fields a person may edit on their own profile, and nothing else.
+     *
+     * It used to merge the WHOLE in-memory user back, which re-sent
+     * server-owned fields from a possibly stale copy, and it swallowed a
+     * refused write, so the page reported success for a change that was never
+     * stored. It now sends only `ProfileEdit` and throws on failure.
+     */
+    saveProfile: async (uid: string, edit: ProfileEdit): Promise<void> => {
+        // `save` has already reported the underlying error when it returns false.
+        const success = await userRepository.save(uid, { ...edit, lastLogin: Date.now() });
+        if (!success) throw new Error('Profile was not saved');
     },
 
     getUser: async (uid: string): Promise<User | null> => {
@@ -2782,6 +2782,12 @@ export const dbService = {
         couponCode?: string;
         usedCredit?: boolean;
         customCreditId?: string;
+        /**
+         * The total the screen shows, in dollars. A hosting checkout with
+         * something to pay is refused without it, and refused when the server's
+         * own amount is different (PLAN-INVOICE-CHECKOUT-AMOUNT).
+         */
+        expectedTotal?: number;
         bundleType?: string;
         /**
          * PLAN-PER-POOL-PREMIUM C2. `'addon'` buys features for a pool that is

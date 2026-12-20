@@ -1,4 +1,5 @@
 import * as admin from "firebase-admin";
+import { requireQuota, DAY_MS } from "./lib/callerQuota";
 import { createHash } from "crypto";
 import { HttpsError } from "firebase-functions/v2/https";
 import { assertPoolOwnerOrSuperAdmin } from "./poolOps";
@@ -70,9 +71,15 @@ export const sendPoolInvites = validated(
     if (!poolSnap.exists) {
         throw new HttpsError("not-found", "Pool not found.");
     }
-    const pool = { id: poolSnap.id, ...poolSnap.data() } as any;
+    const pool = { ...poolSnap.data(), id: poolSnap.id } as any;
     // Unconfirmed SUPER_ADMIN claims are stripped (Phase 3, PLAN-API-TRUST-BOUNDARY).
     assertPoolOwnerOrSuperAdmin(pool, uid, await confirmedAdminClaim(request));
+
+    // The 24h dedupe below is per address, so it does not stop a loop over NEW
+    // addresses. 200 a day covers the largest office pool in one sitting.
+    await requireQuota(db, [
+        { bucket: "invites:uid", key: uid, max: 200, windowMs: DAY_MS, cost: emails.length },
+    ], "You have reached today's invitation limit (200). Share the pool link instead, or try again tomorrow.");
 
     // 4. Resolve sender display name for the subject line
     const managerDoc = await db.collection("users").doc(uid).get();
@@ -81,12 +88,12 @@ export const sendPoolInvites = validated(
     const poolName = pool.name || "a pool";
     // Same join URL the share modal copies: /pool/{slug} (falls back to the doc
     // id — joinPreview resolves both slug fields and raw ids).
-    const joinUrl = `${BASE_URL}/pool/${pool.slug || pool.urlSlug || poolId}`;
+    const joinUrl = `${BASE_URL}/pool/${encodeURIComponent(pool.slug || pool.urlSlug || poolId)}`;
     const subject = `${managerName} invited you to join ${poolName}`;
 
     const entryFee = typeof pool.settings?.entryFee === "number" ? pool.settings.entryFee : undefined;
     const noteHtml = personalNote?.trim()
-        ? `<blockquote style="margin: 0 0 20px; padding: 12px 16px; border-left: 4px solid #4f46e5; background-color: #f8fafc; color: #334155; font-size: 15px; font-style: italic;">${escapeHtml(personalNote.trim())}</blockquote>`
+        ? `<blockquote style="margin: 0 0 20px; padding: 12px 16px; border-left: 4px solid #ff510e; background-color: #f8fafc; color: #334155; font-size: 15px; font-style: italic;">${escapeHtml(personalNote.trim())}</blockquote>`
         : "";
 
     const body = `

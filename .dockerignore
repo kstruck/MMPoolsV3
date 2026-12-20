@@ -8,6 +8,7 @@ dist
 .git
 .gitignore
 .env
+.env.*
 
 # 2026-08-23 build audit: `COPY . .` invalidated its layer whenever any of the
 # ~150 repo-root planning docs changed, forcing a full rebuild. None of the

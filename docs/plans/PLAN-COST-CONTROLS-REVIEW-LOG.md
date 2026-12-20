@@ -876,3 +876,22 @@ reported). It is one line of logic and one test.
    which moves AI request creation to a callable and denies direct creates.
    Until then, read `ai.insight` and `ai.dispute` as one bucket for any control,
    and as two only for reports.
+
+**Update, 2026-12-19.** #888 added `aiRequestShapeValid()` to `main`: the create
+rule now accepts only `DISPUTE`, `INSIGHT` or `BANTER`. So "the create rule does
+not check it" above is no longer true. A participant can still choose between
+the first two, so the rest of the answer stands.
+
+## Refresh onto `main` at `99a12707` (2026-12-19)
+
+`main` was 22 commits ahead. Two files conflicted:
+
+- `smsService.ts`: #888 masks the phone number and redacts the provider's answer
+  in the logs. Both are kept, and so is every usage event. A test now pins it.
+- `run-rules-tests.mjs`: the floor is 23, counted from the folder. `main` said
+  22 and this branch said 21.
+
+`reminders.ts`, `userManagement.ts`, `firestore.rules` and `HANDOFF.md` merged
+with no conflict and were read by hand. `main` gained no new paid-provider call.
+The Claude Haiku 5.5 prices were read again from the public price page on
+2026-12-19 and have not changed.

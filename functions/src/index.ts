@@ -58,7 +58,7 @@ export {
     acknowledgeMonetizationAlert,
 } from "./couponTemplates";
 export { initializeBigEastTournamentHttp, initializeBig12TournamentHttp } from "./conferenceTournaments";
-export { scoreBracketEntries, finalizeTournamentPayouts } from "./bracketScoring";
+export { scoreBracketEntries, finalizeTournamentPayouts, correctBracketAwards } from "./bracketScoring";
 
 // --- NFL POOLS FUNCTIONS ---
 export { syncNFLScoresJob, importNFLSchedule, nflDeepScoreSweepJob } from "./nflSchedule";

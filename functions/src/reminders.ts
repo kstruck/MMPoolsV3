@@ -1,5 +1,6 @@
 
 import * as functions from "firebase-functions/v2";
+import { maskEmail } from "./lib/maskPii";
 import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 // Fixed imports
@@ -46,7 +47,7 @@ export async function sendEmail(
     tally?: DeliveryTally,
 ): Promise<DeliveryOutcome> {
     if (!to || !to.includes('@')) {
-        console.warn(`Skipping email to invalid address: ${to}`);
+        console.warn(`Skipping email to invalid address: ${maskEmail(to)}`);
         return recordDelivery(tally, 'skipped');
     }
 
@@ -59,7 +60,7 @@ export async function sendEmail(
             // Transactional mail (password resets, payment receipts) is exempt from
             // marketing opt-out — flag via context.transactional
             if (!context?.transactional && await isOptedOut(db, to)) {
-                console.log(`Skipping email to ${to}: recipient has unsubscribed`);
+                console.log(`Skipping email to ${maskEmail(to)}: recipient has unsubscribed`);
                 return recordDelivery(tally, 'skipped');
             }
             // Per-category opt-out (senders tag mail via context.category).
@@ -67,7 +68,7 @@ export async function sendEmail(
             if (!context?.transactional && category) {
                 const prefs = await getPrefs(db, to);
                 if (prefs.categories[category] === false) {
-                    console.log(`Skipping email to ${to}: opted out of '${category}' emails`);
+                    console.log(`Skipping email to ${maskEmail(to)}: opted out of '${category}' emails`);
                     return recordDelivery(tally, 'skipped');
                 }
             }
@@ -85,7 +86,8 @@ export async function sendEmail(
         const mailDoc = {
             to,
             message: {
-                subject,
+                // One line, always: pool and player names reach this text.
+                subject: subject.replace(/[\r\n]+/g, ' '),
                 html: finalHtml,
             },
             ...mailContext, // e.g. poolId, reason
@@ -119,16 +121,16 @@ export async function sendEmail(
                         // A concurrent attempt re-created it between the delete and here.
                         return recordDelivery(tally, 'skipped');
                     }
-                    console.log(`Email to ${to} had failed delivery (${idempotencyKey}); re-queued`);
+                    console.log(`Email to ${maskEmail(to)} had failed delivery (${idempotencyKey}); re-queued`);
                     return recordDelivery(tally, 'queued');
                 }
-                console.log(`Email to ${to} already queued (${idempotencyKey}); not re-sending`);
+                console.log(`Email to ${maskEmail(to)} already queued (${idempotencyKey}); not re-sending`);
                 return recordDelivery(tally, 'skipped');
             }
         } else {
             await db.collection("mail").add(mailDoc);
         }
-        console.log(`Email queued for ${to}: ${subject}`);
+        console.log(`Email queued for ${maskEmail(to)}: ${subject}`);
         return recordDelivery(tally, 'queued');
     } catch (error) {
         console.error("Error queuing email:", error);
@@ -295,7 +297,7 @@ export const runReminders = functions.scheduler.onSchedule(
     for (const doc of poolsSnapshot.docs) {
         try {
             const poolData = doc.data();
-            const pool = { id: doc.id, ...poolData } as unknown as Pool; // Better type casting
+            const pool = { ...poolData, id: doc.id } as unknown as Pool; // Better type casting
 
             // Which checks this pool gets — and which a finished pool does NOT —
             // is decided in one pure place: reminderChecksFor.

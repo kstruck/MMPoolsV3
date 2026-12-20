@@ -242,6 +242,19 @@ describe('Phase 1 exit gate — every paid provider call is attributed', () => {
     expect(c).toMatch(/const feature = context\.kind \? `sms\.\$\{audience\}\.\$\{context\.kind\}` : `sms\.\$\{audience\}`;/);
   });
 
+  it('sendCourierSMS logs neither a whole phone number nor a raw provider answer', () => {
+    // #888 masked both. This branch rewrote the same lines, so the merge of the
+    // two was a conflict, and taking this branch's side would undo the masking.
+    const c = code(read('notifications/smsService.ts'));
+    const logs = c.split('\n').filter((line) => /console\.(log|warn|error)\(/.test(line));
+    const phoneLogs = logs.filter((line) => line.includes('e164Phone'));
+    expect(phoneLogs.length).toBe(2);
+    for (const line of phoneLogs) expect(line).toContain('maskPhone(e164Phone)');
+    const bodyLogs = logs.filter((line) => line.includes('responseBody'));
+    expect(bodyLogs.length).toBe(1);
+    expect(bodyLogs[0]).toContain('redactFreeText(responseBody)');
+  });
+
   it('sendCourierSMS records an event on EVERY return path', () => {
     // Scope to the function body only — matching the whole file is how a
     // structural guard ends up asserting against unrelated code.

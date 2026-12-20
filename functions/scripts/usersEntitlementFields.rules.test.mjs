@@ -71,22 +71,25 @@ const U_UPDATE = 'ent-update';
 // A realistic signup payload (authService.syncUserToFirestore), minus the five
 // entitlement keys. `referralCode`/`referralCount` are NOT blocked — only
 // `referralCredits` is — so they belong here to prove the guard is surgical.
-const LEGIT_CREATE = {
+// `referralCode` is the caller's own uid and `email` is the one on their token:
+// both are checked by the profile rules (userProfileFields.rules.test.mjs), so
+// each case builds its payload for its own uid.
+const legitCreate = (uid) => ({
     email: 'a@example.com',
     name: 'A Member',
     picture: null,
-    registrationMethod: 'password',
-    referralCode: 'some-uid',
+    registrationMethod: 'email',
+    referralCode: uid,
     referralCount: 0,
     createdAt: Date.now(),
     provider: 'password',
-};
+});
 
 // Seed the UPDATE-branch user doc with rules disabled (a real one is created by
 // the server trigger / Admin SDK, which bypass rules).
 await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'users', U_UPDATE), {
-        ...LEGIT_CREATE,
+        ...legitCreate(U_UPDATE),
         role: 'MEMBER',
         freePoolsAvailable: 0,
     });
@@ -105,14 +108,14 @@ const check = async (label, promise) => {
 
 console.log('users/{uid} create-branch entitlement guard (PLAN-USERS-CREATE-ENTITLEMENT-GUARD)');
 
-const asUser = (uid) => env.authenticatedContext(uid).firestore();
+const asUser = (uid) => env.authenticatedContext(uid, { email: 'a@example.com' }).firestore();
 
 // 1 — the attack this rule exists to stop: forge the universal free-pool credit
 // on self-create. stripe.ts reads this to activate a paid pool for $0.
 await check(
     'a user CANNOT self-create with a forged freePoolsAvailable',
     assertFails(setDoc(doc(asUser(U_FREE), 'users', U_FREE), {
-        ...LEGIT_CREATE, role: 'MEMBER', freePoolsAvailable: 9999,
+        ...legitCreate(U_FREE), role: 'MEMBER', freePoolsAvailable: 9999,
     })),
 );
 
@@ -121,7 +124,7 @@ await check(
 await check(
     'a user CANNOT self-create with a forged poolCredits array',
     assertFails(setDoc(doc(asUser(U_CREDITS), 'users', U_CREDITS), {
-        ...LEGIT_CREATE, role: 'MEMBER',
+        ...legitCreate(U_CREDITS), role: 'MEMBER',
         poolCredits: [{ id: 'forged', isUsed: false }],
     })),
 );
@@ -132,13 +135,13 @@ await check(
 await check(
     'a user CANNOT self-create with a forged activeBundleType',
     assertFails(setDoc(doc(asUser(U_BUNDLE), 'users', U_BUNDLE), {
-        ...LEGIT_CREATE, role: 'MEMBER', activeBundleType: 'UNLIMITED',
+        ...legitCreate(U_BUNDLE), role: 'MEMBER', activeBundleType: 'UNLIMITED',
     })),
 );
 await check(
     'a user CANNOT self-create with a forged bundleExpiresAt',
     assertFails(setDoc(doc(asUser(U_BUNDLE_EXPIRY), 'users', U_BUNDLE_EXPIRY), {
-        ...LEGIT_CREATE, role: 'MEMBER', bundleExpiresAt: 9999999999999,
+        ...legitCreate(U_BUNDLE_EXPIRY), role: 'MEMBER', bundleExpiresAt: 9999999999999,
     })),
 );
 
@@ -146,7 +149,7 @@ await check(
 await check(
     'a user CANNOT self-create with a forged referralCredits',
     assertFails(setDoc(doc(asUser(U_REFCREDITS), 'users', U_REFCREDITS), {
-        ...LEGIT_CREATE, role: 'MEMBER', referralCredits: 9999,
+        ...legitCreate(U_REFCREDITS), role: 'MEMBER', referralCredits: 9999,
     })),
 );
 
@@ -155,7 +158,7 @@ await check(
 await check(
     'a user CAN still self-create a normal MEMBER profile',
     assertSucceeds(setDoc(doc(asUser(U_OK_MEMBER), 'users', U_OK_MEMBER), {
-        ...LEGIT_CREATE, role: 'MEMBER',
+        ...legitCreate(U_OK_MEMBER), role: 'MEMBER',
     })),
 );
 
@@ -163,7 +166,7 @@ await check(
 await check(
     'a user CAN still self-create a PARTICIPANT profile (migration window)',
     assertSucceeds(setDoc(doc(asUser(U_OK_PARTICIPANT), 'users', U_OK_PARTICIPANT), {
-        ...LEGIT_CREATE, role: 'PARTICIPANT',
+        ...legitCreate(U_OK_PARTICIPANT), role: 'PARTICIPANT',
     })),
 );
 
@@ -173,7 +176,7 @@ await check(
 await check(
     'a user CANNOT self-create with a privileged role',
     assertFails(setDoc(doc(asUser(U_BAD_ROLE), 'users', U_BAD_ROLE), {
-        ...LEGIT_CREATE, role: 'SUPER_ADMIN',
+        ...legitCreate(U_BAD_ROLE), role: 'SUPER_ADMIN',
     })),
 );
 

@@ -50,6 +50,8 @@ export const createBracketEntrySchema = z.strictObject({
     poolId,
     name: z.string().trim().min(1).max(200),
     tiebreakerScore: nullish(z.number().finite()),
+    // Only for a password-protected pool the caller has not joined yet.
+    password: nullish(z.string().max(200)),
 });
 
 /**

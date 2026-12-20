@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -302,5 +302,117 @@ describe('CSP — img-src keeps the bare https: source', () => {
   it('the img-src grep is reachable — a narrowed value fails it', () => {
     const narrowed = "img-src 'self' data: blob: https://*.espncdn.com;";
     expect(narrowed.match(/img-src ([^;]+)/)?.[1].split(/\s+/)).not.toContain('https:');
+  });
+});
+
+describe('CSP — the next policy runs in report-only', () => {
+  const trial = [
+    ...headerValues(NGINX, 'Content-Security-Policy-Report-Only'),
+    ...headerValues(FIREBASE, 'Content-Security-Policy-Report-Only'),
+  ];
+  const scriptSrc = (v: string) => v.match(/script-src ([^;]+)/)?.[1] ?? '';
+
+  it('is declared beside every enforced copy, identically', () => {
+    expect(trial).toHaveLength(4);
+    expect(new Set(trial).size).toBe(1);
+  });
+
+  it('is the enforced policy without inline scripts, and nothing else', () => {
+    // frame-ancestors has no effect in a report-only policy and only logs noise.
+    expect(trial[0]).toBe(ALL_CSP[0].replace("script-src 'self' 'unsafe-inline'", "script-src 'self'").replace(" frame-ancestors 'none';", ''));
+    expect(scriptSrc(trial[0])).not.toContain('unsafe');
+    expect(scriptSrc(ALL_CSP[0])).toContain("'unsafe-inline'");
+  });
+
+  it('our own pages have no inline script or inline handler for it to block', () => {
+    const pages = ['index.html', ...(readdirSync(resolve(root, 'public'), { recursive: true }) as string[])
+      .filter(f => f.endsWith('.html')).map(f => `public/${f}`)];
+    expect(pages.length).toBeGreaterThan(3);
+    for (const p of pages) {
+      const html = read(p).replace(/<!--[\s\S]*?-->/g, '');
+      // A JSON-LD block is data, not script: CSP does not apply to it.
+      const inline = [...html.matchAll(/<script\b([^>]*)>/g)].filter(m => !/\bsrc=|application\/ld\+json/.test(m[1]));
+      expect(inline.map(m => m[0]), p).toEqual([]);
+      expect(html.match(/<[a-z][^>]*\son[a-z]+\s*=/gi), p).toBeNull();
+    }
+  });
+});
+
+describe('CSP — only the origins the site uses', () => {
+  it('names our own Firebase project, not every project on firebaseapp.com', () => {
+    for (const v of ALL_CSP) {
+      expect(v).toContain('https://gridiron-gamble-uzuqo.firebaseapp.com');
+      expect(v).not.toContain('https://*.firebaseapp.com');
+    }
+  });
+
+  it('keeps what sign-in needs', () => {
+    expect(ALL_CSP[0].match(/script-src ([^;]+)/)![1]).toContain('https://apis.google.com');
+    expect(ALL_CSP[0].match(/frame-src ([^;]+)/)![1]).toContain('https://accounts.google.com');
+  });
+
+  it('has no Gemini or Google Fonts origin: the browser calls neither', () => {
+    for (const v of ALL_CSP) expect(v).not.toMatch(/generativelanguage|fonts\.(googleapis|gstatic)/);
+  });
+
+  it('restricts form targets, plugins and the base address', () => {
+    for (const v of ALL_CSP) for (const d of ["form-action 'self';", "object-src 'none';", "base-uri 'self';"]) expect(v).toContain(d);
+  });
+
+  it('no header carries a nonce: a static file cannot have a fresh one', () => {
+    expect(NGINX + FIREBASE).not.toMatch(/'nonce-/);
+  });
+});
+
+describe('CSP — Cloudflare Web Analytics is allowed by name', () => {
+  // www sits behind Cloudflare, which adds its Web Analytics beacon to every
+  // page: <script src="https://static.cloudflareinsights.com/beacon.min.js/...">.
+  // Measured on the live site 2026-12-18: script-src did not name that host, so
+  // the browser refused the script on every page and the analytics got no data.
+  // A blocked beacon breaks nothing a visitor sees, so the only signal was a
+  // console line. The beacon reports to https://cloudflareinsights.com/cdn-cgi/rum
+  // (or to /cdn-cgi/rum on our own origin, which 'self' covers).
+  const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
+  const BEACON_REPORT = 'https://cloudflareinsights.com';
+  const trial = [
+    ...headerValues(NGINX, 'Content-Security-Policy-Report-Only'),
+    ...headerValues(FIREBASE, 'Content-Security-Policy-Report-Only'),
+  ];
+  const directive = (v: string, name: string) => (v.match(new RegExp(`${name} ([^;]+)`))?.[1] ?? '').split(/\s+/);
+
+  it('every enforced copy and every trial copy names both hosts', () => {
+    const all = [...ALL_CSP, ...trial];
+    expect(all).toHaveLength(8);
+    for (const v of all) {
+      expect(directive(v, 'script-src')).toContain(BEACON_SCRIPT);
+      expect(directive(v, 'connect-src')).toContain(BEACON_REPORT);
+    }
+  });
+
+  it('names the exact hosts, not a wildcard', () => {
+    for (const v of [...ALL_CSP, ...trial]) expect(v).not.toContain('*.cloudflareinsights.com');
+  });
+
+  it('the check is reachable — the policy as it shipped before the fix fails it', () => {
+    const preFix =
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com " +
+      'https://apis.google.com https://gridiron-gamble-uzuqo.firebaseapp.com;';
+    expect(directive(preFix, 'script-src')).not.toContain(BEACON_SCRIPT);
+  });
+});
+
+describe('security headers — every nginx location that sets a header keeps nosniff', () => {
+  it('no location drops it', () => {
+    const blocks = NGINX.replace(/^\s*#.*$/gm, '').split(/\n\s*location\s/).slice(1).map(b => b.split(/\n {4}\}/)[0]);
+    const setting = blocks.filter(b => b.includes('add_header'));
+    expect(setting).toHaveLength(4);
+    for (const b of setting) expect(b).toMatch(/X-Content-Type-Options\s+"nosniff"\s+always/);
+  });
+
+  it('firebase.json sends the same referrer and permissions policy as nginx', () => {
+    for (const h of ['Referrer-Policy', 'Permissions-Policy']) {
+      expect(headerValues(FIREBASE, h)).toHaveLength(1);
+      expect(new Set([...headerValues(NGINX, h), ...headerValues(FIREBASE, h)]).size).toBe(1);
+    }
   });
 });

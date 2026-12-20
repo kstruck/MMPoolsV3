@@ -22,8 +22,8 @@ const manifest=await (await fetch(origin+'/review/manifest.json')).json()
 assert.equal(manifest.length,24)
 let baseline
 const selection=process.argv.find(arg=>arg.startsWith('--page='))?.split('=')[1]
-const reviewList=candidates?manifest.filter(p=>p.status==='Proposed'&&(selection===undefined||p.id===selection)).map(p=>({id:p.id,review:new URL(p.url).pathname+'/preview/'})):[{id:'map',review:'/review/'},...manifest]
-assert.equal(reviewList.length,candidates?(selection===undefined?10:1):25)
+const reviewList=candidates?manifest.filter(p=>p.status==='Guide'&&(selection===undefined||p.id===selection)).map(p=>({id:p.id,review:new URL(p.url).pathname})):[{id:'map',review:'/review/'},...manifest]
+assert.equal(reviewList.length,candidates?(selection===undefined?8:1):25)
 for(const {id,review} of reviewList){
  const res=await page.goto(origin+review)
  assert.equal(res.status(),200)
@@ -31,8 +31,8 @@ for(const {id,review} of reviewList){
  await page.waitForSelector('header button[aria-label="Open menu"]',{state:'attached'})
  assert.equal(await page.locator('header').count(),1)
  assert.equal(await page.locator('h1').count(),1)
- assert.equal(await page.locator('footer a').count(),19)
- assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow')
+ assert.equal(await page.locator('footer a').count(),17)
+ assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),candidates?'index,follow':'noindex,nofollow')
  const chrome=await page.locator('header a,footer a').evaluateAll(a=>a.map(e=>[e.textContent,e.getAttribute('href')]))
  baseline??=chrome
  assert.deepEqual(chrome,baseline)

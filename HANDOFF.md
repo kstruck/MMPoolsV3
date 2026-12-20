@@ -1,5 +1,153 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-18 — **FUNCTIONS, `www` AND RULES ARE DEPLOYED FOR #886, #888, #889, #897 AND #900. 🟠 #902 MERGED AFTER THAT DEPLOY: ITS FUNCTIONS ARE NOT DEPLOYED.**
+>
+> `firebase deploy` ships every functions file on `main`, not one pull request.
+> On 2026-12-18 a session handed Kevin functions-deploy steps for #900 (email
+> colours only) and stopped them when it saw what else would go out with it.
+> Kevin's ruling: deploy #888, #889, #897 and #900 together. #886 went with
+> them, because nobody could show it was already live. ACP to-do #196.
+>
+> **What shipped in that deploy** (functions built from `4b56f48a`):
+>
+> | PR | What | Commit | Blast radius |
+> |---|---|---|---|
+> | #886 | Only paid bracket entries can be awarded prize money | `bf2a7942` | scoring, money |
+> | #888 | Server-side write validation, abuse paths closed, strict CSP trial | `8bb11da5` | authorization; **changes `firestore.rules`** |
+> | #889 | A saved bracket winner is corrected only through a confirmed preview | `3c1f2364` | scoring, money; adds callable `correctBracketAwards` |
+> | #897 | A live Unlimited Pass activates a pool | `07fa457e` | billing |
+> | #900 | Email HTML uses the Melee Kit colours | `4856596f` | none (inline colour strings) |
+>
+> **The order that was used FOR THIS DEPLOY: functions, then `www`, wait one
+> hour, then rules.** 🛑 **It is not a general order. #902, still owed below,
+> needs the opposite: `www` BEFORE functions.** Each PR's own body sets its
+> order. This one is #888's order
+> (`docs/security/SECURITY-HARDENING.md` §9): the new rules refuse some values
+> that an old open browser tab sends, so the new site must be out first.
+> ⚠️ **The first version of this box listed rules before `www`. That was
+> wrong** — written before #888's body was read. AGENTS.md §3 says only
+> "functions before rules"; it does not place `www`, so a PR's own order wins.
+> The steps below are the record of what was run, not a runbook to reuse.
+>
+> 1. `git -C D:\march-melee-pools pull --ff-only origin main`
+> 2. `npm --prefix functions ci`
+> 3. `npx firebase deploy --only functions --project gridiron-gamble-uzuqo`
+> 4. Verify by name: `npx firebase functions:list | Select-String "correctBracketAwards"`
+> 5. `www` redeploy in Coolify; sign in and save a profile.
+> 6. Wait one hour.
+> 7. `npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo`
+> 8. Register an account, sign in, save a profile, change a pool name, post a message.
+>
+> **Evidence.**
+> - Before the deploy, `npx firebase functions:list --project gridiron-gamble-uzuqo`
+>   did not list `correctBracketAwards`, and the deploy checkout
+>   `D:\march-melee-pools` was at `f3e815fd`, eight commits behind.
+> - Kevin's pasted output after step 3: `Deploy complete!`, then
+>   `correctBracketAwards ... v2 ... callable ... us-central1`. The checkout was
+>   at `4b56f48a`. Re-measured later the same day: the function is still listed.
+> - **Reported by Kevin, not measured by a session:** the `www` redeploy, a
+>   profile save that worked after it, the rules deploy, and that the live
+>   checks in step 8 pass.
+>
+> **What was NOT checked.**
+> - No rendered email was viewed, so the #900 colours are unconfirmed in an
+>   inbox. Emails already sent load `email-logo.png` from the site and are
+>   not affected.
+> - #897 was not exercised: no account with a live Unlimited Pass was tested.
+> - `finalizeTournamentPayouts` and `correctBracketAwards` were not called, on
+>   purpose. They write prize records, and #889 warns that one more run on an
+>   old pool can send its "Final results" email once more. No screen or
+>   schedule calls either one.
+> - #888's optional console steps (web key restriction, `call_quotas` TTL, the
+>   seven-day CSP review) were not done. App Check enforcement stays off.
+>
+> **🟠 Still owed: the functions deploy for #902** (`8b210bca`, "the invoice
+> shows the amount checkout charges"). It merged at 17:19 UTC, after the
+> functions deploy above, and changes `functions/src/stripe.ts`,
+> `poolOps.ts`, `entitlements.ts` and `lib/checkoutAmount.ts`. **This is
+> billing.** Its PR body reverses the usual order — `www` first, then
+> functions — and says "Do not deploy without Kevin". Kevin redeployed `www`
+> after #904, which merged after #902, so that build should carry #902's
+> frontend; nobody measured it. Read #902's body before deploying; this
+> session did not build it. #899 (GA4 measurement, `c8039f39`) touches no
+> functions file.
+>
+> **Also shipped 2026-12-18, frontend only.**
+>
+> | PR | What | Commit | Live check |
+> |---|---|---|---|
+> | #898 | Super Admin Pools: the `CLOSED` badge is readable in the light theme | `3abdb8bf` | `www` redeployed by Kevin; the badge was not viewed live by a session and Kevin did not report on it |
+> | #904 | Profile page: the save result shows beside the Save button | `aed49469` | Kevin, on the live site: the profile saved and the message showed at the bottom |
+>
+> Greptile reviewed none of these; it is paused with no credits.
+
+> ## 🟢 2026-12-13 — **FIVE OPEN PRs MERGED, `www` REDEPLOYED. #856 IS PARKED UNTIL AFTER THE SUPER BOWL. NO FUNCTIONS OR RULES DEPLOY.**
+>
+> Six pull requests were open and behind `main`. Kevin merged five of them on
+> the evening of 2026-12-13 (GitHub stamps the merges 2026-12-14 UTC), each
+> with `--squash --admin`, in the order below. ACP board: one activity-log
+> entry for the session, and to-do #132 for #856.
+>
+> | Order | PR | What | Commit on `main` |
+> |---|---|---|---|
+> | 1 | #859 | Removes the Pool Theme picker, which changed nothing | `74d8537a` |
+> | 2 | #869 | Publishes `/printable-football-squares/`, with a sitemap entry | `45fa281f` |
+> | 3 | #870 | Private P03–P26 SEO review files under `docs/seo-release/` | `a2106592` |
+> | 4 | #875 | codex on the Windows box runs `gpt-5.6-terra` on the ChatGPT login | `3b94db37` |
+> | 5 | #857 | `AGENTS.md` is the entry file; `CLAUDE.md` is one line; reasoning in `docs/agent/` | `5a6f0f23` |
+>
+> **Why that order.** #859, #869 and #870 share no file with any other PR.
+> #875 and #857 both changed `CLAUDE.md`: #875 edited the codex text that #857
+> moves out. #875 went first because it is small. #857 then took a merge of
+> `main`, and the #875 text was moved word for word into
+> `docs/agent/codex-review.md`, with `AGENTS.md` §2c updated to match.
+>
+> **Evidence.**
+> - `main` at `5a6f0f23`: 9 of 9 checks `success`, `e2e-playwright` included.
+>   All five merge commits are ancestors of `origin/main`.
+> - **`www` was redeployed by Kevin in Coolify after the fifth merge.** Measured
+>   after it: `/printable-football-squares/` returned 200, the old
+>   `/printable-football-squares/preview/` returned 200, the live `sitemap.xml`
+>   listed the page, and the live page served `assets/index-CodkSzh1.js` (it
+>   was `index-Iz8rP99N.js` in the box below).
+> - **No functions deploy and no rules deploy was needed or done.** None of the
+>   five PRs changes a file under `functions/` or a line of `firestore.rules`.
+>
+> **What was NOT checked.**
+> - **No second reviewer saw any of the five.** `Greptile Security` returned
+>   `neutral` (out of credits) and `Greptile Review` never appeared. Every
+>   merge used `--admin`, because branch protection asks for a review.
+> - **No codex round ran on the `AGENTS.md` §2c lines written while resolving
+>   #857.** They are a short copy of the #875 text.
+> - **#869 was merged before its checks finished** on the updated branch.
+>   `main` was read green afterwards, at `5a6f0f23`.
+> - Nobody looked at the admin screens on `www` to confirm the Pool Theme
+>   picker is gone. The new bundle name is the only evidence #859 is live.
+>
+> **STILL OPEN.**
+> - 🟡 **#856 (cost controls Phase 1, rebuilt for Claude) is OPEN and PARKED
+>   until after the Super Bowl** (Kevin, 2026-12-09, confirmed 2026-12-13).
+>   Raise it again from 2027-02-09. State when parked: head `68f99f75`, 0
+>   commits behind `main`, no conflicts, 10 checks pass. **It is not ready to
+>   merge:** codex ran 10 rounds and none was clean (the cap in `AGENTS.md` §2c
+>   is 10); two fixes have no codex round (the round 10 fix in
+>   `functions/src/lib/usageEvents.ts` and the Aikido fix `381f97cb` in
+>   `functions/src/aiCommissioner.ts`); no second reviewer saw it. Those rounds
+>   ran on `gpt-6.2-sol`, which this box can no longer reach; a new round uses
+>   `gpt-5.6-terra` and needs Kevin's OK to pass the cap. Before a merge: update
+>   the branch and re-check the Claude Haiku prices in
+>   `functions/src/lib/priceCatalog.ts`. After a merge, in this order:
+>   functions deploy, rules deploy, then two TTL policies (collection groups
+>   `provider_usage_events` and `provider_usage_daily`, field `expiresAt`). It
+>   changes every paid AI call and every SMS send.
+> - **The Melee Kit cleanup PR named in the box below is #864, and it is
+>   merged** (`9f991b0c`). That box was written before the merge.
+>
+> **Cleanup done.** Remote and local branch `fix/hide-theme-picker` (#859)
+> deleted. Worktree `pool-update-undefined` removed; it had no uncommitted file
+> and no unpushed commit. Its empty folder may still be on the Windows box: a
+> program held it open.
+
 > ## 🟢 2026-12-13 — **THE MELEE KIT REDESIGN IS LIVE ON `www`. FRONTEND ONLY.**
 >
 > Kevin approved a full visual redesign ("Melee Kit") and merged and deployed
@@ -170,6 +318,10 @@
 >    `provider_usage_events` and once for `provider_usage_daily`, timestamp
 >    field `expiresAt` both times. The menu names are from memory of that
 >    console, NOT checked on 2026-12-09.
+>
+> ⚠️ **Refreshed onto `main` on 2026-12-19 (#856).** A functions deploy ships
+> every functions file on `main`, so it also ships #902 (billing) if that is
+> still owed. #902 needs `www` BEFORE functions: see the 2026-12-18 box.
 >
 > ⚠️ **Nothing in the repo can verify step 3.** A check needs the Firestore
 > Admin API, which is another API surface from the firebase-admin client.

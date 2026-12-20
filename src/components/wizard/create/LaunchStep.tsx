@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { measure, hostingCheckout } from '../../../analytics';
 import type { PoolType } from '@shared/poolTypes';
 import {
   type AddonKey,
   type AddonSelection,
   type PoolQuote,
-  creditSatisfiesPool,
-  isPassLive,
 } from '@shared/schemas';
+import { redeemableEntitlements, type RedeemableEntitlement } from '../../billing/redeemableEntitlements';
 import { dbService } from '../../../services/dbService';
 import { logger } from '../../../utils/logger';
 import type { User } from '../../../types';
@@ -46,14 +46,6 @@ const ADDON_LABELS: Record<AddonKey, string> = {
   whatIfSimulator: 'What-If simulator',
   customBranding: 'Custom branding',
 };
-
-// A redeemable entitlement resolved from the user's bundles that satisfies this
-// pool's type + size constraint. `kind` distinguishes the redeem call shape.
-interface RedeemableEntitlement {
-  bundleId: string;
-  kind: 'CREDIT_BUNDLE' | 'UNLIMITED_PASS';
-  label: string;
-}
 
 export interface LaunchStepProps {
   uid: string;
@@ -169,44 +161,15 @@ export function LaunchStep(props: LaunchStepProps) {
     if (!uid) return;
     const unsub = dbService.subscribeToMyBundles(
       uid,
-      (bundles) => {
-        const now = Date.now();
-        const matches: RedeemableEntitlement[] = [];
-        for (const raw of bundles) {
-          const b = raw as Record<string, any>;
-          const snapshot = (b.productSnapshot ?? {}) as { poolType?: string; maxPlayersPerPool?: number; name?: string };
-          const constraints = {
-            poolType: snapshot.poolType as any,
-            maxPlayersPerPool: snapshot.maxPlayersPerPool,
-          };
-          // Same size test the server enforces: pool player count within the
-          // entitlement's ceiling, and pool type matches (or 'ALL').
-          if (!creditSatisfiesPool(constraints, poolType, estimatedPlayers || undefined)) continue;
-
-          if (b.productKind === 'UNLIMITED_PASS') {
-            if (isPassLive({ productKind: 'UNLIMITED_PASS', status: b.status, termEndsAt: b.termEndsAt }, now)) {
-              matches.push({
-                bundleId: String(b.id),
-                kind: 'UNLIMITED_PASS',
-                label: snapshot.name ? `Unlimited Pass — ${snapshot.name}` : 'Unlimited Pass',
-              });
-            }
-          } else if (b.productKind === 'CREDIT_BUNDLE') {
-            const total = Number(b.creditsTotal ?? 0);
-            const used = Number(b.creditsUsed ?? 0);
-            if (b.status === 'active' && used < total) {
-              matches.push({
-                bundleId: String(b.id),
-                kind: 'CREDIT_BUNDLE',
-                label: snapshot.name
-                  ? `Pool Credit — ${snapshot.name} (${total - used} left)`
-                  : `Pool Credit (${total - used} left)`,
-              });
-            }
-          }
-        }
-        setRedeemables(matches);
-      },
+      // One rule, shared with the upgrade invoice (`redeemableEntitlements`).
+      (bundles) => setRedeemables(
+        // No pool is stored yet: the wizard's own type and player count.
+        redeemableEntitlements(
+          bundles,
+          { poolType, creditSize: estimatedPlayers || undefined, passSize: estimatedPlayers || undefined },
+          Date.now(),
+        ),
+      ),
       // Bundles rules may be pending (Wave 5) → permission-denied. Degrade: just
       // hide the redeem option rather than blocking the whole launch step.
       () => setRedeemables([]),
@@ -330,6 +293,7 @@ export function LaunchStep(props: LaunchStepProps) {
     const couponForLaunch = couponInput.trim().toUpperCase();
     const poolId = await createPool(couponForLaunch ? { ...clean, couponCode: couponForLaunch } : clean);
     setCreatedPoolId(poolId);
+    if (poolId) measure('pool_created');
 
     // Remember this commissioner's contact + payout handles so their NEXT pool
     // starts pre-filled. Blanks only — see profilePrefill's docblock.
@@ -391,9 +355,13 @@ export function LaunchStep(props: LaunchStepProps) {
         estimatedPlayers,
         addons: stripFreeAddons(addons),
         couponCode: trimmed ? trimmed.toUpperCase() : undefined,
+        // The total on screen. The server refuses when its own amount is
+        // different, and makes no Stripe page (PLAN-INVOICE-CHECKOUT-AMOUNT).
+        expectedTotal: quote?.total,
       });
       // Leaves the app for Stripe. If the user cancels/abandons there, the pool
       // simply stays a trial (server side) — nothing to undo here.
+      hostingCheckout(sessionUrl, quote?.total);
       window.location.href = sessionUrl;
     } catch (e) {
       setActionError(
@@ -401,10 +369,15 @@ export function LaunchStep(props: LaunchStepProps) {
           ? `Your pool was created as a trial, but checkout could not start: ${e.message}`
           : 'Your pool was created as a trial, but checkout could not start.',
       );
+      // Nothing was charged. Load the current price; the next click reuses the
+      // pool that already exists (`createdPoolId`) and confirms that price.
+      if ((e as { details?: { reason?: string } } | null)?.details?.reason === 'price-changed') {
+        setQuoteReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(null);
     }
-  }, [runCreate, couponInput, name, poolType, estimatedPlayers, addons]);
+  }, [runCreate, couponInput, name, poolType, estimatedPlayers, addons, quote]);
 
   const redeem = useCallback(async (ent: RedeemableEntitlement) => {
     setBusy('redeem');

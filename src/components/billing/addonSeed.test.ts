@@ -59,6 +59,24 @@ describe('addonSeed', () => {
         });
     });
 
+    it('starts with nothing ticked on a pool that an Unlimited Pass activated', () => {
+        // PLAN-UNLIMITED-PASS-REDEEM D2 (Kevin, option A): the pass covers the
+        // pool only. The server writes `billing.paid` and turns the trial's
+        // add-ons off, so the wizard selection is not offered again here. The
+        // commissioner ticks the add-ons to buy on this page.
+        expect(
+            addonSeed({
+                addons: { aiCommissioner: true, customBranding: true, smsNotifications: false, whatIfSimulator: false },
+                billing: {
+                    paid: { tier: 'standard_tier', maxPlayersAllowed: 9999, addons: [], at: 1 },
+                    featuresUnlocked: {
+                        aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false,
+                    },
+                },
+            }),
+        ).toEqual({ aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false });
+    });
+
     it('returns all-false for a pool with neither record', () => {
         expect(addonSeed({})).toEqual({
             aiCommissioner: false,

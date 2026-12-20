@@ -88,6 +88,20 @@ describe('which pools are listed', () => {
     expect(addonablePools([pool()], OWNER)).toHaveLength(1);
   });
 
+  it('lists a pool that an Unlimited Pass activated, with every add-on still for sale', () => {
+    // PLAN-UNLIMITED-PASS-REDEEM D2: the pass covers the pool only. What the
+    // server writes at activation: a paid snapshot with no add-ons, all off.
+    const passPool = pool({
+      billing: {
+        status: 'active',
+        paid: { addons: [] },
+        featuresUnlocked: { aiCommissioner: false, smsNotifications: false, whatIfSimulator: false, customBranding: false },
+      },
+    });
+    expect(addonablePools([passPool], OWNER)).toHaveLength(1);
+    expect(purchasableAddons(passPool)).toEqual(PURCHASABLE_ADDON_KEYS);
+  });
+
   it('is DISJOINT from the upgrade list — a pool is never in both', () => {
     const pools = [
       pool({ id: 'active', billing: { status: 'active' } }),

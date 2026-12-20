@@ -1,4 +1,6 @@
 import { defineSecret } from "firebase-functions/params";
+import { maskPhone } from "../lib/maskPii";
+import { redactFreeText } from "../shared/piiRedaction";
 import type { DeliveryOutcome } from "../lib/deliveryTally";
 import { isMemberSmsEnabled, type SmsAudience } from "../lib/costControls";
 import { recordUsageEvent } from "../lib/usageEvents";
@@ -112,7 +114,7 @@ export async function sendCourierSMS(
     }
 
     const e164Phone = normalizePhone(phoneNumber);
-    console.log(`Sending SMS to ${e164Phone} (original: ${phoneNumber})`);
+    console.log(`Sending SMS to ${maskPhone(e164Phone)}`);
 
     try {
         const response = await fetch("https://api.courier.com/send", {
@@ -139,10 +141,9 @@ export async function sendCourierSMS(
         });
 
         const responseBody = await response.text();
-        console.log(`Courier API response (${response.status}):`, responseBody);
-
         if (!response.ok) {
-            console.error(`Courier API error (${response.status}):`, responseBody);
+            // The provider echoes the request, phone number included.
+            console.error(`Courier API error (${response.status}):`, redactFreeText(responseBody).slice(0, 500));
             await recordUsageEvent({
                 provider: "courier", feature, outcome: "error",
                 latencyMs: Date.now() - startedAt, messageCount: 1,
@@ -152,7 +153,7 @@ export async function sendCourierSMS(
             return 'failed';
         }
 
-        console.log(`Courier SMS accepted for ${e164Phone}`);
+        console.log(`Courier SMS accepted for ${maskPhone(e164Phone)}`);
         await recordUsageEvent({
             provider: "courier", feature, outcome: "success",
             latencyMs: Date.now() - startedAt, messageCount: 1,
