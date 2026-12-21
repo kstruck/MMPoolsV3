@@ -303,10 +303,12 @@
 > [docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md](docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md).
 > What they still held that no later box records:
 >
-> - **The 2026-08-26 box stays at the bottom, out of date order, and its
->   "(latest)" means latest *tagged deploy claim*, not latest box.**
->   `tests/docs-state-invariants.test.ts` requires this file to hold that tagged
->   claim and agree with `docs/runbooks/PICKUP-PRESEASON-PILOT.md`.
+> - **The 2026-08-26 box stays at the bottom, out of date order. The
+>   "(latest)" in its heading is not current; later boxes record later
+>   deploys.** It carries the one tagged deploy claim that
+>   `tests/docs-state-invariants.test.ts` requires this file to hold and to
+>   agree with `docs/runbooks/PICKUP-PRESEASON-PILOT.md`; that tagged SHA has
+>   not been updated since 2026-08-26.
 > - **Two follow-ups from 2026-09-10 have no later record; neither is known to
 >   be owed or done:** (1) `npx firebase deploy --only functions,firestore:indexes`
 >   from the "New User" box — the 2026-11-17 deploy names functions, `www` and
@@ -318,10 +320,11 @@
 >   that box.
 > - **Loop 2 (stale-PR pruner) runs on schedule.** Measured 2026-12-21: the
 >   scheduled runs of `loop-pr-pruner.yml` on 2026-12-18, 12-19 and 12-20 all
->   ended `success`. Its rows are comments on kstruck/MMPoolsV3#806. Loops 3–5
->   are parked. **Loop 1 has never been run against production:**
->   `node scripts/agent/run-loop.mjs audit-sweep --mode offline` on the Windows
->   box, read-only, no API key.
+>   ended `success`. Its rows are comments on kstruck/MMPoolsV3#806. As of
+>   2026-11-24, loops 3–5 were parked and loop 1 had not been run against
+>   production; no later box records either changing. Loop 1 runs on the
+>   Windows box, read-only, no API key:
+>   `node scripts/agent/run-loop.mjs audit-sweep --mode offline`.
 
 > ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
 >
