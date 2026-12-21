@@ -22,15 +22,16 @@ describe('sendVerificationEmail', () => {
     expect(plain).not.toHaveBeenCalled();
   });
 
-  it('falls back to the plain email when the server cannot send', async () => {
-    callable.mockRejectedValue({ code: 'functions/not-found' });
+  it.each(['functions/unavailable', 'functions/not-found'])('falls back to the plain email on %s: nothing was sent', async (code) => {
+    callable.mockRejectedValue({ code });
     await authService.sendVerificationEmail(user);
     expect(plain).toHaveBeenCalledWith(user);
   });
 
-  it('does not go around the limit', async () => {
-    callable.mockRejectedValue({ code: 'functions/resource-exhausted' });
-    await expect(authService.sendVerificationEmail(user)).rejects.toMatchObject({ code: 'functions/resource-exhausted' });
+  // `internal` is what the SDK reports for a lost connection.
+  it.each(['functions/resource-exhausted', 'functions/internal', 'functions/deadline-exceeded'])('sends no second email on %s', async (code) => {
+    callable.mockRejectedValue({ code });
+    await expect(authService.sendVerificationEmail(user)).rejects.toMatchObject({ code });
     expect(plain).not.toHaveBeenCalled();
   });
 });

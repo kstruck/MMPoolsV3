@@ -14,7 +14,7 @@ export const VERIFICATION_EMAILS_PER_HOUR = 5;
  *
  * Firebase's own version is plain text, and Firebase does not let a project
  * edit the body of that one email. So the server makes the same link and sends
- * it. The browser falls back to Firebase's version when this call fails.
+ * it. The browser falls back to Firebase's version when this answers `unavailable`.
  *
  * It mails ONLY the caller's own address, read from Auth and not from the token:
  * a token can be an hour old and still carry an address that was changed since.
@@ -34,7 +34,12 @@ export const sendVerificationEmail = validated(
             { bucket: "verify-email:uid", key: uid, max: VERIFICATION_EMAILS_PER_HOUR, windowMs: HOUR_MS },
         ], "Too many verification emails. Try again later.");
 
-        const link = await auth.generateEmailVerificationLink(user.email);
+        // `unavailable` tells the browser that nothing was sent, so that it may
+        // fall back. An uncaught error would look the same as a lost connection.
+        const link = await auth.generateEmailVerificationLink(user.email).catch((err: unknown) => {
+            console.error("[verification] could not make the link", err);
+            throw new HttpsError("unavailable", "The verification email could not be sent.");
+        });
         const html = renderEmailHtml(
             "Confirm your email address",
             `<p>Hi ${escapeHtml(user.displayName) || "there"},</p>

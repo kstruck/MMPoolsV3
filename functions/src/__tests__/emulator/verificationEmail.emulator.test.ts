@@ -59,8 +59,13 @@ describe('sendVerificationEmail', () => {
     expect(await mail()).toHaveLength(VERIFICATION_EMAILS_PER_HOUR);
   });
 
-  it('reports an email that was not queued, so the browser can fall back', async () => {
-    vi.spyOn(reminders, 'sendEmail').mockResolvedValue('failed');
-    await expect(call()).rejects.toThrow(/could not be sent/);
+  it('answers `unavailable` when nothing was sent, so the browser can fall back', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const queue = vi.spyOn(reminders, 'sendEmail').mockResolvedValue('failed');
+    await expect(call()).rejects.toMatchObject({ code: 'unavailable' });
+    queue.mockRestore();
+    vi.spyOn(admin.auth(), 'generateEmailVerificationLink').mockRejectedValue(new Error('no permission'));
+    await expect(call()).rejects.toMatchObject({ code: 'unavailable' });
+    expect(await mail()).toHaveLength(0);
   });
 });

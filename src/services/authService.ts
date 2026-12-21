@@ -218,9 +218,11 @@ export const authService = {
       return;
     } catch (e) {
       logger.error("Branded verification email failed:", e);
-      // The limit is a real answer. Anything else: Firebase's plain email is
-      // better than no email.
-      if ((e as { code?: unknown } | null)?.code === 'functions/resource-exhausted') throw e;
+      // Firebase's plain email is better than no email, but ONLY when the server
+      // said that nothing went out. A lost connection or a timeout can hide an
+      // email that was sent, and a second link can cancel the first one.
+      const code = (e as { code?: unknown } | null)?.code;
+      if (code !== 'functions/unavailable' && code !== 'functions/not-found') throw e;
     }
     try {
       const { sendEmailVerification } = await import('firebase/auth');
