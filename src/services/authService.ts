@@ -12,7 +12,9 @@ import {
   verifyBeforeUpdateEmail,
   type User as FirebaseUser
 } from "firebase/auth";
-import { auth, db } from "../firebase";
+import { auth, db, functions } from "../firebase";
+import { httpsCallable } from "firebase/functions";
+import { withCorrelationId } from "../utils/correlationId";
 import { doc, getDoc, setDoc, updateDoc, increment, onSnapshot } from "firebase/firestore";
 import type { User } from "../types";
 import { referralService } from "./referralService";
@@ -195,8 +197,9 @@ export const authService = {
       // Update the user profile with their name
       await updateProfile(result.user, { displayName: name });
 
-      // Send Verification Email
-      await authService.sendVerificationEmail(result.user);
+      // Not awaited, and a failure does not fail the sign-up: the account exists
+      // by now, and the page header offers "resend" until the address is confirmed.
+      authService.sendVerificationEmail(result.user).catch(() => { /* logged there */ });
 
       const user = mapUser({ ...result.user, displayName: name }) as User;
       const synced = await syncUserToFirestore(user, { typedAtRegistration: true });
@@ -210,9 +213,17 @@ export const authService = {
 
   sendVerificationEmail: async (user: FirebaseUser) => {
     try {
+      // Our own template, sent by the server.
+      await httpsCallable(functions, 'sendVerificationEmail')(withCorrelationId({}));
+      return;
+    } catch (e) {
+      logger.error("Branded verification email failed:", e);
+      // The limit is a real answer. Anything else: Firebase's plain email is
+      // better than no email.
+      if ((e as { code?: unknown } | null)?.code === 'functions/resource-exhausted') throw e;
+    }
+    try {
       const { sendEmailVerification } = await import('firebase/auth');
-      // [Reverted] Removed actionCodeSettings because it causes 'auth/unauthorized-continue-uri' 
-      // if the domain isn't whitelisted. Simpler to just send the basic email for now.
       await sendEmailVerification(user);
     } catch (e) {
       logger.error("Error sending verification email:", e);
