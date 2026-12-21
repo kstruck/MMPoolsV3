@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
 import { joinWaitlist, onSquareReleased, onPoolDeleted, MAX_WAITLIST } from '../../waitlist';
@@ -122,10 +122,11 @@ describe('onSquareReleased mails the waitlist from both places, once', () => {
 describe('onPoolDeleted (D3 = A)', () => {
   it('deletes the waitlist and squarePrivate, and nothing else', async () => {
     await poolRef().set({ type: 'SQUARES', name: 'P' });
-    for (let i = 0; i < 5; i++) {
-      await poolRef().collection(WAITLIST).doc(`w${i}`).set({ email: `${i}@x.co` });
-      await poolRef().collection('squarePrivate').doc(String(i)).set({ squareId: i, email: `${i}@x.co` });
-    }
+    // 301 waitlist documents: more than one page of deletes (DELETE_PAGE = 300).
+    const batch = db.batch();
+    for (let i = 0; i < 301; i++) batch.set(poolRef().collection(WAITLIST).doc(`w${i}`), { email: `${i}@x.co` });
+    for (let i = 0; i < 5; i++) batch.set(poolRef().collection('squarePrivate').doc(String(i)), { squareId: i, email: `${i}@x.co` });
+    await batch.commit();
     await poolRef().collection('audit').doc('a').set({ message: 'kept' });
     await poolRef().delete();
     const event = { data: snap({ type: 'SQUARES' }), params: { poolId: POOL } };
@@ -138,7 +139,14 @@ describe('onPoolDeleted (D3 = A)', () => {
 });
 
 describe('backfillWaitlistPrivate.mjs against the emulator', () => {
-  const quiet = () => undefined;
+  // Plan §5: the script never prints a name or an email. Every line is kept
+  // and checked after each run.
+  const printed: string[] = [];
+  const quiet = (line: string) => { printed.push(line); };
+  afterEach(() => {
+    expect(printed.filter((l) => l.includes('@'))).toEqual([]);
+    printed.length = 0;
+  });
   const updatedAt = admin.firestore.Timestamp.fromMillis(42);
 
   async function seed() {
@@ -157,6 +165,12 @@ describe('backfillWaitlistPrivate.mjs against the emulator', () => {
       type: 'SQUARES', waitlist: Array.from({ length: 401 }, (_, i) => ({ name: 'T', email: `t${i}@x.co`, timestamp: i })),
     });
   }
+
+  it('prints something (the no-address check below is not vacuous)', async () => {
+    await seed();
+    await runMigration(db, { log: quiet });
+    expect(printed.some((l) => l.includes('WOULD MIGRATE pool wl-pool'))).toBe(true);
+  });
 
   it('dry run writes nothing; commit moves, merges, skips and keeps updatedAt; a second run finds nothing', async () => {
     await seed();

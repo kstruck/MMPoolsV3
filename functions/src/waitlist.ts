@@ -51,7 +51,10 @@ export const joinWaitlist = validated(
             const waitlist = mergeWaitlists(privateWaitlist(privSnap.docs), legacyWaitlist(poolData));
 
             const wanted = waitlistEntryId(email);
-            if (waitlist.some((entry) => waitlistEntryId(entry.email) === wanted)) {
+            // By id as well: a document at this id is a duplicate even if its
+            // stored email is not usable (privateWaitlist drops those).
+            if (privSnap.docs.some((d) => d.id === wanted)
+                || waitlist.some((entry) => waitlistEntryId(entry.email) === wanted)) {
                 throw new functions.https.HttpsError("already-exists", "You are already on the waitlist.");
             }
 

@@ -47,7 +47,9 @@ describe('waitlist privacy invariants', () => {
     for (const f of files) {
       if (f === LEGACY_READER) continue;
       codeOnly(readFileSync(path.join(ROOT, f), 'utf8')).split('\n').forEach((line, i) => {
-        if (/\.waitlist\b|\bwaitlist\s*\??\s*:/.test(line)) hits.push(`${f}:${i + 1}`);
+        // `.waitlist`, `waitlist:` / `waitlist?:`, the shorthand `{ waitlist }`
+        // (write or destructure), and the computed key `[WAITLIST]`.
+        if (/\.waitlist\b|\bwaitlist\s*\??\s*:|[{,]\s*waitlist\s*[,}]|\[\s*WAITLIST\s*\]/.test(line)) hits.push(`${f}:${i + 1}`);
       });
     }
     expect(hits).toEqual([]);
