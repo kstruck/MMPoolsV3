@@ -1,6 +1,6 @@
 # HANDOFF — Session entry point
 
-> ## 🟢 2026-12-18 — **FUNCTIONS, `www` AND RULES ARE DEPLOYED FOR #886, #888, #889, #897 AND #900. 🟠 #902 MERGED AFTER THAT DEPLOY: ITS FUNCTIONS ARE NOT DEPLOYED.**
+> ## 🟢 2026-12-18 — **FUNCTIONS, `www` AND RULES ARE DEPLOYED FOR #886, #888, #889, #897 AND #900. 🟢 THE #902 FUNCTIONS DEPLOY IS DONE TOO (KEVIN, LATER THE SAME DAY) AND A LIVE CHECKOUT TEST PASSED.**
 >
 > `firebase deploy` ships every functions file on `main`, not one pull request.
 > On 2026-12-18 a session handed Kevin functions-deploy steps for #900 (email
@@ -19,8 +19,8 @@
 > | #900 | Email HTML uses the Melee Kit colours | `4856596f` | none (inline colour strings) |
 >
 > **The order that was used FOR THIS DEPLOY: functions, then `www`, wait one
-> hour, then rules.** 🛑 **It is not a general order. #902, still owed below,
-> needs the opposite: `www` BEFORE functions.** Each PR's own body sets its
+> hour, then rules.** 🛑 **It is not a general order. #902, recorded below,
+> needed the opposite: `www` BEFORE functions.** Each PR's own body sets its
 > order. This one is #888's order
 > (`docs/security/SECURITY-HARDENING.md` §9): the new rules refuse some values
 > that an old open browser tab sends, so the new site must be out first.
@@ -61,16 +61,60 @@
 > - #888's optional console steps (web key restriction, `call_quotas` TTL, the
 >   seven-day CSP review) were not done. App Check enforcement stays off.
 >
-> **🟠 Still owed: the functions deploy for #902** (`8b210bca`, "the invoice
-> shows the amount checkout charges"). It merged at 17:19 UTC, after the
-> functions deploy above, and changes `functions/src/stripe.ts`,
-> `poolOps.ts`, `entitlements.ts` and `lib/checkoutAmount.ts`. **This is
-> billing.** Its PR body reverses the usual order — `www` first, then
-> functions — and says "Do not deploy without Kevin". Kevin redeployed `www`
-> after #904, which merged after #902, so that build should carry #902's
-> frontend; nobody measured it. Read #902's body before deploying; this
-> session did not build it. #899 (GA4 measurement, `c8039f39`) touches no
-> functions file.
+> **🟢 The functions deploy for #902 is done** (`8b210bca`, "the invoice
+> shows the amount checkout charges"; **billing**). It merged at 17:19 UTC,
+> after the functions deploy above, and changes `functions/src/stripe.ts`,
+> `poolOps.ts`, `entitlements.ts` and `lib/checkoutAmount.ts`. Its order was
+> `www` first, then functions.
+>
+> - **Measured before the deploy:** the live site already served #902's
+>   frontend (three chunks contain `expectedTotal`: `BillingInvoiceCard`,
+>   `quote`, `launchFields`), and `origin/main` had no functions, shared or
+>   rules commit after #902, so the deploy shipped #902 only.
+> - **Pasted by Kevin:** the deploy checkout at `4adcfcc3` and a clean
+>   `npm --prefix functions ci`.
+> - **Reported by Kevin, not seen by a session:** the functions deploy itself.
+>   No `Deploy complete!` line was pasted.
+> - **Measured after:** `functions:list --json` shows `createCheckoutSession`
+>   and `redeemPoolCredit` `ACTIVE`, `nodejs22`. The list carries no deploy
+>   time or code version, and `functions:log` failed, so the list alone does
+>   not prove which code runs.
+> - **Live test, 2026-12-18, passed** (ACP #251). Signed in by Kevin in the
+>   app's Browser pane. A session created an unpaid Pick'em pool
+>   `ZZ TEST 902 - DELETE ME` (30 players, 14-day trial). Wizard quote `$59`;
+>   invoice `Base Hosting fee $59.00`, total `$59.00`; the live Stripe page
+>   showed `Standard Hosting $59.00`. No "price is out of date" refusal. No
+>   card data was entered and nothing was paid. The pool was then deleted in
+>   Super Admin and its URL shows `POOL NOT FOUND`.
+> - ⚠️ **What that test does not prove.** A matching total with no refusal is
+>   also what the old server code would give, so it shows the flow works, not
+>   which version answered. Not tested: a real payment, a coupon, the AI
+>   Commissioner add-on, the Redeem rows, and the stale-tab refusal (the one
+>   path only the new code has).
+> - Left behind: one unpaid Stripe checkout session, which expires by itself.
+>   Seen and not looked into: the test pool showed "List pool publicly" as
+>   on, and the session did not tick that box.
+>
+> #899 (GA4 measurement, `c8039f39`) touches no functions file.
+>
+> **Shipped after that, `www` only (nginx). No functions or rules deploy.**
+>
+> | PR | What | Commit | Live check, measured by a session after Kevin's `www` redeploy |
+> |---|---|---|---|
+> | #906 | CSP allows the Cloudflare Web Analytics beacon: `https://static.cloudflareinsights.com` in `script-src`, `https://cloudflareinsights.com` in `connect-src`, in all 8 policy copies | `424163fd` | 2026-12-19 about 01:30 UTC, homepage, signed out: both hosts in the enforced and the report-only header; `beacon.min.js` loaded `200`; `POST /cdn-cgi/rum` answered `204`; no console error. Kevin later reported the Cloudflare view "looks like it is working"; no session saw that dashboard. |
+> | #909 | nginx answers `404` for dot-file paths (not `/.well-known/`) and `.php` paths | `637dd42c` | 2026-12-20, one US connection, signed out: `/.env`, `/.env.local`, `/.git/config`, `/wp-login.php`, `/xmlrpc.php`, `/index.php/x` answer `404` with a 548-byte nginx page and with CSP, HSTS and `nosniff`; `/`, `/pricing`, `/pool/abc`, `/sitemap.xml` and `/.well-known/api-catalog` still load. |
+>
+> Notes on those two, so nobody re-derives them:
+> - Before #909 those paths answered `200` with the app shell. No secret was
+>   ever served. `/config.json` and `*.js.map` paths still answer `200` with
+>   the shell; they were out of scope. `/.well-known` with no trailing slash
+>   is `404` now.
+> - #909 only affects requests that reach nginx. Kevin's Cloudflare blocks
+>   non-US traffic with `403` first (Kevin, 2026-12-19).
+> - Still in the console after #906, at info level: four report-only notices
+>   for inline scripts that Cloudflare adds (Rocket Loader, JavaScript
+>   Detections). Nothing is blocked. This is the open item in
+>   `docs/security/SECURITY-HARDENING.md` §8.
 >
 > **Also shipped 2026-12-18, frontend only.**
 >
