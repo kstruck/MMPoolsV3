@@ -4,7 +4,7 @@ import { maskEmail } from "./lib/maskPii";
 import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 // Fixed imports
-import { GameState, NotificationLog, Square, AuditLogEvent, Pool, PlayoffPool, PropsPool, AuditEventType, PlayoffEntry, BracketPool, User, BracketEntry, NFLGame, NFLPickemPool, NFLSurvivorPool, NFLMarginPool, NFLPickemEntry, SurvivorEntry, MarginEntry } from "./types";
+import { GameState, WaitlistEntry, NotificationLog, Square, AuditLogEvent, Pool, PlayoffPool, PropsPool, AuditEventType, PlayoffEntry, BracketPool, User, BracketEntry, NFLGame, NFLPickemPool, NFLSurvivorPool, NFLMarginPool, NFLPickemEntry, SurvivorEntry, MarginEntry } from "./types";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { isOptedOut, buildUnsubUrl, getPrefs, EmailCategory } from "./emailPrefs";
 import { courierAuthToken, sendCourierSMS } from "./notifications/smsService";
@@ -12,6 +12,7 @@ import {
     DeliveryTally, DeliveryOutcome, newDeliveryTally, recordDelivery, recordPoolError,
 } from "./lib/deliveryTally";
 import { getSquarePrivateMap, getSquareEmails } from "./squarePrivate";
+import { waitlistEntryId } from "./lib/waitlistStore";
 import { withHeartbeat } from "./lib/heartbeat";
 import { reminderPassVerdict } from "./lib/heartbeatVerdicts";
 import {
@@ -174,7 +175,11 @@ async function logAudit(db: admin.firestore.Firestore, poolId: string, message: 
         severity: "INFO",
         actor: { uid: "SYSTEM", role: "SYSTEM", label: "SmartReminders" },
         payload,
-        dedupeKey: payload?.dedupeKey as string | undefined
+        // Only when there is one. `undefined` is not a Firestore value, and
+        // this project does not set ignoreUndefinedProperties, so writing it
+        // made EVERY audit line without a key throw (found by the
+        // PLAN-WAITLIST-PRIVACY emulator test; callers had hidden it).
+        ...(typeof payload?.dedupeKey === 'string' ? { dedupeKey: payload.dedupeKey } : {}),
     };
     await auditRef.set(event);
 }
@@ -539,10 +544,7 @@ export async function checkPaymentReminders(db: admin.firestore.Firestore, pool:
                     autoReleaseHours: settings.autoReleaseHours
                 });
 
-                // Notify waitlist if any
-                if (pool.waitlist && pool.waitlist.length > 0) {
-                    // Waitlist notification is now handled by the onSquareReleased trigger.
-                }
+                // The waitlist is mailed by the onSquareReleased trigger.
 
                 // Notify host
                 const emailBody = `
@@ -562,8 +564,24 @@ export async function checkPaymentReminders(db: admin.firestore.Firestore, pool:
 }
 
 // --- WAITLIST NOTIFICATION ---
-export async function notifyWaitlist(db: admin.firestore.Firestore, pool: GameState, releasedCount: number, tally?: DeliveryTally) {
-    if (!pool.waitlist || pool.waitlist.length === 0) return;
+/**
+ * Mails everyone in `entries` that squares were released.
+ *
+ * PLAN-WAITLIST-PRIVACY §2: `sendEmail` does not throw, it returns `failed`.
+ * So this tries every person first, then THROWS if any send failed, which makes
+ * the calling trigger run again. `sendKey` gives each email a send-once key
+ * (`<sendKey>-<entry id>`), so that second run reaches only the ones that
+ * failed. The audit line holds counts only, never an address.
+ */
+export async function notifyWaitlist(
+    db: admin.firestore.Firestore,
+    pool: GameState,
+    entries: WaitlistEntry[],
+    releasedCount: number,
+    opts?: { sendKey?: string },
+    tally?: DeliveryTally,
+) {
+    if (entries.length === 0) return;
 
     const emailSubject = `Squares Available: ${pool.name}`;
     const emailBody = `
@@ -572,14 +590,35 @@ export async function notifyWaitlist(db: admin.firestore.Firestore, pool: GameSt
     `;
     const html = renderEmailHtml(`Squares Available!`, emailBody, `${BASE_URL}/pool/${pool.id}`, 'Claim Squares Now');
 
-    for (const entry of pool.waitlist) {
-        await sendEmail(db, entry.email, emailSubject, html, { category: 'announcements' }, tally);
+    let failed = 0;
+    for (const entry of entries) {
+        const context: Record<string, unknown> = { category: 'announcements' };
+        if (opts?.sendKey) context.idempotencyKey = `${opts.sendKey}-${waitlistEntryId(entry.email)}`;
+        let outcome: DeliveryOutcome;
+        try {
+            outcome = await sendEmail(db, entry.email, emailSubject, html, context, tally);
+        } catch (e) {
+            console.error(`[Waitlist] Email to ${maskEmail(entry.email)} threw:`, e);
+            outcome = recordDelivery(tally, 'failed');
+        }
+        if (outcome === 'failed') failed++;
     }
 
-    await logAudit(db, pool.id, `Notified ${pool.waitlist.length} waitlisted users about ${releasedCount} released squares`, 'NOTIFICATION_SENT', {
-        waitlistCount: pool.waitlist.length,
-        releasedCount
-    });
+    // The audit line is a record, not a delivery: its failure must not make
+    // the trigger run again (only a failed email does).
+    try {
+        await logAudit(db, pool.id, `Notified ${entries.length - failed} of ${entries.length} waitlisted users about ${releasedCount} released squares`, 'NOTIFICATION_SENT', {
+            waitlistCount: entries.length,
+            failedCount: failed,
+            releasedCount
+        });
+    } catch (e) {
+        console.error(`[Waitlist] Audit line failed for pool ${pool.id}:`, e);
+    }
+
+    if (failed > 0) {
+        throw new Error(`[Waitlist] ${failed} of ${entries.length} waitlist emails failed for pool ${pool.id}`);
+    }
 }
 
 // Removed duplicate import

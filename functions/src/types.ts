@@ -222,7 +222,8 @@ export interface GameState {
     status?: 'DRAFT' | 'LOCKED' | 'LIVE' | 'FINAL';
     manualScoreOverride?: boolean;
     reminders?: ReminderSettings; // Simplified for backend
-    waitlist?: WaitlistEntry[];
+    // No `waitlist`: it lives in pools/{poolId}/waitlist (PLAN-WAITLIST-PRIVACY).
+    // `lib/waitlistStore.ts` legacyWaitlist() reads the old array until PR 2.
 
     // Prop Bets / Side Hustle
     props?: {
@@ -240,6 +241,7 @@ export interface WaitlistEntry {
     email: string;
     name: string;
     timestamp: number;
+    userId?: string | null;
 }
 
 export interface ReminderSettings {

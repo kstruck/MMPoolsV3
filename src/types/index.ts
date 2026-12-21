@@ -500,7 +500,8 @@ export interface GameState {
   propTiebreakerActual?: number;
   lastBroadcastTime?: number; // Timestamp of last mass email
   status?: 'active' | 'archived'; // Pool lifecycle status (default: active)
-  waitlist?: WaitlistEntry[]; // Users waiting for squares to open up
+  // No `waitlist`: it lives in pools/{poolId}/waitlist, readable by the commissioner
+  // only (PLAN-WAITLIST-PRIVACY). The old array on this document was public.
   postGameEmailSent?: boolean; // Track if post-game summary email was sent
   themeId?: string; // Reference to custom theme from themes collection
   billing?: PoolBilling;
@@ -511,6 +512,11 @@ export interface WaitlistEntry {
   email: string;
   name: string;
   timestamp: number;
+}
+
+/** A waitlist entry as the commissioner page reads it: the document id included. */
+export interface WaitlistEntryDoc extends WaitlistEntry {
+  id: string;
 }
 
 export interface ReminderSettings {

@@ -1,8 +1,15 @@
 # PLAN: move waitlist names and emails off the public pool document
 
-> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A. Nothing is
-> built.** Each deploy and the migration still need their own approval (§4).
+> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A.** Each
+> deploy and the migration still need their own approval (§4).
 > Written against `origin/main` @ `58ad2cf2`.
+>
+> **Implementation status (§4):**
+> - 🟡 Step 1, PR 1 (code, rules, tests, script): built 2026-12-21, in review.
+>   **Not deployed.** Found while building it: `reminders.ts` `logAudit` wrote
+>   `dedupeKey: undefined`, so every audit line without a key threw. The old
+>   trigger hid that; with `retry: true` it would have retried for days. Fixed in PR 1.
+> - Steps 2–8: not started. Each needs Kevin's approval.
 >
 > Kevin: *"Plan only, no code: moving waitlist names and emails off the public
 > pool document. This touches production data, so write a PLAN file and ask me
