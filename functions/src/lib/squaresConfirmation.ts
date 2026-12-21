@@ -88,12 +88,14 @@ export async function sendClaimEmail(db: admin.firestore.Firestore, claim: {
     squareIds: number[];
     playerName: string;
     typedEmail: string | undefined;
+    /** The signed-in caller's own address, when the sign-in proves it. */
+    verifiedEmail: string | null;
     ip: string;
     /** The uid of the pool's organizer, when the organizer is the caller. */
     organizerUid: string | null;
 }): Promise<void> {
     try {
-        const { poolId, pool, squareIds, playerName, typedEmail, ip, organizerUid } = claim;
+        const { poolId, pool, squareIds, playerName, typedEmail, verifiedEmail, ip, organizerUid } = claim;
         if (squareIds.length === 0 || !wantsClaimEmail(pool)) return;
         const to = plainEmail.safeParse(typedEmail);
         if (!to.success) return;
@@ -108,10 +110,14 @@ export async function sendClaimEmail(db: admin.firestore.Firestore, claim: {
             console.warn(`[squares] claim email skipped in pool ${poolId}: over the limit`);
             return;
         }
+        // A receipt to the caller's own proven address goes out even after an
+        // unsubscribe. A typed address proves nothing: there the opt-out wins, or
+        // a stranger could mail somebody who asked us to stop.
+        const isOwnAddress = verifiedEmail?.toLowerCase() === to.data.toLowerCase();
         await sendEmail(
             db, to.data, `Your squares in ${pool.name}`,
             renderClaimEmail(poolId, pool, squareIds, playerName),
-            { poolId, reason: "SQUARES_CLAIMED" },
+            { poolId, reason: "SQUARES_CLAIMED", ...(isOwnAddress ? { transactional: true } : {}) },
         );
     } catch (err) {
         console.error("[squares] claim email failed", err);

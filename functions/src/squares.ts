@@ -249,6 +249,7 @@ export const reserveSquares = validated(
             squareIds: result.reserved,
             playerName: result.displayName,
             typedEmail: input.customerDetails?.email,
+            verifiedEmail: request.auth?.token.email_verified === true ? request.auth.token.email ?? null : null,
             ip: callerIp(request),
             organizerUid: uid && result.pool.ownerId === uid ? uid : null,
         });

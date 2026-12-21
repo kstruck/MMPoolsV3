@@ -4,6 +4,7 @@ import ftest from 'firebase-functions-test';
 import { reserveSquare, reserveSquares } from '../../squares';
 import { QUOTA_COLLECTION } from '../../lib/callerQuota';
 import { CLAIM_EMAILS_PER_INBOX_DAY, CLAIM_EMAILS_PER_IP_HOUR } from '../../lib/squaresConfirmation';
+import { emailHash } from '../../emailPrefs';
 import * as reminders from '../../reminders';
 
 /** The claim confirmation email, through the real callable. */
@@ -31,7 +32,7 @@ const mail = async () => (await db.collection('mail').get()).docs.map((d) => d.d
 const owned = async () => ((await db.collection('pools').doc(POOL).get()).data()!.squares as { owner: string | null }[]).filter((s) => s.owner).length;
 
 beforeEach(async () => {
-  for (const col of ['pools', 'mail', QUOTA_COLLECTION]) {
+  for (const col of ['pools', 'mail', 'email_optouts', QUOTA_COLLECTION]) {
     const snap = await db.collection(col).get();
     await Promise.all(snap.docs.map((d) => db.recursiveDelete(d.ref)));
   }
@@ -109,6 +110,16 @@ describe('the squares claim confirmation', () => {
 
     await claim([50], { ...to(50), onBehalf: true }, { auth: { uid: OWNER, token: { name: 'Org', email: 'org@example.com' } } });
     expect((await mail()).map((m) => m.to)).toContain('p50@example.com');
+  });
+
+  it('an unsubscribed player still gets their own receipt; a typed address does not', async () => {
+    await db.collection('email_optouts').doc(emailHash('pat@example.com')).set({ email: 'pat@example.com' });
+    const as = (email_verified: boolean) => ({ auth: { uid: 'u1', token: { name: 'Pat', email: 'Pat@example.com', email_verified } } });
+    await claim([1]);
+    await claim([2], {}, as(false));
+    expect(await mail()).toHaveLength(0);
+    await claim([3], {}, as(true));
+    expect(await mail()).toHaveLength(1);
   });
 
   it('an email problem never fails the claim', async () => {
