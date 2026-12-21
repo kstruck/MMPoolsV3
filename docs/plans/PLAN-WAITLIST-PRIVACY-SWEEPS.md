@@ -37,8 +37,7 @@ On `pools/{poolId}`: `onPoolParticipantChange` (`billing.ts`),
 `syncParticipantIndices` (`participant.ts`), `creditReferralOnPayment`
 (`referral.ts`), `onPoolRosterFieldsChange` (`rosterAggregate.ts`), `onPoolLocked`
 (`statsTrigger.ts`), `onSquareReleased` (`waitlist.ts`), and `onGameComplete`
-(`postGameEmail.ts`), whose path is on the next line of the file. Confirm that one
-and `onWinnerUpdate` in PR 1, with the emulator test in plan §5.
+(`postGameEmail.ts`). The emulator test in plan §5 covers them.
 
 **There is no delete trigger on pools.** This is the reason for D3.
 
