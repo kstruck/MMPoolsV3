@@ -499,29 +499,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             return { success: false, message: msg };
         }
 
-        // Email Confirmation Trigger (Client Side for now per original App.tsx)
-        if ((squaresPool.emailConfirmation === 'Email Confirmation' || squaresPool.emailConfirmation === 'true') && details.email) {
-            const p = pool as { ownerId?: string; managerUid?: string };
-            const ownerId = p.ownerId || p.managerUid;
-            import('../../services/emailService').then(({ emailService }) => {
-                emailService.sendConfirmation(
-                    squaresPool.name,
-                    ids.map(id => ({ id, cost: squaresPool.costPerSquare })),
-                    details.email!,
-                    normalizedName,
-                    squaresPool.id,
-                    {
-                        ruleVariations: squaresPool.ruleVariations,
-                        charity: squaresPool.charity,
-                        costPerSquare: squaresPool.costPerSquare,
-                        payouts: squaresPool.payouts
-                    },
-                    ownerId,
-                    squaresPool.paymentHandles
-                ).catch(err => logger.error('[PoolRoute] Email failed', err));
-            }).catch(err => logger.error('[PoolRoute] Failed to import emailService', err));
-        }
-
+        // The confirmation email is sent by the server (reserveSquares).
         return { success: true };
     };
 

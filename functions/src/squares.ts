@@ -16,6 +16,8 @@ import { planClaim, claimRefusalMessage, type ClaimRefusal } from "./shared/squa
 import { guestKeyHashOrNull } from "./lib/guestKey";
 import { squaresGameHasStarted } from "./lib/squaresGame";
 import { SITE_ORIGIN } from "./lib/siteConfig";
+import { sendClaimEmail } from "./lib/squaresConfirmation";
+import { callerIp } from "./lib/callerQuota";
 
 
 /** What a claim needs, whichever callable it arrived through. */
@@ -54,7 +56,7 @@ function refusalToHttpsError(refusal: ClaimRefusal): HttpsError {
 async function reserveSquaresForCaller(
     args: ReserveArgs,
     request: CallableRequest<unknown>,
-): Promise<{ reserved: number[]; alreadyHeld: number[] }> {
+): Promise<{ reserved: number[]; alreadyHeld: number[]; pool: GameState; displayName: string }> {
     const db = admin.firestore();
 
     // Banned users can't reserve (guests/anonymous are unaffected — no account).
@@ -164,7 +166,7 @@ async function reserveSquaresForCaller(
 
         // Every square asked for is already the caller's: nothing to write.
         if (plan.reserved.length === 0) {
-            return { reserved: [] as number[], alreadyHeld: plan.alreadyHeld, isGridFull: false, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: false };
+            return { reserved: [] as number[], alreadyHeld: plan.alreadyHeld, isGridFull: false, pool, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: false };
         }
 
         transaction.update(poolRef, {
@@ -193,7 +195,7 @@ async function reserveSquaresForCaller(
         }
 
         const isGridFull = plan.squares.every(s => s.owner !== null);
-        return { reserved: plan.reserved, alreadyHeld: plan.alreadyHeld, isGridFull, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: pool.notifyAdminFull };
+        return { reserved: plan.reserved, alreadyHeld: plan.alreadyHeld, isGridFull, pool, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: pool.notifyAdminFull };
     });
 
     if (result.isGridFull && result.notifyAdminFull && result.contactEmail) {
@@ -208,11 +210,7 @@ async function reserveSquaresForCaller(
         sendEmail(db, result.contactEmail, subject, html, { poolId, reason: 'GRID_FULL' }).catch(err => console.error("Failed to send grid full email", err));
     }
 
-    // NOTE: Confirmation emails are sent by the frontend (PoolRoute.tsx) AFTER the
-    // reservation completes, as one summary for the whole selection, and respect
-    // the pool's emailConfirmation setting. Do NOT send emails here.
-
-    return { reserved: result.reserved, alreadyHeld: result.alreadyHeld };
+    return { reserved: result.reserved, alreadyHeld: result.alreadyHeld, pool: result.pool, displayName };
 }
 
 /**
@@ -242,6 +240,18 @@ export const reserveSquares = validated(
     { schema: reserveSquaresSchema, label: "reserveSquares", auth: "public", appCheck: "monitor" },
     async (input, request) => {
         const result = await reserveSquaresForCaller(input, request);
+        // Here and not in the shared function: the single-square callable is hit
+        // once per square by old tabs, and would send one email each time.
+        const uid = request.auth?.uid ?? null;
+        await sendClaimEmail(admin.firestore(), {
+            poolId: input.poolId,
+            pool: result.pool,
+            squareIds: result.reserved,
+            playerName: result.displayName,
+            typedEmail: input.customerDetails?.email,
+            ip: callerIp(request),
+            organizerUid: uid && result.pool.ownerId === uid ? uid : null,
+        });
         return { success: true, reserved: result.reserved, alreadyHeld: result.alreadyHeld };
     },
 );
