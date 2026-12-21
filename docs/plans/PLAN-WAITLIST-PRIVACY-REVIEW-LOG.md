@@ -14,3 +14,15 @@
 4. **P3. "Sends no email" does not show that the triggers have no other effect.**
    *Accepted:* each trigger is tested for writes too (§5, S2).
 
+## Round 2: codex (`gpt-5.6-terra`), 2026-12-21, on the round 1 fixes
+
+2 findings: 1 accepted, 1 accepted in part.
+
+1. **P1. A failed read, or a failure after some emails, loses the rest.**
+   *Accepted in part.* The new read is a failure that did not exist before, so the
+   trigger gets retry and a send-once key for each email (§2). *Rejected:* a new
+   outbox collection. `sendEmail` already supports `idempotencyKey`, and that is
+   enough to make a retry safe.
+2. **P2. PR 1 removes the type that the old reads need until PR 2.** *Accepted:* one
+   reader function with its own type (§2).
+

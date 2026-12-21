@@ -58,7 +58,7 @@ triggers.
 | File | Change |
 |---|---|
 | `functions/src/waitlist.ts` `joinWaitlist` | In one transaction: read the pool, read the subcollection, refuse a duplicate or a full list, create the entry. Limits and the confirmation email stay as they are |
-| `functions/src/waitlist.ts` `onSquareReleased` | When squares were released, read the subcollection and mail it. It must read only after it finds a released square: it runs on every pool write |
+| `functions/src/waitlist.ts` `onSquareReleased` | When squares were released, read the subcollection and mail it. It must read only after it finds a released square: it runs on every pool write. Turn retry on, and give each email a send-once key made from the event id and the entry id |
 | `functions/src/waitlist.ts` new `onPoolDeleted` | Delete the entries when a pool is deleted, in pages, with retry on. A second run does no harm. See D3 |
 | `functions/src/index.ts` | Export `onPoolDeleted`. Without the export, the deploy creates no trigger |
 | `functions/src/reminders.ts` `notifyWaitlist` | Takes the entries as an argument. Remove the empty `if` block at line 543 |
@@ -67,7 +67,7 @@ triggers.
 | `src/components/routes/PoolRoute.tsx` | Remove the browser's own duplicate check. The server makes that check already |
 | `src/components/Grid.tsx` | Remove the "N people are already on the waitlist" line. See D1 |
 | `src/services/dbService.ts` | Add subscribe and delete. Remove `addToWaitlist`: nothing calls it, and the rules refuse it |
-| `src/types/index.ts`, `functions/src/types.ts` | Remove `waitlist` from the pool type, so that new code cannot use it by mistake |
+| `src/types/index.ts`, `functions/src/types.ts` | Remove `waitlist` from the pool type, so that new code cannot use it by mistake. Until PR 2, one small reader function with its own `LegacyWaitlistPool` type is the only code that reads the old array |
 | `functions/scripts/backfillWaitlistPrivate.mjs` | New migration script (§5) |
 | `docs/security/SECURITY-HARDENING.md` | Remove the row from "Remaining risks" when the migration is verified |
 
@@ -76,7 +76,12 @@ triggers.
 Between the functions deploy and the migration, some people are in the old array
 and some are in the new subcollection. In that time `joinWaitlist` checks both for
 duplicates and for the limit of 100, and `onSquareReleased` mails both, once for
-each email. Nobody misses an email. A later clean-up PR removes the old reads.
+each email. A later clean-up PR removes the old reads.
+
+The new read can fail, and the old one could not, because the list came with the
+event. Today the trigger also hides every error. So the trigger must fail and run
+again when the read or an email fails. The send-once key of `sendEmail`
+(`idempotencyKey`) stops a second copy to the people who already got one.
 
 ## 3. Decisions for Kevin
 
@@ -173,7 +178,7 @@ Kevin runs the export and the script. The agent does not write production data.
 **Tests in PR 1:** a rules test (guest, other user, player, owner, manager, super
 admin; "Clear List" with 100 entries in one batch); emulator tests for join,
 duplicate in either place, full list across both places, release mail without
-repeats, and pool deletion; a test of the migration planner; and an invariant test
+repeats (also when the trigger runs twice for one event), and pool deletion; a test of the migration planner; and an invariant test
 that fails if code writes `waitlist` to a pool document again. The rules test also shows
 that a super admin cannot put names back in the old field.
 
