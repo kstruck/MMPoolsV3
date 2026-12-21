@@ -244,7 +244,7 @@ Two findings from the same read:
 | Anonymous square claims have no network limit | Many real players share one address at a party. The per-player limit applies |
 | The total limit of 100 security texts a day can be used up | It protects the bill. The alert email does not depend on it |
 | Pool credits pay only for pools already priced at $0 | Found during testing; a product question, not changed |
-| Welcome and square-claim emails fail silently | The browser writes to `mail`, which the rules refuse. This was so before this work. The contact forms had the same fault; they now use the `sendContactMessage` function, which also keeps each message in `contact_messages` |
+| Emails the browser tried to send (fixed 2026-12-20) | The browser wrote to `mail`, which the rules refuse, so the contact, square-claim and welcome emails never went out. The server sends all of them now, and no browser code writes to `mail`. `sendContactMessage` also keeps each message in `contact_messages` |
 | The server sends a payment receipt each time "paid" is switched on | Existing behaviour; a commissioner can repeat it |
 | Direct pool writes check fewer fields than the functions do | The rules engine stops at 1000 steps per request, and the rule was already near that |
 | A Playoff Challenge save that changes every text field at once is refused | Same limit of 1000 steps. `main` refuses it too |
