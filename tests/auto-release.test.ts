@@ -47,7 +47,6 @@ describe('Auto-Release Logic', () => {
         managerName: 'Admin',
         contactEmail: 'admin@example.com',
         squares: [],
-        waitlist: [],
         reminders: {
             payment: { enabled: true, autoRelease: true, autoReleaseHours: 24, repeatEveryHours: 24, notifyUsers: true, graceMinutes: 0 },
             lock: { enabled: true, lockAt: Date.now() + 100000, scheduleMinutes: [60] }
@@ -177,17 +176,16 @@ describe('Auto-Release Logic', () => {
         const square = createSquare(1, 'UserA', reservedAt, false);
         const waitlistEntry: WaitlistEntry = { email: 'wait@example.com', name: 'Wait', timestamp: now };
 
-        const pool = createPool({
-            squares: [square],
-            waitlist: [waitlistEntry]
-        });
+        const pool = createPool({ squares: [square] });
 
         mockGenericGet.mockResolvedValue({
             exists: true,
             data: () => pool
         });
 
-        await notifyWaitlist(mockDb, pool, 1);
+        // PLAN-WAITLIST-PRIVACY: the entries come from the caller now (the
+        // private subcollection, plus the old array until PR 2).
+        await notifyWaitlist(mockDb, pool, [waitlistEntry], 1);
 
         // Expect add to be called for the email
         // Note: mockAdd is called on collection('mail')
@@ -199,6 +197,24 @@ describe('Auto-Release Logic', () => {
         if (waitlistEmail) {
             expect(waitlistEmail[0].message.subject).toContain('Squares Available');
         }
+    });
+
+    it('tries every waitlisted address, then throws when any send failed (so the trigger retries)', async () => {
+        const entries: WaitlistEntry[] = [
+            { email: 'bad@example.com', name: 'Bad', timestamp: 1 },
+            { email: 'good@example.com', name: 'Good', timestamp: 2 },
+        ];
+        mockAdd.mockImplementation(async (doc: { to: string }) => {
+            if (doc.to === 'bad@example.com') throw new Error('queue down');
+            return {};
+        });
+        await expect(notifyWaitlist(mockDb, createPool(), entries, 1)).rejects.toThrow(/1 of 2 waitlist emails failed/);
+        expect(mockAdd.mock.calls.map((c) => c[0].to)).toEqual(['bad@example.com', 'good@example.com']);
+    });
+
+    it('does not throw when every waitlist send was queued', async () => {
+        mockAdd.mockResolvedValue({});
+        await expect(notifyWaitlist(mockDb, createPool(), [{ email: 'ok@example.com', name: 'Ok', timestamp: 1 }], 1)).resolves.toBeUndefined();
     });
 
     it('should notify the host when squares are released', async () => {

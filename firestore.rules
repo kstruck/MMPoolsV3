@@ -653,6 +653,20 @@ service cloud.firestore {
           .hasAny(['propCardCount', 'propTiebreakerActual']);
       }
 
+      // THE OLD PUBLIC WAITLIST MAY ONLY SHRINK — for every client, a super
+      // admin's browser included (PLAN-WAITLIST-PRIVACY §4, codex r1 P1).
+      // The list moved to `pools/{poolId}/waitlist` (rules below). A browser tab
+      // still running the old page holds a copy of the old array; after the
+      // migration removes the field, saving that copy would put the names back
+      // on this publicly readable document. With the field gone `hasAll` is
+      // true only for an empty list, so such a save is refused. Like
+      // `propsCountersUnchanged()`, this sits OUTSIDE the manager / super
+      // admin choice in the update rule. The Admin SDK is not bound by it.
+      function legacyWaitlistOnlyShrinks() {
+        return !('waitlist' in request.resource.data.diff(resource.data).affectedKeys())
+          || resource.data.get('waitlist', []).hasAll(request.resource.data.get('waitlist', []));
+      }
+
       function propsServerFieldsUnchanged() {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
         let isProps = resource.data.get('type', '') == 'PROPS'
@@ -674,8 +688,8 @@ service cloud.firestore {
       //
       // `id`: the email and lock jobs used to read it back from the document, so
       // a manager who wrote another pool's id here pointed them at that pool.
-      // `waitlist`: the server mails these addresses when a square is released.
-      // `joinWaitlist` adds to it; a manager may only remove.
+      // (`waitlist` used to be judged here; `legacyWaitlistOnlyShrinks()` above
+      // now judges it for every client.)
       // `slug`, `urlSlug` and `charity.url` become links. The text limits repeat
       // shared/poolFields.ts, which the callables apply to every field.
       //
@@ -690,7 +704,7 @@ service cloud.firestore {
       function poolTextFieldsValid() {
         let d = request.resource.data;
         let changed = d.diff(resource.data).affectedKeys();
-        return !changed.hasAny(['name', 'id', 'slug', 'urlSlug', 'charity', 'waitlist', 'contactEmail', 'paymentInstructions']) || (
+        return !changed.hasAny(['name', 'id', 'slug', 'urlSlug', 'charity', 'contactEmail', 'paymentInstructions']) || (
           (!('id' in changed) || d.get('id', poolId) == poolId)
           && (!('name' in changed) || (d.name is string && d.name.matches('[^[:cntrl:]]{0,200}')))
           && (!('slug' in changed) || slugValid(d.get('slug', null)))
@@ -699,7 +713,6 @@ service cloud.firestore {
           && (!('paymentInstructions' in changed) || textWithin(d.get('paymentInstructions', null), 5000))
           && (!('charity' in changed) || charityUrlValid(d.charity.get('url', null))
               || d.charity.url == resource.data.charity.url)
-          && (!('waitlist' in changed) || resource.data.get('waitlist', []).hasAll(d.get('waitlist', [])))
         );
       }
 
@@ -740,7 +753,7 @@ service cloud.firestore {
       // disjunction, so it applies to the super-admin branch too. Every other
       // settings protection — `nflSettingsWriteBlocked()` included — is inside
       // the manager branch and is short-circuited by `isSuperAdmin()`.
-      allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && propsCountersUnchanged() && (
+      allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && propsCountersUnchanged() && legacyWaitlistOnlyShrinks() && (
         (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && poolTextFieldsValid() && poolIsEditable())
         || isSuperAdmin()
       );
@@ -822,6 +835,21 @@ service cloud.firestore {
           isSuperAdmin()
         );
         allow write: if false; // Only via Cloud Functions
+      }
+
+      // WAITLIST (PLAN-WAITLIST-PRIVACY)
+      // One document per person: name, email, join time, user id. It used to
+      // be an array on this pool document, which any visitor can `get`.
+      // Read and delete: the same three as squarePrivate — owner, managerUid,
+      // super admin. The commissioner's "remove" and "Clear List" delete here.
+      // Create and update: the `joinWaitlist` callable only (Admin SDK).
+      match /waitlist/{entryId} {
+        allow read, delete: if request.auth != null && (
+          get(/databases/$(database)/documents/pools/$(poolId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/pools/$(poolId)).data.managerUid == request.auth.uid ||
+          isSuperAdmin()
+        );
+        allow create, update: if false; // Only via Cloud Functions
       }
 
       // AUDIT LOGS

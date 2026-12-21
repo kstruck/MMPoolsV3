@@ -1027,9 +1027,6 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                   >
                      <UserPlus size={18} /> Join Waitlist
                   </button>
-                  {gameState.waitlist && gameState.waitlist.length > 0 && (
-                     <p className="text-xs text-faint mt-3 num">{gameState.waitlist.length} {gameState.waitlist.length === 1 ? 'person is' : 'people are'} already on the waitlist.</p>
-                  )}
                </div>
             )
          }

@@ -1,12 +1,12 @@
 import * as functions from "firebase-functions/v2";
 import { requireQuota, takeQuota, callerIp, HOUR_MS, DAY_MS } from "./lib/callerQuota";
-import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 
 import { sendEmail } from "./reminders";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { validated } from "./lib/validated";
 import { joinWaitlistSchema } from "./schemas/reminderWaitlist";
+import { WAITLIST, waitlistEntryId, legacyWaitlist, privateWaitlist, mergeWaitlists } from "./lib/waitlistStore";
 
 /** One full grid's worth of people waiting for one full grid. */
 export const MAX_WAITLIST = 100;
@@ -42,33 +42,34 @@ export const joinWaitlist = validated(
                 throw new functions.https.HttpsError("failed-precondition", "This pool does not have a waitlist.");
             }
             poolName = poolData?.name || poolName;
-            const waitlist = poolData?.waitlist || [];
 
-            // Check if already on waitlist
-            const isAlreadyOnList = waitlist.some((entry: any) =>
-                String(entry?.email ?? "").toLowerCase() === email.toLowerCase()
-            );
+            // PLAN-WAITLIST-PRIVACY: one private document for each person. Until
+            // the migration has run, some people are still in the old array on
+            // the pool document, so the duplicate check and the limit count both.
+            const entryRef = poolRef.collection(WAITLIST).doc(waitlistEntryId(email));
+            const privSnap = await t.get(poolRef.collection(WAITLIST));
+            const waitlist = mergeWaitlists(privateWaitlist(privSnap.docs), legacyWaitlist(poolData));
 
-            if (isAlreadyOnList) {
+            const wanted = waitlistEntryId(email);
+            // By id as well: a document at this id is a duplicate even if its
+            // stored email is not usable (privateWaitlist drops those).
+            if (privSnap.docs.some((d) => d.id === wanted)
+                || waitlist.some((entry) => waitlistEntryId(entry.email) === wanted)) {
                 throw new functions.https.HttpsError("already-exists", "You are already on the waitlist.");
             }
 
-            // The list lives on the pool document, which has a 1 MiB limit, and
-            // every released square mails the whole list.
+            // Every released square mails the whole list.
             if (waitlist.length >= MAX_WAITLIST) {
                 throw new functions.https.HttpsError("resource-exhausted", "The waitlist for this pool is full.");
             }
 
-            const entry = {
+            // No write to the pool document: a join no longer runs the pool
+            // triggers, and the address never reaches the public document.
+            t.create(entryRef, {
                 name: name.trim(),
                 email: email.trim(),
                 timestamp: Date.now(),
-                userId: request.auth?.uid || null // Optional: link to user if logged in
-            };
-
-            t.update(poolRef, {
-                waitlist: FieldValue.arrayUnion(entry),
-                updatedAt: FieldValue.serverTimestamp()
+                userId: request.auth?.uid || null, // links the entry to an account when signed in
             });
         });
 
@@ -104,12 +105,19 @@ export const joinWaitlist = validated(
     },
 );
 
-import { onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { onDocumentUpdated, onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { notifyWaitlist } from "./reminders";
 import { GameState } from "./types";
 import { SQUARE_PRIVATE } from "./squarePrivate";
 
-export const onSquareReleased = onDocumentUpdated("pools/{poolId}", async (event) => {
+/**
+ * `retry: true` (PLAN-WAITLIST-PRIVACY §2). The list is read from the private
+ * subcollection now, and that read can fail where the old list could not (it
+ * came with the event). So a failed read, or a failed email, throws and the
+ * event runs again. Each email carries a send-once key made from the event id
+ * and the entry id, so a second run sends nothing to whoever already got one.
+ */
+export const onSquareReleased = onDocumentUpdated({ document: "pools/{poolId}", retry: true }, async (event) => {
     if (!event.data) return;
 
     const before = event.data.before.data() as GameState;
@@ -127,30 +135,54 @@ export const onSquareReleased = onDocumentUpdated("pools/{poolId}", async (event
         }
     }
     const releasedSquaresCount = releasedIds.length;
+    // This trigger runs on EVERY pool write: nothing below reads anything
+    // unless a square was released.
+    if (releasedSquaresCount === 0) return;
+
+    const db = admin.firestore();
+    const poolRef = db.collection("pools").doc(event.params.poolId);
 
     // Clean up PII for released squares regardless of how they were released.
     // (Safe to run even if a release path already deleted the doc.)
-    if (releasedSquaresCount > 0) {
-        const cleanupDb = admin.firestore();
-        await Promise.all(releasedIds.map(id =>
-            cleanupDb.collection("pools").doc(event.params.poolId)
-                .collection(SQUARE_PRIVATE).doc(String(id)).delete()
-                .catch(err => console.error(`[SquarePrivate cleanup] Failed for #${id}:`, err))
-        ));
-    }
+    await Promise.all(releasedIds.map(id =>
+        poolRef.collection(SQUARE_PRIVATE).doc(String(id)).delete()
+            .catch(err => console.error(`[SquarePrivate cleanup] Failed for #${id}:`, err))
+    ));
 
-    if (!after.waitlist || after.waitlist.length === 0) return;
+    // A failure here throws, and the event is retried.
+    const privSnap = await poolRef.collection(WAITLIST).get();
+    const entries = mergeWaitlists(privateWaitlist(privSnap.docs), legacyWaitlist(event.data.after.data()));
+    if (entries.length === 0) return;
 
-    if (releasedSquaresCount > 0) {
-        console.log(`[Waitlist] Detected ${releasedSquaresCount} released squares in pool ${event.params.poolId}. Notifying waitlist...`);
-        const db = admin.firestore();
-        try {
-            await notifyWaitlist(db, after, releasedSquaresCount);
+    console.log(`[Waitlist] Detected ${releasedSquaresCount} released squares in pool ${event.params.poolId}. Notifying ${entries.length} on the waitlist...`);
+    await notifyWaitlist(db, { ...after, id: event.params.poolId }, entries, releasedSquaresCount, { sendKey: `waitlist-${event.id}` });
+});
 
-            // Note: If you want to automatically clear the waitlist or handle queuing logic,
-            // that logic could be added here. Currently, notifyWaitlist just sends emails.
-        } catch (e) {
-            console.error(`[Waitlist] Error notifying waitlist for pool ${event.params.poolId}:`, e);
-        }
+/**
+ * PLAN-WAITLIST-PRIVACY D3 = A. Firestore does not delete subcollections with
+ * their document, so a deleted pool would leave its waitlist and its players'
+ * contact details (`squarePrivate`) behind. Deletes them in pages; a second run
+ * finds nothing and does no harm. Pools deleted before this trigger existed are
+ * not touched.
+ */
+export const onPoolDeleted = onDocumentDeleted({ document: "pools/{poolId}", retry: true }, async (event) => {
+    const db = admin.firestore();
+    const poolRef = db.collection("pools").doc(event.params.poolId);
+    for (const sub of [WAITLIST, SQUARE_PRIVATE]) {
+        await deleteInPages(db, poolRef.collection(sub));
     }
 });
+
+const DELETE_PAGE = 300;
+
+export async function deleteInPages(db: admin.firestore.Firestore, col: admin.firestore.CollectionReference): Promise<number> {
+    let deleted = 0;
+    for (;;) {
+        const snap = await col.limit(DELETE_PAGE).get();
+        if (snap.empty) return deleted;
+        const batch = db.batch();
+        snap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        deleted += snap.size;
+    }
+}

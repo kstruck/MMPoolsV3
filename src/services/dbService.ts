@@ -14,7 +14,7 @@ import {
     Timestamp,
     orderBy,
     limit,
-    arrayUnion,
+    writeBatch,
     addDoc
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -59,7 +59,7 @@ import { stripEmptyCallableFields } from "./callableParams";
 import { splitPoolPassword } from "./poolPasswordPayload";
 import { prepareUpdatePayload } from "./firestoreUpdatePayload";
 export { db };
-import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap } from "../types";
+import type { GameState, User, Winner, PoolTheme, PlayerDetails, WaitlistEntry, WaitlistEntryDoc, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap } from "../types";
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
 import type { PublicProfile } from "@shared/profile";
@@ -576,23 +576,6 @@ export const dbService = {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
                 context: { operation: 'archivePool', poolId, archive }
-            });
-            throw error;
-        }
-    },
-
-    addToWaitlist: async (poolId: string, email: string, name: string) => {
-        try {
-            const poolRef = doc(db, "pools", poolId);
-            const waitlistEntry = { email, name, timestamp: Date.now() };
-            await updateDoc(poolRef, {
-                waitlist: arrayUnion(waitlistEntry),
-                updatedAt: Timestamp.now()
-            });
-        } catch (error) {
-            await errorHandler.handleError(error, {
-                severity: ErrorSeverity.LOW,
-                context: { operation: 'addToWaitlist', poolId, email }
             });
             throw error;
         }
@@ -1423,6 +1406,49 @@ export const dbService = {
             logger.error('[dbService] subscribeToSquarePrivate error:', error);
             callback({});
         });
+    },
+
+    // --- WAITLIST (PLAN-WAITLIST-PRIVACY) ---
+    // One document per person in /pools/{poolId}/waitlist/{entryId}, readable
+    // and deletable only by owner/manager/SuperAdmin. Joining goes through the
+    // `joinWaitlist` callable; nothing in the browser writes an entry.
+    subscribeToWaitlist: (poolId: string, callback: (entries: WaitlistEntryDoc[]) => void) => {
+        const col = collection(db, 'pools', poolId, 'waitlist');
+        return onSnapshot(col, (snap) => {
+            const entries: WaitlistEntryDoc[] = [];
+            snap.forEach(d => {
+                const data = d.data() as Partial<WaitlistEntry>;
+                entries.push({
+                    id: d.id,
+                    name: typeof data.name === 'string' ? data.name : '',
+                    email: typeof data.email === 'string' ? data.email : '',
+                    timestamp: typeof data.timestamp === 'number' ? data.timestamp : 0,
+                });
+            });
+            entries.sort((a, b) => a.timestamp - b.timestamp);
+            callback(entries);
+        }, (error) => {
+            // Non-owners are denied by rules — that's expected, not a real error.
+            logger.error('[dbService] subscribeToWaitlist error:', error);
+            callback([]);
+        });
+    },
+
+    // Deletes the given entries. One entry for "remove", all of them for
+    // "Clear List". The list is capped at 100, well inside one batch of 500.
+    removeWaitlistEntries: async (poolId: string, entryIds: string[]): Promise<void> => {
+        if (entryIds.length === 0) return;
+        try {
+            const batch = writeBatch(db);
+            for (const id of entryIds) batch.delete(doc(db, 'pools', poolId, 'waitlist', id));
+            await batch.commit();
+        } catch (error) {
+            await errorHandler.handleError(error, {
+                severity: ErrorSeverity.LOW,
+                context: { operation: 'removeWaitlistEntries', poolId, count: entryIds.length }
+            });
+            throw error;
+        }
     },
 
     // One-shot fetch of unique emails for a pool (SuperAdmin exports).
