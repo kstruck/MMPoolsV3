@@ -175,11 +175,7 @@ async function logAudit(db: admin.firestore.Firestore, poolId: string, message: 
         severity: "INFO",
         actor: { uid: "SYSTEM", role: "SYSTEM", label: "SmartReminders" },
         payload,
-        // Only when there is one. `undefined` is not a Firestore value, and
-        // this project does not set ignoreUndefinedProperties, so writing it
-        // made EVERY audit line without a key throw (found by the
-        // PLAN-WAITLIST-PRIVACY emulator test; callers had hidden it).
-        ...(typeof payload?.dedupeKey === 'string' ? { dedupeKey: payload.dedupeKey } : {}),
+        dedupeKey: payload?.dedupeKey as string | undefined
     };
     await auditRef.set(event);
 }
@@ -605,7 +601,11 @@ export async function notifyWaitlist(
     }
 
     // The audit line is a record, not a delivery: its failure must not make
-    // the trigger run again (only a failed email does).
+    // the trigger run again (only a failed email does). ⚠️ Today it ALWAYS
+    // fails: `logAudit` writes `dedupeKey: undefined` when no key is given,
+    // and this project does not set ignoreUndefinedProperties. That is a
+    // separate defect, left for Kevin (it also stops the auto-release host
+    // email); PLAN-WAITLIST-PRIVACY PR 1 only keeps it from looping here.
     try {
         await logAudit(db, pool.id, `Notified ${entries.length - failed} of ${entries.length} waitlisted users about ${releasedCount} released squares`, 'NOTIFICATION_SENT', {
             waitlistCount: entries.length,

@@ -6,9 +6,12 @@
 >
 > **Implementation status (§4):**
 > - 🟡 Step 1, PR 1 (code, rules, tests, script): built 2026-12-21, in review.
->   **Not deployed.** Found while building it: `reminders.ts` `logAudit` wrote
->   `dedupeKey: undefined`, so every audit line without a key threw. The old
->   trigger hid that; with `retry: true` it would have retried for days. Fixed in PR 1.
+>   **Not deployed.** Found while building it: `reminders.ts` `logAudit` writes
+>   `dedupeKey: undefined`, so every audit line without a key throws. With
+>   `retry: true` that would have retried the release trigger for days, so PR 1
+>   keeps the audit line from failing the trigger. The defect itself is NOT
+>   fixed here: fixing it would also start the auto-release host email, which
+>   it has been stopping. That is Kevin's decision, outside this plan.
 > - Steps 2–8: not started. Each needs Kevin's approval.
 >
 > Kevin: *"Plan only, no code: moving waitlist names and emails off the public
