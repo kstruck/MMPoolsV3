@@ -80,7 +80,9 @@ each email. A later clean-up PR removes the old reads.
 
 The new read can fail, and the old one could not, because the list came with the
 event. Today the trigger also hides every error. So the trigger must fail and run
-again when the read or an email fails. The send-once key of `sendEmail`
+again when the read or an email fails. `sendEmail` does not throw: it returns
+`failed`. So `notifyWaitlist` must try every person first, then throw if any result
+was `failed`. The send-once key of `sendEmail`
 (`idempotencyKey`) stops a second copy to the people who already got one.
 
 ## 3. Decisions for Kevin

@@ -26,3 +26,13 @@
 2. **P2. PR 1 removes the type that the old reads need until PR 2.** *Accepted:* one
    reader function with its own type (§2).
 
+## Round 3: codex (`gpt-5.6-terra`), 2026-12-21, on the round 2 fixes
+
+1 finding, accepted. It confirmed that the send-once key prevents repeats.
+
+1. **P1. `sendEmail` returns `failed` and does not throw, so nothing would retry.**
+   *Accepted:* `notifyWaitlist` tries every person, then throws if any failed (§2).
+
+**Status:** no open finding. No round has reviewed the round 3 fix, which is one
+sentence. PR 1 gets its own review of the code. No second reviewer: Greptile is
+paused (no credits). Kevin has not approved the plan.
