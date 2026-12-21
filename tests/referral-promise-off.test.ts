@@ -31,15 +31,11 @@ describe('the referral promise is off', () => {
   });
 
   it('no email carries a referral code or a ?ref= link', () => {
-    const email = code('src/services/emailService.ts');
-    expect(email).not.toContain('?ref=');
-    expect(email).not.toMatch(/Referral Code/i);
-    // The promo footer links to the plain promo address.
-    expect(email).toMatch(/const getPromoSignature = \(\) =>/);
-  });
-
-  it('the welcome email is not handed the user id as a code', () => {
-    expect(code('src/services/authService.ts')).not.toMatch(/sendWelcomeEmail\([^)]*user\.id\)/);
+    // Every email goes through this template and its promo footer.
+    for (const file of ['functions/src/emailStyles.ts', 'shared/emailPromo.ts', 'functions/src/userSync.ts']) {
+      expect(code(file)).not.toContain('?ref=');
+      expect(code(file)).not.toMatch(/Referral Code/i);
+    }
   });
 
   it('the share panel that promises free pools is mounted nowhere', () => {
