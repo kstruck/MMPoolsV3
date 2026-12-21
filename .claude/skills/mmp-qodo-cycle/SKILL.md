@@ -6,8 +6,8 @@ description: >
   replacement." The subscription is GONE, so qodo can never report and every
   procedure in here waits for something that cannot arrive. This is not a
   pause like 2026-07-25 or 2026-08-19 — there is no restore coming. The live
-  second-reviewer rule is CLAUDE.md §2b (Greptile, on trial); the stopping
-  rule is TWO conditions plus that reviewer, NOT three. Kept only as the
+  second-reviewer rule is CLAUDE.md §2b, which says whether any second
+  reviewer is working today; the stopping rule is TWO conditions, NOT three. Kept only as the
   historical record of how the qodo loop worked, for whoever evaluates the
   next subscription reviewer. Loading it on a PR parks that PR at a gate
   nothing can satisfy, which is exactly what happened to #820 on 2026-12-02.
@@ -27,9 +27,9 @@ description: >
 > **The live rule is `CLAUDE.md` §2b:** the stopping rule is TWO conditions —
 > a clean codex round and your own read of the diff — plus whichever second
 > reviewer §2b names having reported with every finding absorbed or rejected in
-> writing. Greptile holds that seat on trial. §2b also carries its measured
-> limits, including that it can show an APPROVED badge while its own review is
-> credit-paused.
+> writing. **Read §2b for who holds that seat today; this file does not say,
+> because it went stale when it did** (it called Greptile "on trial" after
+> Kevin paused it, 2026-12-16).
 >
 > **Why this file still exists:** as the record of how a subscription-reviewer
 > loop was actually run here, for whoever evaluates the next one. The two parts
