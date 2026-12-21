@@ -325,6 +325,10 @@
 >   production; no later box records either changing. Loop 1 runs on the
 >   Windows box, read-only, no API key:
 >   `node scripts/agent/run-loop.mjs audit-sweep --mode offline`.
+> - **Still not measured: whether loop 2's nightly GitHub Actions runs are
+>   billed to the Claude plan's promotional credit or to the purchased
+>   balance** (`docs/plans/PLAN-LOOPS.md`, "Not yet measured"). It now runs
+>   every night, so read the Console billing page across one run.
 
 > ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
 >
@@ -770,6 +774,12 @@ Boxes from 2026-08-27 through 2026-10-10 are in
 [docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md](docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md),
 moved verbatim on 2026-12-10, with the same kind of Box index. **Nothing there
 is current state either.**
+
+The 2026-12-10 box (agent docs restructured) and the 2026-11-24 box (loop 2)
+are in
+[docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md](docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md),
+moved verbatim on 2026-12-21. Their open items are carried in the 2026-12-21
+📌 box above. **Nothing there is current state either.**
 
 ## Key documents
 

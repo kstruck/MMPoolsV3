@@ -25,8 +25,8 @@ description: >
 > 2026-09-01; both of those ended in a restore and this does not.
 >
 > **The live rule is `CLAUDE.md` §2b:** the stopping rule is TWO conditions —
-> a clean codex round and your own read of the diff — plus whichever second
-> reviewer §2b names having reported with every finding absorbed or rejected in
+> a clean codex round and your own read of the diff — plus the second
+> reviewer §2b names, if it names one, having reported with every finding absorbed or rejected in
 > writing. **Read §2b for who holds that seat today; this file does not say,
 > because it went stale when it did** (it called Greptile "on trial" after
 > Kevin paused it, 2026-12-16).
