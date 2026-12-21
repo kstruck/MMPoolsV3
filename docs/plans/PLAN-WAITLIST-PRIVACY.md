@@ -47,8 +47,8 @@ Why one document for each person, and not one document with a list:
 - "Remove" deletes exactly one person. Today the page writes back its whole copy
   of the list, so a person who joined after the page last updated can be lost.
 - No new callable is needed.
-- The pool `update` rule does not change. That rule is close to the limit of 1000
-  expressions for each request.
+- The pool `update` rule needs no new field and only one small change (§4). That
+  rule is close to the limit of 1000 expressions for each request.
 
 A join stops writing to the pool document, so it also stops running the pool
 triggers.
@@ -59,9 +59,10 @@ triggers.
 |---|---|
 | `functions/src/waitlist.ts` `joinWaitlist` | In one transaction: read the pool, read the subcollection, refuse a duplicate or a full list, create the entry. Limits and the confirmation email stay as they are |
 | `functions/src/waitlist.ts` `onSquareReleased` | When squares were released, read the subcollection and mail it. It must read only after it finds a released square: it runs on every pool write |
-| `functions/src/waitlist.ts` new `onPoolDeleted` | Delete the entries when a pool is deleted. See D3 |
+| `functions/src/waitlist.ts` new `onPoolDeleted` | Delete the entries when a pool is deleted, in pages, with retry on. A second run does no harm. See D3 |
+| `functions/src/index.ts` | Export `onPoolDeleted`. Without the export, the deploy creates no trigger |
 | `functions/src/reminders.ts` `notifyWaitlist` | Takes the entries as an argument. Remove the empty `if` block at line 543 |
-| `firestore.rules` | One new `match /waitlist/{entryId}` block. **The existing `waitlist` clause in the pool rule stays** (§4) |
+| `firestore.rules` | One new `match /waitlist/{entryId}` block. The "remove only" clause for the old array stays, and now covers super admins too (§4) |
 | `src/components/AdminPanel.tsx` | Subscribe to the subcollection, as it does for `squarePrivate`. The buttons delete documents |
 | `src/components/routes/PoolRoute.tsx` | Remove the browser's own duplicate check. The server makes that check already |
 | `src/components/Grid.tsx` | Remove the "N people are already on the waitlist" line. See D1 |
@@ -120,9 +121,12 @@ rules, the commissioner's list would be refused and look empty.
 
 **Browser tabs that still run the old page** cannot put names back after the
 migration. The existing rule lets a manager only remove entries from the old
-array, and an array that is gone has nothing to keep. That is why the clause stays.
-A super admin's tab is not covered: the update rule lets a super admin write
-almost any field. So close or reload super admin tabs before step 6.
+array. When the array is gone, any list with a name in it is refused.
+Today a super admin is not under that clause, so an old super admin tab could save
+the names back to the public document. PR 1 moves the clause outside the
+super admin exception, next to `propsCountersUnchanged()`. The migration uses the
+Admin SDK, which rules do not cover. The existing "a full save" rules test must
+still pass: it shows that the rule stays below the expression limit.
 
 ## 5. The migration
 
@@ -136,22 +140,26 @@ almost any field. So close or reload super admin tabs before step 6.
   is changed completely or not at all, and a join at the same moment is not lost.
 - If a person is in both places, the earlier join time is kept.
 - It moves every entry, also in a list of more than 100. The limit only stops new
-  joins.
+  joins. One transaction must hold the whole list, so the script skips a pool with
+  more than 400 entries and reports its id. We then decide what to do with it.
 - An entry without a usable email: the script skips that whole pool and reports
   its id. It drops nothing without a decision.
 - It does not change `updatedAt`.
 - A second run finds nothing to do.
 
 **Triggers.** Each migrated pool gets one write, so the `pools/{poolId}` triggers
-run once for it. PR 1 must show with an emulator test that a write which only
-removes `waitlist` sends no email. The sweeps file lists the triggers.
+run once for it. They do not all stop early: `syncParticipantIndices` does not
+check first that the squares changed. PR 1 must test each trigger in the sweeps
+file with a write that only removes `waitlist`. Each must do nothing, or write only
+the values that are there already. None may send an email.
 
 **Before `--commit`:** a full Firestore export, as for the Squares reopening.
 Kevin runs the export and the script. The agent does not write production data.
 
 ## 6. How we prove it worked
 
-1. A second dry run reports 0 pools.
+1. A second dry run reports 0 pools. Run it again just before PR 2: PR 2 must not
+   deploy while any pool still has the old field.
 2. A read of a migrated pool **without a login** shows no `waitlist` field, and a
    read of its `waitlist` subcollection is refused.
 3. The moved, merged and skipped counts add up to the dry run's total.
@@ -166,7 +174,8 @@ Kevin runs the export and the script. The agent does not write production data.
 admin; "Clear List" with 100 entries in one batch); emulator tests for join,
 duplicate in either place, full list across both places, release mail without
 repeats, and pool deletion; a test of the migration planner; and an invariant test
-that fails if code writes `waitlist` to a pool document again.
+that fails if code writes `waitlist` to a pool document again. The rules test also shows
+that a super admin cannot put names back in the old field.
 
 ## 7. Undo
 

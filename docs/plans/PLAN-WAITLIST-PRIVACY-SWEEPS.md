@@ -16,7 +16,7 @@ git grep -n -i waitlist -- src functions/src shared firestore.rules functions/sc
 | `functions/src/reminders.ts:543` | empty `if` block | remove |
 | `functions/src/reminders.ts:565-582` | mails each entry; audit log holds a count only | change |
 | `functions/src/poolOps.ts:144` | pool creation refuses the field | keep |
-| `firestore.rules:693,702` | a manager may only remove | keep (plan §4) |
+| `firestore.rules:693,702` | a manager may only remove; a super admin is exempt | change (plan §4) |
 | `src/components/AdminPanel.tsx:1092-1130` | shows, clears, removes | change |
 | `src/components/Grid.tsx:1030` | public count | D1 |
 | `src/components/routes/PoolRoute.tsx:507` | duplicate check in the browser | remove |
@@ -37,7 +37,8 @@ On `pools/{poolId}`: `onPoolParticipantChange` (`billing.ts`),
 `syncParticipantIndices` (`participant.ts`), `creditReferralOnPayment`
 (`referral.ts`), `onPoolRosterFieldsChange` (`rosterAggregate.ts`), `onPoolLocked`
 (`statsTrigger.ts`), `onSquareReleased` (`waitlist.ts`), and `onGameComplete`
-(`postGameEmail.ts`). The emulator test in plan §5 covers them.
+(`postGameEmail.ts`). The
+emulator tests in plan §5 must cover each one, for writes as well as emails.
 
 **There is no delete trigger on pools.** This is the reason for D3.
 
