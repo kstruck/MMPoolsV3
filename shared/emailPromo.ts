@@ -1,11 +1,10 @@
 /**
  * The marketing blurb at the bottom of every member-facing email.
  *
- * ONE definition for both senders: the Cloud Functions template
- * (`functions/src/emailStyles.ts` → `renderEmailHtml`, every server email) and
- * the browser sender (`src/services/emailService.ts`, squares confirmations,
- * welcome mail, contact replies). They used to carry two copies of the same
- * sentence (Kevin, 2026-09-16: "Add a blurb at the bottom of each email").
+ * ONE definition, used by the Cloud Functions template
+ * (`functions/src/emailStyles.ts` → `renderEmailHtml`), which every email goes
+ * through (Kevin, 2026-09-16: "Add a blurb at the bottom of each email"). The
+ * browser had a second sender until 2026-12-20; the rules refused its writes.
  *
  * SEASONAL SPECIALS ARE THE PLANNED NEXT STEP (Kevin, 2026-09-16 — e.g. "Save
  * 20% — Thanksgiving Special, limited time"). This module is shaped for it and

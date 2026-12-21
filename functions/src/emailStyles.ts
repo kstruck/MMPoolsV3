@@ -1,6 +1,5 @@
 
-// Shared email styles matching the frontend Service (Light Theme)
-// Based on src/services/emailService.ts
+// The one HTML template for email. Every email is sent by the server.
 
 import { activeEmailPromo, renderEmailPromoHtml } from "./shared/emailPromo";
 

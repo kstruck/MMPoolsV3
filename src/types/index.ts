@@ -611,7 +611,6 @@ export interface User {
   referralCount?: number; // Number of users this user has referred
   createdAt?: number; // Timestamp of account creation
   emailVerified?: boolean; // Is email verified by Firebase?
-  welcomeEmailSent?: boolean; // Has the welcome email been sent?
   updatedAt?: number; // Timestamp of last profile update
   lastLogin?: number | { seconds: number; nanoseconds: number }; // Last login timestamp
   referralCredits?: number; // Successful paying pool manager recruits

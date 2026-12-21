@@ -50,7 +50,7 @@ export interface FieldLabelProps
  * 2. **With no `htmlFor` it renders a `<span>`, not a `<label>`.** A label
  *    associated with no control announces to a screen reader as a stray
  *    string. EVERY existing caller of this component is in exactly that state
- *    — `ContactPage`, `SupportPage`, `HowItWorksPage`, `PlayoffSettingsModal`
+ *    — `ContactPage`, `HowItWorksPage`, `PlayoffSettingsModal`
  *    and, until T4, all 33 of `NFLManagerView`'s — so this is a fix for them
  *    too, not only for the file that prompted it.
  *
