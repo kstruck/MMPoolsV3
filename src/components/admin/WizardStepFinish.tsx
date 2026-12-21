@@ -1,5 +1,6 @@
 import React from 'react';
 import { Users, Mail, Lock, Hammer, RefreshCw } from 'lucide-react';
+import { wantsClaimEmail } from '@shared/squaresClaim';
 import type { GameState } from '../../types';
 
 interface WizardStepFinishProps {
@@ -47,7 +48,7 @@ export const WizardStepFinish: React.FC<WizardStepFinishProps> = ({
                             <div>
                                 <label htmlFor="wizardstepfinish-user-picks-confirmation-48" className="block font-display font-bold uppercase text-[12px] tracking-[0.08em] text-[color:var(--text)] mb-1.5">User Picks Confirmation</label>
                                 <select id="wizardstepfinish-user-picks-confirmation-48"
-                                    value={gameState.emailConfirmation}
+                                    value={wantsClaimEmail(gameState) ? 'Email Confirmation' : 'No Email Confirmation'}
                                     onChange={(e) => updateConfig({ emailConfirmation: e.target.value })}
                                     className="w-full rounded-md border-[1.5px] border-line bg-page px-3.5 py-2.5 font-body text-sm text-[color:var(--text)] cursor-pointer transition-colors focus:border-navy-600 focus:bg-surface focus:outline-none"
                                 >

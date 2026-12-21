@@ -312,6 +312,18 @@ export function claimRefusalMessage(refusal: ClaimRefusal): string {
 }
 
 /**
+ * Does this pool email a player who claims squares?
+ *
+ * ON UNLESS THE ORGANIZER TURNED IT OFF. The setting is a string from the first
+ * pool form, whose default was on. The current wizard does not send the field at
+ * all, so a missing value must read as the default, not as "off".
+ */
+export function wantsClaimEmail(pool: { emailConfirmation?: unknown } | null | undefined): boolean {
+  const v = pool?.emailConfirmation;
+  return v == null || v === '' || v === true || v === 'true' || v === 'Email Confirmation';
+}
+
+/**
  * Is the organizer entering these squares FOR SOMEBODY ELSE?
  *
  * The organizer is exempt from the per-player limit precisely so they can type
