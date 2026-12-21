@@ -35,4 +35,5 @@
 
 **Status:** no open finding. No round has reviewed the round 3 fix, which is one
 sentence. PR 1 gets its own review of the code. No second reviewer: Greptile is
-paused (no credits). Kevin has not approved the plan.
+paused (no credits). Kevin approved the plan on
+2026-12-21, with A for D1, D2 and D3.

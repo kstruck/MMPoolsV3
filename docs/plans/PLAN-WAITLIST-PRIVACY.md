@@ -1,7 +1,8 @@
 # PLAN: move waitlist names and emails off the public pool document
 
-> **STATUS: DRAFT, NOT APPROVED. Nothing is built.** Written 2026-12-21 against
-> `origin/main` @ `58ad2cf2`.
+> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A. Nothing is
+> built.** Each deploy and the migration still need their own approval (§4).
+> Written against `origin/main` @ `58ad2cf2`.
 >
 > Kevin: *"Plan only, no code: moving waitlist names and emails off the public
 > pool document. This touches production data, so write a PLAN file and ask me
@@ -86,6 +87,8 @@ was `failed`. The send-once key of `sendEmail`
 (`idempotencyKey`) stops a second copy to the people who already got one.
 
 ## 3. Decisions for Kevin
+
+**Ruled 2026-12-21: A for all three.**
 
 **D1. The line "N people are already on the waitlist" on the public page.**
 The number would need a new public field on the pool document. A settings page that
