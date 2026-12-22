@@ -410,7 +410,7 @@ const App: React.FC = () => {
               </>
             ) : <Navigate to="/" replace />
           } />
-          <Route path="/scoreboard" element={<Scoreboard user={user} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />} />
+          <Route path="/scoreboard" element={<Scoreboard onCreateSquaresPool={handleSquaresPoolCreate} user={user} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />} />
           <Route path="/odds/super-bowl-squares" element={
             <>
               <Header user={user} onOpenAuth={handleOpenAuth} onLogout={handleLogout} onCreatePool={handleCreatePoolClick} />
