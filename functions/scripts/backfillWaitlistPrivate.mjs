@@ -10,7 +10,7 @@
  *   node functions/scripts/backfillWaitlistPrivate.mjs             # dry run
  *   node functions/scripts/backfillWaitlistPrivate.mjs --commit
  *
- * Run in production on 2026-12-22 (6 pools, 6 people). Kept for a pool that is
+ * Run in production on 2026-12-22 UTC (6 pools, 6 people). Kept for a pool that is
  * restored from an older backup: the server no longer reads the old list.
  */
 import { createHash } from 'node:crypto';
