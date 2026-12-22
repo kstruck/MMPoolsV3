@@ -82,7 +82,10 @@ describe('the reminder pass threads the tally through EVERY send', () => {
       .filter((l) => /\bsendEmail\(/.test(l))
       .filter((l) => !/, tally\)/.test(l))
       // onWinnerComputed's results email — a trigger, outside the pass.
-      .filter((l) => !/subject, html, \{ category: 'results' \}\)/.test(l));
+      .filter((l) => !/subject, html, \{ category: 'results' \}\)/.test(l))
+      // notifyWaitlist: only the onSquareReleased trigger calls it. It throws on
+      // a failed send, and the trigger runs again.
+      .filter((l) => !/sendEmail\(db, entry\.email, emailSubject, html, \{$/.test(l));
     expect(untallied, `untallied sendEmail sites:\n${untallied.join('\n')}`).toEqual([]);
   });
 
