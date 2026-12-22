@@ -1,7 +1,9 @@
 # PLAN: move waitlist names and emails off the public pool document
 
-> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A. PR 1 is
-> written. Nothing is deployed.** Each deploy and the migration still need their own approval (§4).
+> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A. PR 1
+> (#925) is live. Kevin ran the migration on 2026-12-22: 6 people in 6 pools, none
+> skipped, and a second dry run found 0 pools. PR 2 removes the old reads. Its
+> deploy needs its own approval (§4), and the checks in §6 are not all done.**
 > Written against `origin/main` @ `58ad2cf2`.
 >
 > Kevin: *"Plan only, no code: moving waitlist names and emails off the public
@@ -198,6 +200,9 @@ that a super admin cannot put names back in the old field.
 - **After the migration:** the old code reads the array, so `--reverse` must copy
   the entries back, or no waitlist email goes out. This makes the emails public
   again. A fix to the new code is better than an undo.
+- **After PR 2:** the script has no `--reverse` any more. The server does not read
+  the old list, so it would only make the emails public. If a pool is restored from
+  a backup older than the migration, run the migration again.
 - **Lost data:** restore from the export, or from the 7-day recovery window.
 
 ## 8. Risks

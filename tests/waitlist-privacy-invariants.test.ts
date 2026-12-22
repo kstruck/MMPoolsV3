@@ -7,12 +7,12 @@ import { expect, it } from 'vitest';
 const files = execFileSync('git', ['ls-files', 'src', 'functions/src', 'shared'], { encoding: 'utf8' })
   .split('\n').filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && !/\.test\.tsx?$/.test(f));
 
-it('no code uses a waitlist field of a pool, except the reader of old pools', () => {
+it('no code uses a waitlist field of a pool', () => {
   const use = /\.waitlist\b|(?<!["'`])\bwaitlist\??\s*:/;
   expect(use.test('pool.waitlist')).toBe(true);
   expect(use.test('update({ waitlist: [] })')).toBe(true);
   expect(files.length).toBeGreaterThan(100);
-  expect(files.filter((f) => use.test(readFileSync(f, 'utf8')))).toEqual(['functions/src/lib/waitlistEntries.ts']);
+  expect(files.filter((f) => use.test(readFileSync(f, 'utf8')))).toEqual([]);
 });
 
 it('a pool cannot be created with the field', () => {

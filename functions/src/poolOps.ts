@@ -138,10 +138,9 @@ const PRIVILEGED_POOL_FIELDS = [
     // envelope cannot write an unvalidated `couponCode` to the pool's top level,
     // where nothing would ever check it but a reader might trust it.
     'couponCode',
-    // The old public waitlist. The server still mails these addresses until the
-    // migration has run (lib/waitlistEntries.ts), so a creator who could seed it
-    // would have a mailing list with our name on it. Names and emails must never
-    // be on this public document again, so it stays listed after that.
+    // The old public waitlist. Nothing reads it now (lib/waitlistEntries.ts holds
+    // the private one), but names and emails must never be on this public
+    // document again, so it stays listed.
     'waitlist',
 ];
 
