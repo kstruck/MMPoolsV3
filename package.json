@@ -70,6 +70,7 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
+    "jsdom": { "parse5": "8.1.1" },
     "react-helmet-async": {
       "react": "$react",
       "react-dom": "$react-dom"
