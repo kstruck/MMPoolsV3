@@ -222,7 +222,6 @@ export interface GameState {
     status?: 'DRAFT' | 'LOCKED' | 'LIVE' | 'FINAL';
     manualScoreOverride?: boolean;
     reminders?: ReminderSettings; // Simplified for backend
-    waitlist?: WaitlistEntry[];
 
     // Prop Bets / Side Hustle
     props?: {
@@ -236,6 +235,7 @@ export interface GameState {
     entryCount?: number;
 }
 
+/** One document in /pools/{poolId}/waitlist. Never on the public pool document. */
 export interface WaitlistEntry {
     email: string;
     name: string;
