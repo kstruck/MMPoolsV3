@@ -4,7 +4,7 @@ import { maskEmail } from "./lib/maskPii";
 import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 // Fixed imports
-import { GameState, NotificationLog, Square, AuditLogEvent, Pool, PlayoffPool, PropsPool, AuditEventType, PlayoffEntry, BracketPool, User, BracketEntry, NFLGame, NFLPickemPool, NFLSurvivorPool, NFLMarginPool, NFLPickemEntry, SurvivorEntry, MarginEntry } from "./types";
+import { GameState, NotificationLog, Square, AuditLogEvent, Pool, PlayoffPool, PropsPool, AuditEventType, PlayoffEntry, BracketPool, User, BracketEntry, NFLGame, NFLPickemPool, NFLSurvivorPool, NFLMarginPool, NFLPickemEntry, SurvivorEntry, MarginEntry, WaitlistEntry } from "./types";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { isOptedOut, buildUnsubUrl, getPrefs, EmailCategory } from "./emailPrefs";
 import { courierAuthToken, sendCourierSMS } from "./notifications/smsService";
@@ -173,8 +173,10 @@ async function logAudit(db: admin.firestore.Firestore, poolId: string, message: 
         message,
         severity: "INFO",
         actor: { uid: "SYSTEM", role: "SYSTEM", label: "SmartReminders" },
-        payload,
-        dedupeKey: payload?.dedupeKey as string | undefined
+        // Left out when absent: Firestore refuses `undefined`, and the error
+        // used to skip whatever came after the log line (the host's email).
+        ...(payload && { payload }),
+        ...(payload?.dedupeKey ? { dedupeKey: payload.dedupeKey as string } : {}),
     };
     await auditRef.set(event);
 }
@@ -539,10 +541,7 @@ export async function checkPaymentReminders(db: admin.firestore.Firestore, pool:
                     autoReleaseHours: settings.autoReleaseHours
                 });
 
-                // Notify waitlist if any
-                if (pool.waitlist && pool.waitlist.length > 0) {
-                    // Waitlist notification is now handled by the onSquareReleased trigger.
-                }
+                // The waitlist is mailed by the onSquareReleased trigger.
 
                 // Notify host
                 const emailBody = `
@@ -562,8 +561,18 @@ export async function checkPaymentReminders(db: admin.firestore.Firestore, pool:
 }
 
 // --- WAITLIST NOTIFICATION ---
-export async function notifyWaitlist(db: admin.firestore.Firestore, pool: GameState, releasedCount: number, tally?: DeliveryTally) {
-    if (!pool.waitlist || pool.waitlist.length === 0) return;
+/**
+ * Tries everybody, then THROWS when an email could not be queued, so that the
+ * trigger runs again. `eventId` makes each email send-once for one release.
+ */
+export async function notifyWaitlist(
+    db: admin.firestore.Firestore,
+    pool: { id: string; name: string },
+    people: Map<string, WaitlistEntry>,
+    releasedCount: number,
+    eventId: string,
+) {
+    if (people.size === 0) return;
 
     const emailSubject = `Squares Available: ${pool.name}`;
     const emailBody = `
@@ -572,12 +581,18 @@ export async function notifyWaitlist(db: admin.firestore.Firestore, pool: GameSt
     `;
     const html = renderEmailHtml(`Squares Available!`, emailBody, `${BASE_URL}/pool/${pool.id}`, 'Claim Squares Now');
 
-    for (const entry of pool.waitlist) {
-        await sendEmail(db, entry.email, emailSubject, html, { category: 'announcements' }, tally);
+    let failed = 0;
+    for (const [entryId, entry] of people) {
+        const outcome = await sendEmail(db, entry.email, emailSubject, html, {
+            category: 'announcements',
+            idempotencyKey: `waitlist-${eventId}-${entryId}`,
+        });
+        if (outcome === 'failed') failed++;
     }
+    if (failed > 0) throw new Error(`[Waitlist] ${failed} of ${people.size} emails were not queued for pool ${pool.id}`);
 
-    await logAudit(db, pool.id, `Notified ${pool.waitlist.length} waitlisted users about ${releasedCount} released squares`, 'NOTIFICATION_SENT', {
-        waitlistCount: pool.waitlist.length,
+    await logAudit(db, pool.id, `Notified ${people.size} waitlisted users about ${releasedCount} released squares`, 'NOTIFICATION_SENT', {
+        waitlistCount: people.size,
         releasedCount
     });
 }

@@ -1,12 +1,15 @@
 import * as functions from "firebase-functions/v2";
 import { requireQuota, takeQuota, callerIp, HOUR_MS, DAY_MS } from "./lib/callerQuota";
-import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 
-import { sendEmail } from "./reminders";
+import { onDocumentDeleted, onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { sendEmail, notifyWaitlist } from "./reminders";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { validated } from "./lib/validated";
 import { joinWaitlistSchema } from "./schemas/reminderWaitlist";
+import { WAITLIST, waitlistEntryId, legacyWaitlist, getWaitlist } from "./lib/waitlistEntries";
+import { GameState } from "./types";
+import { SQUARE_PRIVATE } from "./squarePrivate";
 
 /** One full grid's worth of people waiting for one full grid. */
 export const MAX_WAITLIST = 100;
@@ -42,33 +45,29 @@ export const joinWaitlist = validated(
                 throw new functions.https.HttpsError("failed-precondition", "This pool does not have a waitlist.");
             }
             poolName = poolData?.name || poolName;
-            const waitlist = poolData?.waitlist || [];
 
-            // Check if already on waitlist
-            const isAlreadyOnList = waitlist.some((entry: any) =>
-                String(entry?.email ?? "").toLowerCase() === email.toLowerCase()
-            );
+            // Private entries, plus the old public array until it is migrated.
+            const privateEntries = await t.get(poolRef.collection(WAITLIST).select());
+            const ids = new Set([
+                ...legacyWaitlist(poolData).map((e) => waitlistEntryId(e.email)),
+                ...privateEntries.docs.map((d) => d.id),
+            ]);
+            const entryId = waitlistEntryId(email);
 
-            if (isAlreadyOnList) {
+            if (ids.has(entryId)) {
                 throw new functions.https.HttpsError("already-exists", "You are already on the waitlist.");
             }
 
-            // The list lives on the pool document, which has a 1 MiB limit, and
-            // every released square mails the whole list.
-            if (waitlist.length >= MAX_WAITLIST) {
+            // Every released square mails the whole list.
+            if (ids.size >= MAX_WAITLIST) {
                 throw new functions.https.HttpsError("resource-exhausted", "The waitlist for this pool is full.");
             }
 
-            const entry = {
+            t.create(poolRef.collection(WAITLIST).doc(entryId), {
                 name: name.trim(),
                 email: email.trim(),
                 timestamp: Date.now(),
                 userId: request.auth?.uid || null // Optional: link to user if logged in
-            };
-
-            t.update(poolRef, {
-                waitlist: FieldValue.arrayUnion(entry),
-                updatedAt: FieldValue.serverTimestamp()
             });
         });
 
@@ -95,7 +94,7 @@ export const joinWaitlist = validated(
 
         return { success: true };
     } catch (error: any) {
-        console.error("Error joining waitlist:", error);
+        console.error("Could not join the waitlist", error);
         if (error instanceof functions.https.HttpsError) {
             throw error;
         }
@@ -104,12 +103,15 @@ export const joinWaitlist = validated(
     },
 );
 
-import { onDocumentUpdated } from "firebase-functions/v2/firestore";
-import { notifyWaitlist } from "./reminders";
-import { GameState } from "./types";
-import { SQUARE_PRIVATE } from "./squarePrivate";
+/** After this long "squares are available" is old news, and the retries stop. */
+const NOTIFY_WITHIN_MS = HOUR_MS;
 
-export const onSquareReleased = onDocumentUpdated("pools/{poolId}", async (event) => {
+/**
+ * `retry: true`: the waitlist is now a separate read, which can fail. Everything
+ * here is safe to run twice: the clean-up asks the live grid, and each email has
+ * a send-once key.
+ */
+export const onSquareReleased = onDocumentUpdated({ document: "pools/{poolId}", retry: true }, async (event) => {
     if (!event.data) return;
 
     const before = event.data.before.data() as GameState;
@@ -126,31 +128,41 @@ export const onSquareReleased = onDocumentUpdated("pools/{poolId}", async (event
             releasedIds.push(before.squares[i].id);
         }
     }
-    const releasedSquaresCount = releasedIds.length;
+    // Before any read: this runs on every write to every pool.
+    if (releasedIds.length === 0) return;
+
+    const db = admin.firestore();
+    const { poolId } = event.params;
+    const poolRef = db.collection("pools").doc(poolId);
 
     // Clean up PII for released squares regardless of how they were released.
-    // (Safe to run even if a release path already deleted the doc.)
-    if (releasedSquaresCount > 0) {
-        const cleanupDb = admin.firestore();
-        await Promise.all(releasedIds.map(id =>
-            cleanupDb.collection("pools").doc(event.params.poolId)
-                .collection(SQUARE_PRIVATE).doc(String(id)).delete()
-                .catch(err => console.error(`[SquarePrivate cleanup] Failed for #${id}:`, err))
-        ));
-    }
-
-    if (!after.waitlist || after.waitlist.length === 0) return;
-
-    if (releasedSquaresCount > 0) {
-        console.log(`[Waitlist] Detected ${releasedSquaresCount} released squares in pool ${event.params.poolId}. Notifying waitlist...`);
-        const db = admin.firestore();
-        try {
-            await notifyWaitlist(db, after, releasedSquaresCount);
-
-            // Note: If you want to automatically clear the waitlist or handle queuing logic,
-            // that logic could be added here. Currently, notifyWaitlist just sends emails.
-        } catch (e) {
-            console.error(`[Waitlist] Error notifying waitlist for pool ${event.params.poolId}:`, e);
+    // (Safe to run even if a release path already deleted the doc.) Only where
+    // the square is STILL free: on a late or repeated run somebody may have
+    // claimed it, and the document is then theirs.
+    await db.runTransaction(async (t) => {
+        const live = (await t.get(poolRef)).data() as GameState | undefined;
+        const taken = new Set((live?.squares ?? []).filter((s) => s.owner).map((s) => s.id));
+        for (const id of releasedIds) {
+            if (!taken.has(id)) t.delete(poolRef.collection(SQUARE_PRIVATE).doc(String(id)));
         }
+    }).catch((err) => console.error(`[SquarePrivate cleanup] Failed for pool ${poolId}:`, err));
+
+    if (Date.now() - Date.parse(event.time) > NOTIFY_WITHIN_MS) {
+        console.error(`[Waitlist] Gave up notifying the waitlist of pool ${poolId}: the release is too old.`);
+        return;
     }
+    const people = await getWaitlist(db, poolId, after);
+    await notifyWaitlist(db, { id: poolId, name: after.name }, people, releasedIds.length, event.id);
+});
+
+/**
+ * Firestore keeps the subcollections of a deleted document. Names, emails and
+ * phone numbers must not outlive their pool.
+ */
+export const onPoolDeleted = onDocumentDeleted({ document: "pools/{poolId}", retry: true }, async (event) => {
+    const db = admin.firestore();
+    const poolRef = db.collection("pools").doc(event.params.poolId);
+    // A pool put back from a backup before a late run of this event.
+    if ((await poolRef.get()).exists) return;
+    for (const sub of [WAITLIST, SQUARE_PRIVATE]) await db.recursiveDelete(poolRef.collection(sub));
 });

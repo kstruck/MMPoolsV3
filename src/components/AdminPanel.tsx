@@ -119,6 +119,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const unsub = dbService.subscribeToSquarePrivate(gameState.id, setSquarePrivate);
     return () => unsub();
   }, [gameState.id]);
+  // Waitlist names and emails, also private (PLAN-WAITLIST-PRIVACY).
+  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+  useEffect(() => {
+    if (!gameState.id) return;
+    const unsub = dbService.subscribeToWaitlist(gameState.id, setWaitlist);
+    return () => unsub();
+  }, [gameState.id]);
+  const removeFromWaitlist = async (entries: WaitlistEntry[]) => {
+    try {
+      await dbService.removeFromWaitlist(gameState.id, entries.map((e) => e.id));
+    } catch (error) {
+      logger.error('Waitlist removal failed', error);
+      toast.error('The waitlist was not changed. Please try again.');
+    }
+  };
   // Contact info for a player = the private record of their first square.
   const contactFor = (squares: Square[]): PlayerDetails | undefined => {
     for (const s of squares) {
@@ -1089,18 +1104,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Waitlist Section - Added for visibility */}
-            {gameState.waitlist && gameState.waitlist.length > 0 && (
+            {waitlist.length > 0 && (
               <div className="bg-card border border-line rounded-xl overflow-hidden mb-6">
                 <div className="p-4 border-b border-line bg-surface flex justify-between items-center">
                   <h3 className="font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] flex items-center gap-2">
                     <Clock size={18} className="text-gold-500" /> Waitlist
-                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 text-xs px-2 py-0.5 rounded-full border border-gold-500/20 num">{gameState.waitlist.length}</span>
+                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 text-xs px-2 py-0.5 rounded-full border border-gold-500/20 num">{waitlist.length}</span>
                   </h3>
-                  <button onClick={() => updateConfig({ waitlist: [] })} className="text-xs font-display font-bold uppercase tracking-[0.05em] text-brandred-600 hover:text-brandred-500">Clear List</button>
+                  <button onClick={() => removeFromWaitlist(waitlist)} className="text-xs font-display font-bold uppercase tracking-[0.05em] text-brandred-600 hover:text-brandred-500">Clear List</button>
                 </div>
                 <div className="divide-y divide-line">
-                  {gameState.waitlist.map((entry: WaitlistEntry, idx: number) => (
-                    <div key={idx} className="p-4 flex items-center justify-between hover:bg-surface transition-colors">
+                  {waitlist.map((entry, idx) => (
+                    <div key={entry.id} className="p-4 flex items-center justify-between hover:bg-surface transition-colors">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-surface border border-line flex items-center justify-center text-muted text-xs font-display font-bold num">
                           {idx + 1}
@@ -1116,11 +1131,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <div className="text-xs text-muted num">{new Date(entry.timestamp).toLocaleDateString()}</div>
                         </div>
                         <button
-                          onClick={() => {
-                            const newList = [...gameState.waitlist!];
-                            newList.splice(idx, 1);
-                            updateConfig({ waitlist: newList });
-                          }}
+                          onClick={() => removeFromWaitlist([entry])}
                           className="text-faint hover:text-brandred-600 transition-colors p-2"
                           title="Remove from waitlist"
                         >

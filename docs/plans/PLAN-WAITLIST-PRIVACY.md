@@ -1,7 +1,7 @@
 # PLAN: move waitlist names and emails off the public pool document
 
-> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A. Nothing is
-> built.** Each deploy and the migration still need their own approval (§4).
+> **STATUS: APPROVED by Kevin 2026-12-21, D1 = A, D2 = A, D3 = A. PR 1 is
+> written. Nothing is deployed.** Each deploy and the migration still need their own approval (§4).
 > Written against `origin/main` @ `58ad2cf2`.
 >
 > Kevin: *"Plan only, no code: moving waitlist names and emails off the public
@@ -59,9 +59,10 @@ triggers.
 | File | Change |
 |---|---|
 | `functions/src/waitlist.ts` `joinWaitlist` | In one transaction: read the pool, read the subcollection, refuse a duplicate or a full list, create the entry. Limits and the confirmation email stay as they are |
-| `functions/src/waitlist.ts` `onSquareReleased` | When squares were released, read the subcollection and mail it. It must read only after it finds a released square: it runs on every pool write. Turn retry on, and give each email a send-once key made from the event id and the entry id |
+| `functions/src/waitlist.ts` `onSquareReleased` | When squares were released, read the subcollection and mail it. It must read only after it finds a released square: it runs on every pool write. Turn retry on, and give each email a send-once key made from the event id and the entry id. Stop after one hour: the news is old. The clean-up of `squarePrivate` in the same trigger must then ask the live grid, or a late run deletes the details of a new owner |
 | `functions/src/waitlist.ts` new `onPoolDeleted` | Delete the entries when a pool is deleted, in pages, with retry on. A second run does no harm. See D3 |
 | `functions/src/index.ts` | Export `onPoolDeleted`. Without the export, the deploy creates no trigger |
+| `functions/src/reminders.ts` `logAudit` | Found while building: it writes `undefined`, which Firestore refuses. So the audit line after a waitlist mailing failed, and the host never got the "squares auto-released" email. Leave the empty field out |
 | `functions/src/reminders.ts` `notifyWaitlist` | Takes the entries as an argument. Remove the empty `if` block at line 543 |
 | `firestore.rules` | One new `match /waitlist/{entryId}` block. The "remove only" clause for the old array stays, and now covers super admins too (§4) |
 | `src/components/AdminPanel.tsx` | Subscribe to the subcollection, as it does for `squarePrivate`. The buttons delete documents |
@@ -161,7 +162,9 @@ still pass: it shows that the rule stays below the expression limit.
 run once for it. They do not all stop early: `syncParticipantIndices` does not
 check first that the squares changed. PR 1 must test each trigger in the sweeps
 file with a write that only removes `waitlist`. Each must do nothing, or write only
-the values that are there already. None may send an email.
+the values that are there already. None may send an email. One exception:
+`syncParticipantIndices` stamps `joinedAt` and `lastActiveAt` again for each player.
+It does that on every write to the pool, and each waitlist join did it too.
 
 **Before `--commit`:** a full Firestore export, as for the Squares reopening.
 Kevin runs the export and the script. The agent does not write production data.

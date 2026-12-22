@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as admin from 'firebase-admin'; // Use real admin for types/static values
-import { checkPaymentReminders, notifyWaitlist } from '../functions/src/reminders';
-import { GameState, Square, WaitlistEntry } from '../functions/src/types';
+import { checkPaymentReminders } from '../functions/src/reminders';
+import { GameState, Square } from '../functions/src/types';
 
 // Mock dependencies
 vi.mock('../functions/src/audit', () => ({
@@ -47,7 +47,6 @@ describe('Auto-Release Logic', () => {
         managerName: 'Admin',
         contactEmail: 'admin@example.com',
         squares: [],
-        waitlist: [],
         reminders: {
             payment: { enabled: true, autoRelease: true, autoReleaseHours: 24, repeatEveryHours: 24, notifyUsers: true, graceMinutes: 0 },
             lock: { enabled: true, lockAt: Date.now() + 100000, scheduleMinutes: [60] }
@@ -169,36 +168,6 @@ describe('Auto-Release Logic', () => {
         const updateCalls = mockUpdate.mock.calls;
         const checkCall = updateCalls.find(call => call[1].squares);
         expect(checkCall).toBeUndefined();
-    });
-
-    it('should notify waitlist when squares are released', async () => {
-        const now = Date.now();
-        const reservedAt = now - (25 * 60 * 60 * 1000);
-        const square = createSquare(1, 'UserA', reservedAt, false);
-        const waitlistEntry: WaitlistEntry = { email: 'wait@example.com', name: 'Wait', timestamp: now };
-
-        const pool = createPool({
-            squares: [square],
-            waitlist: [waitlistEntry]
-        });
-
-        mockGenericGet.mockResolvedValue({
-            exists: true,
-            data: () => pool
-        });
-
-        await notifyWaitlist(mockDb, pool, 1);
-
-        // Expect add to be called for the email
-        // Note: mockAdd is called on collection('mail')
-        // We can inspect mockAdd calls.
-        const addCalls = mockAdd.mock.calls;
-
-        const waitlistEmail = addCalls.find(call => call[0].to === 'wait@example.com');
-        expect(waitlistEmail).toBeDefined();
-        if (waitlistEmail) {
-            expect(waitlistEmail[0].message.subject).toContain('Squares Available');
-        }
     });
 
     it('should notify the host when squares are released', async () => {

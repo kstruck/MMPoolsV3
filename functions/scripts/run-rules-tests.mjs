@@ -47,7 +47,7 @@ process.chdir(repoRoot);
 // 20 as of PLAN-USERS-CREATE-ENTITLEMENT-GUARD (usersEntitlementFields.rules.test.mjs).
 // Both branches said 19, each for its own file; the merge recounted the folder.
 // 22 as of PLAN-SECURITY-HARDENING (userProfileFields, clientWritePayloads).
-const MIN_FILES = 22;
+const MIN_FILES = 23;
 // Every test file initialises rules-unit-testing with this project id.
 const PROJECT_ID = 'gridiron-gamble-uzuqo';
 const host = process.env.FIRESTORE_EMULATOR_HOST;

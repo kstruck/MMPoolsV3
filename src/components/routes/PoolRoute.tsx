@@ -504,9 +504,6 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
     };
 
     const handleJoinWaitlist = async (name: string, email: string) => {
-        if (squaresPool.waitlist?.some(w => w.email.toLowerCase() === email.toLowerCase())) {
-            return { success: false, message: 'You are already on the waitlist!' };
-        }
         try {
             await dbService.joinWaitlist(squaresPool.id, { email, name, timestamp: Date.now() });
             return { success: true, message: 'You have been added to the waitlist!' };

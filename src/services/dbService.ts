@@ -14,8 +14,8 @@ import {
     Timestamp,
     orderBy,
     limit,
-    arrayUnion,
-    addDoc
+    addDoc,
+    writeBatch
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions } from "../firebase";
@@ -59,7 +59,7 @@ import { stripEmptyCallableFields } from "./callableParams";
 import { splitPoolPassword } from "./poolPasswordPayload";
 import { prepareUpdatePayload } from "./firestoreUpdatePayload";
 export { db };
-import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap } from "../types";
+import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap, WaitlistEntry } from "../types";
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
 import type { PublicProfile } from "@shared/profile";
@@ -576,23 +576,6 @@ export const dbService = {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.MEDIUM,
                 context: { operation: 'archivePool', poolId, archive }
-            });
-            throw error;
-        }
-    },
-
-    addToWaitlist: async (poolId: string, email: string, name: string) => {
-        try {
-            const poolRef = doc(db, "pools", poolId);
-            const waitlistEntry = { email, name, timestamp: Date.now() };
-            await updateDoc(poolRef, {
-                waitlist: arrayUnion(waitlistEntry),
-                updatedAt: Timestamp.now()
-            });
-        } catch (error) {
-            await errorHandler.handleError(error, {
-                severity: ErrorSeverity.LOW,
-                context: { operation: 'addToWaitlist', poolId, email }
             });
             throw error;
         }
@@ -1203,10 +1186,28 @@ export const dbService = {
         } catch (error) {
             await errorHandler.handleError(error, {
                 severity: ErrorSeverity.LOW,
-                context: { operation: 'joinWaitlist', poolId, entry }
+                context: { operation: 'joinWaitlist', poolId }
             });
             throw error;
         }
+    },
+
+    // Names and emails, readable only by the owner, the manager and a SuperAdmin.
+    subscribeToWaitlist: (poolId: string, callback: (entries: WaitlistEntry[]) => void) =>
+        onSnapshot(collection(db, 'pools', poolId, 'waitlist'), (snap) => {
+            callback(snap.docs
+                .map((d) => ({ ...(d.data() as Omit<WaitlistEntry, 'id'>), id: d.id }))
+                .sort((a, b) => a.timestamp - b.timestamp));
+        }, (error) => {
+            logger.error('[dbService] subscribeToWaitlist error:', error);
+            callback([]);
+        }),
+
+    /** Removes exactly these people. Somebody who joined a moment ago stays. */
+    removeFromWaitlist: async (poolId: string, entryIds: string[]): Promise<void> => {
+        const batch = writeBatch(db);
+        for (const id of entryIds) batch.delete(doc(db, 'pools', poolId, 'waitlist', id));
+        await batch.commit();
     },
 
     // --- CLOUD FUNCTIONS ---
