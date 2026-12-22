@@ -1,3 +1,4 @@
+import { ScoreboardPoolInvite } from './ScoreboardPoolInvite';
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Trophy, PlayCircle, Calendar, Radio, Clock, Shield, GraduationCap, Volleyball } from 'lucide-react';
 import { Header } from './Header';
@@ -50,13 +51,15 @@ interface ScoreboardProps {
     onOpenAuth: () => void;
     onLogout: () => void;
     onCreatePool: () => void;
+    onCreateSquaresPool: () => void;
 }
 
 export const Scoreboard: React.FC<ScoreboardProps> = ({
     user,
     onOpenAuth,
     onLogout,
-    onCreatePool
+    onCreatePool,
+    onCreateSquaresPool
 }) => {
     // ponytail: fixed default, not season-aware. A date-driven default (NFL Aug-Feb,
     // basketball Mar-Apr) is the better shape; add it when the off-season lands.
@@ -488,6 +491,10 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
                         <Volleyball size={16} /> NCAA Basketball
                     </button>
                 </div>
+
+                {activeTab !== 'basketball' && (
+                    <ScoreboardPoolInvite user={user} onCreatePool={onCreatePool} onCreateSquaresPool={onCreateSquaresPool} />
+                )}
 
                 {/* Error State */}
                 {error && (
