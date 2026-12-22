@@ -9,10 +9,9 @@
  *   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\keys\mmp.json"
  *   node functions/scripts/backfillWaitlistPrivate.mjs             # dry run
  *   node functions/scripts/backfillWaitlistPrivate.mjs --commit
- *   node functions/scripts/backfillWaitlistPrivate.mjs --reverse   # undo, dry run
  *
- * ⚠️ --reverse --commit makes the names and emails PUBLIC again. It is only for
- * putting back the code from before this change (plan §7).
+ * Run in production on 2026-12-22 UTC (6 pools, 6 people). Kept for a pool that is
+ * restored from an older backup: the server no longer reads the old list.
  */
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -80,33 +79,9 @@ export async function migrate(db, { commit = false, log = console.log } = {}) {
     return total;
 }
 
-export async function reverse(db, { commit = false, log = console.log } = {}) {
-    const total = { pools: 0, people: 0 };
-    const pools = await db.collection('pools').select().get();
-    for (const { ref } of pools.docs) {
-        const people = await db.runTransaction(async (t) => {
-            const pool = await t.get(ref);
-            const entries = await t.get(ref.collection(WAITLIST));
-            if (!pool.exists || entries.empty) return 0;
-            const list = pool.get(WAITLIST) ?? [];
-            const there = new Set(list.map((e) => entryId(String(e?.email ?? ''))));
-            if (commit) {
-                t.update(ref, { [WAITLIST]: [...list, ...entries.docs.filter((d) => !there.has(d.id)).map((d) => d.data())] });
-                for (const d of entries.docs) t.delete(d.ref);
-            }
-            return entries.size;
-        });
-        if (!people) continue;
-        total.pools++;
-        total.people += people;
-        log(`${commit ? 'PUT BACK' : 'WOULD PUT BACK'} pool ${ref.id}: ${people} entries`);
-    }
-    return total;
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const args = process.argv.slice(2);
-    const unknown = args.filter((a) => !['--commit', '--reverse'].includes(a));
+    const unknown = args.filter((a) => a !== '--commit');
     if (unknown.length) { console.error(`Unknown option: ${unknown.join(' ')}`); process.exit(2); }
     const commit = args.includes('--commit');
     const emulator = !!process.env.FIRESTORE_EMULATOR_HOST;
@@ -116,9 +91,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         process.exit(2);
     }
     admin.initializeApp(emulator ? { projectId } : { projectId, credential: admin.credential.applicationDefault() });
-    const what = args.includes('--reverse') ? reverse : migrate;
-    console.log(`=== ${what === reverse ? 'PUT BACK the public waitlist' : 'Move the waitlist'}: ${commit ? 'COMMIT' : 'DRY RUN'}, project ${projectId}${emulator ? ' (emulator)' : ''} ===`);
-    what(admin.firestore(), { commit }).then((total) => {
+    console.log(`=== Move the waitlist: ${commit ? 'COMMIT' : 'DRY RUN'}, project ${projectId}${emulator ? ' (emulator)' : ''} ===`);
+    migrate(admin.firestore(), { commit }).then((total) => {
         console.log('TOTAL', JSON.stringify(total));
         console.log(commit ? 'Done.' : 'No writes were made.');
         process.exit(0);

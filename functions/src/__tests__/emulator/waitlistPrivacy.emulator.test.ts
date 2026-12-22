@@ -11,7 +11,7 @@ import { onPoolRosterFieldsChange } from '../../rosterAggregate';
 import { onPoolLocked } from '../../statsTrigger';
 import { onGameComplete } from '../../postGameEmail';
 // @ts-expect-error a plain script, without types
-import { migrate, reverse, entryId, planPool, MAX_ENTRIES } from '../../../scripts/backfillWaitlistPrivate.mjs';
+import { migrate, entryId, planPool, MAX_ENTRIES } from '../../../scripts/backfillWaitlistPrivate.mjs';
 
 /** PLAN-WAITLIST-PRIVACY: names and emails stay off the public pool document. */
 const test = ftest();
@@ -47,16 +47,15 @@ describe('joinWaitlist', () => {
     expect(docs[0].data()).toMatchObject({ name: 'Al', email: 'Al@Example.com', userId: null });
   });
 
-  it('finds a duplicate in the private place and in the old array', async () => {
-    await ref.set(grid({}, { waitlist: [person(1)] }));
+  it('finds a duplicate, also in other capitals', async () => {
+    await ref.set(grid({}));
     await add(2);
-    await expect(call('P1@example.com')).rejects.toThrow(/already on the waitlist/);
     await expect(call('P2@example.com')).rejects.toThrow(/already on the waitlist/);
   });
 
-  it('counts both places toward the limit, and a person in both only once', async () => {
-    await ref.set(grid({}, { waitlist: Array.from({ length: MAX_WAITLIST - 1 }, (_, i) => person(i)) }));
-    await add(0);
+  it('stops at the limit', async () => {
+    await ref.set(grid({}));
+    await Promise.all(Array.from({ length: MAX_WAITLIST - 1 }, (_, i) => add(i)));
     await call('last@example.com');
     await expect(call('late@example.com')).rejects.toThrow(/full/);
   });
@@ -64,13 +63,14 @@ describe('joinWaitlist', () => {
 
 describe('onSquareReleased', () => {
   const before = grid({ 3: 'Al', 4: 'Bo' });
-  const after = grid({ 4: 'Bo' }, { waitlist: [person(1), person(2)] });
+  const after = grid({ 4: 'Bo' });
 
-  it('mails both places, once for each person, also when the event runs twice', async () => {
-    await ref.set(after);
-    await add(2); await add(3);
-    await fire(onSquareReleased, before, after);
-    await fire(onSquareReleased, before, after);
+  it('mails each person once, also when the event runs twice, and ignores an old public list', async () => {
+    const old = { ...after, waitlist: [person(9)] };
+    await ref.set(old);
+    await add(1); await add(2); await add(3);
+    await fire(onSquareReleased, before, old);
+    await fire(onSquareReleased, before, old);
     expect(await mailTo()).toEqual(['p1@example.com', 'p2@example.com', 'p3@example.com']);
     const audit = (await ref.collection('audit').get()).docs.map((d) => d.data());
     expect(audit[0]).toMatchObject({ type: 'NOTIFICATION_SENT', payload: { waitlistCount: 3, releasedCount: 1 } });
@@ -81,6 +81,7 @@ describe('onSquareReleased', () => {
 
   it('fails, so that it runs again, when an email was not queued; the others go out', async () => {
     await ref.set(after);
+    await add(1); await add(2);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const real = db.collection.bind(db);
     let failed = false;
@@ -96,6 +97,7 @@ describe('onSquareReleased', () => {
 
   it('stops trying when the release is old', async () => {
     await ref.set(after);
+    await add(1);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await fire(onSquareReleased, before, after, { time: new Date(Date.now() - 2 * 3600e3).toISOString() });
     expect(await mailTo()).toEqual([]);
@@ -164,16 +166,6 @@ describe('the migration', () => {
     expect((await ref.get()).data()).toEqual(pool);
     expect(planPool(Array.from({ length: MAX_ENTRIES + 1 }, (_, i) => person(i)), new Map()).skip).toMatch(/more than/);
     expect(planPool('text', new Map()).skip).toMatch(/not a list/);
-  });
-
-  it('can be undone', async () => {
-    await ref.set(grid({}, { waitlist: [person(1)] }));
-    await add(2);
-    expect(await reverse(db, quiet)).toEqual({ pools: 1, people: 1 });
-    expect((await list.get()).size).toBe(1);
-    await reverse(db, { commit: true, ...quiet });
-    expect((await ref.get()).data()!.waitlist).toEqual([person(1), person(2)]);
-    expect((await list.get()).size).toBe(0);
   });
 
   it('wakes the pool triggers without an email and without a new value', async () => {

@@ -7,7 +7,7 @@ import { sendEmail, notifyWaitlist } from "./reminders";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
 import { validated } from "./lib/validated";
 import { joinWaitlistSchema } from "./schemas/reminderWaitlist";
-import { WAITLIST, waitlistEntryId, legacyWaitlist, getWaitlist } from "./lib/waitlistEntries";
+import { WAITLIST, waitlistEntryId, getWaitlist } from "./lib/waitlistEntries";
 import { GameState } from "./types";
 import { SQUARE_PRIVATE } from "./squarePrivate";
 
@@ -46,20 +46,15 @@ export const joinWaitlist = validated(
             }
             poolName = poolData?.name || poolName;
 
-            // Private entries, plus the old public array until it is migrated.
-            const privateEntries = await t.get(poolRef.collection(WAITLIST).select());
-            const ids = new Set([
-                ...legacyWaitlist(poolData).map((e) => waitlistEntryId(e.email)),
-                ...privateEntries.docs.map((d) => d.id),
-            ]);
+            const entries = await t.get(poolRef.collection(WAITLIST).select());
             const entryId = waitlistEntryId(email);
 
-            if (ids.has(entryId)) {
+            if (entries.docs.some((d) => d.id === entryId)) {
                 throw new functions.https.HttpsError("already-exists", "You are already on the waitlist.");
             }
 
             // Every released square mails the whole list.
-            if (ids.size >= MAX_WAITLIST) {
+            if (entries.size >= MAX_WAITLIST) {
                 throw new functions.https.HttpsError("resource-exhausted", "The waitlist for this pool is full.");
             }
 
@@ -151,7 +146,7 @@ export const onSquareReleased = onDocumentUpdated({ document: "pools/{poolId}", 
         console.error(`[Waitlist] Gave up notifying the waitlist of pool ${poolId}: the release is too old.`);
         return;
     }
-    const people = await getWaitlist(db, poolId, after);
+    const people = await getWaitlist(db, poolId);
     await notifyWaitlist(db, { id: poolId, name: after.name }, people, releasedIds.length, event.id);
 });
 

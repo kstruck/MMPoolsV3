@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
-import { joinWaitlist, MAX_WAITLIST } from '../../waitlist';
+import { joinWaitlist } from '../../waitlist';
 import { createBracketEntry } from '../../bracketEntries';
 import { joinBracketPool } from '../../bracketPools';
 import { redeemCoupon } from '../../billing';
@@ -102,9 +102,7 @@ describe('joinWaitlist', () => {
     expect((await db.collection('mail').get()).size).toBe(5);
   });
 
-  it('refuses a full list and a pool that has no grid', async () => {
-    await pool().set({ type: 'SQUARES', name: 'P', waitlist: Array.from({ length: MAX_WAITLIST }, (_, i) => ({ email: `${i}@x.co` })) });
-    await expect(join('late@example.com')).rejects.toThrow(/full/);
+  it('refuses a pool that has no grid', async () => {
     await pool().set({ type: 'NFL_PICKEM', name: 'P' });
     await expect(join('late@example.com')).rejects.toThrow(/does not have a waitlist/);
   });
