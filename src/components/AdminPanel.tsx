@@ -552,19 +552,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setEditingPlayer(null);
   };
 
-  const removePropPlayer = async (uid: string) => {
-    // No confirmation dialog (Sandbox restriction)
-    const userCards = propCards.filter(c => c.userId === uid && c.id);
-    await Promise.all(userCards.map(c => dbService.deletePropCard(gameState.id, c.id!)));
+  // Every button that takes something away from a player asks first. On
+  // 2026-12-25 one stray tap on a phone released ten squares minutes before
+  // kickoff, and nothing in the app can put them back.
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const confirmRemoval = async (title: string, message: string, confirmLabel: string, remove: () => Promise<unknown>) => {
+    const ok = await toast.confirm({ title, message: `${message} This cannot be undone.`, confirmLabel, cancelLabel: 'Keep', danger: true });
+    if (!ok) return;
+    try {
+      await remove();
+    } catch {
+      toast.error('That did not finish. Check the player list, then try again.');
+    }
+  };
+
+  // The paid buttons stay off until the save returns. A slow save looks like a
+  // missed tap, and the second tap would undo the first.
+  const savePayment = async (save: () => Promise<unknown>) => {
+    if (paymentBusy) return;
+    setPaymentBusy(true);
+    try {
+      await save();
+    } catch {
+      toast.error('The payment change was not saved. Try again.');
+    } finally {
+      setPaymentBusy(false);
+    }
+  };
+  const markPaid = (squareIds: number[], isPaid: boolean) => savePayment(() => dbService.markSquarePaid(gameState.id, squareIds, isPaid));
+
+  const removePropPlayer = (player: PropPlayerSummary) => {
+    const cards = player.cards.filter(c => c.id);
+    return confirmRemoval(`Remove ${player.name}?`, `This deletes all ${cards.length} of their cards.`, 'Delete all cards',
+      () => Promise.all(cards.map(c => dbService.deletePropCard(gameState.id, c.id!))));
   };
 
 
 
 
-  const releasePlayer = async (ownerName: string) => {
-    // Release + PII deletion handled server-side (squarePrivate is Cloud-Functions-only).
-    await dbService.releaseSquares(gameState.id, { ownerName });
-  };
+  // Release + PII deletion handled server-side (squarePrivate is Cloud-Functions-only).
+  const releasePlayer = (player: PlayerSummary) =>
+    confirmRemoval(`Remove ${player.name}?`, `This releases all ${player.squares.length} of their squares.`, 'Release all squares',
+      () => dbService.releaseSquares(gameState.id, { ownerName: player.name }));
+  const releaseSquare = (player: PlayerSummary, squareId: number) =>
+    confirmRemoval(`Release square #${squareId}?`, `This takes the square away from ${player.name}.`, 'Release square',
+      () => dbService.releaseSquares(gameState.id, { squareIds: [squareId] }));
 
   const [isRandomizing, setIsRandomizing] = useState(false);
   const [randomizingNumber, setRandomizingNumber] = useState<number | null>(null);
@@ -1168,10 +1200,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <div className="flex gap-2">
                   <button onClick={handleExportUsers} className="text-xs bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-gold-400 px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors flex items-center gap-1"><Download size={12} /> Export CSV</button>
                   {playerTab === 'grid' && (
-                    <button onClick={async () => {
+                    <button disabled={paymentBusy} onClick={async () => {
                       const ids = gameState.squares.filter(s => s.owner && !s.isPaid).map(s => s.id);
-                      if (ids.length) await dbService.markSquarePaid(gameState.id, ids, true);
-                    }} className="text-xs bg-[#0F7B4A]/10 hover:bg-[#0F7B4A]/20 text-[#0F7B4A] px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors">Mark All Paid</button>
+                      if (ids.length) await markPaid(ids, true);
+                    }} className="disabled:opacity-50 text-xs bg-[#0F7B4A]/10 hover:bg-[#0F7B4A]/20 text-[#0F7B4A] px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors">Mark All Paid</button>
                   )}
                 </div>
               </div>
@@ -1219,7 +1251,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </div>
 
                         {expandedPlayer === player.name && (
-                          <div className="px-4 pb-4 pl-16 animate-in slide-in-from-top-2">
+                          <div className="px-4 pb-4 sm:pl-16 animate-in slide-in-from-top-2">
                             <div className="bg-surface rounded-lg p-4 border border-line">
                               {player.contact && (
                                 <div className="mb-4 text-xs text-muted grid grid-cols-2 gap-2 pb-4 border-b border-line">
@@ -1232,24 +1264,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               <div className="space-y-2">
                                 <div className="flex justify-between items-center mb-2">
                                   <span className="text-xs font-display font-bold text-muted uppercase tracking-[0.08em]">Squares Owned</span>
-                                  <button onClick={async () => {
+                                  <button disabled={paymentBusy} onClick={async () => {
                                     const ids = player.squares.map((s: Square) => s.id);
-                                    if (ids.length) await dbService.markSquarePaid(gameState.id, ids, true);
-                                  }} className="text-xs text-[#0F7B4A] hover:opacity-80 font-display font-bold uppercase tracking-[0.05em]">Mark All Paid</button>
+                                    if (ids.length) await markPaid(ids, true);
+                                  }} className="min-h-11 px-3 rounded border border-[#0F7B4A]/40 disabled:opacity-50 text-xs text-[#0F7B4A] hover:opacity-80 font-display font-bold uppercase tracking-[0.05em]">Mark All Paid</button>
                                 </div>
                                 {player.squares.map((sq: Square) => (
                                   <div key={sq.id} className="flex justify-between items-center bg-card p-2 rounded border border-line">
                                     <span className="text-sm font-body text-[color:var(--text)] num">Square #{sq.id}</span>
                                     <div className="flex items-center gap-3">
                                       <button
-                                        onClick={async () => await dbService.markSquarePaid(gameState.id, [sq.id], !sq.isPaid)}
-                                        className={`text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${sq.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
+                                        disabled={paymentBusy}
+                                        aria-label={`Mark square #${sq.id} ${sq.isPaid ? 'unpaid' : 'paid'}`}
+                                        onClick={() => markPaid([sq.id], !sq.isPaid)}
+                                        className={`min-h-11 min-w-[5.5rem] disabled:opacity-50 text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${sq.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
                                       >
                                         {sq.isPaid ? 'PAID' : 'UNPAID'}
                                       </button>
                                       <button
-                                        onClick={async () => { await dbService.releaseSquares(gameState.id, { squareIds: [sq.id] }); }}
-                                        className="text-faint hover:text-brandred-600 transition-colors"
+                                        onClick={() => releaseSquare(player, sq.id)}
+                                        aria-label={`Release square #${sq.id}`}
+                                        className="min-h-11 min-w-11 flex items-center justify-center text-faint hover:text-brandred-600 transition-colors"
                                         title="Release Square"
                                       >
                                         <Trash2 size={14} />
@@ -1259,8 +1294,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 ))}
                               </div>
 
-                              <div className="mt-4 pt-4 border-t border-line flex justify-end">
-                                <button onClick={() => releasePlayer(player.name)} className="text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Release All Squares</button>
+                              <div className="mt-8 pt-4 border-t border-line flex justify-end">
+                                <button onClick={() => releasePlayer(player)} className="min-h-11 px-2 text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Release All Squares</button>
                               </div>
                             </div>
                           </div>
@@ -1319,7 +1354,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </div>
 
                         {expandedPlayer === player.uid && (
-                          <div className="px-4 pb-4 pl-16 animate-in slide-in-from-top-2">
+                          <div className="px-4 pb-4 sm:pl-16 animate-in slide-in-from-top-2">
                             <div className="bg-surface rounded-lg p-4 border border-line">
                               <div className="space-y-2">
                                 {player.cards.map((card: PropCard, idx: number) => (
@@ -1328,14 +1363,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       <span className="text-sm font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] num">Card #{idx + 1}</span>
                                       <div className="flex gap-2">
                                         <button
-                                          onClick={() => dbService.updatePropCard(gameState.id, card.id!, { isPaid: !card.isPaid })}
-                                          className={`text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${card.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
+                                          disabled={paymentBusy}
+                                          aria-label={`Mark card #${idx + 1} ${card.isPaid ? 'unpaid' : 'paid'}`}
+                                          onClick={() => savePayment(() => dbService.updatePropCard(gameState.id, card.id!, { isPaid: !card.isPaid }))}
+                                          className={`min-h-11 min-w-[5.5rem] disabled:opacity-50 text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${card.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
                                         >
                                           {card.isPaid ? 'PAID' : 'UNPAID'}
                                         </button>
                                         <button
-                                          onClick={() => dbService.deletePropCard(gameState.id, card.id!)}
-                                          className="text-faint hover:text-brandred-600 transition-colors"
+                                          onClick={() => confirmRemoval(`Delete card #${idx + 1}?`, `This takes the card away from ${player.name}.`, 'Delete card', () => dbService.deletePropCard(gameState.id, card.id!))}
+                                          aria-label={`Delete card #${idx + 1}`}
+                                          className="min-h-11 min-w-11 flex items-center justify-center text-faint hover:text-brandred-600 transition-colors"
                                           title="Delete Card"
                                         >
                                           <Trash2 size={14} />
@@ -1356,8 +1394,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   </div>
                                 ))}
                               </div>
-                              <div className="mt-4 pt-4 border-t border-line flex justify-end">
-                                <button onClick={() => removePropPlayer(player.uid)} className="text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Delete All Cards</button>
+                              <div className="mt-8 pt-4 border-t border-line flex justify-end">
+                                <button onClick={() => removePropPlayer(player)} className="min-h-11 px-2 text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Delete All Cards</button>
                               </div>
                             </div>
                           </div>
