@@ -75,8 +75,8 @@ export async function confirmedAdminClaim(request: RoleCheckRequest): Promise<st
  * The HTTP-endpoint sibling of hasConfirmedRole
  * (PLAN-API-TRUST-BOUNDARY-REMEDIATION Phase 3, codex r2 #4).
  *
- * `inspectPoolState` and `testSmsHttp` verify a Bearer ID token themselves, so
- * they hold a DECODED token rather than a CallableRequest. Same contract as the
+ * `testSmsHttp` verifies a Bearer ID token itself, so
+ * it holds a DECODED token rather than a CallableRequest. Same contract as the
  * callable side: the claim short-circuits (no read unless the token claims
  * SUPER_ADMIN), the `users/{uid}.role` doc must AGREE, and a doc read failure
  * yields `false` — fail closed, logged. NOT pure: it reads Firestore.
