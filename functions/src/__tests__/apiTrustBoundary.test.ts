@@ -395,12 +395,10 @@ describe("Phase 3: source pins — every migrated site resolves claim+doc", () =
         expect(code("poolOps.ts")).toMatch(/const claimRole = await confirmedAdminClaim\(request\);\s*\n\s*const simRunId = simRunIdForCreate/);
     });
 
-    it("both privileged HTTP endpoints confirm the role and keep 401/403 boundaries separate", () => {
-        for (const f of ["debug.ts", "userManagement.ts"]) {
-            const src = code(f);
-            expect(src, f).toMatch(/await confirmedSuperAdminHttp\(decoded\)/);
-            expect(src, f).not.toMatch(/decoded\.role !== 'SUPER_ADMIN'/);
-        }
+    it("the privileged HTTP endpoint confirms the role and keeps 401/403 boundaries separate", () => {
+        const src = code("userManagement.ts");
+        expect(src).toMatch(/await confirmedSuperAdminHttp\(decoded\)/);
+        expect(src).not.toMatch(/decoded\.role !== 'SUPER_ADMIN'/);
     });
 });
 

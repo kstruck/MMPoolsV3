@@ -1,6 +1,6 @@
 /**
  * Client-side bracket scoring engine.
- * Port of functions/src/scoring.ts for use in What-If Simulator,
+ * Used by the What-If Simulator,
  * Pick History, and Who to Root For calculations.
  */
 

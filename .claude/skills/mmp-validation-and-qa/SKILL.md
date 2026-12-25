@@ -211,7 +211,7 @@ SuperAdmin dashboard → Test Suite tab (`src/components/SimpleTestingDashboard.
 
 ## 8. Known coverage gaps (do not let green suites overclaim)
 
-As of 2026-07-06, there is **no automated coverage** for: `functions/src/scoring.ts` triggers, squares payout functions, `nflScoringEngine` server side (NFL engine logic is covered only indirectly via root `tests/nfl-*.test.ts`), email/reminders, `stripe.ts` webhooks, essentially all UI/components except `billingGate` and the wizard payload builders, and the entire SuperAdmin dashboard behavior (guarded only by the string-level clobber tests). NFL pools have never run a live season; the 2026 season is first — see `mmp-nfl-season-campaign` before trusting any NFL path.
+As of 2026-07-06, there is **no automated coverage** for: squares payout functions, `nflScoringEngine` server side (NFL engine logic is covered only indirectly via root `tests/nfl-*.test.ts`), email/reminders, `stripe.ts` webhooks, essentially all UI/components except `billingGate` and the wizard payload builders, and the entire SuperAdmin dashboard behavior (guarded only by the string-level clobber tests). NFL pools have never run a live season; the 2026 season is first — see `mmp-nfl-season-campaign` before trusting any NFL path.
 
 ---
 
