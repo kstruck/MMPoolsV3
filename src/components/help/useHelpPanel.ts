@@ -70,8 +70,9 @@ const EMPTY_REGISTRY = buildRegistry({ topics: [], placements: [], pages: [], gl
 /**
  * The registry this reader gets. BOTH registries arrive asynchronously: the
  * member copy is fetched when the panel first opens (or sooner, by a `?` icon
- * on the screen). An admin's own registry replaces it when that lands, so the
- * panel gains the admin pages a moment later rather than waiting for them.
+ * on the screen). An admin waits for the admin registry, which contains the
+ * member copy too, and gets the member one only if that load fails. Showing one
+ * and then the other would remount the body under a reader already typing.
  */
 function useRegistry(isAdmin: boolean, isOpen: boolean): Pick<HelpPanelState, 'registry' | 'status'> {
   const base = useHelpLoad(isOpen);
@@ -80,13 +81,14 @@ function useRegistry(isAdmin: boolean, isOpen: boolean): Pick<HelpPanelState, 'r
   // synchronous state write in the effect and losing admin rights mid-session
   // reverts to the base registry with no extra render.
   const [loaded, setLoaded] = useState<Registry | null>(null);
+  const [adminFailed, setAdminFailed] = useState(false);
   // `isOpen` is the retry (codex R8). `loadAdminRegistry` clears
   // its cache on failure precisely so that a flaky connection can be retried —
   // but an effect keyed on `isAdmin` alone never runs again, so that retry was
   // unreachable and an admin who lost the chunk once lost admin help for the
   // whole session. Every time the panel opens is the natural second chance.
   useEffect(() => {
-    if (!isAdmin || loaded) return;
+    if (!isAdmin || !isOpen || loaded) return;
     let live = true;
     // `admin.ts` imports the member copy, so it has to be fetched as well.
     import('../../help/admin')
@@ -97,12 +99,14 @@ function useRegistry(isAdmin: boolean, isOpen: boolean): Pick<HelpPanelState, 'r
       .catch(() => {
         // The base registry covers everything except admin-only copy. A failed
         // chunk must not blank the panel.
+        if (live) setAdminFailed(true);
       });
     return () => {
       live = false;
     };
   }, [isAdmin, isOpen, loaded]);
-  const registry = (isAdmin ? loaded : null) ?? base.registry;
+  const memberCopy = isAdmin && !adminFailed ? null : base.registry;
+  const registry = (isAdmin ? loaded : null) ?? memberCopy;
   if (registry) return { registry, status: 'ready' };
   return { registry: EMPTY_REGISTRY, status: base.failed ? 'failed' : 'loading' };
 }

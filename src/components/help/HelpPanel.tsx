@@ -122,8 +122,11 @@ export function HelpPanel({ state, onClose }: { state: HelpPanelState; onClose: 
 
   // The copy arrived after the panel opened: move on to the search box, but only
   // from inside the panel — never out of a field the reader has gone back to.
+  // `body` counts as inside: "Try again" had focus and unmounts when pressed.
   useEffect(() => {
-    if (status === 'ready' && asideRef.current?.contains(document.activeElement)) searchInputRef.current?.focus();
+    if (status !== 'ready') return;
+    const active = document.activeElement;
+    if (active === document.body || asideRef.current?.contains(active)) searchInputRef.current?.focus();
   }, [status]);
 
   // Click outside closes, EXCEPT on a help trigger — a `?` icon opening the

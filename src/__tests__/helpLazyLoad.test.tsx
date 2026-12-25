@@ -3,7 +3,7 @@
 // The Help copy is fetched on demand (`src/help/loader.ts`). Every other Help
 // spec starts with the copy already loaded; this one covers the cold start.
 
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -24,6 +24,14 @@ const gatedFetch = async () => {
   await gate.wait;
   return import('../help/registry');
 };
+
+// The admin copy has its own import, which the gate does not see. A factory runs
+// at the FIRST import of the module, so this says whether that happened.
+const admin = vi.hoisted(() => ({ imported: false }));
+vi.mock('../help/admin', async (importOriginal) => {
+  admin.imported = true;
+  return importOriginal();
+});
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {
@@ -53,10 +61,10 @@ function holdFetch() {
   return { land, fail };
 }
 
-function renderApp(children?: ReactNode, path = '/create/pickem') {
+function renderApp(children?: ReactNode, path = '/create/pickem', isAdmin = false) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <HelpProvider isAdmin={false}>
+      <HelpProvider isAdmin={isAdmin}>
         <HelpScopeProvider poolType="NFL_PICKEM" audience="commissioner">
           <HelpRoutePublisher tab="rules" />
           <HelpHeaderButton />
@@ -78,6 +86,19 @@ describe('the help copy is fetched on demand', () => {
       await new Promise((r) => setTimeout(r, 20));
     });
     expect(gate.fetches).toBe(0);
+  });
+
+  it('is not fetched early for an admin either, and opens on the admin registry', async () => {
+    renderApp(undefined, '/create/pickem', true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(admin.imported).toBe(false);
+    expect(gate.fetches).toBe(0);
+
+    pressHelp();
+    expect(await screen.findByPlaceholderText('Search help', undefined, { timeout: 4000 })).toBeTruthy();
+    expect(admin.imported).toBe(true);
   });
 
   it('says it is loading, then shows the page and moves focus to the search box', async () => {
@@ -116,9 +137,11 @@ describe('a failed fetch', () => {
     expect(screen.getByText('the page behind')).toBeTruthy();
 
     gate.wait = Promise.resolve();
+    retry.focus();
     fireEvent.click(retry);
     expect(await screen.findByPlaceholderText('Search help')).toBeTruthy();
     expect(gate.fetches).toBe(2);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('Search help')));
   });
 
   it('never rejects, so no caller can crash the page with it', async () => {
