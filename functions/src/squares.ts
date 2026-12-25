@@ -400,12 +400,13 @@ export const updatePlayer = validated(
  * releaseSquares — manager/admin releases squares (clears owner + payment) and
  * deletes the associated PII from the squarePrivate subcollection.
  * Accepts either explicit squareIds or an ownerName (releases all their squares).
+ * With squareIds, an `expectedOwner` makes it refuse when a square changed hands.
  */
 export const releaseSquares = validated(
     // Manager/admin gate stays in-handler (assertPoolManager needs the pool doc
     // inside the transaction).
     { schema: releaseSquaresSchema, label: "releaseSquares", appCheck: "monitor" },
-    async ({ poolId, squareIds, ownerName }, request) => {
+    async ({ poolId, squareIds, ownerName, expectedOwner }, request) => {
     const db = admin.firestore();
     const userId = request.auth!.uid;
 
@@ -422,6 +423,18 @@ export const releaseSquares = validated(
         assertPoolManager(pool, userId, isConfirmedAdmin);
 
         const idSet = new Set<number>(Array.isArray(squareIds) ? squareIds : []);
+        // The manager said yes to a question that named a player. If the square
+        // changed hands since, nothing is released. A square that is already
+        // free is not a conflict: there is nothing left to take.
+        const changed = expectedOwner
+            ? pool.squares.filter((s) => idSet.has(s.id) && s.owner && s.owner !== expectedOwner)
+            : [];
+        if (changed.length > 0) {
+            throw new HttpsError(
+                "failed-precondition",
+                `Square ${changed.map((s) => `#${s.id}`).join(", ")} no longer belongs to ${expectedOwner}. Nothing was released.`,
+            );
+        }
         const toRelease = pool.squares
             .filter((s) => s.owner && (ownerName ? s.owner === ownerName : idSet.has(s.id)))
             .map((s) => s.id);
