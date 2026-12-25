@@ -77,7 +77,7 @@ Row 2 moved it to a chunk of its own. Local production build, before and after:
 
 | File | Before, gzip | After, gzip |
 |---|---|---|
-| main script | 234.05 kB | 194.44 kB |
+| main script | 234.05 kB | 194.48 kB |
 | Help text (`registry`) | in the main script | 36.22 kB, on demand |
 
 The chunk loads when a reader opens Help, and on a screen that shows a `?` icon
