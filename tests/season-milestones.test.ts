@@ -66,7 +66,6 @@ describe('the milestone label is DERIVED, and pinned to one timezone', () => {
 describe('no surface carries its own copy of a season date', () => {
   const SURFACES = [
     'src/components/LandingPage.tsx',
-    'src/components/Countdown.tsx',
     'src/components/NFLPoolDashboard/NFLUserBentoDashboard.tsx',
     'src/components/NFLPoolDashboard/NFLManagerView.tsx',
     'src/components/NFLPoolDashboard/NFLPoolDashboard.tsx',

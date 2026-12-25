@@ -476,7 +476,7 @@ to main/master; token is contents:read only):
 |---|---|---|
 | `build-and-test` | `npm ci` (root + functions), `npm run build:static` (tsc -b + vite build + prerender), functions `npm run typecheck` (via the npm script — it mirrors `shared/` into `functions/src/shared/` first; bare tsc fails), root `npm test`, functions `npm test`. Node 20. | Intended as the REQUIRED check |
 | `nginx-validate` | `nginx -t` on `nginx.conf` in a docker nginx:alpine — gates the Coolify container config | Yes (job fails on bad conf) |
-| `lint` | `npm run lint:ratchet` — `eslint . --max-warnings 971`. **Warnings DO fail it above the cap** (measured 971 on 2026-12-20, so no headroom; the cap only moves down). Bare `npm run lint` stays uncapped for local use and gates errors only. | YES — required ruleset context since 2026-09-03 |
+| `lint` | `npm run lint:ratchet` — `eslint . --max-warnings 924`. **Warnings DO fail it above the cap** (measured 924 on 2026-12-25, so no headroom; the cap only moves down). Bare `npm run lint` stays uncapped for local use and gates errors only. | YES — required ruleset context since 2026-09-03 |
 
 `security-scan.yml` (same triggers): `npm audit --audit-level=high` + a Python
 dependency scanner (`skills/skill-security-scanner/scripts/scanner.py`).

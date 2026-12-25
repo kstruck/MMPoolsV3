@@ -39,7 +39,7 @@ describe('the referral promise is off', () => {
   });
 
   it('the share panel that promises free pools is mounted nowhere', () => {
-    const mounts = ['src/components/UserProfile.tsx', 'src/components/ManagerDashboard.tsx', 'src/App.tsx']
+    const mounts = ['src/components/UserProfile.tsx', 'src/components/Dashboards/GlobalCommissionerDashboard.tsx', 'src/App.tsx']
       .filter((f) => /<ReferralSharePanel/.test(read(f)));
     expect(mounts).toEqual([]);
   });

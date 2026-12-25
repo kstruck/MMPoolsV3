@@ -29,9 +29,9 @@
 //   T6  `BracketRulesPanel`'s `SCORING_SYSTEM_LABELS` moved into the registry;
 //       the rest of the bracket manager tab; `PropsWizard.tsx` and its other
 //       two child steps (`WizardStepGame`, `WizardStepReminders`);
-//       `Props/PropsManager.tsx`; the three Playoff manager surfaces
-//       (`PlayoffSettingsModal`, `RankingForm`, `PlayoffResultsManager`); and
-//       the `PayoutGallery.tsx` delete-or-exempt decision.
+//       `Props/PropsManager.tsx`; and the two Playoff manager surfaces
+//       (`RankingForm`, `PlayoffResultsManager`). `PlayoffSettingsModal` and
+//       `PayoutGallery.tsx` had no importers and were deleted 2026-12-25.
 //
 // Neither ticket's "coverage green" bar is met by this file, and the T4 label
 // guard's `MANAGER_FILES` list — which its own comment says "T5–T7 add theirs
