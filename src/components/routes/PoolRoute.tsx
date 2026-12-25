@@ -609,8 +609,6 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                             gameState={squaresPool}
                             onClaimSquares={handleClaimSquares}
                             winners={winners}
-                            highlightHomeDigit={getLastDigit(squaresPool.scores.current?.home ?? 0)}
-                            highlightAwayDigit={getLastDigit(squaresPool.scores.current?.away ?? 0)}
                             currentUser={user}
                             onLogin={() => handleLocalAuth('login')}
                             onCreateClaimCode={(k) => dbService.createClaimCode(squaresPool.id, k)}
