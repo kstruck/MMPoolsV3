@@ -418,6 +418,35 @@ async function checkPlayoffReminders(db: admin.firestore.Firestore, pool: Playof
     }
 }
 
+/**
+ * The reserved, unpaid squares a payment reminder may be sent for: those whose
+ * grace period (`reminders.payment.graceMinutes`) is over.
+ *
+ * Before 2026-12-25 the grace period was stored and shown but never read, so a
+ * reminder went out on the first 15-minute run after a claim. Measured on a
+ * live pool: six squares claimed at 16:13 and 16:15 UTC, "6 Unpaid Squares"
+ * sent to the host and "Pending Payment" to the player at 16:21. The host
+ * marked them paid inside the hour, and the email read as a false alarm.
+ *
+ * The clock is `claimedAt`, which every claim writes. `reservedAt` is read as
+ * a fallback only: it is null on purpose (see `planClaim` in
+ * shared/squaresClaim.ts; it is the switch for auto-release). A square with
+ * neither timestamp predates `claimedAt`, so it is long past any grace period
+ * and stays eligible, as it always was.
+ *
+ * This decides emails only. Auto-release below keeps its own rule.
+ */
+export function unpaidSquaresPastGrace(squares: Square[], graceMinutes: unknown, now: number): Square[] {
+    const minutes = typeof graceMinutes === 'number' && Number.isFinite(graceMinutes) && graceMinutes > 0 ? graceMinutes : 0;
+    const graceMs = minutes * 60 * 1000;
+    return squares.filter(s => {
+        if (s.isPaid || !s.owner) return false;
+        const since = s.claimedAt ?? s.reservedAt;
+        if (typeof since !== 'number' || !Number.isFinite(since)) return true;
+        return now - since >= graceMs;
+    });
+}
+
 export async function checkPaymentReminders(db: admin.firestore.Firestore, pool: GameState, now: number, tally?: DeliveryTally) {
     const settings = pool.reminders!.payment;
 
@@ -425,13 +454,7 @@ export async function checkPaymentReminders(db: admin.firestore.Firestore, pool:
     const timeBucket = Math.floor(now / bucketSizeMs);
 
     // Identify unpaid squares past grace period
-    const unpaidSquares = pool.squares.filter(s => {
-        if (s.isPaid || !s.owner) return false;
-        // Assumption: 'reservedAt' is tracked. If not, we might need to rely on other signals or assume creation.
-        // For MVP, if we don't store reservedAt on square, we skip time check or assume always eligible if unpaid.
-        // Let's assume we proceed if it's reserved and not paid.
-        return true;
-    });
+    const unpaidSquares = unpaidSquaresPastGrace(pool.squares, settings.graceMinutes, now);
 
     if (unpaidSquares.length === 0) return;
 
