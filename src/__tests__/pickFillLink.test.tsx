@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+/**
+ * PICK LINK (`?fill=`) — fills the Pick'em sheet, never submits it.
+ *
+ * The link is how the Android Home screen widget hands its taps to the signed-in
+ * site. Anybody can write one, so the two rules pinned here are: it only ever
+ * edits the draft, and it can touch nothing but open games of the week on screen.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import { applyPickFill, parsePickFill } from '../utils/pickFill';
+import { loadDraft } from '../utils/draftStore';
+import type { NFLGame, Pool, User } from '../types';
+
+const submitNFLPicks = vi.fn();
+const toastInfo = vi.fn();
+vi.mock('../services/dbService', () => ({
+  dbService: new Proxy({}, {
+    get: (_t, name) => (name === 'submitNFLPicks' ? submitNFLPicks : () => () => {}),
+  }),
+}));
+const toast = { success: vi.fn(), error: vi.fn(), info: (m: string) => toastInfo(m) };
+vi.mock('../components/ui/Toast', () => ({ useToast: () => toast }));
+vi.mock('../firebase', () => ({ auth: {}, db: {}, functions: {} }));
+vi.mock('../utils/serverClock', () => ({ now: () => Date.now() }));
+vi.mock('../components/NFLPoolDashboard/pickSheet/useSiteConsensus', () => ({ useSiteConsensus: () => ({}) }));
+
+const HOUR = 3_600_000;
+const game = (n: number, away: string, home: string, startsIn = 24 * HOUR): NFLGame => ({
+  id: `espn_40187312${n}`, espnGameId: `40187312${n}`, week: 15, season: '2026', seasonType: 2,
+  homeTeam: { id: home, name: home, abbreviation: home },
+  awayTeam: { id: away, name: away, abbreviation: away },
+  startTime: Date.now() + startsIn, status: 'SCHEDULED',
+} as NFLGame);
+
+describe('parsePickFill', () => {
+  it('reads teams, with and without a weight', () => {
+    expect(parsePickFill('401873124.SF.16_401873125.PHI')).toEqual([
+      { gameId: 'espn_401873124', team: 'SF', weight: 16 },
+      { gameId: 'espn_401873125', team: 'PHI' },
+    ]);
+  });
+
+  it('refuses the whole link when any part is malformed or it is too long', () => {
+    for (const bad of [null, '', 'x', '401873124.SF.16_', '401873124.sf', '401873124.SF.1.2', '401873124.<b>', '__proto__.SF']) {
+      expect(parsePickFill(bad)).toEqual([]);
+    }
+    expect(parsePickFill(Array(17).fill('401873124.SF').join('_'))).toEqual([]);
+  });
+});
+
+describe('applyPickFill', () => {
+  const games = [game(1, 'SF', 'LAC'), game(2, 'SEA', 'PHI'), game(3, 'CHI', 'BUF')];
+  const all = () => true;
+
+  it('keeps picks the link does not name, and other weeks', () => {
+    const r = applyPickFill(games, parsePickFill('401873121.SF.16'), {
+      picks: { [games[1].id]: 'SEA', espn_1: 'NE' }, confidence: { [games[1].id]: 15, espn_1: 16 },
+    }, all, [16, 15, 14]);
+    expect(r.picks).toEqual({ [games[0].id]: 'SF', [games[1].id]: 'SEA', espn_1: 'NE' });
+    // espn_1 is another week, so its 16 is not a duplicate of this week's 16.
+    expect(r.confidence).toEqual({ [games[0].id]: 16, [games[1].id]: 15, espn_1: 16 });
+  });
+
+  it('moves a weight instead of duplicating it', () => {
+    const r = applyPickFill(games, parsePickFill('401873121.SF.16'), {
+      picks: { [games[1].id]: 'SEA' }, confidence: { [games[1].id]: 16 },
+    }, all, [16, 15, 14]);
+    expect(r.confidence).toEqual({ [games[0].id]: 16 });
+  });
+
+  it('never touches a locked game, an unknown game, or a team that is not playing', () => {
+    const r = applyPickFill(games, parsePickFill('401873121.SF.16_409999999.SF.15_401873122.NE.14'), {
+      picks: { [games[0].id]: 'LAC' }, confidence: { [games[0].id]: 14 },
+    }, g => g.id !== games[0].id, [16, 15]);
+    expect(r).toMatchObject({ picks: { [games[0].id]: 'LAC' }, confidence: { [games[0].id]: 14 }, filled: 0, skipped: 3 });
+  });
+
+  it('takes the pick but not a weight this entry can no longer use, nor one used twice', () => {
+    const r = applyPickFill(games, parsePickFill('401873121.SF.16_401873122.PHI.15_401873123.BUF.15'),
+      { picks: {}, confidence: {} }, all, [15, 14]);
+    expect(r.filled).toBe(3);
+    expect(r.confidence).toEqual({ [games[1].id]: 15 });
+  });
+});
+
+describe('the Pick\'em sheet', () => {
+  const pool = {
+    id: 'p1', type: 'NFL_PICKEM', season: '2026', seasonType: 2,
+    settings: { confidenceMode: true, lockMode: 'PER_GAME', lockRuleVersion: 2, lockBufferMinutes: 5, pickMode: 'STRAIGHT' },
+  } as unknown as Pool;
+  const games = [game(1, 'SF', 'LAC'), game(2, 'SEA', 'PHI'), game(3, 'CHI', 'BUF', -HOUR)];
+  const KEY = 'pickem:p1:15';
+
+  beforeEach(() => { localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
+  afterEach(cleanup);
+
+  const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn()) => {
+    const { PickemPickEntry } = await import('../components/NFLPoolDashboard/PickemPickEntry');
+    const el = (e: unknown, fill: string | null) => (
+      <PickemPickEntry pool={pool} user={{ id: 'u1' } as User} week={15} games={games} entry={e}
+        isWeekLocked={false} linkFill={fill} onLinkFillUsed={onUsed} />
+    );
+    const view = render(el(entry, linkFill));
+    return { onUsed, rerender: (e: unknown, fill: string | null) => view.rerender(el(e, fill)) };
+  };
+
+  it('drafts the link over the saved entry, skips the locked game, and submits nothing', async () => {
+    const entry = { picks: { [games[1].id]: 'SEA' }, confidence: { [games[1].id]: 15 } };
+    const { onUsed } = await sheet('401873121.SF.16_401873123.CHI.14', entry);
+    expect(loadDraft(KEY)).toMatchObject({
+      picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' },
+      confidence: { [games[1].id]: 15 },
+    });
+    expect(onUsed).toHaveBeenCalledTimes(1);
+    expect(toastInfo).toHaveBeenLastCalledWith('Filled 1 pick from your link. 1 could not be used. Nothing is saved until you submit.');
+    expect(submitNFLPicks).not.toHaveBeenCalled();
+  });
+
+  it('survives a second entry snapshot that lands straight after the fill', async () => {
+    const { rerender } = await sheet('401873121.SF', { picks: {}, confidence: {} });
+    rerender({ picks: {}, confidence: {} }, null);
+    expect(toastInfo).toHaveBeenLastCalledWith('Restored your unsubmitted picks from last time — submit to lock them in.');
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF' } });
+  });
+
+  it('changes nothing for a broken link, and nothing without one', async () => {
+    const { onUsed } = await sheet('rubbish', null);
+    expect(loadDraft(KEY)).toBeNull();
+    expect(onUsed).toHaveBeenCalledTimes(1);
+    cleanup();
+    expect((await sheet(null, null)).onUsed).not.toHaveBeenCalled();
+  });
+});
