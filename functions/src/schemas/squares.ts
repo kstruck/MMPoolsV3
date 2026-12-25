@@ -33,11 +33,14 @@ export const updatePlayerSchema = z.strictObject({
 });
 
 /**
- * releaseSquares — { poolId, squareIds? , ownerName? } with a cross-field rule:
+ * releaseSquares — { poolId, squareIds? , expectedOwner? , ownerName? } with a cross-field rule:
  * the handler throws invalid-argument unless squareIds is an ARRAY or ownerName
  * is truthy. Note an EMPTY squareIds array counts as provided (the handler
  * treats it as "release nothing" and returns []), so the refine checks for the
  * array's presence, not its length — matching the hand check exactly.
+ *
+ * `expectedOwner` goes with squareIds only: ownerName already selects by owner.
+ * It is optional because a page loaded before it existed does not send it.
  */
 export const releaseSquaresSchema = z
     .strictObject({
@@ -47,9 +50,14 @@ export const releaseSquaresSchema = z
         // A trimmed key here fails silently: the handler releases nothing and
         // still returns success.
         ownerName: z.string().min(1).max(200).optional(),
+        // NOT trimmed — compared with === against the stored owner.
+        expectedOwner: z.string().min(1).max(200).optional(),
     })
     .refine((d) => Array.isArray(d.squareIds) || !!d.ownerName, {
         message: "Provide squareIds or ownerName.",
+    })
+    .refine((d) => !d.expectedOwner || (Array.isArray(d.squareIds) && !d.ownerName), {
+        message: "expectedOwner goes with squareIds only.",
     });
 
 export type UpdatePlayerInput = z.infer<typeof updatePlayerSchema>;
