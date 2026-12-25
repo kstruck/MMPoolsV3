@@ -15,10 +15,15 @@ import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { HelpTip } from '../components/ui/HelpTip';
 import { HelpScopeProvider, HelpPanelContext, type HelpPanelHandle } from '../help/scope';
+import { loadHelpRegistry } from '../help/loader';
 import { helpRegistry, staticCopy } from '../help/registry';
 
 const TOPIC_ID = 'settings.weeklyTiebreaker';
 const topic = () => helpRegistry.getTopic(TOPIC_ID)!;
+
+// The copy is a lazy chunk; these specs are about what happens once it is here.
+// The cold start has its own file, `helpLazyLoad.test.tsx`.
+beforeAll(() => loadHelpRegistry());
 
 beforeAll(() => {
   // `getBoundingClientRect` returns all zeroes in jsdom, which is fine — the

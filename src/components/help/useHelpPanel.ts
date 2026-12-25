@@ -11,9 +11,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { Audience, HelpPage, HelpRouteContext } from '../../help/types';
-import type { Registry, TopicScope } from '../../help/registry';
-import { baseTopicId } from '../../help/registry';
-import { baseRegistry, loadAdminRegistry } from '../../help/admin';
+import type { Registry, TopicScope } from '../../help/engine';
+import { baseTopicId, buildRegistry } from '../../help/engine';
+import { useHelpLoad } from '../../help/loader';
 import { usePublishedRoute } from '../../help/publish';
 import { canOpenPage, hrefForPage, resolveHelpPage } from '../../help/route-match';
 
@@ -57,23 +57,30 @@ export interface HelpPanelState {
   /** Consumed by the body once it has scrolled, so a second open does not jump. */
   clearActiveTopic(): void;
   registry: Registry;
+  /** The help copy is a chunk of its own, so the panel can be open before it arrives. */
+  status: 'loading' | 'failed' | 'ready';
   scope: TopicScope;
   routeContext: HelpRouteContext;
   page: HelpPage | undefined;
 }
 
+/** Stands in until the copy arrives, so nothing below needs a null check. */
+const EMPTY_REGISTRY = buildRegistry({ topics: [], placements: [], pages: [], glossary: [] });
+
 /**
- * The registry this reader gets. An admin's registry arrives asynchronously,
- * so the base one is returned until it does — the panel is useful immediately
- * and gains the admin pages a moment later, rather than rendering nothing.
+ * The registry this reader gets. BOTH registries arrive asynchronously: the
+ * member copy is fetched when the panel first opens (or sooner, by a `?` icon
+ * on the screen). An admin's own registry replaces it when that lands, so the
+ * panel gains the admin pages a moment later rather than waiting for them.
  */
-function useRegistry(isAdmin: boolean, retryOn: boolean): Registry {
+function useRegistry(isAdmin: boolean, isOpen: boolean): Pick<HelpPanelState, 'registry' | 'status'> {
+  const base = useHelpLoad(isOpen);
   // Only the LOADED registry is state, and it is only ever written from the
   // chunk's resolution. Which one a reader gets is then derived, so there is no
   // synchronous state write in the effect and losing admin rights mid-session
   // reverts to the base registry with no extra render.
   const [loaded, setLoaded] = useState<Registry | null>(null);
-  // `retryOn` is the panel's open state (codex R8). `loadAdminRegistry` clears
+  // `isOpen` is the retry (codex R8). `loadAdminRegistry` clears
   // its cache on failure precisely so that a flaky connection can be retried —
   // but an effect keyed on `isAdmin` alone never runs again, so that retry was
   // unreachable and an admin who lost the chunk once lost admin help for the
@@ -81,7 +88,9 @@ function useRegistry(isAdmin: boolean, retryOn: boolean): Registry {
   useEffect(() => {
     if (!isAdmin || loaded) return;
     let live = true;
-    loadAdminRegistry()
+    // `admin.ts` imports the member copy, so it has to be fetched as well.
+    import('../../help/admin')
+      .then((mod) => mod.loadAdminRegistry())
       .then((next) => {
         if (live) setLoaded(next);
       })
@@ -92,8 +101,10 @@ function useRegistry(isAdmin: boolean, retryOn: boolean): Registry {
     return () => {
       live = false;
     };
-  }, [isAdmin, retryOn, loaded]);
-  return isAdmin ? loaded ?? baseRegistry : baseRegistry;
+  }, [isAdmin, isOpen, loaded]);
+  const registry = (isAdmin ? loaded : null) ?? base.registry;
+  if (registry) return { registry, status: 'ready' };
+  return { registry: EMPTY_REGISTRY, status: base.failed ? 'failed' : 'loading' };
 }
 
 export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?: Audience }): HelpPanelState {
@@ -104,13 +115,18 @@ export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?:
   const published = usePublishedRoute();
 
   const [isOpen, setIsOpen] = useState(false);
-  const registry = useRegistry(isAdmin, isOpen);
+  const { registry, status } = useRegistry(isAdmin, isOpen);
+  const ready = status === 'ready';
   const [activeTopicId, setActiveTopicId] = useState<string | undefined>(undefined);
   const [forcedPageId, setForcedPageId] = useState<string | undefined>(undefined);
   // A target waiting for a route change to land. Held in a ref because it is
   // consumed by an effect that must not itself cause a render when there is
   // nothing to consume.
   const pending = useRef<{ target: HelpTarget; pageId: string } | null>(null);
+  // A topic asked for BEFORE the copy arrived (a `?help=` link on a cold load).
+  // Which page it belongs to is not knowable yet, so the request waits. Closing
+  // the panel withdraws it.
+  const queued = useRef<{ topicId: string; pageId?: string; pathname: string } | null>(null);
 
   const scope = useMemo<TopicScope>(
     () => ({
@@ -168,9 +184,15 @@ export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?:
     [forcedPageId, registry, resolvedPage],
   );
 
-  const close = useCallback(() => setIsOpen(false), []);
+  const close = useCallback(() => {
+    queued.current = null;
+    setIsOpen(false);
+  }, []);
   const open = useCallback(() => setIsOpen(true), []);
-  const toggle = useCallback(() => setIsOpen((v) => !v), []);
+  const toggle = useCallback(() => {
+    queued.current = null;
+    setIsOpen((v) => !v);
+  }, []);
   const clearActiveTopic = useCallback(() => setActiveTopicId(undefined), []);
 
   /**
@@ -246,6 +268,11 @@ export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?:
 
   const openTo = useCallback(
     (target: { topicId: string; pageId?: string }) => {
+      if (!ready) {
+        queued.current = { ...target, pathname: location.pathname };
+        setIsOpen(true);
+        return;
+      }
       const pageId = pageForTopic(target.topicId, target.pageId);
       if (!pageId) {
         // A topic with no placement cannot exist — `buildRegistry` refuses
@@ -256,7 +283,7 @@ export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?:
       }
       goToPage(pageId, { topicId: target.topicId, pageId });
     },
-    [pageForTopic, goToPage],
+    [ready, location.pathname, pageForTopic, goToPage],
   );
 
   const openPage = useCallback((pageId: string) => goToPage(pageId, { pageId }), [goToPage]);
@@ -301,6 +328,18 @@ export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?:
     setForcedPageId(undefined);
   }, [resolvedPage]);
 
+  // Answer the queued request once the copy is here. AFTER the release effect
+  // above: the first real `resolvedPage` arrives in this same commit, and that
+  // effect would otherwise wipe the target this one sets.
+  useEffect(() => {
+    const waiting = queued.current;
+    if (!ready || !waiting) return;
+    queued.current = null;
+    // The reader moved on while it loaded: show the topic, do not navigate.
+    if (waiting.pathname !== location.pathname) setActiveTopicId(waiting.topicId);
+    else openTo({ topicId: waiting.topicId, pageId: waiting.pageId });
+  }, [ready, location.pathname, openTo]);
+
   // `?help=<topicId>` (K11). Consumed and stripped, so a reader who closes the
   // panel and reloads does not have it reopen — and so the URL they copy from
   // the address bar afterwards is the page, not the help state.
@@ -323,6 +362,7 @@ export function useHelpPanelState(options: { isAdmin: boolean; defaultAudience?:
     activeTopicId,
     clearActiveTopic,
     registry,
+    status,
     scope,
     routeContext,
     page,

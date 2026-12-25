@@ -204,7 +204,7 @@ describe('T4 — the commissioner tab strip reads its hover text from the regist
   const code = codeOf(MANAGER_FILES[0]);
 
   it('reads the page summary and keeps no literal hint', () => {
-    expect(code).toMatch(/helpRegistry\.getPage\(`pool\.nfl\.manager\.\$\{tab\}`\)\?\.summary/);
+    expect(code).toMatch(/help\?\.getPage\(`pool\.nfl\.manager\.\$\{tab\}`\)\?\.summary/);
     expect(code).not.toMatch(/hint:\s*'/);
   });
 

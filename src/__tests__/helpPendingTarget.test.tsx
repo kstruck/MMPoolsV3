@@ -21,6 +21,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { useEffect } from 'react';
 import { HelpRouteStoreProvider, HelpRoutePublisher } from '../help/publish';
+import { loadHelpRegistry } from '../help/loader';
 import { HelpScopeProvider } from '../help/scope';
 import { useHelpPanelState, type HelpPanelState } from '../components/help/useHelpPanel';
 
@@ -29,6 +30,10 @@ const TOPIC_ID = 'settings.weeklyTiebreaker';
 const TARGET_PAGE = 'pool.nfl.standings';
 
 let latest: HelpPanelState | null = null;
+
+// The copy is a lazy chunk; these specs are about what happens once it is here.
+// The cold start has its own file, `helpLazyLoad.test.tsx`.
+beforeAll(() => loadHelpRegistry());
 
 beforeAll(() => {
   Object.defineProperty(window, 'matchMedia', {

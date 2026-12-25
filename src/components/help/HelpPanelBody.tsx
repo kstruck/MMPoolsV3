@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { HelpSearchResult } from '../../help/types';
-import { SEARCH_RESULT_LIMIT } from '../../help/registry';
+import { SEARCH_RESULT_LIMIT } from '../../help/engine';
 import { audienceSatisfies, isEntryVisible } from '../../help/visibility';
 import { canOpenPage, isPageOffered } from '../../help/route-match';
 import type { HelpPanelState } from './useHelpPanel';

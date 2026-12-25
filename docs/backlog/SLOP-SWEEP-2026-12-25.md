@@ -28,8 +28,8 @@ This file dies when every row is merged or rejected.
 
 | # | Change | Evidence | Status |
 |---|---|---|---|
-| 1 | Delete 14 frontend files that nothing imports (list below), and `react-markdown`, used only by one of them | 3,122 lines | PR open |
-| 2 | Load the Help text only when a reader opens Help | see "First load" | not started |
+| 1 | Delete 14 frontend files that nothing imports (list below), and `react-markdown`, used only by one of them | 3,122 lines | merged, #931 |
+| 2 | Load the Help text only when a reader opens Help | see "First load" | PR open |
 | 3 | Delete `functions/src/debug.ts`, `scoring.ts` and `tournamentSim.ts`, which nothing imports | 397 lines. `apiTrustBoundary.test.ts` names `debug.ts` | not started |
 | 4 | Lower the lint warning count, then lower the cap | cap is 924 after row 1 | not started |
 | 5 | Remove unused exports, a small group at a time | 286 reported by knip, not checked one by one | not started |
@@ -72,10 +72,17 @@ Tests that name some of them: `season-milestones`, `admin-route-invariants`,
 The member Help text is inside the main script: of 458 long strings sampled
 from the member content files, 456 were found there. Every visitor downloads
 it, also those who never open Help. The admin Help text is already separate.
-The saving is not measured yet. Row 2 must report before and after.
 
-`HelpTip`, `Header` and several dashboards read the same registry, so row 2 is
-a real change to loading, not a one-line edit.
+Row 2 moved it to a chunk of its own. Local production build, before and after:
+
+| File | Before, gzip | After, gzip |
+|---|---|---|
+| main script | 234.05 kB | 194.44 kB |
+| Help text (`registry`) | in the main script | 36.22 kB, on demand |
+
+The chunk loads when a reader opens Help, and on a screen that shows a `?` icon
+(create wizards, NFL picks, standings and manager screens): the icon's name is
+the topic's title. Other pages never fetch it.
 
 ## How the dead files were found
 
