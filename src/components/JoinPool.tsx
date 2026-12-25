@@ -15,6 +15,7 @@ import { effectiveMaxEntriesPerUser } from '@shared/multiEntry';
 import { nflLockMode } from '@shared/nflLockMode';
 import { PayoutsPanel } from './PayoutsPanel';
 import { Button } from './ui';
+import { joinsOnJoinPage } from '../utils/joinTarget';
 
 interface JoinPoolProps {
   user: User | null;
@@ -66,7 +67,17 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
     onOpenAuth(mode);
   }, [onOpenAuth, pendingJoinKey]);
 
+  // This page enrolls a visitor in an NFL season pool only. A Squares, Bracket,
+  // Props or Playoff pool is entered on its own page, so for those the button
+  // opens that page. Before this, the button sent every pool to the NFL join
+  // (codex round 2 on the UX review branch, 2026-12-22; Kevin: fix it for all).
+  const opensPoolPage = !!pool && !joinsOnJoinPage(pool);
+
   const handleJoin = useCallback(async () => {
+    if (opensPoolPage && poolId) {
+      navigate(`/pool/${poolId}`);
+      return;
+    }
     if (!user) {
       handleAuthThenJoin('login');
       return;
@@ -87,7 +98,7 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
       setIsJoining(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, poolId, pool?.name, navigate, onOpenAuth]);
+  }, [user, poolId, pool?.name, navigate, onOpenAuth, opensPoolPage]);
 
   const isAlreadyMember = user && pool?.participantIds?.includes(user.id);
 
@@ -344,6 +355,18 @@ export const JoinPool: React.FC<JoinPoolProps> = ({ user, onOpenAuth, onLogout, 
               >
                 Enter Pool Dashboard <ArrowRight size={18} />
               </Button>
+            ) : opensPoolPage ? (
+              <div className="flex flex-col gap-2">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() => navigate(`/pool/${poolId}`)}
+                  className="w-full"
+                >
+                  Open the Pool <ArrowRight size={18} />
+                </Button>
+                <p className="text-muted text-xs font-body text-center">You make your entry on the pool page.</p>
+              </div>
             ) : !user ? (
               // Two doors, new players first. This page IS the invite landing
               // for people who have never seen the site; a lone "Sign In" told
