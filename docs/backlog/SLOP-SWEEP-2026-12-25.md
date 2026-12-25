@@ -28,11 +28,12 @@ This file dies when every row is merged or rejected.
 
 | # | Change | Evidence | Status |
 |---|---|---|---|
-| 1 | Delete 14 frontend files that nothing imports (list below), and `react-markdown`, used only by one of them | 3,122 lines | not started |
+| 1 | Delete 14 frontend files that nothing imports (list below), and `react-markdown`, used only by one of them | 3,122 lines | PR open |
 | 2 | Load the Help text only when a reader opens Help | see "First load" | not started |
 | 3 | Delete `functions/src/debug.ts`, `scoring.ts` and `tournamentSim.ts`, which nothing imports | 397 lines. `apiTrustBoundary.test.ts` names `debug.ts` | not started |
-| 4 | Lower the lint warning count, then lower the cap | cap is 971 | not started |
+| 4 | Lower the lint warning count, then lower the cap | cap is 924 after row 1 | not started |
 | 5 | Remove unused exports, a small group at a time | 286 reported by knip, not checked one by one | not started |
+| 6 | Kevin decides: delete the callables in `functions/src/aiTesting.ts`? | no screen calls the three of them; comments there still name the deleted `aiTestingService.ts` | not started |
 
 ### Row 1 files
 
