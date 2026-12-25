@@ -1203,7 +1203,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <button disabled={paymentBusy} onClick={async () => {
                       const ids = gameState.squares.filter(s => s.owner && !s.isPaid).map(s => s.id);
                       if (ids.length) await markPaid(ids, true);
-                    }} className="disabled:opacity-50 text-xs bg-[#0F7B4A]/10 hover:bg-[#0F7B4A]/20 text-[#0F7B4A] px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors">Mark All Paid</button>
+                    }} className="min-h-11 disabled:opacity-50 text-xs bg-[#0F7B4A]/10 hover:bg-[#0F7B4A]/20 text-[#0F7B4A] px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors">Mark All Paid</button>
                   )}
                 </div>
               </div>
