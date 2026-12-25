@@ -11,6 +11,7 @@ import { dbService } from '../services/dbService';
 import { StatusCard } from './StatusCard';
 import { PayoutSummaryCard } from './PayoutSummaryCard';
 import { countHeldSquares, duesBuckets, effectiveSquareCap, isEnteringForSomeoneElse, isOwnSquare } from '@shared/squaresClaim';
+import { currentScoreDigits, setInPlay } from './squares/squaresPageRules';
 import { claimCodeFailureText, getOrCreateGuestKey, hashGuestKey } from '../utils/guestKey';
 import { useAccountPrefill } from '../hooks/useAccountPrefill';
 import { useGuestSquaresMerge } from '../hooks/useGuestSquaresMerge';
@@ -19,8 +20,6 @@ interface GridProps {
    gameState: GameState;
    onClaimSquares: (ids: number[], name: string, details: PlayerDetails, guestKey?: string) => Promise<{ success: boolean; message?: string }> | { success: boolean; message?: string };
    winners: Winner[];
-   highlightHomeDigit?: number;
-   highlightAwayDigit?: number;
    currentUser?: User | null;
    onLogin?: () => void;
    onCreateClaimCode?: (guestKey: string) => Promise<{ claimCode: string; claimId: string }>;
@@ -29,35 +28,21 @@ interface GridProps {
    onConfirmPayment?: (squareIds: number[]) => Promise<{ success: boolean; squaresConfirmed: number }>;
 }
 
-export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, highlightHomeDigit, highlightAwayDigit, currentUser, onLogin, onCreateClaimCode, onClaimByCode, onJoinWaitlist, onConfirmPayment }) => {
+export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, currentUser, onLogin, onCreateClaimCode, onClaimByCode, onJoinWaitlist, onConfirmPayment }) => {
    const [selectedSquares, setSelectedSquares] = useState<number[]>([]);
    const [guestKey, setGuestKey] = useState<string>('');
 
    // --- 4-SETS LOGIC (Hoisted) ---
    const [activeSet, setActiveSet] = useState<'q1' | 'q2' | 'q3' | 'final'>('q1');
 
+   // The set of numbers in play, in a four-sets pool only. The scores object may
+   // not exist for non-SQUARES pools (e.g., PROPS).
+   const liveSet = gameState.numberSets === 4 && gameState.scores ? setInPlay(gameState.scores) : null;
+
    // Auto-switch active set based on game progress
    useEffect(() => {
-      // Determine if we are in Multi-Set mode (4 Sets of numbers)
-      const isMultiSetLocal = gameState.numberSets === 4;
-      if (!isMultiSetLocal) return;
-
-      // Guard: scores object may not exist for non-SQUARES pools (e.g., PROPS)
-      if (!gameState.scores) return;
-
-      const period = gameState.scores.period || 1;
-      const status = gameState.scores.gameStatus;
-
-      if (status === 'post' || gameState.scores.final) {
-         setActiveSet('final');
-         return;
-      }
-
-      if (period >= 4) setActiveSet('final');
-      else if (period === 3) setActiveSet('q3');
-      else if (period === 2) setActiveSet('q2');
-      else setActiveSet('q1');
-   }, [gameState.scores?.period, gameState.scores?.gameStatus, gameState.numberSets]);
+      if (liveSet) setActiveSet(liveSet);
+   }, [liveSet]);
 
    // --- Guest Key Init ---
    useEffect(() => {
@@ -499,6 +484,22 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
    const currentHomeAxis = getAxisNumbers('home');
    const currentAwayAxis = getAxisNumbers('away');
+
+   // The score right now, as digits. Null before kickoff and after the final
+   // whistle, and when a four-sets pool is showing numbers that are not in play.
+   const isSetInPlay = !isMultiSet || activeSet === liveSet;
+   const scoreDigits = gameState.isLocked && isSetInPlay ? currentScoreDigits(gameState.scores) : null;
+
+   // "Mine" by the ONE rule (`isOwnSquare`): my account, this browser's key, or
+   // (only on a square with no identity at all) my name. A bare name match lit
+   // up another account's squares for anyone who shared the name (qodo, PR #759).
+   // A guest has no account name, so theirs is the one they entered here: the same
+   // name the "I've paid" panel goes by.
+   const isMine = (square: GameState['squares'][number]) => !!square.owner && (
+      isOwnSquare(square, identity, (currentUser ? currentUser.name : playerInfo.name) ?? '') ||
+      (!!currentUser && square.paidByUid === currentUser.id)
+   );
+   const showYourSquares = !!currentUser || gameState.squares.some(isMine);
 
 
    return (
@@ -1232,7 +1233,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                            {/* Top Row Headers (Home Team Numbers) */}
                            {Array.from({ length: 10 }).map((_, i) => {
                               const digit = currentHomeAxis[i];
-                              const isHighlighted = highlightHomeDigit !== undefined && digit !== null && digit === highlightHomeDigit && gameState.isLocked;
+                              const isHighlighted = scoreDigits !== null && digit === scoreDigits.home;
                               const baseClass = "flex flex-col items-center justify-center font-poster font-bold text-sm sm:text-xl md:text-2xl aspect-square rounded-md sm:rounded-lg border relative overflow-hidden group transition-ui duration-300";
                               const colorClass = isHighlighted
                                  ? "bg-gradient-to-b from-gold-400 to-gold-500 text-navy-950 border-gold-300 z-20 scale-105"
@@ -1251,7 +1252,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                  {/* Left Column Header (Away Team) */}
                                  {(() => {
                                     const digit = currentAwayAxis[rowIndex];
-                                    const isHighlighted = highlightAwayDigit !== undefined && digit !== null && digit === highlightAwayDigit && gameState.isLocked;
+                                    const isHighlighted = scoreDigits !== null && digit === scoreDigits.away;
                                     const baseClass = "flex flex-col items-center justify-center font-poster font-bold text-sm sm:text-xl md:text-2xl w-full aspect-square rounded-md sm:rounded-lg border relative overflow-hidden transition-ui duration-300";
                                     const colorClass = isHighlighted
                                        ? "bg-gradient-to-r from-gold-400 to-gold-500 text-navy-950 border-gold-300 z-20 scale-105"
@@ -1276,13 +1277,11 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                     const isStandardWinner = squareWinners.some(w => ['q1', 'half', 'q3', 'final', 'Bonus'].includes(w.period));
                                     const isHybridWinner = isScoreChangeWinner && isStandardWinner;
 
-                                    // Highlight logic for active row/col
-                                    const awayDigit = currentAwayAxis[rowIndex] ?? -1; // Row is Away
-                                    const homeDigit = currentHomeAxis[colIndex] ?? -1; // Col is Home
-
-                                    const isRowHighlighted = highlightAwayDigit !== undefined && awayDigit === highlightAwayDigit && gameState.isLocked;
-                                    const isColHighlighted = highlightHomeDigit !== undefined && homeDigit === highlightHomeDigit && gameState.isLocked;
-                                    const isActiveIntersection = isRowHighlighted && isColHighlighted;
+                                    // The one square that matches the score right now.
+                                    const isCurrentScore = scoreDigits !== null
+                                       && currentAwayAxis[rowIndex] === scoreDigits.away
+                                       && currentHomeAxis[colIndex] === scoreDigits.home;
+                                    const isMySquare = isMine(square);
 
                                     // --- ENHANCED STYLE LOGIC ---
 
@@ -1307,7 +1306,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                        } else if (isStandardWinner) {
                                           // Standard Period Winner (Gold)
                                           bgClass = "bg-gold-400";
-                                          borderClass = "border-2 border-gold-300";
+                                          borderClass = "border-2 border-navy-950";
                                           textClass = "text-navy-950 font-bold";
                                        } else {
                                           // Score Change Winner (Every-Score Purple)
@@ -1324,62 +1323,23 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                        textClass = "text-navy-950 font-semibold";
                                        effectClass += " transform scale-110";
                                        zIndex = "z-30";
-                                    } else if (isActiveIntersection) {
-                                       bgClass = isOwned ? "bg-brandred-600/40" : "bg-brandred-600/20";
-                                       borderClass = "border-2 border-brandred-500 animate-pulse";
-                                       textClass = isOwned ? "text-white font-bold" : "text-gold-300/70";
-                                       zIndex = "z-30";
-                                    } else if (isRowHighlighted || isColHighlighted) {
-                                       // "Outline the entire row/col to current outline of winning square"
-                                       borderClass = "border-2 border-gold-400/60"; // Matches winning square border style
-                                       effectClass += " brightness-110";
-
-                                       if (isOwned) {
-                                          if (square.isPaid) {
-                                             // Paid = green, as everywhere else on the grid (Kevin, 2026-11-19)
-                                             bgClass = "bg-[#0F7B4A] brightness-110";
-                                             textClass = "text-white font-bold text-shadow";
-                                          } else {
-                                             // Unpaid = Dark Navy
-                                             bgClass = "bg-navy-800 shadow-inner";
-                                             textClass = "text-gold-300 font-bold";
-                                          }
-                                       } else {
-                                          bgClass = "bg-navy-900/60";
-                                       }
                                     } else if (isOwned) {
                                        if (square.isPaid) {
-                                          // PAID
-                                          // "Mine" by the ONE rule (`isOwnSquare`): my account, this
-                                          // browser's key, or — only on a square with no identity at
-                                          // all — my name. A bare name match lit up another account's
-                                          // squares for anyone who shared the name (qodo, PR #759).
-                                          const isMySquare = currentUser && (
-                                             isOwnSquare(square, identity, currentUser.name ?? '') ||
-                                             square.paidByUid === currentUser.id
-                                          );
-
-                                          if (isMySquare) {
-                                             // Highlight Current User's Paid Squares: green, with the gold "yours" border
-                                             bgClass = "bg-[#0F7B4A] z-20 scale-[1.02]";
-                                             borderClass = "border-2 border-gold-400";
-                                             textClass = "text-white font-bold text-shadow-sm";
-                                          } else {
-                                             // Standard Paid = GREEN (Kevin, 2026-11-19: players could not
-                                             // tell a paid square from a reserved one, both dark navy). The
-                                             // app's paid green (#0F7B4A, as on the admin "Paid" badges);
-                                             // white bold text on it is 5.3:1.
-                                             bgClass = "bg-[#0F7B4A] shadow-inner";
-                                             borderClass = "border-[#3FA875]";
-                                             textClass = "text-white font-bold";
-                                          }
+                                          // Paid = GREEN (Kevin, 2026-11-19: players could not tell a
+                                          // paid square from a reserved one, both dark navy). The app's
+                                          // paid green (#0F7B4A, as on the admin "Paid" badges); white
+                                          // bold text on it is 5.3:1.
+                                          bgClass = "bg-[#0F7B4A] shadow-inner";
+                                          borderClass = "border-[#3FA875]";
+                                          textClass = "text-white font-bold";
                                        } else {
-                                          // UNPAID = Dark Navy + dashed gold. Its name is gold-300: this
-                                          // was text-gold-200, a shade the palette does not define, so no
-                                          // class was generated and the name inherited a dark colour on
-                                          // dark navy — unreadable (found with Kevin's 2026-11-19 report).
+                                          // UNPAID = dark + dashed. The dashes are grey, not orange:
+                                          // orange outlines are kept for "yours" (below). Its name is
+                                          // gold-300: this was text-gold-200, a shade the palette does
+                                          // not define, so the name inherited a dark colour on dark
+                                          // navy (found with Kevin's 2026-11-19 report).
                                           bgClass = "bg-navy-800 shadow-inner";
-                                          borderClass = "border border-dashed border-gold-500/70";
+                                          borderClass = "border border-dashed border-slate-400";
                                           textClass = "text-gold-300 font-bold";
                                        }
                                     } else if (isAvailable) {
@@ -1389,8 +1349,27 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                        zIndex = "hover:z-10";
                                        textClass = "text-navy-950";
                                     } else if (isLockedEmpty) {
-                                       bgClass = "bg-navy-950/40 opacity-40 cursor-not-allowed";
+                                       bgClass = `bg-navy-950/40 cursor-not-allowed ${isCurrentScore ? '' : 'opacity-40'}`;
                                        borderClass = "border-navy-900/60";
+                                    }
+
+                                    // The current score is a white outline and a NOW tag on ONE
+                                    // square. It used to outline the whole row and column in the
+                                    // "yours" orange, so players took other people's squares for
+                                    // their own (Kevin, 2026-12-25).
+                                    if (isCurrentScore) {
+                                       if (!isWinner) borderClass = "border-2 border-white";
+                                       zIndex = isWinner ? "z-40" : "z-30";
+                                    }
+
+                                    // AN ORANGE OUTLINE MEANS "YOURS" AND NOTHING ELSE. Applied last,
+                                    // so no other state can hide it. A winning square is itself
+                                    // orange, so there the outline sits outside a dark gap.
+                                    if (isMySquare && isWinner) {
+                                       borderClass += " ring-2 ring-gold-400 ring-offset-2 ring-offset-navy-950 print:ring-0 print:ring-offset-0";
+                                    } else if (isMySquare) {
+                                       borderClass = square.isPaid ? "border-2 border-gold-400" : "border-2 border-dashed border-gold-400";
+                                       if (!isCurrentScore) zIndex = "z-20";
                                     }
 
                                     return (
@@ -1404,7 +1383,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                                           tabIndex={!gameState.isLocked && !square.owner ? 0 : -1}
                                           aria-disabled={gameState.isLocked || !!square.owner}
                                           aria-pressed={selectedSquares.includes(squareIndex)}
-                                          aria-label={square.owner ? `Square ${squareIndex + 1}, taken by ${square.owner}` : `Square ${squareIndex + 1}, open`}
+                                          aria-label={`Square ${squareIndex + 1}, ${square.owner ? `taken by ${square.owner}` : 'open'}${isMySquare ? ', yours' : ''}${isCurrentScore ? ', matches the current score' : ''}`}
                                           onClick={() => handleSquareClick(squareIndex)}
                                           onKeyDown={(e) => {
                                              if (e.key === 'Enter' || e.key === ' ') {
@@ -1418,8 +1397,10 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                         group
                                  `}
                                        >
-                                          {isActiveIntersection && (
-                                             <div className="absolute inset-0 bg-white/5 animate-pulse rounded pointer-events-none"></div>
+                                          {isCurrentScore && (
+                                             <div data-testid="current-score-tag" className="absolute -top-2 left-1/2 -translate-x-1/2 z-50 rounded-full bg-white text-navy-950 px-1.5 text-[9px] leading-[14px] font-display font-black tracking-wider shadow-sm pointer-events-none print:hidden">
+                                                NOW
+                                             </div>
                                           )}
 
                                           {isSelected && (
@@ -1492,7 +1473,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                            <span className="text-sm font-bold text-[color:var(--text)]">Paid & Confirmed</span>
                         </div>
 
-                        {currentUser && (
+                        {showYourSquares && (
                            <div className="flex items-center gap-3">
                               <div className="w-6 h-6 rounded bg-[#0F7B4A] border-2 border-gold-400 flex items-center justify-center">
                                  <UserIcon size={14} className="text-gold-300" />
@@ -1502,14 +1483,23 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                         )}
 
                         <div className="flex items-center gap-3">
-                           <div className="w-6 h-6 rounded bg-navy-800 border border-dashed border-gold-500/70 shadow-sm flex items-center justify-center">
+                           <div className="w-6 h-6 rounded bg-navy-800 border border-dashed border-slate-400 shadow-sm flex items-center justify-center">
                               <UserIcon size={14} className="text-gold-300" />
                            </div>
                            <span className="text-sm font-bold text-[color:var(--text)]">Reserved (Unpaid)</span>
                         </div>
 
+                        {scoreDigits && (
+                           <div className="flex items-center gap-3">
+                              <div className="h-6 px-1 rounded bg-navy-800 border-2 border-white ring-1 ring-line shadow-sm flex items-center justify-center">
+                                 <span className="text-[8px] font-black text-white">NOW</span>
+                              </div>
+                              <span className="text-sm font-bold text-[color:var(--text)]">Current Score</span>
+                           </div>
+                        )}
+
                         <div className="flex items-center gap-3">
-                           <div className="w-6 h-6 rounded bg-gold-400 border border-gold-300 shadow-sm flex items-center justify-center animate-bounce-3">
+                           <div className="w-6 h-6 rounded bg-gold-400 border border-navy-950 shadow-sm flex items-center justify-center animate-bounce-3">
                               <Trophy size={14} className="text-navy-950" fill="currentColor" />
                            </div>
                            <span className="text-sm font-bold text-gold-600">Quarter Winner</span>
