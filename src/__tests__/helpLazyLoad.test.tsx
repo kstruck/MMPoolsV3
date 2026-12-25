@@ -13,6 +13,7 @@ import { topicAnchorId } from '../components/help/HelpPanel.components';
 import { HelpTip } from '../components/ui/HelpTip';
 import { HelpRoutePublisher } from '../help/publish';
 import { HelpScopeProvider } from '../help/scope';
+import { helpRegistry } from '../help/registry';
 import { __resetHelpLoad, loadHelpRegistry } from '../help/loader';
 import { __resetOverlayStack } from '../components/ui/overlayStack';
 
@@ -161,6 +162,26 @@ describe('a `?help=` link on a cold load', () => {
     land();
     await screen.findByPlaceholderText('Search help');
     await waitFor(() => expect(topicCard()).not.toBeNull());
+  });
+
+  it('opens the section that holds the topic, on a page with several sections', async () => {
+    const { land } = holdFetch();
+    render(
+      <MemoryRouter initialEntries={['/pool/abc?tab=rules&help=settings.entryFee']}>
+        <HelpProvider isAdmin={false}>
+          <HelpScopeProvider poolType="NFL_PICKEM" audience="member">
+            <HelpRoutePublisher tab="rules" />
+          </HelpScopeProvider>
+        </HelpProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText('Loading help…');
+    land();
+    await screen.findByPlaceholderText('Search help');
+    // The premise: with one section it would open by default and prove nothing.
+    expect(helpRegistry.placementsForPage('pool.nfl.rules', { poolType: 'NFL_PICKEM', audience: 'member' }).length).toBeGreaterThan(1);
+    await waitFor(() => expect(topicCard()).not.toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(topicCard()));
   });
 
   it('stays closed when the reader closed the panel while it loaded', async () => {

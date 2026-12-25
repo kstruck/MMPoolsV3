@@ -253,9 +253,12 @@ export function HelpPanelBody({ state, searchInputRef }: {
           {sections.length > 0 ? (
             <section className="space-y-2">
               <PanelSectionHeading>On this page</PanelSectionHeading>
+              {/* Keyed on the requested topic for the same reason as the glossary
+                  below: `defaultOpen` is read on mount, and a request can arrive
+                  after this body has mounted (a `?help=` link on a cold load). */}
               {sections.map((group) => (
                 <SectionAccordion
-                  key={group.section}
+                  key={`${group.section}:${group.section === activeSection ? activeTopicId : ''}`}
                   title={sectionLabel(group.section)}
                   defaultOpen={sections.length === 1 || group.section === activeSection}
                 >
