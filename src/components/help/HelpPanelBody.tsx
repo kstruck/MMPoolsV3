@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { HelpSearchResult } from '../../help/types';
-import { SEARCH_RESULT_LIMIT } from '../../help/registry';
+import { SEARCH_RESULT_LIMIT } from '../../help/engine';
 import { audienceSatisfies, isEntryVisible } from '../../help/visibility';
 import { canOpenPage, isPageOffered } from '../../help/route-match';
 import type { HelpPanelState } from './useHelpPanel';
@@ -253,9 +253,12 @@ export function HelpPanelBody({ state, searchInputRef }: {
           {sections.length > 0 ? (
             <section className="space-y-2">
               <PanelSectionHeading>On this page</PanelSectionHeading>
+              {/* Keyed on the requested topic for the same reason as the glossary
+                  below: `defaultOpen` is read on mount, and a request can arrive
+                  after this body has mounted (a `?help=` link on a cold load). */}
               {sections.map((group) => (
                 <SectionAccordion
-                  key={group.section}
+                  key={`${group.section}:${group.section === activeSection ? activeTopicId : ''}`}
                   title={sectionLabel(group.section)}
                   defaultOpen={sections.length === 1 || group.section === activeSection}
                 >

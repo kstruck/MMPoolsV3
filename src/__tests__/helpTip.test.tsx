@@ -18,9 +18,15 @@ import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HelpTip, tooltipStyle, TOOLTIP_WIDTH, type TipRect } from '../components/ui/HelpTip';
 import { HelpScopeProvider } from '../help/scope';
+import { loadHelpRegistry } from '../help/loader';
 import { helpRegistry } from '../help/registry';
 import { Field } from '../components/wizard/fields';
 import type { PoolType } from '@shared/poolTypes';
+
+// The copy is a lazy chunk; these specs are about what happens once it is here.
+// The cold start has its own file, `helpLazyLoad.test.tsx`.
+// Awaited here, not in `beforeAll`: one suite below renders while it is collected.
+await loadHelpRegistry();
 
 const render = (ui: React.ReactElement) => renderToStaticMarkup(ui);
 

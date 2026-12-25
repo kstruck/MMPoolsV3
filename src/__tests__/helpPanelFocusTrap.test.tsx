@@ -13,12 +13,13 @@
 // Lives in its own file rather than helpPanel.test.tsx because that suite pins
 // `matchMedia` to desktop for every test in it (see its `beforeAll`).
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { HelpProvider } from '../components/help/HelpPanel';
 import { HelpHeaderButton } from '../components/help/HelpHeaderButton';
 import { HelpRoutePublisher } from '../help/publish';
+import { loadHelpRegistry } from '../help/loader';
 import { HelpScopeProvider } from '../help/scope';
 import { __resetOverlayStack } from '../components/ui/overlayStack';
 
@@ -34,6 +35,10 @@ function setViewport(isMobile: boolean) {
         }),
     });
 }
+
+// The copy is a lazy chunk; these specs are about what happens once it is here.
+// The cold start has its own file, `helpLazyLoad.test.tsx`.
+beforeAll(() => loadHelpRegistry());
 
 beforeEach(() => {
     __resetOverlayStack();

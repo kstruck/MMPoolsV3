@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { HelpPanelContext, type HelpPanelHandle } from '../../help/scope';
 import { HelpRouteStoreProvider } from '../../help/publish';
+import { loadHelpRegistry } from '../../help/loader';
 import { useOverlayOwner } from '../ui/overlayStack';
 import { useFocusTrap } from '../ui/useFocusTrap';
 import { cn } from '../ui/cn';
@@ -75,10 +76,11 @@ function HelpPanelHost({ isAdmin, children }: { isAdmin: boolean; children: Reac
 }
 
 export function HelpPanel({ state, onClose }: { state: HelpPanelState; onClose: () => void }) {
-  const { isOpen, page } = state;
+  const { isOpen, page, status } = state;
   const isMobile = useIsMobile();
   const asideRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusTo = useRef<HTMLElement | null>(null);
   // The body outlives `isOpen` by one transition, then unmounts — a closed
   // panel that stays in the DOM is a tab stop for every reader who never asked
@@ -106,8 +108,9 @@ export function HelpPanel({ state, onClose }: { state: HelpPanelState; onClose: 
   useEffect(() => {
     if (isOpen) {
       restoreFocusTo.current = document.activeElement as HTMLElement | null;
-      // One frame, so the body has mounted and the input exists.
-      const timer = window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      // One frame, so the body has mounted and the input exists. While the copy
+      // is still loading there is no input, and focus still has to come inside.
+      const timer = window.setTimeout(() => (searchInputRef.current ?? closeButtonRef.current)?.focus(), 0);
       return () => window.clearTimeout(timer);
     }
     const previous = restoreFocusTo.current;
@@ -116,6 +119,15 @@ export function HelpPanel({ state, onClose }: { state: HelpPanelState; onClose: 
     // something else while it was open should keep the focus they chose.
     if (previous && asideRef.current?.contains(document.activeElement)) previous.focus();
   }, [isOpen]);
+
+  // The copy arrived after the panel opened: move on to the search box, but only
+  // from inside the panel — never out of a field the reader has gone back to.
+  // `body` counts as inside: "Try again" had focus and unmounts when pressed.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const active = document.activeElement;
+    if (active === document.body || asideRef.current?.contains(active)) searchInputRef.current?.focus();
+  }, [status]);
 
   // Click outside closes, EXCEPT on a help trigger — a `?` icon opening the
   // panel would otherwise be its own close button on the same click.
@@ -178,6 +190,7 @@ export function HelpPanel({ state, onClose }: { state: HelpPanelState; onClose: 
             Help
           </h2>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close help"
@@ -188,8 +201,26 @@ export function HelpPanel({ state, onClose }: { state: HelpPanelState; onClose: 
         </div>
         {/* Remounted per page, so the search box and the accordions do not
             carry state from the screen the reader has left. */}
-        {bodyMounted ? (
+        {bodyMounted && status === 'ready' ? (
           <HelpPanelBody key={page?.id ?? 'no-page'} state={state} searchInputRef={searchInputRef} />
+        ) : null}
+        {bodyMounted && status !== 'ready' ? (
+          <div role="status" className="space-y-3 px-4 font-body text-[13px] leading-relaxed text-muted">
+            {status === 'loading' ? (
+              <p>Loading help…</p>
+            ) : (
+              <>
+                <p>Help did not load. Check your connection and try again. If it still fails, refresh the page.</p>
+                <button
+                  type="button"
+                  onClick={() => void loadHelpRegistry()}
+                  className="font-display text-[11px] font-bold uppercase tracking-[0.05em] text-gold-600 hover:underline dark:text-gold-400"
+                >
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
         ) : null}
       </aside>
     </>,
