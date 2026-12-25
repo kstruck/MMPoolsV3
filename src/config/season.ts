@@ -57,7 +57,7 @@ export const SQUARES_CREATION_OPEN = true;
  *
  * BUILD-TIME constant: a change needs a Coolify `www` rebuild.
  */
-export const PLAYOFF_CREATION_OPEN = false;
+export const PLAYOFF_CREATION_OPEN = true;
 
 /**
  * The homepage "Squares are FREE" promo (Kevin, 2026-11-19). It opened as a
