@@ -24,21 +24,25 @@ vi.mock('../services/dbService', () => ({
 import { AdminPanel } from '../components/AdminPanel';
 import { ToastProvider } from '../components/ui/Toast';
 
-beforeEach(() => {
-  Object.values(db).forEach(fn => fn.mockReset().mockResolvedValue({ success: true }));
+const panel = (owner80: string) => {
   const pool = {
     id: 'p', type: 'SQUARES', name: 'P', costPerSquare: 5, scores: {}, payouts: {}, ruleVariations: {}, branding: {},
     props: { enabled: true, cost: 1, questions: [] },
-    squares: Array.from({ length: 100 }, (_, id) => ({ id, owner: id === 7 || id === 80 ? 'Al' : null, isPaid: id === 7 })),
+    squares: Array.from({ length: 100 }, (_, id) => ({ id, owner: id === 7 ? 'Al' : id === 80 ? owner80 : null, isPaid: id === 7 })),
   };
-  render(
+  return (
     <ToastProvider>
       <MemoryRouter initialEntries={['/admin/p?tab=players']}>
         <AdminPanel gameState={pool as never} updateConfig={vi.fn()} updateScores={vi.fn()} generateNumbers={vi.fn()} resetGame={vi.fn()}
           onBack={vi.fn()} onShare={vi.fn()} checkSlugAvailable={() => true} checkNameAvailable={() => true} currentUser={null} />
       </MemoryRouter>
-    </ToastProvider>,
+    </ToastProvider>
   );
+};
+let view: ReturnType<typeof render>;
+beforeEach(() => {
+  Object.values(db).forEach(fn => fn.mockReset().mockResolvedValue({ success: true }));
+  view = render(panel('Al'));
 });
 afterEach(cleanup);
 
@@ -66,6 +70,15 @@ it('releasing one square asks first', async () => {
   expect(db.releaseSquares).not.toHaveBeenCalled();
   await act(async () => { fireEvent.click(button('Release square')); });
   expect(db.releaseSquares).toHaveBeenCalledExactlyOnceWith('p', { squareIds: [80] });
+});
+
+it('does not release a square that changed hands while the question was open', async () => {
+  openAl();
+  fireEvent.click(button('Release square #80'));
+  view.rerender(panel('Cy'));
+  await act(async () => { fireEvent.click(button('Release square')); });
+  expect(db.releaseSquares).not.toHaveBeenCalled();
+  expect(await screen.findByText(/no longer belongs to Al/)).toBeTruthy();
 });
 
 it('deleting one card, or a whole Side Hustle player, asks first', async () => {

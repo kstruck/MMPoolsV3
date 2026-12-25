@@ -594,9 +594,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const releasePlayer = (player: PlayerSummary) =>
     confirmRemoval(`Remove ${player.name}?`, `This releases all ${player.squares.length} of their squares.`, 'Release all squares',
       () => dbService.releaseSquares(gameState.id, { ownerName: player.name }));
+  // The question can stay open while the grid changes: check the owner again on yes.
+  const liveSquares = React.useRef(gameState.squares);
+  useEffect(() => { liveSquares.current = gameState.squares; }, [gameState.squares]);
   const releaseSquare = (player: PlayerSummary, squareId: number) =>
-    confirmRemoval(`Release square #${squareId}?`, `This takes the square away from ${player.name}.`, 'Release square',
-      () => dbService.releaseSquares(gameState.id, { squareIds: [squareId] }));
+    confirmRemoval(`Release square #${squareId}?`, `This takes the square away from ${player.name}.`, 'Release square', async () => {
+      if (liveSquares.current.find(s => s.id === squareId)?.owner !== player.name) {
+        toast.error(`Square #${squareId} no longer belongs to ${player.name}. Nothing was released.`);
+        return;
+      }
+      await dbService.releaseSquares(gameState.id, { squareIds: [squareId] });
+    });
 
   const [isRandomizing, setIsRandomizing] = useState(false);
   const [randomizingNumber, setRandomizingNumber] = useState<number | null>(null);
