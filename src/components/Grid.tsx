@@ -493,8 +493,10 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
    // "Mine" by the ONE rule (`isOwnSquare`): my account, this browser's key, or
    // (only on a square with no identity at all) my name. A bare name match lit
    // up another account's squares for anyone who shared the name (qodo, PR #759).
+   // A guest has no account name, so theirs is the one they entered here: the same
+   // name the "I've paid" panel goes by.
    const isMine = (square: GameState['squares'][number]) => !!square.owner && (
-      isOwnSquare(square, identity, currentUser?.name ?? '') ||
+      isOwnSquare(square, identity, (currentUser ? currentUser.name : playerInfo.name) ?? '') ||
       (!!currentUser && square.paidByUid === currentUser.id)
    );
    const showYourSquares = !!currentUser || gameState.squares.some(isMine);

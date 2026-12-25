@@ -21,7 +21,7 @@ vi.mock('../components/PayoutSummaryCard', () => ({ PayoutSummaryCard: () => nul
 import { Grid } from '../components/Grid';
 import { currentScoreDigits, setInPlay } from '../components/squares/squaresPageRules';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 const HOME = [0, 3, 9, 1, 4, 6, 5, 2, 8, 7];
 const AWAY = [5, 2, 6, 1, 4, 0, 8, 9, 7, 3];
@@ -38,7 +38,7 @@ const live = (home: number, away: number, more: Partial<Scores> = {}): Scores =>
 
 const me = { id: 'u1', name: 'Me', email: 'me@example.com' } as User;
 
-function renderGrid(scores: Scores, opts: { winners?: Winner[]; mine?: number[]; pool?: Partial<GameState> } = {}) {
+function renderGrid(scores: Scores, opts: { winners?: Winner[]; mine?: number[]; pool?: Partial<GameState>; user?: User | null } = {}) {
   const mine = opts.mine ?? MINE;
   const squares = Array.from({ length: 100 }, (_, id) => (id === EMPTY
     ? { id, owner: null }
@@ -56,7 +56,7 @@ function renderGrid(scores: Scores, opts: { winners?: Winner[]; mine?: number[];
   } as unknown as GameState;
   render(
     <MemoryRouter>
-      <Grid gameState={gameState} winners={opts.winners ?? []} currentUser={me} onClaimSquares={() => ({ success: true })} />
+      <Grid gameState={gameState} winners={opts.winners ?? []} currentUser={opts.user === undefined ? me : opts.user} onClaimSquares={() => ({ success: true })} />
     </MemoryRouter>,
   );
 }
@@ -93,6 +93,21 @@ describe('squares grid: an orange outline means "yours"', () => {
     renderGrid(live(0, 0), { mine: [50] });
     expect(orangeOutlined()).toEqual([50]);
     expect(tagged()).toEqual(['square-50']);
+  });
+
+  it('a guest: squares the host typed under their name are marked, another account\'s are not', () => {
+    localStorage.setItem('sbSquaresPlayer', JSON.stringify({
+      name: 'pat guest', details: { email: '', phone: '', address: '', notes: '', referral: '' },
+    }));
+    const squares = Array.from({ length: 100 }, (_, id) => ({
+      id,
+      owner: id === 5 || id === 6 ? 'Pat Guest' : 'Someone Else',
+      isPaid: true,
+      ...(id === 6 ? { reservedByUid: 'another-account' } : {}),
+    }));
+    renderGrid(live(0, 0), { user: null, pool: { squares } as unknown as Partial<GameState> });
+    expect(orangeOutlined()).toEqual([5]);
+    expect(screen.getByText('Your Squares')).toBeTruthy();
   });
 
   it('says "yours" to a screen reader, on my squares only', () => {
