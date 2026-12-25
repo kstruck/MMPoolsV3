@@ -152,4 +152,10 @@ describe('setInPlay', () => {
     expect([0, 1, 2, 3, 4, 5].map((period) => setInPlay({ ...noScores, period }))).toEqual(['q1', 'q1', 'q2', 'q3', 'final', 'final']);
     expect(setInPlay({ ...noScores, period: 2, gameStatus: 'post' })).toBe('final');
   });
+  it('follows recorded quarter scores in a hand-scored pool, which has no period', () => {
+    const s = { home: 0, away: 0 };
+    expect(setInPlay({ ...noScores, q1: s })).toBe('q2');
+    expect(setInPlay({ ...noScores, q1: s, half: s })).toBe('q3');
+    expect(setInPlay({ ...noScores, q1: s, half: s, q3: s })).toBe('final');
+  });
 });

@@ -35,17 +35,14 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
    // --- 4-SETS LOGIC (Hoisted) ---
    const [activeSet, setActiveSet] = useState<'q1' | 'q2' | 'q3' | 'final'>('q1');
 
+   // The set of numbers in play, in a four-sets pool only. The scores object may
+   // not exist for non-SQUARES pools (e.g., PROPS).
+   const liveSet = gameState.numberSets === 4 && gameState.scores ? setInPlay(gameState.scores) : null;
+
    // Auto-switch active set based on game progress
    useEffect(() => {
-      // Determine if we are in Multi-Set mode (4 Sets of numbers)
-      const isMultiSetLocal = gameState.numberSets === 4;
-      if (!isMultiSetLocal) return;
-
-      // Guard: scores object may not exist for non-SQUARES pools (e.g., PROPS)
-      if (!gameState.scores) return;
-
-      setActiveSet(setInPlay(gameState.scores));
-   }, [gameState.scores?.period, gameState.scores?.gameStatus, gameState.numberSets]);
+      if (liveSet) setActiveSet(liveSet);
+   }, [liveSet]);
 
    // --- Guest Key Init ---
    useEffect(() => {
@@ -490,7 +487,7 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
 
    // The score right now, as digits. Null before kickoff and after the final
    // whistle, and when a four-sets pool is showing numbers that are not in play.
-   const isSetInPlay = !isMultiSet || (!!gameState.scores && activeSet === setInPlay(gameState.scores));
+   const isSetInPlay = !isMultiSet || activeSet === liveSet;
    const scoreDigits = gameState.isLocked && isSetInPlay ? currentScoreDigits(gameState.scores) : null;
 
    // "Mine" by the ONE rule (`isOwnSquare`): my account, this browser's key, or
