@@ -76,7 +76,7 @@ export const SquaresFreePromo: React.FC<{
                 </h2>
                 <p className="mt-3 max-w-[620px] font-body text-base leading-[1.5] text-[#c9c4b5] min-[801px]:text-lg">
                     Host a 100-square football grid for your family, office or league.{' '}
-                    <strong className="font-bold text-[#faf5e9]">$0 to host, any number of players, through New Year&rsquo;s Eve.</strong>
+                    <strong className="font-bold text-[#faf5e9]">$0 to host, any number of players, through January 31, 2027.</strong>
                 </p>
             </div>
 
