@@ -369,7 +369,10 @@ a Firebase deploy — and a change can easily need both.
 ```bash
 git -C <path-to-main-checkout> pull --ff-only origin main   # STEP ZERO
 npm --prefix functions ci                                   # ci, NOT install
-npx firebase deploy --project gridiron-gamble-uzuqo
+# Functions BY NAME: a full functions deploy fails part-way on the Cloud Run
+# CPU quota (measured 2026-12-25). HANDOFF.md says when that is lifted.
+npx firebase deploy --only functions:<fnA>,functions:<fnB> --project gridiron-gamble-uzuqo
+npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo   # only if the rules changed
 ```
 
 🛑 **Step zero is not optional, and skipping it fails silently.**

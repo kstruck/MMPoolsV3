@@ -232,7 +232,9 @@ mutation code must prove itself in report-only mode against real data first.
 CAUTION: `package.json` has `deploy:backend` = `npx firebase deploy --only
 functions,firestore:rules,firestore:indexes --project gridiron-gamble-uzuqo`
 (single command). Prefer the two explicit commands above so the
-functions-before-rules ordering is under your control.
+functions-before-rules ordering is under your control. 🛑 Do not run it at all
+until HANDOFF.md says the CPU quota is raised: it deploys every function, and
+since 2026-12-25 a full functions deploy fails part-way on the Cloud Run CPU quota; AGENTS.md §3.
 
 The `npx` and the `--project` pin were both added 2026-08-04 (qodo, PR #365).
 `--project` matters more than it looks now that the script deploys indexes: an

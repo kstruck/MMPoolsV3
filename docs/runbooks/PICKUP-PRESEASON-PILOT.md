@@ -659,7 +659,7 @@ the table below.
 
 | Changed | Needs |
 |---|---|
-| `functions/**` | `npx firebase deploy --only functions` |
+| `functions/**` | `npx firebase deploy --only functions:<name>,…` — the changed functions BY NAME (since 2026-12-25 a full functions deploy fails part-way on the Cloud Run CPU quota; AGENTS.md §3) |
 | `shared/**` | same — the predeploy hook copies `shared/` into `functions/src/shared/`, so a shared-only change alters the deployed functions |
 | `firestore.rules` | `--only firestore:rules` (**after** functions) |
 | `firestore.indexes.json` | `--only firestore:indexes` |
@@ -691,7 +691,9 @@ git log --oneline -1
 npm --prefix functions ci     # ci, NOT install — see below
 if (git status --porcelain -- functions shared) { throw "functions/ or shared/ is dirty - deploy packages the WORKING TREE, not the commit. Stash or commit first." }
 $env:FUNCTIONS_DISCOVERY_TIMEOUT = "120"
-npx firebase deploy --only functions --project gridiron-gamble-uzuqo
+# BY NAME: a full functions deploy fails part-way on the Cloud Run CPU quota
+# (measured 2026-12-25). HANDOFF.md says when that is lifted.
+npx firebase deploy --only functions:<fnA>,functions:<fnB> --project gridiron-gamble-uzuqo
 ```
 
 ⚠️ **The gate is SCOPED to `functions` and `shared` on purpose.** An unscoped
