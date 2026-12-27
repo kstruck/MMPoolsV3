@@ -146,7 +146,13 @@ npx firebase deploy --only firestore:indexes --project gridiron-gamble-uzuqo
 Notes and traps:
 - 🛑 **Do not run `npm run deploy:backend` until HANDOFF.md says the CPU quota is raised** (since 2026-12-25 a full functions deploy fails part-way on the Cloud Run CPU quota; AGENTS.md §3): it deploys every function. `npm run deploy:backend` (root package.json) runs `npx firebase deploy --only functions,firestore:rules,firestore:indexes --project gridiron-gamble-uzuqo` in ONE command — but it does not let you sequence functions-before-rules deliberately, so prefer the explicit two-step ritual above. ⚠️ **All three of those properties were fixed on 2026-08-04 and the reasons are worth keeping.** It previously (a) shipped `functions,firestore:rules` only, so declared indexes were silently never created — this is how `enforceBillingStatus` ran its whole life without its two composite indexes; (b) invoked a bare `firebase`, against the repo-wide `npx firebase` convention; and (c) omitted `--project`, which became materially riskier once the script started deploying indexes, because an index deploy RECONCILES against the file and can delete indexes in whichever project happened to be active. (b) and (c) were qodo findings on PR #365.
 - A scheduled function's Cloud Scheduler job is created automatically on first deploy of that function (observed with `scheduledHealthCheck`).
-- Deleting an export then deploying prompts the CLI to confirm deleting the prod function. Do not blind-confirm; check what it wants to delete.
+- Deleting an export then deploying **all functions** prompts the CLI to confirm deleting the prod function. Do not blind-confirm; check what it wants to delete.
+- 🛑 **A deploy BY NAME gives no such prompt, and it removes nothing.** While the by-name recipe above is the rule, a function whose export the change removed or renamed stays live on its old code: a removed scheduled job keeps running on its schedule, and a renamed function runs twice, once under each name. So when the change removes or renames an export:
+  1. List the removed names: `git diff <last-deployed-commit>..HEAD -- functions/src/index.ts` (and any file it re-exports).
+  2. Confirm each is still live: `npx firebase functions:list --project gridiron-gamble-uzuqo | Select-String "<name>"`.
+  3. Deploy the new names by name first, and check they are live.
+  4. Ask Kevin before the delete: it removes a live function, and for a scheduled one its Cloud Scheduler job too. Then: `npx firebase functions:delete <removedName> --region us-central1 --project gridiron-gamble-uzuqo`.
+  5. Run `functions:list` again and check the name is gone.
 
 ### Verify a function landed (VERIFIED WORKING 2026-07-06)
 
