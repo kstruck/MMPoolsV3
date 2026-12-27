@@ -184,14 +184,14 @@ mutation code must prove itself in report-only mode against real data first.
    logClientError callable must exist before system_logs create is locked,
    else front-end error telemetry silently drops." Rules that lock a path to
    functions-only must never go live before the function exists.
-   ```powershell
-   # 🛑 2026-12-25: a FULL functions deploy fails part-way on the Cloud Run CPU quota. Until HANDOFF.md says the quota is raised, deploy by name (AGENTS.md §3).
-   npx firebase deploy --only functions --project gridiron-gamble-uzuqo
-   npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo
-   ```
-   To deploy a named subset (pattern from PHASE0-DEPLOY-CHECKLIST.md):
+   🛑 Since 2026-12-25 a full `--only functions` deploy fails part-way on the
+   Cloud Run CPU quota (18 of 209 failed on #930). Until HANDOFF.md says the
+   quota is raised, deploy the functions the change touches by name, and check
+   that none is listed under `Failed to update function` BEFORE the rules go
+   out (pattern from PHASE0-DEPLOY-CHECKLIST.md):
    ```powershell
    npx firebase deploy --only functions:logClientError,functions:scheduledHealthCheck --project gridiron-gamble-uzuqo
+   npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo
    ```
 4. **If the change touched `firestore.indexes.json`, deploy indexes too — it is
    a THIRD surface and neither command above ships it:**

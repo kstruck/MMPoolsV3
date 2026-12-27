@@ -267,7 +267,8 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   npx firebase functions:list | Select-String "<newCallableName>"
   ```
 
-- Functions + rules: `npx firebase deploy`, project `gridiron-gamble-uzuqo`.
+- Functions + rules: `npx firebase deploy --only <targets>`, project
+  `gridiron-gamble-uzuqo`; never the bare command (see the quota line below).
   Run `npm --prefix functions ci` first — **`ci`, not `install`**, which
   rewrites the lockfile and dirties the tree `firebase deploy` packages.
   Deploy functions BEFORE rules.

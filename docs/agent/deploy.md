@@ -40,7 +40,8 @@ for the rule and this file for the detail.
   This was already written down in the `deploy-commands` auto-memory BODY and
   was violated anyway, because bodies do not get read. It lives here now.
 
-- Functions + rules: `npx firebase deploy`, project `gridiron-gamble-uzuqo`.
+- Functions + rules: `npx firebase deploy --only <targets>`, project
+  `gridiron-gamble-uzuqo`; never the bare command (see the quota line below).
   Run `npm --prefix functions ci` first — **`ci`, not `install`**, which
   rewrites the lockfile and dirties the tree `firebase deploy` packages.
   Deploy functions BEFORE rules.

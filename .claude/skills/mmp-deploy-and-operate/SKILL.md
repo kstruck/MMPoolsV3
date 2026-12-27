@@ -108,9 +108,12 @@ if (git status --porcelain -- functions shared) { throw "functions/ or shared/ i
 # 2. Optional fail-fast build (the deploy predeploy hook runs this anyway)
 npm --prefix functions run build
 
-# 3. Deploy ALL functions
-# 🛑 2026-12-25: a FULL functions deploy fails part-way on the Cloud Run CPU quota. Until HANDOFF.md says the quota is raised, deploy by name (AGENTS.md §3).
-npx firebase deploy --only functions --project gridiron-gamble-uzuqo
+# 3. Deploy the functions the change touches, BY NAME.
+# 🛑 2026-12-25: a full `--only functions` deploy fails part-way on the Cloud Run
+#    CPU quota (18 of 209 failed on #930). Until HANDOFF.md says the quota is
+#    raised, name the functions. If the list is long, send a few at a time.
+#    Any name under "Failed to update function" kept its OLD code: send it again.
+npx firebase deploy --only functions:<fnA>,functions:<fnB> --project gridiron-gamble-uzuqo
 
 # 3b. ⚠️ CLASSIFY THE RULES CHANGE FIRST — §1a's table.
 #     Revokes a read the live client still makes  -> the Coolify rebuild goes
@@ -400,11 +403,15 @@ is a new, unreviewed deploy wearing a rollback's clothes.
 npx firebase deploy --only functions:<theFunctionName> --project gridiron-gamble-uzuqo
 ```
 
-Whole fleet (only when the bad deploy spanned many):
+Many functions (when the bad deploy spanned many). 🛑 Not the whole fleet in
+one command: since 2026-12-25 a full `--only functions` deploy fails part-way
+on the Cloud Run CPU quota, and a rollback that leaves some functions on the
+bad revision is the worst case. Until HANDOFF.md says the quota is raised, send
+the affected functions by name, a few per command, and repeat any name listed
+under `Failed to update function`:
 
 ```powershell
-# 🛑 2026-12-25: a FULL functions deploy fails part-way on the Cloud Run CPU quota. Until HANDOFF.md says the quota is raised, deploy by name (AGENTS.md §3).
-npx firebase deploy --only functions --project gridiron-gamble-uzuqo
+npx firebase deploy --only functions:<fnA>,functions:<fnB>,functions:<fnC> --project gridiron-gamble-uzuqo
 ```
 
 Success: the CLI names your function(s) in the update list and ends
