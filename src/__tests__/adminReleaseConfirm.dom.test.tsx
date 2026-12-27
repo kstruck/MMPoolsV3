@@ -69,15 +69,16 @@ it('releasing one square asks first', async () => {
   fireEvent.click(button('Release square #80'));
   expect(db.releaseSquares).not.toHaveBeenCalled();
   await act(async () => { fireEvent.click(button('Release square')); });
-  expect(db.releaseSquares).toHaveBeenCalledExactlyOnceWith('p', { squareIds: [80] });
+  expect(db.releaseSquares).toHaveBeenCalledExactlyOnceWith('p', { squareIds: [80], expectedOwner: 'Al' });
 });
 
-it('does not release a square that changed hands while the question was open', async () => {
+it('names the player from the question, and says so when the server finds a new owner', async () => {
+  db.releaseSquares.mockRejectedValue({ code: 'functions/failed-precondition' });
   openAl();
   fireEvent.click(button('Release square #80'));
   view.rerender(panel('Cy'));
   await act(async () => { fireEvent.click(button('Release square')); });
-  expect(db.releaseSquares).not.toHaveBeenCalled();
+  expect(db.releaseSquares).toHaveBeenCalledExactlyOnceWith('p', { squareIds: [80], expectedOwner: 'Al' });
   expect(await screen.findByText(/no longer belongs to Al/)).toBeTruthy();
 });
 

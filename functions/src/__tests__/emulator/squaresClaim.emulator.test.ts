@@ -917,3 +917,27 @@ describe('qodo r6 — a claim code is used once', () => {
   });
 });
 
+describe('releaseSquares — the owner the manager was asked about', () => {
+  const asOwner = (data: Record<string, unknown>) =>
+    release({ data: { poolId: POOL, ...data }, auth: authed(OWNER, 'Owner') } as never);
+
+  it('releases nothing when any listed square changed hands', async () => {
+    await guestReserve([60], 'Alice', key('alice'));
+    await guestReserve([61], 'Cy', key('cy'));
+    await expect(asOwner({ squareIds: [60, 61], expectedOwner: 'Alice' })).rejects.toMatchObject({ code: 'failed-precondition' });
+    expect((await square(60)).owner).toBe('Alice');
+    expect((await square(61)).owner).toBe('Cy');
+  });
+
+  it('releases the square while it still belongs to that player, and a repeat is harmless', async () => {
+    await guestReserve([60], 'Alice', key('alice'));
+    await expect(asOwner({ squareIds: [60], expectedOwner: 'Alice' })).resolves.toMatchObject({ released: [60] });
+    expect((await square(60)).owner).toBeNull();
+    await expect(asOwner({ squareIds: [60], expectedOwner: 'Alice' })).resolves.toMatchObject({ released: [] });
+  });
+
+  it('a page from before the check still releases by id', async () => {
+    await guestReserve([60], 'Alice', key('alice'));
+    await expect(asOwner({ squareIds: [60] })).resolves.toMatchObject({ released: [60] });
+  });
+});
