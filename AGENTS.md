@@ -67,6 +67,11 @@ Detail, measurements and the qodo history: [docs/agent/second-reviewer.md](docs/
   that is on the PR is closed. Write one line in the PR body: what Greptile
   reported and how each finding was closed, or "No second reviewer: Greptile
   did not report." Never report a second review as done when none ran.
+- 🛑 **A change that touches money, authorization, production data or scoring
+  is NOT a small PR: it waits for Greptile's first report.** Both checks must
+  have completed on the current head before you stop or hand Kevin a merge
+  command. The only way out is the completed pause signal in the next line. On
+  #930 the report came within minutes of the PR opening.
 - 🛑 **When the credits run out, the pause is back at once**, with no word
   from Kevin needed. The signal is a check that has COMPLETED: `Greptile
   Security` finished as `neutral` or `skipping`. Then do not wait for it, and

@@ -58,6 +58,13 @@ So the rule in `AGENTS.md` §2b is:
   review. Trigger a re-review only on a change that touches money,
   authorization, production data or scoring, or when Kevin asks. That scope is
   a session's reading of "larger work", not Kevin's words.
+- A change that touches one of those four waits for Greptile's FIRST report:
+  both checks completed on the current head, or the completed pause signal
+  below. Codex raised this on the change that wrote this section: the report
+  is normally absent for the first minutes after a PR is marked ready, so
+  "did not report" was a way to merge a high-risk change before the reviewer
+  ran. Waiting for a first report spends no extra credit; only a re-review
+  does.
 - The PR body says what Greptile reported and how each finding was closed, or
   "No second reviewer: Greptile did not report."
 - When `Greptile Security` has COMPLETED as `neutral` or `skipping`, the
