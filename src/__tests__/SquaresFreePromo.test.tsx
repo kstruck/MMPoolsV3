@@ -16,8 +16,8 @@ describe('SquaresFreePromo (homepage call-to-action; Melee Kit 2026-12)', () => 
         const region = screen.getByRole('region', { name: /squares pools are free/i });
         expect(region).toBeTruthy();
         expect(screen.getByRole('heading', { level: 2, name: /squares pools are free/i })).toBeTruthy();
-        expect(region.textContent).toMatch(/holiday special/i);
-        expect(region.textContent).toMatch(/through dec 31/i);
+        expect(region.textContent).toMatch(/squares special/i);
+        expect(region.textContent).toMatch(/through jan 31/i);
         expect(region.textContent).not.toMatch(/thanksgiving/i);
         expect(region.textContent).toMatch(/\$0 to host/);
     });
