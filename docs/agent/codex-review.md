@@ -290,10 +290,12 @@ a formality to skip; the overage exists because the code most likely to be
 wrong is the code written last, to close somebody else's finding.
 
 **The stopping rule is evidence, not the counter**: stop when **a codex round
-comes back clean AND your own read of the diff agrees**, plus the second
-reviewer §2b currently names, when one is working, having **reported** with every
-finding absorbed or rejected in writing. §2b names Greptile, which reviews
-again since 2026-12-25 with few credits; never hold a small PR for it. The qodo condition is gone with the
+comes back clean AND your own read of the diff agrees**, plus every finding of
+a report from the second reviewer §2b names being absorbed or rejected in
+writing. §2b names Greptile, which reviews again since 2026-12-25 with few
+credits. Whether you WAIT for its report depends on the change: a change that
+touches money, authorization, production data or scoring waits for the first
+report; any other PR is never held for one. The qodo condition is gone with the
 subscription (2026-12-02), so do not hold a PR for it; and an unavailable
 reviewer is never a clean reviewer, so if the named one cannot report, write
 that into the PR body in those words rather than counting the gate satisfied.

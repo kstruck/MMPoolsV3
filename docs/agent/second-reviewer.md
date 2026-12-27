@@ -107,8 +107,10 @@ The three lines above are the rule again on the day the checks go back to
 ### The stopping rule is TWO conditions; a second reviewer is added when one works
 
 Stop when **a codex round comes back clean AND your own read of the diff agrees**
-(§2c). When a second reviewer is working, it must also have **reported and had
-every finding absorbed or rejected with written evidence**. Greptile filled that
+(§2c). When a second reviewer is working, every finding of a report that is on
+the PR must also be **absorbed or rejected with written evidence**; a change
+that touches money, authorization, production data or scoring waits for that
+report, and no other PR is held for it. Greptile filled that
 seat from 2026-12-02 until its credits ran out on 2026-12-03, and fills it again
 since 2026-12-25 (see above). Never report a second review as done when none ran.
 
