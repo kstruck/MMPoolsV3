@@ -53,5 +53,3 @@ export const squaresCreateInputSchema = contactFieldsSchema.extend({
     unclaimedFinalPrizeStrategy: z.enum(['last_winner', 'random']).optional(),
   }).optional(),
 });
-
-export type SquaresCreateInput = z.infer<typeof squaresCreateInputSchema>;

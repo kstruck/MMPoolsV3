@@ -48,7 +48,3 @@ export const recomputeConsensusSchema = z.strictObject({
 
 /** recomputeRevenue (SUPER_ADMIN) — takes no input. */
 export const recomputeRevenueSchema = noInputSchema;
-
-export type LockPoolInput = z.infer<typeof lockPoolSchema>;
-export type LogAdminActionInput = z.infer<typeof logAdminActionSchema>;
-export type RecomputeConsensusInput = z.infer<typeof recomputeConsensusSchema>;

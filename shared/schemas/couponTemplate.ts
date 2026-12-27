@@ -20,7 +20,6 @@ import { POOL_TYPES } from '../poolTypes';
 // --- Discount shape (mirrors the Coupon discount fields) ----------------------
 
 export const couponDiscountTypeSchema = z.enum(['percentage', 'flat']);
-export type CouponDiscountType = z.infer<typeof couponDiscountTypeSchema>;
 
 /**
  * The reusable coupon body a template stores. This is the Coupon shape MINUS
@@ -57,7 +56,6 @@ export const couponTemplateDocSchema = couponTemplateBodySchema.extend({
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative().optional(),
 });
-export type CouponTemplateDoc = z.infer<typeof couponTemplateDocSchema>;
 
 /**
  * The create/update payload accepted by the callables. `createdAt`/`updatedAt`
@@ -67,7 +65,6 @@ export const couponTemplateInputSchema = couponTemplateBodySchema.extend({
   name: z.string().trim().min(1).max(120),
   notes: z.string().trim().max(2000).optional(),
 });
-export type CouponTemplateInput = z.infer<typeof couponTemplateInputSchema>;
 
 /**
  * Build a real coupon's field set from a template body (PLAN #23

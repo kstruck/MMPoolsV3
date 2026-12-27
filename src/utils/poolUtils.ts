@@ -54,13 +54,3 @@ export function getPoolTypeName(pool: GameState): string {
     // Fallback
     return 'Game Day Squares';
 }
-
-/**
- * Short version for tight UI spaces
- */
-export function getPoolTypeNameShort(pool: GameState): string {
-    const full = getPoolTypeName(pool);
-    if (full === 'Conference Championship Squares') return 'Conf. Championship';
-    if (full === 'NCAA Championship Squares') return 'NCAA Championship';
-    return full.replace(' Squares', '');
-}

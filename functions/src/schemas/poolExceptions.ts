@@ -45,8 +45,3 @@ export const cancelPoolSchema = z.strictObject({ poolId, reason });
 
 /** closePool — { poolId } only (no reason field in the client contract). */
 export const closePoolSchema = z.strictObject({ poolId });
-
-export type ExtendWeekDeadlineInput = z.infer<typeof extendWeekDeadlineSchema>;
-export type ProxyPickInput = z.infer<typeof proxyPickSchema>;
-export type CancelPoolInput = z.infer<typeof cancelPoolSchema>;
-export type ClosePoolInput = z.infer<typeof closePoolSchema>;

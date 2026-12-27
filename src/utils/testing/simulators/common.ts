@@ -63,46 +63,6 @@ export function clearTrackedResources(): void {
     createdResources.length = 0;
 }
 
-// ===== ASSERTION HELPERS =====
-
-export class AssertionError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'AssertionError';
-    }
-}
-
-export function assertEqual<T>(actual: T, expected: T, message: string): void {
-    if (actual !== expected) {
-        throw new AssertionError(`${message}\nExpected: ${JSON.stringify(expected)}\nActual: ${JSON.stringify(actual)}`);
-    }
-}
-
-export function assertWithin(actual: number, expected: number, tolerance: number, message: string): void {
-    const diff = Math.abs(actual - expected);
-    if (diff > tolerance) {
-        throw new AssertionError(`${message}\nExpected: ${expected} ± ${tolerance}\nActual: ${actual} (diff: ${diff})`);
-    }
-}
-
-export function assertTrue(condition: boolean, message: string): void {
-    if (!condition) {
-        throw new AssertionError(message);
-    }
-}
-
-export function assertFalse(condition: boolean, message: string): void {
-    if (condition) {
-        throw new AssertionError(message);
-    }
-}
-
-export function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-    if (value === null || value === undefined) {
-        throw new AssertionError(`${message} - Value is ${value}`);
-    }
-}
-
 // ===== CLEANUP HELPERS =====
 
 export async function deleteTestPool(poolId: string): Promise<void> {
@@ -190,10 +150,6 @@ export function clearLogs(): void {
 
 export function randomInt(min: number, max: number): number {
     return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-export function randomChoice<T>(arr: T[]): T {
-    return arr[Math.floor(Math.random() * arr.length)];
 }
 
 export function shuffle<T>(arr: T[]): T[] {

@@ -38,5 +38,3 @@ export const adminManageCouponSchema = z.discriminatedUnion("op", [
     z.strictObject({ op: z.literal("delete"), couponId }),
     z.strictObject({ op: z.literal("toggle"), couponId, data: z.strictObject({ isActive: z.boolean() }) }),
 ]);
-
-export type AdminManageCouponInput = z.infer<typeof adminManageCouponSchema>;

@@ -114,12 +114,3 @@ export const adminUpdateEntryOverridesSchema = z.strictObject({
 
 /** adminDeleteEntry (SUPER_ADMIN) — { poolId, entryId }. */
 export const adminDeleteEntrySchema = z.strictObject({ poolId, entryId });
-
-export type SendPoolInvitesInput = z.infer<typeof sendPoolInvitesSchema>;
-export type SubmitBracketEntryInput = z.infer<typeof submitBracketEntrySchema>;
-export type CreateBracketEntryInput = z.infer<typeof createBracketEntrySchema>;
-export type UpdateBracketEntryInput = z.infer<typeof updateBracketEntrySchema>;
-export type DeleteBracketEntryInput = z.infer<typeof deleteBracketEntrySchema>;
-export type UpdateEntryPaymentInput = z.infer<typeof updateEntryPaymentSchema>;
-export type AdminUpdateEntryOverridesInput = z.infer<typeof adminUpdateEntryOverridesSchema>;
-export type AdminDeleteEntryInput = z.infer<typeof adminDeleteEntrySchema>;

@@ -55,9 +55,3 @@ export const importConferenceTournamentFromESPNSchema = z.strictObject({
 export const syncPlayInPicksSchema = z.strictObject({
     tournamentId,
 });
-
-export type ImportTournamentFromESPNInput = z.infer<typeof importTournamentFromESPNSchema>;
-export type AdminInitTournamentInput = z.infer<typeof adminInitTournamentSchema>;
-export type SyncBracketTournamentInput = z.infer<typeof syncBracketTournamentSchema>;
-export type ImportConferenceTournamentFromESPNInput = z.infer<typeof importConferenceTournamentFromESPNSchema>;
-export type SyncPlayInPicksInput = z.infer<typeof syncPlayInPicksSchema>;

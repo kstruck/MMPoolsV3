@@ -71,5 +71,3 @@ export const propsCreateInputSchema = contactFieldsSchema.extend({
     ctx.addIssue({ code: 'custom', path: ['lockDate'], message: lockDateRequired });
   }
 });
-
-export type PropsCreateInput = z.infer<typeof propsCreateInputSchema>;
