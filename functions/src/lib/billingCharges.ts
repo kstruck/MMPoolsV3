@@ -20,9 +20,7 @@ import { FieldValue } from "firebase-admin/firestore";
  * RELIABILITY (PLAN Phase 5 #20): for money events processed inside a Firestore
  * transaction, use {@link writeBillingChargeTxn} so the ledger row is written in
  * the SAME transaction as the pool/bundle mutation — a ledger failure fails the
- * webhook and Stripe retries. {@link recordBillingCharge} remains a best-effort,
- * non-transactional writer for the mock/dev-sandbox paths that are not wrapped
- * in a transaction.
+ * webhook and Stripe retries.
  */
 
 // Widened for refunds/disputes (PLAN Phase 5 #18). Negative-amount adjustment
