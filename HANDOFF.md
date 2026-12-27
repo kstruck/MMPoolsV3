@@ -45,6 +45,9 @@
 >   `npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo`.
 >   Name the changed functions in each PR body. A deploy by name ships only
 >   those functions, so say which other merged PRs still wait for a deploy.
+>   🛑 The list is every function that RUNS the changed code: a change to
+>   `shared/**` or a `lib/` module needs every function that imports it
+>   (AGENTS.md §3). #930 needed one, because only `runReminders` runs it.
 > - **If a wider deploy is needed and it fails,** deploy the functions it lists
 >   under `Failed to update function` again by name, a few at a time. A partial
 >   failure leaves the old code running; it is not an outage.

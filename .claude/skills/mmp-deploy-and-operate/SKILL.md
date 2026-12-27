@@ -113,6 +113,10 @@ npm --prefix functions run build
 #    CPU quota (18 of 209 failed on #930). Until HANDOFF.md says the quota is
 #    raised, name the functions. If the list is long, send a few at a time.
 #    Any name under "Failed to update function" kept its OLD code: send it again.
+#    "Touches" = every function that RUNS the changed code. A change to shared/**,
+#    functions/src/lib/**, a module several functions import, or
+#    functions/package.json reaches many: list every importer, or deploy ALL
+#    functions by name in groups. Never leave some on the old shared code.
 npx firebase deploy --only functions:<fnA>,functions:<fnB> --project gridiron-gamble-uzuqo
 
 # 3b. ⚠️ CLASSIFY THE RULES CHANGE FIRST — §1a's table.

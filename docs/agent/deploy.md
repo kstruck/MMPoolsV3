@@ -55,6 +55,14 @@ for the rule and this file for the detail.
   npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo
   ```
 
+  🛑 **"The functions the change touches" means every function that RUNS the
+  changed code, not the files in the diff.** A change to `shared/**`,
+  `functions/src/lib/**`, another module that several functions import, or
+  `functions/package.json` reaches many functions. If you cannot list the
+  ones that import it, deploy ALL of them, by name, in groups of a few, and
+  check after each group. Leaving some on the old revision gives production
+  two versions of the same rule.
+
   A function that fails keeps its old code and keeps running: deploy the
   listed ones again by name, a few at a time. HANDOFF.md says whether the
   quota request is approved; remove this line when a full deploy passes.
@@ -78,6 +86,15 @@ functions; the code sets no CPU value, only `maxInstances: 10`.
   outage — but the function the PR is about can be one of the failed ones
   (`runReminders` was), so read the `Failed to update function` list before
   saying a deploy is done.
+- **A deploy by name is only as good as its list** (codex, on the change that
+  wrote this section). The predeploy hook copies `shared/` into
+  `functions/src/shared/`, and many functions import one `lib/` module, so a
+  change there needs a new revision of every function that imports it. #930
+  was the easy case: `checkPaymentReminders` runs only inside `runReminders`.
+  To list the importers, search `functions/src` for the changed module's
+  import and follow it up to the exports in `functions/src/index.ts`; the live
+  names come from `npx firebase functions:list`. When the list cannot be made
+  with confidence, deploy every function, in named groups.
 - Kevin asked Google for 400,000 on 2026-12-27. HANDOFF.md carries the status.
 - Removing the one-off functions that nothing calls waits for the Super Bowl
   (Kevin, 2026-12-26). It helps, but about 180 at once can still be over 200

@@ -282,6 +282,14 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo
   ```
 
+  🛑 **"The functions the change touches" means every function that RUNS the
+  changed code, not the files in the diff.** A change to `shared/**`,
+  `functions/src/lib/**`, another module that several functions import, or
+  `functions/package.json` reaches many functions. If you cannot list the
+  ones that import it, deploy ALL of them, by name, in groups of a few, and
+  check after each group. Leaving some on the old revision gives production
+  two versions of the same rule.
+
   A function that fails keeps its old code and keeps running: deploy the
   listed ones again by name, a few at a time. HANDOFF.md says whether the
   quota request is approved; remove this line when a full deploy passes.
