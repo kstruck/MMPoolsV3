@@ -32,8 +32,8 @@ This file dies when every row is merged or rejected.
 | 2 | Load the Help text only when a reader opens Help | see "First load" | merged, #937 |
 | 3 | Delete `functions/src/debug.ts`, `scoring.ts` and `tournamentSim.ts`, which nothing imports | 397 lines. `apiTrustBoundary.test.ts` names `debug.ts` | merged, #938 |
 | 4 | Lower the lint warning count, then lower the cap | first group: cap 924 to 894 | merged, #941 |
-| 5 | Remove unused exports, a small group at a time | see "Unused exports" | PR open |
-| 6 | Kevin decides: delete the callables in `functions/src/aiTesting.ts`? | no screen calls the three of them; comments there still name the deleted `aiTestingService.ts` | not started |
+| 5 | Remove unused exports, a small group at a time | see "Unused exports" | merged, #942 |
+| 6 | Delete the three callables in `functions/src/aiTesting.ts` (Kevin, 2026-12-27) | no screen calls them. They stay live until they are deleted from Firebase | PR open |
 
 ### Row 1 files
 

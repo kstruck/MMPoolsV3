@@ -95,7 +95,7 @@ The single admin surface for SUPER_ADMIN users, organized as exactly eight tabs:
 The Super-Admin Dashboard tab that is the sole home for one-off administrative data actions (initialize, import, sync, backfill, score, fix). Every action runs behind an explain-then-confirm guardrail and is recorded in the Admin Audit Log.
 
 ### Test Suite
-The Super-Admin Dashboard tab that is the sole home for simulation and testing tools (pool simulations, tournament simulation, AI testing). Testing capabilities exist nowhere else in the admin surface.
+The Super-Admin Dashboard tab that is the sole home for simulation and testing tools (pool simulations, tournament simulation). Testing capabilities exist nowhere else in the admin surface.
 
 ### Sim Run
 A single execution of the simulation harness, identified by a Run ID. Every artifact a Sim Run creates carries the Run ID so it can never be confused with real play and can be completely removed afterward. A Sim Run that leaves residue after cleanup is a defect.

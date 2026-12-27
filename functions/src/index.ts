@@ -44,7 +44,6 @@ export { submitPlayoffPicks, calculatePlayoffScores, updateGlobalPlayoffResults,
 export { joinWaitlist, onSquareReleased, onPoolDeleted } from "./waitlist";
 export { sendContactMessage } from "./contact";
 export { sendVerificationEmail } from "./verificationEmail";
-export { generateTestScenario, validateTestResults, generateTestReport } from "./aiTesting";
 export { setUserRole, setSuperAdminClaim, syncMyClaims, backfillUserRoles } from "./adminClaims";
 export { logAdminAction } from "./adminOps";
 export { adminSaveBillingConfig, adminManageCoupon, adminUpdatePoolBilling, adminSetPoolFeature, adminAdjustUserCredits } from "./adminBillingOps";
