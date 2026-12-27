@@ -18,5 +18,3 @@ export const validateBillingAccessSchema = z.strictObject({
     poolId,
     feature: z.string().trim().min(1).max(100).optional(),
 });
-
-export type ValidateBillingAccessInput = z.infer<typeof validateBillingAccessSchema>;

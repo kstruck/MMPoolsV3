@@ -279,6 +279,7 @@ describe('Double-credit prevention', () => {
     const isNowActive = afterBilling.status === 'active';
 
     expect(statusChanged).toBe(false);
+    expect(isNowActive).toBe(false);
     // Function returns early if status didn't change
   });
 

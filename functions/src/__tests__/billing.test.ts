@@ -11,33 +11,6 @@ import { describe, it, expect } from 'vitest';
 import type { PoolBilling, BillingConfig } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Firestore Mock Infrastructure
-// ─────────────────────────────────────────────────────────────────────────────
-
-interface MockDoc {
-  id: string;
-  data: () => Record<string, any>;
-  ref: { id: string };
-  exists: boolean;
-}
-
-function createMockDoc(id: string, data: Record<string, any>, exists = true): MockDoc {
-  return {
-    id,
-    data: () => data,
-    ref: { id },
-    exists,
-  };
-}
-
-function createMockQuerySnapshot(docs: MockDoc[]) {
-  return {
-    docs,
-    empty: docs.length === 0,
-  };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // 1. enforceBillingStatus — Billing status transitions
 // ─────────────────────────────────────────────────────────────────────────────
 

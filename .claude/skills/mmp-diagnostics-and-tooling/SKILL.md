@@ -171,8 +171,8 @@ simulator UI still works as described.
 - Scenario runs do NOT clean up. `cleanupTestResources` / `trackResource` exist in
   `src/utils/testing/simulators/common.ts:131-149`, but the live
   `simpleTestRunner.ts` path never calls them (grep for `cleanup` in that file: zero
-  hits). The only wired cleanup UI is in the orphaned `TestingDashboard.tsx` (the
-  Gemini variant), which is imported nowhere.
+  hits). No screen calls them: the orphaned `TestingDashboard.tsx` that did was
+  deleted 2026-12-25.
 - There is **no `isTestPool` flag**. The only markers are naming conventions:
 
 | Creator | Marker (verified) |
@@ -192,8 +192,8 @@ simulator UI still works as described.
 
 Also deployed but orphaned: `functions/src/aiTesting.ts` callables
 (`generateTestScenario` / `validateTestResults` / `generateTestReport`, Claude-backed,
-SUPER_ADMIN-gated) — reachable only by direct callable invocation; no UI imports
-`TestingDashboard.tsx`. Treat logs from them as "someone invoked them by hand."
+SUPER_ADMIN-gated) — reachable only by direct callable invocation; their unused
+browser code was deleted 2026-12-25. Treat logs from them as "someone invoked them by hand."
 
 ---
 

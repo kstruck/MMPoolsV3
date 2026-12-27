@@ -266,8 +266,7 @@ export const submitBracketEntryInternal = async (
 
         let requiredPicks = 63; // Default for NCAA
         if (isConference) {
-            // Look up the tournament to get actual game count
-            const tournamentRef = db.collection('tournaments').doc(poolData.tournamentId);
+            // Use the tournament to get actual game count
             if (tournamentDoc.exists) {
                 const tData = tournamentDoc.data();
                 requiredPicks = Object.keys(tData?.games || {}).length;

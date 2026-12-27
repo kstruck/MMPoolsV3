@@ -81,7 +81,3 @@ export const adminAdjustUserCreditsSchema = z
         (d) => typeof d.referralCredits === "number" || typeof d.freePoolsAvailable === "number",
         { message: "at least one numeric credit field is required." },
     );
-
-export type AdminSaveBillingConfigInput = z.infer<typeof adminSaveBillingConfigSchema>;
-export type AdminUpdatePoolBillingInput = z.infer<typeof adminUpdatePoolBillingSchema>;
-export type AdminAdjustUserCreditsInput = z.infer<typeof adminAdjustUserCreditsSchema>;

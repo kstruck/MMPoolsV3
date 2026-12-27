@@ -9,7 +9,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
-import { helpRegistry, resolveCopy } from '../../help/registry';
+import { resolveCopy } from '../../help/engine';
+import { useHelpRegistry } from '../../help/loader';
 import { cn } from './cn';
 import { useHelpPanel, useHelpScope } from '../../help/scope';
 
@@ -99,6 +100,7 @@ const measure = (el: HTMLElement): { rect: TipRect; viewport: TipViewport } => {
 
 export function HelpTip({ helpId, side = 'top', className }: HelpTipProps) {
   const scope = useHelpScope();
+  const registry = useHelpRegistry();
   const panel = useHelpPanel();
   const tipId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -132,7 +134,10 @@ export function HelpTip({ helpId, side = 'top', className }: HelpTipProps) {
   // Resolution is scoped: `resolveTopic` filters BOTH pool type and audience on
   // every return path, and nothing filters after it — this component renders
   // whatever it is handed.
-  const topic = helpRegistry.resolveTopic(scope, helpId);
+  //
+  // `null` until the help chunk arrives, so the `?` appears a moment after the
+  // label. It cannot appear sooner: its accessible name IS the topic's title.
+  const topic = registry?.resolveTopic(scope, helpId);
 
   // No topic = no affordance. NOT a throw: content lands ticket by ticket
   // (T9–T13), so throwing in dev would break the wizard for every field whose

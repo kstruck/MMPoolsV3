@@ -34,7 +34,6 @@ const OWNER = 'owner-1';
 const owner = { uid: OWNER, token: { name: 'Olivia Owner', email: 'owner@example.com' } };
 const HOUR = 3_600_000;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a raw Firestore document, read field by field
 type Doc = Record<string, any>;
 
 const key = (tag: string) => `${GUEST_KEY_PREFIX}${tag.padEnd(36, '0')}`;

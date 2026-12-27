@@ -186,11 +186,10 @@ describe('overlay shells register with the overlay stack', () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it('the six shells T2 migrated by hand still carry the marker', () => {
+  it('the five remaining shells T2 migrated by hand still carry the marker', () => {
     const t2 = [
       'modals/AuthModal.tsx',
       'modals/ShareModal.tsx',
-      'modals/PlayoffSettingsModal.tsx',
       'NFLPoolDashboard/pickSheet/QuickPicksDialog.tsx',
       'admin/ConfirmActionModal.tsx',
       'ui/Toast.tsx',

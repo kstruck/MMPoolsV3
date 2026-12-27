@@ -498,8 +498,8 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
       'Up to this moment, members can change their picks as often as they like. After it the pick sheet is read-only for everyone, and there is no way to reopen it for one player.',
       // The hint this replaced said "Picks lock at Wild Card kickoff by
       // default". Nothing sets that: `lockDate` is optional, the wizard default
-      // is empty, and an unset value renders as "Date TBD"
-      // (ManagerDashboard.tsx:754). Voice rule 5 — name the default exactly, or
+      // is empty, and an unset value has no
+      // default anywhere in the UI. Voice rule 5 — name the default exactly, or
       // do not claim one.
       'There is no automatic value. Set it to the first playoff kickoff if you want everyone playing on the same information.',
       'Picks also close when the first playoff game has a result, even if that is before the time you set.',

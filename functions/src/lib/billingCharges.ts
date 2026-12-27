@@ -20,9 +20,7 @@ import { FieldValue } from "firebase-admin/firestore";
  * RELIABILITY (PLAN Phase 5 #20): for money events processed inside a Firestore
  * transaction, use {@link writeBillingChargeTxn} so the ledger row is written in
  * the SAME transaction as the pool/bundle mutation — a ledger failure fails the
- * webhook and Stripe retries. {@link recordBillingCharge} remains a best-effort,
- * non-transactional writer for the mock/dev-sandbox paths that are not wrapped
- * in a transaction.
+ * webhook and Stripe retries.
  */
 
 // Widened for refunds/disputes (PLAN Phase 5 #18). Negative-amount adjustment
@@ -82,25 +80,6 @@ export function buildBillingChargeDoc(charge: BillingCharge): {
       createdAt: FieldValue.serverTimestamp(),
     },
   };
-}
-
-/**
- * Best-effort ledger write for the mock/dev-sandbox paths (NOT in a
- * transaction). Never throws — revenue reporting must never fail a money action
- * on the non-transactional paths. Real webhook money events use
- * {@link writeBillingChargeTxn} instead.
- */
-export async function recordBillingCharge(
-  db: admin.firestore.Firestore,
-  charge: BillingCharge
-): Promise<void> {
-  try {
-    const { docId, data } = buildBillingChargeDoc(charge);
-    // Doc id is deterministic → a retried write can't double-count revenue.
-    await db.collection("billingCharges").doc(docId).set(data, { merge: true });
-  } catch (err) {
-    console.error(`[billingCharges] record failed for ${billingChargeDocId(charge)}:`, err);
-  }
 }
 
 /**

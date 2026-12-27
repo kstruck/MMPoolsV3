@@ -41,6 +41,3 @@ export const joinBracketPoolSchema = z.strictObject({
     poolId,
     password: nullish(z.string().max(200)),
 });
-
-export type PublishBracketPoolInput = z.infer<typeof publishBracketPoolSchema>;
-export type JoinBracketPoolInput = z.infer<typeof joinBracketPoolSchema>;
