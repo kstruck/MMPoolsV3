@@ -109,6 +109,7 @@ if (git status --porcelain -- functions shared) { throw "functions/ or shared/ i
 npm --prefix functions run build
 
 # 3. Deploy ALL functions
+# 🛑 2026-12-25: a FULL functions deploy fails part-way on the Cloud Run CPU quota. Until HANDOFF.md says the quota is raised, deploy by name (AGENTS.md §3).
 npx firebase deploy --only functions --project gridiron-gamble-uzuqo
 
 # 3b. ⚠️ CLASSIFY THE RULES CHANGE FIRST — §1a's table.
@@ -402,6 +403,7 @@ npx firebase deploy --only functions:<theFunctionName> --project gridiron-gamble
 Whole fleet (only when the bad deploy spanned many):
 
 ```powershell
+# 🛑 2026-12-25: a FULL functions deploy fails part-way on the Cloud Run CPU quota. Until HANDOFF.md says the quota is raised, deploy by name (AGENTS.md §3).
 npx firebase deploy --only functions --project gridiron-gamble-uzuqo
 ```
 

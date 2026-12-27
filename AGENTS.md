@@ -271,6 +271,19 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   Run `npm --prefix functions ci` first — **`ci`, not `install`**, which
   rewrites the lockfile and dirties the tree `firebase deploy` packages.
   Deploy functions BEFORE rules.
+- 🛑 **Deploy functions BY NAME until Google raises the CPU quota (measured
+  2026-12-25).** A full `--only functions` deploy starts about 209 services at
+  once and fails part-way with `Quota exceeded for total allowable CPU per
+  project per region`: 18 of 209 failed on #930. Name the functions the change
+  touches, and say in the PR body which they are:
+
+  ```
+  npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo
+  ```
+
+  A function that fails keeps its old code and keeps running: deploy the
+  listed ones again by name, a few at a time. HANDOFF.md says whether the
+  quota request is approved; remove this line when a full deploy passes.
 - Frontend (`www`): manual trigger in the Coolify dashboard — pushing to
   `main` does **not** auto-deploy the frontend.
 - This is a Firestore + Firebase Functions app (no Supabase, no Postgres, no

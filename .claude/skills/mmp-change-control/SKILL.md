@@ -185,6 +185,7 @@ mutation code must prove itself in report-only mode against real data first.
    else front-end error telemetry silently drops." Rules that lock a path to
    functions-only must never go live before the function exists.
    ```powershell
+   # 🛑 2026-12-25: a FULL functions deploy fails part-way on the Cloud Run CPU quota. Until HANDOFF.md says the quota is raised, deploy by name (AGENTS.md §3).
    npx firebase deploy --only functions --project gridiron-gamble-uzuqo
    npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo
    ```

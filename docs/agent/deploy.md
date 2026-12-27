@@ -44,8 +44,40 @@ for the rule and this file for the detail.
   Run `npm --prefix functions ci` first — **`ci`, not `install`**, which
   rewrites the lockfile and dirties the tree `firebase deploy` packages.
   Deploy functions BEFORE rules.
+- 🛑 **Deploy functions BY NAME until Google raises the CPU quota (measured
+  2026-12-25).** A full `--only functions` deploy starts about 209 services at
+  once and fails part-way with `Quota exceeded for total allowable CPU per
+  project per region`: 18 of 209 failed on #930. Name the functions the change
+  touches, and say in the PR body which they are:
+
+  ```
+  npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo
+  ```
+
+  A function that fails keeps its old code and keeps running: deploy the
+  listed ones again by name, a few at a time. HANDOFF.md says whether the
+  quota request is approved; remove this line when a full deploy passes.
 - Frontend (`www`): manual trigger in the Coolify dashboard — pushing to
   `main` does **not** auto-deploy the frontend.
 - This is a Firestore + Firebase Functions app (no Supabase, no Postgres, no
   Vercel, no Next.js). Ignore any global tooling that assumes otherwise.
 
+### The CPU quota and the deploy by name (2026-12-25)
+
+Measured on the #930 deploy. `npx firebase deploy --only functions` updated 191
+functions and failed 18 with `Quota exceeded for total allowable CPU per
+project per region`. Each 2nd-gen function is its own Cloud Run service, and a
+deploy starts one new instance of each for its health check. The quota for
+`us-central1` is 200,000 milli vCPU, which is 200 CPUs, against about 209
+functions; the code sets no CPU value, only `maxInstances: 10`.
+
+- Retries in groups of six still failed in part. Each of the last four
+  functions deployed only when it was sent alone.
+- A failed function keeps its old revision. It is a partial rollout, not an
+  outage — but the function the PR is about can be one of the failed ones
+  (`runReminders` was), so read the `Failed to update function` list before
+  saying a deploy is done.
+- Kevin asked Google for 400,000 on 2026-12-27. HANDOFF.md carries the status.
+- Removing the one-off functions that nothing calls waits for the Super Bowl
+  (Kevin, 2026-12-26). It helps, but about 180 at once can still be over 200
+  CPUs with the old revisions serving, so it does not replace the quota.
