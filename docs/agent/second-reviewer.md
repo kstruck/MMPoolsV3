@@ -60,8 +60,13 @@ So the rule in `AGENTS.md` §2b is:
   a session's reading of "larger work", not Kevin's words.
 - The PR body says what Greptile reported and how each finding was closed, or
   "No second reviewer: Greptile did not report."
-- When `Greptile Security` is `neutral` or `skipping`, or `Greptile Review` is
-  absent, the credits are gone and the pause below applies again at once.
+- When `Greptile Security` has COMPLETED as `neutral` or `skipping`, the
+  credits are gone and the pause below applies again at once. An absent or
+  `pending` check is not that signal (codex on this change): `Greptile Review`
+  is absent on a draft and for the first minutes after a PR is marked ready,
+  so reading "absent" as "paused" lets a session merge before a live report
+  lands. On #930 the security report came inside a few minutes of the PR
+  opening, and the review finding a few minutes after it.
 
 ### The pause, 2026-12-03 to 2026-12-25 — the rule that returns when the credits run out
 

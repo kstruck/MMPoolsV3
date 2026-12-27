@@ -68,10 +68,13 @@ Detail, measurements and the qodo history: [docs/agent/second-reviewer.md](docs/
   reported and how each finding was closed, or "No second reviewer: Greptile
   did not report." Never report a second review as done when none ran.
 - 🛑 **When the credits run out, the pause is back at once**, with no word
-  from Kevin needed: `Greptile Security` is `neutral` or `skipping`, or
-  `Greptile Review` is absent. Then do not wait for it, and write "No second
-  reviewer: Greptile is paused (no credits)." It was paused from 2026-12-03 to
-  2026-12-25, and Kevin had to repeat that rule many times.
+  from Kevin needed. The signal is a check that has COMPLETED: `Greptile
+  Security` finished as `neutral` or `skipping`. Then do not wait for it, and
+  write "No second reviewer: Greptile is paused (no credits)." A check that
+  is absent or still `pending` is NOT that signal: `Greptile Review` is absent
+  on a draft, and for the first minutes after a PR is marked ready. It was
+  paused from 2026-12-03 to 2026-12-25, and Kevin had to repeat that rule many
+  times.
 - **Greptile skips drafts.** A PR opened as a draft gets no review until it is
   marked ready.
 - 🛑 **Verify the check runs, never the badge.** `Greptile Security` must be
