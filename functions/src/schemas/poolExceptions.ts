@@ -15,7 +15,7 @@ const reason = z.string().trim().min(3).max(200);
 /** NFL week: regular season + postseason. */
 const week = z.number().int().min(1).max(23);
 
-/** extendWeekDeadline — cap mirrors MAX_EXTRA_MINUTES (24h). */
+/** extendWeekDeadline — extensions are capped at 24h. */
 export const extendWeekDeadlineSchema = z.strictObject({
     poolId,
     week,

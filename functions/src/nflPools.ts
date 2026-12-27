@@ -1971,7 +1971,6 @@ async function scoreWeekPass(
   // the card. Without the name change a recap reading "Kevin" would be true of
   // both his entries and identify neither.
   let sharpUser: { uid: string; entryId: string; name: string; val: number } | null = null;
-  const biggestUpset: { uid: string; name: string; gameId: string; team: string } | null = null;
   let closestTie: { uid: string; entryId: string; name: string; diff: number } | null = null;
 
   // WEEKLY WINNER candidates (PLAN-WEEKLY-TIEBREAKERS §8). One per SCORED entry

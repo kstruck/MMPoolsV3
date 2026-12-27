@@ -116,7 +116,9 @@ export const Grid: React.FC<GridProps> = ({ gameState, onClaimSquares, winners, 
                setIsIdentitySet(true);
                setIsIdentityOpen(false); // Auto-collapse if we know them
             }
-         } catch { }
+         } catch {
+            // Unreadable saved details: the guest types them again.
+         }
       }
    }, []);
 

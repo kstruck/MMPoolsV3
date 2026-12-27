@@ -56,7 +56,6 @@ const h = vi.hoisted(() => {
 
     function makeQuery(rows: Array<{ id: string; data: Record<string, unknown> }>, opts: { collection?: string } = {}) {
         const qs = { limit: Infinity, startAfter: undefined as string | undefined };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const q: any = {
             orderBy: () => q,
             select: () => q,
@@ -81,7 +80,6 @@ const h = vi.hoisted(() => {
         return q;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function makeDocRef(id: string): any {
         return {
             id,
@@ -94,7 +92,6 @@ const h = vi.hoisted(() => {
         };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const firestoreFactory: any = () => ({
         doc: (path: string) => ({
             get: async () => {

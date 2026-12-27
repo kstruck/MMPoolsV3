@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as admin from 'firebase-admin';
 
 // Mock firebase-admin completely.
 // These must be created via vi.hoisted() because vi.mock() factories are hoisted
