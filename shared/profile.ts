@@ -32,8 +32,6 @@ export const EXPERT_SUBJECT_IDS = {
   vegas: `${EXPERT_SUBJECT_PREFIX}vegas`,
 } as const;
 
-export type ExpertSubjectId = (typeof EXPERT_SUBJECT_IDS)[keyof typeof EXPERT_SUBJECT_IDS];
-
 export function isExpertSubjectId(subjectId: string): boolean {
   return subjectId.startsWith(EXPERT_SUBJECT_PREFIX);
 }

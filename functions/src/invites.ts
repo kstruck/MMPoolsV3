@@ -15,8 +15,6 @@ import { confirmedAdminClaim } from "./lib/confirmedRole";
 // manualReminders.ts callable: owner/manager permission check + notifications
 // collection dedupe docs as the rate limit.
 
-const MAX_EMAILS_PER_CALL = 50;
-const MAX_NOTE_LENGTH = 500;
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
 // Deliberately loose — real validation is delivery. Just filters obvious junk.

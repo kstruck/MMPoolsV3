@@ -76,10 +76,6 @@ export const setPaidStatusSchema = z
         message: "entryId is only valid with the authoritative isPaid mark",
     });
 
-export type CreateClaimCodeInput = z.infer<typeof createClaimCodeSchema>;
-export type ClaimByCodeInput = z.infer<typeof claimByCodeSchema>;
-export type SetPaidStatusInput = z.infer<typeof setPaidStatusSchema>;
-
 /**
  * claimMySquares - SWEEP-LATER batch 17. Any authenticated user (self-service).
  *

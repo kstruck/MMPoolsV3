@@ -51,6 +51,3 @@ export const releaseSquaresSchema = z
     .refine((d) => Array.isArray(d.squareIds) || !!d.ownerName, {
         message: "Provide squareIds or ownerName.",
     });
-
-export type UpdatePlayerInput = z.infer<typeof updatePlayerSchema>;
-export type ReleaseSquaresInput = z.infer<typeof releaseSquaresSchema>;

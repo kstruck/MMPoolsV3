@@ -41,9 +41,3 @@ export const acknowledgeMonetizationAlertSchema = z.strictObject({
     alertId: z.string().trim().min(1).max(200),
     status: z.enum(["acked", "open"]).optional(),
 });
-
-export type CreateCouponTemplateInput = z.infer<typeof createCouponTemplateSchema>;
-export type UpdateCouponTemplateInput = z.infer<typeof updateCouponTemplateSchema>;
-export type MintCouponFromTemplateInput = z.infer<typeof mintCouponFromTemplateSchema>;
-export type DeleteCouponTemplateInput = z.infer<typeof deleteCouponTemplateSchema>;
-export type AcknowledgeMonetizationAlertInput = z.infer<typeof acknowledgeMonetizationAlertSchema>;

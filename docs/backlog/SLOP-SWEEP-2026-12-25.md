@@ -29,10 +29,10 @@ This file dies when every row is merged or rejected.
 | # | Change | Evidence | Status |
 |---|---|---|---|
 | 1 | Delete 14 frontend files that nothing imports (list below), and `react-markdown`, used only by one of them | 3,122 lines | merged, #931 |
-| 2 | Load the Help text only when a reader opens Help | see "First load" | PR open |
-| 3 | Delete `functions/src/debug.ts`, `scoring.ts` and `tournamentSim.ts`, which nothing imports | 397 lines. `apiTrustBoundary.test.ts` names `debug.ts` | not started |
-| 4 | Lower the lint warning count, then lower the cap | cap is 924 after row 1 | not started |
-| 5 | Remove unused exports, a small group at a time | 286 reported by knip, not checked one by one | not started |
+| 2 | Load the Help text only when a reader opens Help | see "First load" | merged, #937 |
+| 3 | Delete `functions/src/debug.ts`, `scoring.ts` and `tournamentSim.ts`, which nothing imports | 397 lines. `apiTrustBoundary.test.ts` names `debug.ts` | merged, #938 |
+| 4 | Lower the lint warning count, then lower the cap | first group: cap 924 to 894 | merged, #941 |
+| 5 | Remove unused exports, a small group at a time | see "Unused exports" | PR open |
 | 6 | Kevin decides: delete the callables in `functions/src/aiTesting.ts`? | no screen calls the three of them; comments there still name the deleted `aiTestingService.ts` | not started |
 
 ### Row 1 files
@@ -83,6 +83,22 @@ Row 2 moved it to a chunk of its own. Local production build, before and after:
 The chunk loads when a reader opens Help, and on a screen that shows a `?` icon
 (create wizards, NFL picks, standings and manager screens): the icon's name is
 the topic's title. Other pages never fetch it.
+
+## Unused exports
+
+Row 5 deletes the exports whose name appears in no other tracked code file and
+nowhere else in their own file, 142 in all. Most are one-line `...Input` types.
+Kept on purpose:
+
+- `calculateWinners` in `src/services/gameLogic.ts` (310 lines, no caller):
+  `tests/help-content-squares-props.test.ts` reads its text to prove a Help
+  claim about payouts. Point that test at the server code first.
+- `UI_EXEMPTIONS` (planned Help guard), `LEGACY_PLAINTEXT_FIELDS` (names the
+  old password fields), and `PickemWeekGames`, `SurvivorWeekGame` and
+  `MarginWeekGame` (they describe stored data).
+
+Another 419 exports are used only inside their own file. The code is live and
+only the word `export` is spare, so removing it saves nothing.
 
 ## How the dead files were found
 

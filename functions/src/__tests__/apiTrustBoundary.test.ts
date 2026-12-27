@@ -56,7 +56,6 @@ const h = vi.hoisted(() => {
 
     function makeQuery(rows: Array<{ id: string; data: Record<string, unknown> }>, opts: { collection?: string } = {}) {
         const qs = { limit: Infinity, startAfter: undefined as string | undefined };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const q: any = {
             orderBy: () => q,
             select: () => q,
@@ -81,7 +80,6 @@ const h = vi.hoisted(() => {
         return q;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function makeDocRef(id: string): any {
         return {
             id,
@@ -94,7 +92,6 @@ const h = vi.hoisted(() => {
         };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const firestoreFactory: any = () => ({
         doc: (path: string) => ({
             get: async () => {
@@ -395,12 +392,10 @@ describe("Phase 3: source pins — every migrated site resolves claim+doc", () =
         expect(code("poolOps.ts")).toMatch(/const claimRole = await confirmedAdminClaim\(request\);\s*\n\s*const simRunId = simRunIdForCreate/);
     });
 
-    it("both privileged HTTP endpoints confirm the role and keep 401/403 boundaries separate", () => {
-        for (const f of ["debug.ts", "userManagement.ts"]) {
-            const src = code(f);
-            expect(src, f).toMatch(/await confirmedSuperAdminHttp\(decoded\)/);
-            expect(src, f).not.toMatch(/decoded\.role !== 'SUPER_ADMIN'/);
-        }
+    it("the privileged HTTP endpoint confirms the role and keeps 401/403 boundaries separate", () => {
+        const src = code("userManagement.ts");
+        expect(src).toMatch(/await confirmedSuperAdminHttp\(decoded\)/);
+        expect(src).not.toMatch(/decoded\.role !== 'SUPER_ADMIN'/);
     });
 });
 

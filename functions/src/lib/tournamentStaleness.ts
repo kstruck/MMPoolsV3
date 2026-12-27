@@ -3,8 +3,8 @@
  *
  * WHY THIS EXISTS. `scheduledBracketSync` runs every 10 minutes, year-round, and
  * only stops when NO tournament has `isFinalized === false`. But every writer in
- * the codebase sets `isFinalized: false` on create — `espnBracket.ts`,
- * `conferenceTournaments.ts` (x2) and `tournamentSim.ts` — and **nothing ever
+ * the codebase sets `isFinalized: false` on create — `espnBracket.ts` and
+ * `conferenceTournaments.ts` (x2) — and **nothing ever
  * sets it to `true`** except the `updateTournamentData` admin callable, i.e. a
  * human, by hand. The off-switch was designed but never wired up.
  *

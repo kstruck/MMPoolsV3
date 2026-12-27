@@ -27,7 +27,6 @@ const add = (n: string | number, timestamp = 1) => list.doc(waitlistEntryId(pers
 const call = (email: string) => join({ data: { poolId: POOL, name: 'Al', email }, rawRequest: { ip: '1.1.1.1' } } as never);
 const mailTo = async () => (await db.collection('mail').get()).docs.map((d) => d.data().to).sort();
 const snap = (data: object) => test.firestore.makeDocumentSnapshot(data, `pools/${POOL}`);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const fire = (trigger: any, before: object, after: object, event = {}) =>
   test.wrap(trigger)({ data: test.makeChange(snap(before), snap(after)), params: { poolId: POOL }, id: 'e1', time: new Date().toISOString(), ...event } as never);
 
@@ -113,7 +112,6 @@ describe('onSquareReleased', () => {
 });
 
 describe('onPoolDeleted', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const deleted = () => (test.wrap(onPoolDeleted) as any)({ data: snap(grid({})), params: { poolId: POOL } });
   const seed = async () => { await add(1); await ref.collection('squarePrivate').doc('3').set({ email: 'x@example.com' }); await ref.collection('audit').doc('a').set({ a: 1 }); };
   const left = async () => (await ref.listCollections()).map((c) => c.id).sort();

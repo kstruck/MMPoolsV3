@@ -15,11 +15,6 @@ import { z } from 'zod';
 const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 export const optionalText = z.preprocess(blankToUndefined, z.string().trim().min(1).optional());
 export const optionalEmail = z.preprocess(blankToUndefined, z.string().trim().email().optional());
-// For number-typed fields fed by a plain <input> left untouched at its blank
-// default — z.number() has no string coercion, so a bare '' would fail
-// validation invisibly. Distinct from numberSets-style <select> fields, which
-// always carry a real option value, never blank.
-export const optionalNumber = z.preprocess(blankToUndefined, z.coerce.number().optional());
 
 // For a millis-since-epoch field whose schema is shared by BOTH the client
 // resolver (raw <input type="datetime-local"> string, e.g. "2026-01-10T18:00")
@@ -49,8 +44,6 @@ export const paymentHandlesSchema = z
     googlePay: optionalText,
   })
   .partial();
-
-export const entryFeeSchema = z.number().min(0);
 
 export const payoutPlaceSchema = z.object({
   rank: z.number().int().positive(),

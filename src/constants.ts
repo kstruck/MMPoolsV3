@@ -1,11 +1,5 @@
 import type { GameState } from './types';
 
-export const DEFAULT_SQUARES = Array.from({ length: 100 }, (_, i) => ({
-  id: i,
-  owner: null,
-  isPaid: false
-}));
-
 export const createNewPool = (name: string = 'New March Melee Pool', ownerId?: string, managerName: string = '', contactEmail: string = ''): GameState => ({
   id: Math.random().toString(36).substring(2, 9),
   type: 'SQUARES',

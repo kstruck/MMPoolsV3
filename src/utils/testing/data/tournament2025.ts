@@ -351,57 +351,11 @@ export function revealRound(tournament: Tournament, round: number): Tournament {
 }
 
 /**
- * Reveal ALL rounds at once — useful for simple unit tests.
- */
-export function revealAllRounds(tournament: Tournament): Tournament {
-    let t = tournament;
-    for (let round = 1; round <= 6; round++) {
-        t = revealRound(t, round);
-    }
-    return t;
-}
-
-/**
  * Get the championship total score for tiebreaker purposes.
  * Returns 128 (Florida 65 + Houston 63).
  */
 export function getChampionshipTotal(): number {
     return 65 + 63; // 128
-}
-
-/**
- * Get all team IDs that are still alive (not eliminated) after a given round.
- */
-export function getAliveTeamsAfterRound(round: number): string[] {
-    // Start with all R64 teams
-    const roundResults = ALL_RESULTS_BY_ROUND;
-    const eliminated = new Set<string>();
-
-    for (let r = 1; r <= round; r++) {
-        const results = roundResults[r] || [];
-        for (const game of results) {
-            const loser = game.winnerTeamId === game.homeTeamId
-                ? game.awayTeamId
-                : game.homeTeamId;
-            eliminated.add(loser);
-        }
-    }
-
-    // Get all teams that participated in R64
-    const allTeamIds = R64_RESULTS.flatMap(g => [g.homeTeamId, g.awayTeamId]);
-    return allTeamIds.filter(id => !eliminated.has(id));
-}
-
-/**
- * Get all slot IDs for games that have been decided (FINAL).
- * This is what entries will have picks against.
- */
-export function getAllPickableSlotIds(): string[] {
-    const allResults = [
-        ...R64_RESULTS, ...R32_RESULTS, ...S16_RESULTS,
-        ...E8_RESULTS, ...F4_RESULTS, ...CHAMP_RESULTS,
-    ];
-    return allResults.map(r => buildSlotId(r.id));
 }
 
 /**

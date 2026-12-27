@@ -145,7 +145,6 @@ export const NFLStandings: React.FC<NFLStandingsProps> = ({
       copy.sort((a, b) => seasonCompare(type, a, b) || rowDisplayName(a).localeCompare(rowDisplayName(b)));
 
     return rank([...entries]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, type]);
 
   // An unscored member has no rank to show. They sort last (see `rank` above), so
