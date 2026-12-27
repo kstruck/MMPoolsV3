@@ -175,7 +175,6 @@ export function LaunchStep(props: LaunchStepProps) {
       () => setRedeemables([]),
     );
     return () => unsub();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, poolType, estimatedPlayers]);
 
   // Which launch actions to render. The rule lives in `launchButtonsState` so a

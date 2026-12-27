@@ -28,8 +28,6 @@ export const LEGACY_TOP_LEVEL_HANDLE_KEYS = [
   'paypal',
 ] as const;
 
-export type LegacyHandleKey = (typeof LEGACY_TOP_LEVEL_HANDLE_KEYS)[number];
-
 const ALL_HANDLE_KEYS: readonly (keyof PaymentHandles)[] = [
   'venmo',
   'zelle',

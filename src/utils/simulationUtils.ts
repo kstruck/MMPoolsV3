@@ -125,10 +125,6 @@ export async function simulateRound(year: number) {
 }
 
 
-export async function resetTournament(year: number) {
-    await seedTestTournament(year);
-}
-
 /**
  * Trigger a robust server-side simulation of a game update (for Squares pools etc.)
  */

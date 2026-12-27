@@ -29,7 +29,7 @@ const owner = { uid: OWNER, token: { role: 'COMMISSIONER', name: 'Olivia Owner' 
 const stranger = { uid: STRANGER, token: { role: 'MEMBER' } };
 const superAdmin = { uid: ADMIN, token: { role: 'SUPER_ADMIN' } };
 
-type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Doc = Record<string, any>;
 const poolRef = () => db.collection('pools').doc(POOL);
 const pool = async (): Promise<Doc> => (await poolRef().get()).data() as Doc;
 const audits = async (): Promise<Doc[]> => (await poolRef().collection('audit').get()).docs.map((d) => d.data() as Doc);

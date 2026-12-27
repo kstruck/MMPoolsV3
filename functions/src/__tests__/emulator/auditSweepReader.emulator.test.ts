@@ -46,7 +46,7 @@ async function seed(action: string, at: Timestamp, over: Record<string, unknown>
 }
 
 let opened: { describe: string; source: { kind: string; projectId: string }; reader: Record<string, (...a: unknown[]) => Promise<unknown>>; close: () => Promise<void> };
-let lib: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+let lib: Record<string, any>;
 
 beforeEach(async () => {
   await wipe();

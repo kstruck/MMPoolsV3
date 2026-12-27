@@ -24,6 +24,3 @@ export const joinWaitlistSchema = z.strictObject({
     name: z.string().trim().min(1).max(200),
     email: plainEmail,
 });
-
-export type SendManualReminderInput = z.infer<typeof sendManualReminderSchema>;
-export type JoinWaitlistInput = z.infer<typeof joinWaitlistSchema>;

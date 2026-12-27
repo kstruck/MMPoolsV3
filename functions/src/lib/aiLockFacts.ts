@@ -61,9 +61,6 @@ export interface PoolLockFacts {
     note: string;
 }
 
-/** Kept for the squares caller and its test. */
-export type SquaresLockFacts = PoolLockFacts;
-
 const EASTERN = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     weekday: "short",

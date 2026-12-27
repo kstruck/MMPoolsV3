@@ -150,7 +150,7 @@ const poolData: Record<Sport, {
             { title: "1. Pick One Team Weekly", desc: "Choose exactly one NFL team that you think will win by a large margin." },
             { title: "2. One-and-Done Restriction", desc: "Just like Survivor, once you select a team, you cannot pick them again for the rest of the season." },
             { title: "3. Accumulate Points", desc: "If your team wins, you gain points equal to their margin of victory (e.g., win 31-17 = +14 points)." },
-            { title: "4. Deduct Points for Losses", desc: "If your team loses, you receive negative points equal to the opponent\'s margin of victory (e.g., lose 10-24 = -14 points)." },
+            { title: "4. Deduct Points for Losses", desc: "If your team loses, you receive negative points equal to the opponent's margin of victory (e.g., lose 10-24 = -14 points)." },
             { title: "5. Total Standings Wins", desc: "The participant with the highest cumulative point differential at the end of the season wins the league." }
         ],
         strategyTitle: 'Optimal Margin Pool Strategy',

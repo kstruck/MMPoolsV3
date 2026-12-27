@@ -266,7 +266,6 @@ export interface PoolQuote {
  * kind a mid-season add-on payment would take the money and grant nothing.
  */
 export const PURCHASE_KINDS = ['pool', 'addon'] as const;
-export type PurchaseKind = (typeof PURCHASE_KINDS)[number];
 
 export const checkoutPoolInputSchema = z.object({
   poolId: z.string().min(1),
@@ -285,7 +284,6 @@ export const checkoutPoolInputSchema = z.object({
    */
   expectedTotal: z.number().finite().min(0).optional(),
 });
-export type CheckoutPoolInput = z.infer<typeof checkoutPoolInputSchema>;
 
 // --- Coupon reservation lifecycle (ADR-0002) ---------------------------------
 // A usageLog entry is a two-phase record keyed by a SERVER-generated

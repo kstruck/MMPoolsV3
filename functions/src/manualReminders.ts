@@ -11,8 +11,6 @@ import { resolveReminderTargets, outstandingDuesByUid, rebuyPortionByUid } from 
 import { confirmedAdminClaim } from "./lib/confirmedRole";
 import { poolIsOver } from "./lib/settlement";
 
-type ReminderKind = "PICKS" | "PAYMENT";
-
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
 
 /**

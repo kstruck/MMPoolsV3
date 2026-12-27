@@ -104,7 +104,3 @@ export const marginCreateInputSchema = nflBase.extend({
     }).optional(),
   }).superRefine(hybridSplitCoherent),
 });
-
-export type PickemCreateInput = z.infer<typeof pickemCreateInputSchema>;
-export type SurvivorCreateInput = z.infer<typeof survivorCreateInputSchema>;
-export type MarginCreateInput = z.infer<typeof marginCreateInputSchema>;

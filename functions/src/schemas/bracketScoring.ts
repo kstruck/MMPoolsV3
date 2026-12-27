@@ -39,6 +39,3 @@ export const correctBracketAwardsSchema = z.union([
         reason: z.string().trim().min(5).max(500),
     }),
 ]);
-
-export type ScoreBracketEntriesInput = z.infer<typeof scoreBracketEntriesSchema>;
-export type FinalizeTournamentPayoutsInput = z.infer<typeof finalizeTournamentPayoutsSchema>;

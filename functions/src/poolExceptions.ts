@@ -40,8 +40,6 @@ import { assertPoolAcceptsPlay, poolIsOver } from "./lib/settlement";
 //
 // All three: onCall + auth + assertPoolOwnerOrSuperAdmin + audit event.
 
-const MAX_EXTRA_MINUTES = 24 * 60; // cap extensions at 24 hours
-
 const loadPoolAndAssertManager = async (
     db: admin.firestore.Firestore,
     poolId: unknown,

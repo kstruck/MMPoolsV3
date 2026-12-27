@@ -22,7 +22,6 @@ const picked = {
   seasonType: '2', week: 12,
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the payload is read field by field in assertions
 type Payload = Record<string, any>;
 
 const parses = (p: unknown) => squaresCreateInputSchema.safeParse(p).success;

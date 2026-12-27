@@ -1,6 +1,5 @@
 
 import * as functions from "firebase-functions/v2";
-import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 import { Pool, PoolBilling, Coupon } from "./types";
 import {

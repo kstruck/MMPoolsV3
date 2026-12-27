@@ -32,10 +32,6 @@ export const sendUserEmailSchema = z.strictObject({
     body: z.string().trim().min(1).max(50_000),
 });
 
-export type DeleteUserAccountInput = z.infer<typeof deleteUserAccountSchema>;
-export type SendAdminPasswordResetInput = z.infer<typeof sendAdminPasswordResetSchema>;
-export type SendUserEmailInput = z.infer<typeof sendUserEmailSchema>;
-
 /**
  * searchUsersByEmail - SWEEP-LATER batch 17. SUPER_ADMIN or MODERATOR.
  *

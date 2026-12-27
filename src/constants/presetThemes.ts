@@ -176,13 +176,6 @@ export const PRESET_THEMES: Omit<PoolTheme, 'id' | 'createdAt' | 'updatedAt' | '
 ];
 
 /**
- * Get the default theme (Classic Dark)
- */
-export const getDefaultTheme = (): Omit<PoolTheme, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'> => {
-    return PRESET_THEMES.find(t => t.isDefault) || PRESET_THEMES[0];
-};
-
-/**
  * Create a new empty theme template for the builder
  */
 export const createEmptyTheme = (): Omit<PoolTheme, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'> => ({

@@ -95,8 +95,6 @@ export const sendAdminPasswordReset = validated(
 
         // 3. Construct Email
         const subject = "Reset your March Melee Pools Password";
-        const bodyText = `A password reset was requested for your account.\n\nClick here to reset: ${link}\n\nIf you didn't ask for this, ignore this email.`;
-
         const bodyHtml = `
             <div style="font-family: sans-serif; padding: 20px;">
                 <h2 style="color: #191915;">Password Reset Request</h2>

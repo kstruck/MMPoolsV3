@@ -59,6 +59,3 @@ export const releaseSquaresSchema = z
     .refine((d) => !d.expectedOwner || (Array.isArray(d.squareIds) && !d.ownerName), {
         message: "expectedOwner goes with squareIds only.",
     });
-
-export type UpdatePlayerInput = z.infer<typeof updatePlayerSchema>;
-export type ReleaseSquaresInput = z.infer<typeof releaseSquaresSchema>;

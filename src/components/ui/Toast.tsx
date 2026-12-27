@@ -36,9 +36,6 @@ export const useToast = (): ToastContextValue => {
     return ctx;
 };
 
-/** Promise-based replacement for window.confirm() */
-export const useConfirm = () => useToast().confirm;
-
 const KIND_STYLES: Record<ToastKind, { box: string; Icon: typeof Info }> = {
     success: { box: 'border-[#BEE7D0]/40 bg-[#0F3D28]/95 text-[#BEE7D0]', Icon: CheckCircle2 },
     error: { box: 'border-brandred-500/50 bg-[#3A1210]/95 text-[#F5C6C3]', Icon: AlertCircle },
