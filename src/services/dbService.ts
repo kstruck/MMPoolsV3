@@ -1450,7 +1450,7 @@ export const dbService = {
         }
     },
 
-    releaseSquares: async (poolId: string, opts: { squareIds?: number[]; ownerName?: string }): Promise<void> => {
+    releaseSquares: async (poolId: string, opts: { squareIds: number[]; expectedOwner: string } | { ownerName: string }): Promise<void> => {
         try {
             const fn = httpsCallable(functions, 'releaseSquares');
             await fn(withCorrelationId({ poolId, ...opts }));

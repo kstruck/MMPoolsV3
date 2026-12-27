@@ -82,6 +82,15 @@ describe("releaseSquaresSchema", () => {
         expect(parsed.ownerName).toBe("  Alice  ");
     });
 
+    // Pages loaded before expectedOwner existed do not send it.
+    it("takes expectedOwner with squareIds only, untrimmed", () => {
+        const parsed = releaseSquaresSchema.parse({ poolId: "p1", squareIds: [1], expectedOwner: " Al " });
+        expect(parsed.expectedOwner).toBe(" Al ");
+        expect(okRelease({ poolId: "p1", expectedOwner: "Al" })).toBe(false);
+        expect(okRelease({ poolId: "p1", ownerName: "Al", expectedOwner: "Al" })).toBe(false);
+        expect(okRelease({ poolId: "p1", squareIds: [1], expectedOwner: "" })).toBe(false);
+    });
+
     it("rejects wrong types and unknown fields", () => {
         expect(okRelease({ poolId: "p1", squareIds: ["1"] })).toBe(false);
         expect(okRelease({ poolId: "p1", squareIds: [1.5] })).toBe(false);
