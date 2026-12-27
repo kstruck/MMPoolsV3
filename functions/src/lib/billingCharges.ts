@@ -85,25 +85,6 @@ export function buildBillingChargeDoc(charge: BillingCharge): {
 }
 
 /**
- * Best-effort ledger write for the mock/dev-sandbox paths (NOT in a
- * transaction). Never throws — revenue reporting must never fail a money action
- * on the non-transactional paths. Real webhook money events use
- * {@link writeBillingChargeTxn} instead.
- */
-export async function recordBillingCharge(
-  db: admin.firestore.Firestore,
-  charge: BillingCharge
-): Promise<void> {
-  try {
-    const { docId, data } = buildBillingChargeDoc(charge);
-    // Doc id is deterministic → a retried write can't double-count revenue.
-    await db.collection("billingCharges").doc(docId).set(data, { merge: true });
-  } catch (err) {
-    console.error(`[billingCharges] record failed for ${billingChargeDocId(charge)}:`, err);
-  }
-}
-
-/**
  * Transactional ledger write (PLAN Phase 5 #20). Enqueues the ledger row onto
  * the SAME transaction that mutates the pool/bundle so an error aborts the whole
  * webhook and Stripe retries. Deterministic doc id keeps retries idempotent.

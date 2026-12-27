@@ -108,9 +108,6 @@ export const submitNFLPicksSchema = z.strictObject({
     displayedTiebreakTargetIds: nullish(z.array(z.string().min(1).max(100)).max(10)),
 });
 
-export type UpdatePoolSettingsInput = z.infer<typeof updatePoolSettingsSchema>;
-export type SubmitNFLPicksInput = z.infer<typeof submitNFLPicksSchema>;
-
 /**
  * PLAN-MULTI-ENTRY follow-up — `renameNFLEntry`.
  *
@@ -139,8 +136,6 @@ export const renameNFLEntrySchema = z.strictObject({
     entryName: z.string().trim().min(1).max(ENTRY_NAME_MAX),
 });
 
-export type RenameNFLEntryInput = z.infer<typeof renameNFLEntrySchema>;
-
 /**
  * PLAN-MULTI-ENTRY-DUES P2-T4 — a COMMISSIONER deletes a member's entry.
  *
@@ -160,8 +155,6 @@ export const deleteNFLEntrySchema = z.strictObject({
     entryIndex: z.number().int().min(1).max(MAX_ENTRIES_PER_USER_CAP),
 });
 
-export type DeleteNFLEntryInput = z.infer<typeof deleteNFLEntrySchema>;
-
 /**
  * PLAN-MULTI-ENTRY-DUES P2-T5 — the commissioner reads the per-entry payment
  * map. Pool-scoped and nothing else: the response covers EVERY member, because
@@ -169,5 +162,3 @@ export type DeleteNFLEntryInput = z.infer<typeof deleteNFLEntrySchema>;
  * round trip per member for a screen that always wants all of them.
  */
 export const getPoolDuesSchema = z.strictObject({ poolId });
-
-export type GetPoolDuesInput = z.infer<typeof getPoolDuesSchema>;

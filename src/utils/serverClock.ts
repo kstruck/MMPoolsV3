@@ -12,7 +12,6 @@ import { logger } from './logger';
  */
 
 let offsetMs = 0;
-let synced = false;
 let syncPromise: Promise<void> | null = null;
 
 const DRIFT_WARN_THRESHOLD_MS = 60_000;
@@ -25,7 +24,6 @@ async function doSync(): Promise<void> {
         const rtt = after - before;
         // Assume symmetric latency; server timestamp was taken mid-round-trip
         offsetMs = result.data.serverTime + rtt / 2 - after;
-        synced = true;
         if (Math.abs(offsetMs) > DRIFT_WARN_THRESHOLD_MS) {
             logger.warn(`Device clock is off by ${Math.round(offsetMs / 1000)}s from server time`);
         }
@@ -45,14 +43,4 @@ export function syncServerClock(): Promise<void> {
 export function now(): number {
     void syncServerClock();
     return Date.now() + offsetMs;
-}
-
-/** Positive = device clock is behind server. 0 until first successful sync. */
-export function getDriftMs(): number {
-    return synced ? offsetMs : 0;
-}
-
-/** True when drift exceeds a minute — UI should warn that displayed countdowns were corrected. */
-export function hasSignificantDrift(): boolean {
-    return synced && Math.abs(offsetMs) > DRIFT_WARN_THRESHOLD_MS;
 }
