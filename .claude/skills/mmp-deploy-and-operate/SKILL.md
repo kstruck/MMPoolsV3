@@ -418,6 +418,17 @@ under `Failed to update function`:
 npx firebase deploy --only functions:<fnA>,functions:<fnB>,functions:<fnC> --project gridiron-gamble-uzuqo
 ```
 
+⚠️ **A deploy by name never removes a function.** If the bad release ADDED a
+function, it is absent from the rollback tree, a named deploy does not look at
+it, and no deletion prompt comes: it stays live on the bad code. List what the
+release added (`git diff <good>..<bad> -- functions/src/index.ts`), confirm
+each is still live with `npx firebase functions:list`, and remove it only
+with Kevin's go-ahead, because it deletes a live function:
+
+```powershell
+npx firebase functions:delete <addedFunctionName> --region us-central1 --project gridiron-gamble-uzuqo
+```
+
 Success: the CLI names your function(s) in the update list and ends
 `✔ Deploy complete!`.
 If it does not: `✔ Deploy complete!` **with your function absent from the

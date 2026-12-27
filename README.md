@@ -373,6 +373,7 @@ npm --prefix functions ci                                   # ci, NOT install
 # CPU quota (measured 2026-12-25). HANDOFF.md says when that is lifted.
 npx firebase deploy --only functions:<fnA>,functions:<fnB> --project gridiron-gamble-uzuqo
 npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo   # only if the rules changed
+npx firebase deploy --only firestore:indexes --project gridiron-gamble-uzuqo # only if firestore.indexes.json changed
 ```
 
 🛑 **Step zero is not optional, and skipping it fails silently.**
