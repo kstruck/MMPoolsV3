@@ -640,6 +640,14 @@ PR #214 spread-gate fix makes this fixture — and only it, of 46 — fail.
 > `Skipped (No changes detected)`.** On 2026-07-25 the first full-fleet run ended
 > without `✔ Deploy complete!`, printed no error, and left 10 functions stale.
 > The all-Skipped report is the evidence; a missing error is not.
+>
+> 🛑 **Not while the CPU quota is at 200 CPUs (measured 2026-12-25).** A bare
+> `--only functions` run now fails part-way with `Quota exceeded for total
+> allowable CPU per project per region`, so it cannot be the check. Until
+> HANDOFF.md says the quota is raised: deploy the named group again and read
+> its output. Every name must show `Successful update operation` or `Skipped
+> (No changes detected)`, none may be under `Failed to update function`, and
+> the run must end `✔ Deploy complete!`. Repeat per group.
 
 **As of 2026-07-30 ALL THREE queues are EMPTY.** All three were empty at `0a705c0` (#313–#317 deployed, second
 full-fleet run all-`Skipped`; rules unchanged by all five). Since then #319,
@@ -718,8 +726,10 @@ with the tree still clean. It also fails loudly if `package.json` and the
 lockfile have drifted, which is the right outcome before a deploy.
 
 ⚠️ **`functions:` must be repeated before EVERY name** if using a filtered
-deploy. A bare `--only functions` avoids the trap entirely and is what has
-worked every time. `FUNCTIONS_DISCOVERY_TIMEOUT` is in **seconds** and works
+deploy: `--only functions:a,functions:b`. `--only functions:a,b` deploys only
+`a`. A bare `--only functions` avoided that trap and worked every time until
+2026-12-25; since then it fails part-way on the Cloud Run CPU quota, so the
+by-name form above is the one to use until HANDOFF.md says the quota is raised. `FUNCTIONS_DISCOVERY_TIMEOUT` is in **seconds** and works
 around a 10s source-analysis timeout on Windows.
 
 Always confirm the change is in the file on disk before deploying — not that
