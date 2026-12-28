@@ -1,6 +1,6 @@
 # PLAN-NFL-JOIN-TYPE-GUARD
 
-**Status:** DRAFT. Awaiting Kevin's answers to G1 to G4. **No code is written.**
+**Status:** G1 to G4 APPROVED by Kevin on 2026-12-28 ("Approve all four"). Code and tests are on the branch. Not merged, not deployed.
 **Created:** 2026-12-28, on branch `claude/nfl-join-type-guard` off `origin/main` at `912bffbb`.
 **Classification:** plan-gated. The change is to **authorization**: it changes who the
 server lets join which pool (`mmp-change-control` §1).
@@ -129,9 +129,9 @@ so there is nothing to restore.
 - App Check enforcement.
 - The `/join/` page (done in 927).
 
-## Decisions for Kevin
+## Decisions (all four approved as recommended, Kevin, 2026-12-28)
 
-| # | Question | Recommendation |
+| # | Question | Decided |
 |---|---|---|
 | G1 | Ship the guard with no on/off switch? | Yes. A switch that defaults to off leaves the hole open, and a switch that defaults to on is not a safer state than the code itself. Rollback is a one-commit revert. |
 | G2 | Error code and text | `failed-precondition`, text: "NOT_AN_NFL_POOL: This pool is not joined here. Open the pool page to enter." |
