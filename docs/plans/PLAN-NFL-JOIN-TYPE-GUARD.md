@@ -4,7 +4,7 @@
 **Created:** 2026-12-28, on branch `claude/nfl-join-type-guard` off `origin/main` at `912bffbb`.
 **Classification:** plan-gated. The change is to **authorization**: it changes who the
 server lets join which pool (`mmp-change-control` §1).
-**Sweep:** `PLAN-NFL-JOIN-TYPE-GUARD-SWEEPS.md`. **Review log:** not started. No codex round has run.
+**Sweep:** `PLAN-NFL-JOIN-TYPE-GUARD-SWEEPS.md`. **Review:** one codex round on the code, clean (see "Evidence"). No codex round ran on this plan text itself.
 
 ## Goal
 
@@ -37,11 +37,29 @@ Pull request 927 (merged 2026-12-28, `912bffbb`) removed the button from the
 invitation page. The server path is still open to a direct call. App Check is
 monitor-only, so a direct call needs only a signed-in account.
 
-## What is not known
+## Production count (G3) — read-only, run once 2026-12-28T22:42:17Z
 
-- **How many such records exist in production.** Production was not read.
-  Before 927, the invitation page called this join for every pool type, so a
-  non-zero count is possible. See G3.
+`functions/scripts/censusNonNflMembers.mjs`, totals only, wrote nothing.
+
+| Type | Pools | Non-NFL pools with a Member Record | Member Records | role PARTICIPANT | uid not in `participantIds` |
+|---|---|---|---|---|---|
+| SQUARES | 10 | 10 | 19 | 15 | 16 |
+| BRACKET | 1 | 1 | 3 | 2 | 0 |
+| NFL_PLAYOFFS | 2 | 2 | 2 | 0 | 2 |
+| PROPS | 1 | 1 | 1 | 0 | 1 |
+| NFL_PICKEM | 2 | n/a | n/a | n/a | n/a |
+| NFL_SURVIVOR | 1 | n/a | n/a | n/a | n/a |
+
+- 17 pools scanned. **0 pools have a missing or unknown type**, so the guard
+  cannot refuse a real NFL pool that exists today.
+- **The count cannot attribute a record to the NFL join.** Member Records on
+  non-NFL pools are also written by pool creation (`lib/poolCreation.ts:251`),
+  `poolExceptions.ts:523` and the migrations (`backfillMemberRecords.ts`,
+  `reconcilePaymentTruth.ts`). The NFL join always adds the uid to
+  `participantIds`, so the 16 Squares records whose uid is not there were not
+  written by it.
+- Upper bound for wrong enrollments by this path: 17 (15 Squares + 2 Bracket
+  role-PARTICIPANT records). The true number is not known.
 
 ## The change
 
@@ -102,6 +120,23 @@ Extend existing suites. No new framework.
 - **Mutation check**: remove the guard and confirm the new tests fail.
 - All eight gates in `AGENTS.md` §2e, the audit gate in three trees, and one codex
   round on the code (`-m gpt-5.6-terra`).
+
+## Evidence — 2026-12-28, head `d084d79c`
+
+| Gate | Result |
+|---|---|
+| `npm --prefix functions run typecheck` / `run build` | exit 0 / exit 0 |
+| `npm --prefix functions test` | 163 files, 2863 passed |
+| `npm --prefix functions run test:emulator` | 59 files passed, 1 skipped; 1233 passed, 1 expected fail, 10 skipped. Includes the simulator suites. |
+| `npm --prefix functions run test:rules` | 23/23 files passed |
+| `npx tsc -b` / `npm run build` | exit 0 / exit 0 |
+| `npm run lint:ratchet` | 892 warnings, cap 893 |
+| `npx vitest run` | 5290 passed, 1 failed, 5 skipped. The failure is `tests/pre-commit-file-count.test.ts`, a known timing flake; rerun alone: 6 of 6 pass. |
+| audit gate, three trees (npm 11.16.0) | exit 0 ×3 |
+| Mutation: guard switched off | new emulator file: 7 of 10 fail. File restored. |
+| Codex round 1 (`codex exec review --base origin/main`) | clean, no findings. Model `gpt-6.3-astra`: the ChatGPT login now refuses `gpt-5.6-terra` ("not supported when using Codex with a ChatGPT account"). Codex did not run the emulator suite. |
+
+The branch was 1 commit behind `origin/main` (`713fb20c`, docs only) when the round ran.
 
 ## Rollout
 

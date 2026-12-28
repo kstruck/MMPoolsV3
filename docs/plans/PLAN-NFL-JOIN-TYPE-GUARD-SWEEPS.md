@@ -74,10 +74,14 @@ These must stay green with the guard in. Any fixture among them that joins a poo
 without an NFL `type` will fail and must be read before it is changed: it would
 show a real caller this sweep missed.
 
-## Not verified
+## Verified after the code landed (2026-12-28)
 
-- That every simulator pool passed to `simJoinMembers` carries an NFL `type`. The
-  one client caller is the NFL season simulator; the emulator simulator tests are
-  the proof, and they have not been run with the guard yet.
-- Production: count of non-NFL pools with a Member Record made by this path, and
-  count of NFL-season pools with no `type`. Not read. Decision G3.
+- The simulator: the full emulator suite, simulator suites included, passes with
+  the guard in (59 files passed).
+- Production: 0 pools with a missing or unknown type. Member Record counts are in
+  the plan; they cannot be attributed to this path.
+
+## Sweep 5 — other writers of Member Records (why the count cannot attribute)
+
+`lib/poolCreation.ts:251`, `poolExceptions.ts:523`, `setPaidStatus.ts:34`,
+`migrations/backfillMemberRecords.ts:260`, `migrations/reconcilePaymentTruth.ts:292/411/627`.
