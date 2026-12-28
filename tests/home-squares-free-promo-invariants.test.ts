@@ -53,13 +53,21 @@ describe('homepage hero — free squares promo', () => {
         expect(promo).not.toMatch(/via-brandred|from-brandred|to-brandred/);
     });
 
-    it('the holiday card says what the offer is now: a holiday special through Dec 31, not Thanksgiving', () => {
+    it('the card says what the offer is now: free through Jan 31 (Kevin, 2026-12-22), not Dec 31 or Thanksgiving', () => {
         const promo = read('src/components/landing/SquaresFreePromo.tsx');
-        expect(promo).toMatch(/Holiday special · free through Dec 31/);
+        expect(promo).toMatch(/Squares special · free through Jan 31/);
+        expect(promo).not.toMatch(/Dec 31/);
+        expect(read('src/components/ScoreboardPoolInvite.tsx')).toMatch(/free through Jan 31/);
+        expect(read('src/components/ScoreboardPoolInvite.tsx')).not.toMatch(/Dec 31/);
         expect(promo).not.toMatch(/Thanksgiving special/);
     });
 
-    it('the flags are on today (squares is $0 through 2026-12-31 — the holiday special, extended 2026-12-02)', () => {
+    it('the scoreboard link stays up through the date it promises, Jan 31 Mountain time', () => {
+        const invite = read('src/components/ScoreboardPoolInvite.tsx');
+        expect(invite).toContain("Date.parse('2027-02-01T00:00:00-07:00')");
+    });
+
+    it('the flags are on today (squares is $0 through 2027-01-31 — extended 2026-12-22)', () => {
         expect(SQUARES_FREE_PROMO).toBe(true);
         expect(SQUARES_CREATION_OPEN).toBe(true);
     });

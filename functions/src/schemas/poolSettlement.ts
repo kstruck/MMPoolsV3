@@ -44,5 +44,3 @@ export const settlePoolSchema = z.strictObject({
     message: "expectedPot and expectedPrizePerEntry are required unless preview is true",
     path: ["expectedPot"],
 });
-
-export type SettlePoolInput = z.infer<typeof settlePoolSchema>;

@@ -45,5 +45,3 @@ export const playoffCreateInputSchema = contactFieldsSchema.extend({
     message: 'Lock date and time is required.',
   }),
 });
-
-export type PlayoffCreateInput = z.infer<typeof playoffCreateInputSchema>;

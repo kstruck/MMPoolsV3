@@ -48,7 +48,6 @@ export const bundleStatusSchema = z.enum([
 export type BundleStatus = z.infer<typeof bundleStatusSchema>;
 
 export const creditStatusSchema = z.enum(['available', 'used', 'revoked']);
-export type CreditStatus = z.infer<typeof creditStatusSchema>;
 
 /** The hard ceiling on credits per bundle — enforced at EVERY creation entrypoint. */
 export const MAX_CREDITS_PER_BUNDLE = 100;
@@ -161,7 +160,6 @@ export const creditDocSchema = z.object({
   usedByPoolId: z.string().optional(),
   usedAt: z.number().int().nonnegative().optional(),
 });
-export type CreditDoc = z.infer<typeof creditDocSchema>;
 
 // --- Pure helpers (unit-testable; no I/O) -------------------------------------
 

@@ -6,5 +6,3 @@ export const getPoolPicksSchema = z.strictObject({
     /** NFL week: regular season + postseason, same bounds as proxyPick. */
     week: z.number().int().min(1).max(23),
 });
-
-export type GetPoolPicksInput = z.infer<typeof getPoolPicksSchema>;

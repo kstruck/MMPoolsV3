@@ -213,7 +213,7 @@ npm --prefix functions run test:rules          # firestore rules
 npx tsc -b  &&  npm run build                  # FRONTEND typecheck + build
 npm --prefix functions run typecheck           # FUNCTIONS typecheck (tsconfig.test.json)
 npm --prefix functions run build               # FUNCTIONS build (tsconfig.json)
-npm run lint:ratchet                           # --max-warnings 894; exits 1 ABOVE THE CAP
+npm run lint:ratchet                           # --max-warnings 893; exits 1 ABOVE THE CAP
 ```
 
 - **The root `tsconfig` does not include `functions/`.** `npx tsc -b` can never
@@ -237,8 +237,8 @@ node scripts/auditGate.mjs                          # root
   own affected range and raise an `overrides` entry in the manifest of
   whichever tree reports it: `package.json`, `functions/package.json` or
   `scripts/agent/package.json`.
-- **The lint baseline is 894 warnings / 0 errors, and it is machine-enforced**
-  by `npm run lint:ratchet` (`eslint . --max-warnings 894`), which CI's `lint`
+- **The lint baseline is 893 warnings / 0 errors, and it is machine-enforced**
+  by `npm run lint:ratchet` (`eslint . --max-warnings 893`), which CI's `lint`
   job also runs. Bare `npm run lint` exits 0 at any warning count. The cap is a
   ceiling, and today it equals the measured count, so there is no headroom.
   **To lower it** — the only direction it moves — fix the warnings, then edit

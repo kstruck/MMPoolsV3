@@ -91,11 +91,6 @@ export function isLiveUse(entry: AlertUsageEntry): boolean {
   return true;
 }
 
-/** Is this a confirmed OR pending (i.e. live) use? Alias kept for clarity at call sites. */
-export function isConfirmedOrPending(entry: AlertUsageEntry): boolean {
-  return isLiveUse(entry);
-}
-
 /**
  * The best timestamp (ms) for WHEN a live use happened, for windowed counts:
  * prefer confirmedAt, then reservedAt, then legacy usedAt. Returns undefined if
