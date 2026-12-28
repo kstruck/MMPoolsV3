@@ -31,7 +31,7 @@ afterEach(() => {
 
 it('routes each action separately and retires the free offer on an open tab', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-31T23:59:59-07:00'));
+    vi.setSystemTime(new Date('2027-01-31T23:59:59-07:00'));
     const invite = <ScoreboardPoolInvite {...props} />;
     const { rerender } = render(invite);
     fireEvent.click(screen.getByText(/Host a Squares pool free/));
