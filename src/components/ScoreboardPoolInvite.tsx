@@ -25,14 +25,14 @@ function HolidayOffer({ onStart }: { onStart: () => void }) {
     return (
         <button type="button" onClick={onStart}
             className="py-1 text-left text-sm font-bold text-[#ff996b] underline underline-offset-4 hover:text-white">
-            Host a Squares pool free through Dec 31
+            Host a Squares pool free through Jan 31
         </button>
     );
 }
 
 export function ScoreboardPoolInvite({ user, onCreatePool, onCreateSquaresPool }: Props) {
-    // Retire the holiday claim at midnight Mountain time even on a tab left open.
-    const end = Date.parse('2027-01-01T00:00:00-07:00');
+    // Retire the free claim after Jan 31, at midnight Mountain time even on a tab left open.
+    const end = Date.parse('2027-02-01T00:00:00-07:00');
     const [inSeason, setInSeason] = useState(() => Date.now() < end);
     const showOffer = SQUARES_FREE_PROMO && canAccessSquaresCreation(user) && inSeason;
     useEffect(() => {
