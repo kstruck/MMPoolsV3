@@ -1,0 +1,139 @@
+# PLAN-NFL-JOIN-TYPE-GUARD
+
+**Status:** DRAFT. Awaiting Kevin's answers to G1 to G4. **No code is written.**
+**Created:** 2026-12-28, on branch `claude/nfl-join-type-guard` off `origin/main` at `912bffbb`.
+**Classification:** plan-gated. The change is to **authorization**: it changes who the
+server lets join which pool (`mmp-change-control` §1).
+**Sweep:** `PLAN-NFL-JOIN-TYPE-GUARD-SWEEPS.md`. **Review log:** not started. No codex round has run.
+
+## Goal
+
+The NFL join refuses a pool that is not an NFL season pool.
+
+## The fault
+
+`joinNFLPoolInternal` (`functions/src/nflPools.ts:355`) checks that the pool exists,
+is not over, and has room. It never reads `type`. The `joinNFLPool` callable
+(`functions/src/nflPools.ts:458`) passes any pool id straight to it.
+
+So a signed-in person can call `joinNFLPool({ poolId })` with the id of a Squares,
+Bracket, Props or Playoff pool. The server then:
+
+1. adds the uid to that pool's `participantIds`;
+2. creates a Member Record with `feeOwed` stamped from `settings.entryFee`;
+3. raises `entryCount`;
+4. writes the participation mirror on the user's profile;
+5. writes a `POOL_STATUS_CHANGED` audit event that says "joined NFL Pool".
+
+A person already in `participantIds` of a non-NFL pool (a real Bracket or Playoff
+member) who calls it gets a Member Record made by the "already a participant" branch.
+
+## How it was found
+
+- Codex round 2 on the UX review branch, 2026-12-22, finding 2 (recorded as C68).
+- Greptile, pull request 927, 2026-12-27, P1 security: "Server still enrolls non-NFL members."
+
+Pull request 927 (merged 2026-12-28, `912bffbb`) removed the button from the
+invitation page. The server path is still open to a direct call. App Check is
+monitor-only, so a direct call needs only a signed-in account.
+
+## What is not known
+
+- **How many such records exist in production.** Production was not read.
+  Before 927, the invitation page called this join for every pool type, so a
+  non-zero count is possible. See G3.
+
+## The change
+
+One guard, in one function, plus tests.
+
+1. `functions/src/nflPools.ts`, `joinNFLPoolInternal`: reject when the pool's
+   `type` is not one of `NFL_SEASON_TYPES` (`shared/poolTypes.ts`: `NFL_PICKEM`,
+   `NFL_SURVIVOR`, `NFL_MARGIN`). A missing or unknown `type` is rejected too.
+   The repo treats a missing type as `SQUARES` (`poolOps.ts`, `data.type || 'SQUARES'`),
+   and `createNFLPool` always stamps a type, so fail-closed is the correct default.
+2. The check runs twice: on the pre-transaction read (cheap refusal, before the
+   scoring lease) and on the in-transaction read, next to `assertPoolAcceptsPlay`,
+   so the decision is made on the same snapshot the writes use.
+3. It runs before the "already a participant" branch, so that branch can no longer
+   create a Member Record on a non-NFL pool.
+4. Error: `HttpsError('failed-precondition', 'NOT_AN_NFL_POOL: ...')` with a
+   sentence a person can act on. See G2.
+5. No audit event is written for a refused join. A refused call writes nothing.
+
+Not changed: `submitNFLPicksInternal`, the simulator, Firestore rules, the client,
+any pool document, any existing Member Record.
+
+## Blast radius
+
+From the sweep (complete list of callers):
+
+| Caller | Pool types it passes | Effect of the guard |
+|---|---|---|
+| `joinNFLPool` callable, from `src/components/JoinPool.tsx:90` | NFL season types only, since 927 | none |
+| `joinNFLPool` callable, from an old open tab (bundle from before 927) on a non-NFL `/join/` page | any | the join is now refused with a message, where before it enrolled the person wrongly |
+| `joinNFLPool` callable, direct call | any | non-NFL refused. This is the fix. |
+| `simJoinMembers` (`functions/src/simHarness.ts:605`), called only by `nflSeasonSimulator.ts:180` | expected: NFL season types (it is the NFL season simulator) | none expected. Not yet proven: the simulator emulator tests must pass with the guard in. |
+
+The NFL scorer is live (playoffs). This change is in the join path, not the
+scoring path. It deploys in the same functions bundle as the scorer, so the
+pull request body must say so.
+
+## Failure scenarios
+
+| Scenario | Result with the guard |
+|---|---|
+| An NFL pool document has no `type` | Join refused. Not expected: `createNFLPool` always writes `type`. A read-only production count can confirm (G3). |
+| A new NFL format is added later and `NFL_SEASON_TYPES` is not updated | Join refused for that format until the list is updated. The list is the shared contract already used by `consensus.ts` and `lockRuleVersion.ts`. |
+| The pool type changes between the two reads | The in-transaction check decides. |
+| The guard has a defect and refuses a real NFL join | Existing emulator suites (`invitePath`, `memberRecord`, `multiEntry`, `poolSettlement`) fail. They join real NFL pools through the callable. |
+
+## Tests
+
+Extend existing suites. No new framework.
+
+- **Emulator** (`functions/src/__tests__/emulator/invitePath.emulator.test.ts`, or a
+  sibling file): for each of `SQUARES`, `BRACKET`, `PROPS`, `NFL_PLAYOFFS`, a missing
+  type and an unknown type: the call is rejected with `failed-precondition`, and the
+  pool document, the members sub-collection and the user's participation mirror are
+  unchanged. For each of the three NFL types: the join still works. One case for the
+  "already a participant" branch on a Bracket pool: no Member Record is created.
+- **Unit**: the pure predicate, if one is extracted.
+- **Mutation check**: remove the guard and confirm the new tests fail.
+- All eight gates in `AGENTS.md` §2e, the audit gate in three trees, and one codex
+  round on the code (`-m gpt-5.6-terra`).
+
+## Rollout
+
+1. Kevin signs off this plan (G1 to G4).
+2. Code + tests on this branch. Gates. Codex round. Pull request.
+3. Kevin merges.
+4. Kevin deploys functions (`AGENTS.md` §3). Rules do not change. The frontend does not change.
+5. Check after deploy: `npx firebase functions:list | Select-String "joinNFLPool"`, then
+   one real NFL join on a test pool still works.
+
+Avoid deploying during a live NFL game window. The functions bundle includes the scorer.
+
+## Rollback
+
+Revert the one commit and redeploy functions. The guard changes no data,
+so there is nothing to restore.
+
+## Out of scope
+
+- Cleaning up wrong records that already exist in production. That is a prod-data
+  mutation (kill-switch, dry-run, its own plan). It depends on G3.
+- `submitNFLPicksInternal` on a non-NFL pool. It needs membership or ownership
+  first. Its behaviour past that gate was not traced here.
+- Whether each other format's own join checks its own pool type (sweep 3).
+- App Check enforcement.
+- The `/join/` page (done in 927).
+
+## Decisions for Kevin
+
+| # | Question | Recommendation |
+|---|---|---|
+| G1 | Ship the guard with no on/off switch? | Yes. A switch that defaults to off leaves the hole open, and a switch that defaults to on is not a safer state than the code itself. Rollback is a one-commit revert. |
+| G2 | Error code and text | `failed-precondition`, text: "NOT_AN_NFL_POOL: This pool is not joined here. Open the pool page to enter." |
+| G3 | Count wrong records in production now, read-only, totals only? | Yes, one read, before the code lands. It sizes the clean-up question and confirms no NFL pool lacks a `type`. It writes nothing. |
+| G4 | When to deploy | After merge, outside a live NFL game window, as a functions-only deploy. |
