@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
-import { joinNFLPool } from '../../nflPools';
+import { joinNFLPool, joinNFLPoolInternal } from '../../nflPools';
 
 /**
  * PLAN-NFL-JOIN-TYPE-GUARD — the NFL join refuses a pool that is not an NFL
@@ -46,6 +46,8 @@ const poolDoc = (id: string, type: string | undefined, participantIds: string[])
   settings: { entryFee: 25 },
 });
 
+const FLIP = 'jtg-flip'; // reads as NFL before the transaction, is a Bracket pool inside it
+
 const auth = (uid: string) => ({ uid, token: { name: uid } });
 
 beforeAll(async () => {
@@ -58,10 +60,11 @@ beforeAll(async () => {
   for (const p of ALLOWED) {
     await db.collection('pools').doc(p.id).set(poolDoc(p.id, p.type, [OWNER]));
   }
+  await db.collection('pools').doc(FLIP).set(poolDoc(FLIP, 'BRACKET', [OWNER]));
 }, 60000);
 
 afterAll(async () => {
-  for (const p of [...REFUSED, ...ALLOWED]) {
+  for (const p of [...REFUSED, ...ALLOWED, { id: FLIP }]) {
     await db.recursiveDelete(db.collection('pools').doc(p.id)).catch(() => undefined);
   }
   for (const uid of [OWNER, JOINER, SEATED]) {
@@ -99,6 +102,43 @@ describe('joinNFLPool refuses a pool that is not an NFL season pool (emulator)',
 
     expect((await ref.get()).data()).toEqual(before);
     expect((await ref.collection('members').doc(SEATED).get()).exists).toBe(false);
+  }, 60000);
+
+  it('the check INSIDE the transaction decides: an NFL type on the first read does not carry a Bracket pool through', async () => {
+    // Every refusal above is stopped by the first check, before the transaction
+    // starts, so they would stay green with the second check deleted (Greptile on
+    // PR #947). This drives `joinNFLPoolInternal` with a db whose plain
+    // `pools/{id}.get()` answers "NFL_PICKEM" while the transaction reads the
+    // real document, a Bracket pool: the shape of a type that changed between
+    // the two reads. Only the in-transaction check can refuse it.
+    const realPools = db.collection('pools');
+    const staleDb = Object.create(db) as admin.firestore.Firestore;
+    staleDb.runTransaction = db.runTransaction.bind(db) as typeof db.runTransaction;
+    staleDb.collection = ((name: string) => {
+      if (name !== 'pools') return db.collection(name);
+      const pools = Object.create(realPools) as typeof realPools;
+      pools.doc = ((id: string) => {
+        const ref = realPools.doc(id);
+        if (id !== FLIP) return ref;
+        ref.get = (async () => {
+          const real = await realPools.doc(id).get();
+          return { exists: true, id, ref, data: () => ({ ...real.data(), type: 'NFL_PICKEM' }) };
+        }) as unknown as typeof ref.get;
+        return ref;
+      }) as typeof realPools.doc;
+      return pools;
+    }) as typeof db.collection;
+
+    const ref = db.collection('pools').doc(FLIP);
+    const before = (await ref.get()).data();
+    expect(before!.type).toBe('BRACKET');
+
+    await expect(joinNFLPoolInternal(staleDb, { subjectUid: JOINER, subjectName: JOINER }, FLIP))
+      .rejects.toMatchObject({ code: 'failed-precondition', message: expect.stringContaining('NOT_AN_NFL_POOL') });
+
+    expect((await ref.get()).data()).toEqual(before);
+    expect((await ref.collection('members').get()).size).toBe(0);
+    expect((await db.collection('users').doc(JOINER).collection('participations').doc(FLIP).get()).exists).toBe(false);
   }, 60000);
 
   for (const p of ALLOWED) {

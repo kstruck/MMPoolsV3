@@ -135,24 +135,40 @@ Extend existing suites. No new framework.
 | audit gate, three trees (npm 11.16.0) | exit 0 ×3 |
 | Mutation: guard switched off | new emulator file: 7 of 10 fail. File restored. |
 | Codex round 1 (`codex exec review --base origin/main`) | clean, no findings. Model `gpt-6.3-astra`: the ChatGPT login now refuses `gpt-5.6-terra` ("not supported when using Codex with a ChatGPT account"). Codex did not run the emulator suite. |
+| Greptile on #947 (2026-12-28) | Security: "appears safe to merge". Two P2 findings, both absorbed: deploy by name (this section's rollout), and a test that only the in-transaction check can pass (`jtg-flip`; with that check removed it fails, 1 of 11). That new test has no codex round. |
+| `security-audit` on #947 | FAILED, not caused by this diff: two new high advisories on `node-forge` 1.4.3 in `functions/package-lock.json` (GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr). Not fixed here. |
 
 The branch was 1 commit behind `origin/main` (`713fb20c`, docs only) when the round ran.
 
 ## Rollout
 
-1. Kevin signs off this plan (G1 to G4).
-2. Code + tests on this branch. Gates. Codex round. Pull request.
+1. Kevin signs off this plan (G1 to G4). Done 2026-12-28.
+2. Code + tests on this branch. Gates. Codex round. Pull request #947.
 3. Kevin merges.
-4. Kevin deploys functions (`AGENTS.md` §3). Rules do not change. The frontend does not change.
+4. Kevin deploys **by name** (`AGENTS.md` §3: no full `--only functions` deploy
+   until the CPU quota is raised). Rules do not change. The frontend does not change.
+
+   ```
+   git -C D:\march-melee-pools pull --ff-only origin main
+   npm --prefix functions ci
+   npx firebase deploy --only functions:joinNFLPool,functions:simJoinMembers --project gridiron-gamble-uzuqo
+   ```
+
+   **Why these two and no others.** The changed code is `assertNFLSeasonPool`
+   and its two call sites, all inside `joinNFLPoolInternal`. Sweep 1 lists every
+   caller of that function: the `joinNFLPool` callable and `simJoinMembers`.
+   Other functions bundle `nflPools.ts` but never run the changed lines, so a
+   stale revision of them behaves the same.
 5. Check after deploy: `npx firebase functions:list | Select-String "joinNFLPool"`, then
    one real NFL join on a test pool still works.
 
-Avoid deploying during a live NFL game window. The functions bundle includes the scorer.
+Avoid deploying during a live NFL game window.
 
 ## Rollback
 
-Revert the one commit and redeploy functions. The guard changes no data,
-so there is nothing to restore.
+Revert the one commit, then deploy the same two functions by name:
+`npx firebase deploy --only functions:joinNFLPool,functions:simJoinMembers --project gridiron-gamble-uzuqo`.
+The guard changes no data, so there is nothing to restore.
 
 ## Out of scope
 
