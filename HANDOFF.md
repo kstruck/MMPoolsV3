@@ -1,5 +1,71 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-25 — **#930 IS DEPLOYED: THE SQUARES PAYMENT REMINDER WAITS FOR THE POOL'S GRACE PERIOD.** 🛑 **A FULL FUNCTIONS DEPLOY NOW HITS GOOGLE'S CPU LIMIT — DEPLOY BY NAME UNTIL THE QUOTA REQUEST IS APPROVED.**
+>
+> **#930** (commit `90b55122`, merged 2026-12-25T19:59:50Z).
+> `reminders.payment.graceMinutes` was stored and shown in the wizard but never
+> read, so a payment reminder went out on the first 15-minute run after a
+> claim. Measured on pool `yRAHrupRzCGK9B5FQMnM`: six squares claimed at 16:13
+> and 16:15 UTC, "6 Unpaid Squares" queued to the host and "Pending Payment" to
+> the player at 16:21; the host marked them paid by 16:59, and the email read
+> as a false alarm. Fix: `unpaidSquaresPastGrace` in
+> `functions/src/reminders.ts`; the clock is `claimedAt`. Auto-release is not
+> changed. Kevin's ruling, 2026-12-25: "Merge and deploy now", although
+> reminders code was to stay untouched during the playoffs.
+>
+> **The deploy, measured by the session that ran it** (functions only, built
+> from `90b55122`; no rules deploy, no `www` redeploy):
+>
+> - Try 1, `npx firebase deploy --only functions`: 191 functions updated, 18
+>   failed with `Quota exceeded for total allowable CPU per project per region`.
+>   `runReminders` was one of the 18.
+> - Three more tries, in smaller and smaller groups, updated the other 18. The
+>   last four (`runReminders`, `lockNFLSpreadsJob`, `nflLockWatchJob`,
+>   `reconcilePaymentTruth`) each ended with `Deploy complete!` only when
+>   deployed one at a time.
+> - A function that failed kept its old code and kept running. Nothing was down.
+> - After: `functions:list` shows `runReminders` (v2, scheduled). Its new
+>   revision started at 20:37:47 UTC. The 20:51:01 UTC pass logged `Found 11
+>   pools to check (types:4 payment:6 lock:7)` and `Completed reminder check`,
+>   with no error line.
+> - **Not verified:** the grace period on a real new claim in production. The
+>   next claim on a pool with payment reminders on must draw no email for
+>   `graceMinutes`.
+>
+> 🛑 **Why the full deploy failed, and the rule until it is fixed.** Each 2nd-gen
+> function is its own Cloud Run service, and a deploy starts one new instance
+> of each for its health check. The project has about 209 functions and sets no
+> CPU value (only `maxInstances: 10`). The quota `Total CPU allocation, in
+> milli vCPU, per project per region` for `us-central1` is 200,000 — 200 CPUs
+> (the figure is from Google's confirmation, pasted by Kevin). That one
+> instance is 1 vCPU is the Firebase default as the session knew it, not a
+> value it read from the console.
+>
+> - **Until the quota is raised, deploy by name:**
+>   `npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo`.
+>   Name the changed functions in each PR body. A deploy by name ships only
+>   those functions, so say which other merged PRs still wait for a deploy.
+>   🛑 The list is every function that RUNS the changed code: a change to
+>   `shared/**` or a `lib/` module needs every function that imports it
+>   (AGENTS.md §3). #930 needed one, because only `runReminders` runs it.
+> - **If a wider deploy is needed and it fails,** deploy the functions it lists
+>   under `Failed to update function` again by name, a few at a time. A partial
+>   failure leaves the old code running; it is not an outage.
+> - **The quota request is in** (pasted by Kevin, 2026-12-27): case
+>   `ecb38a00-cf93-4e63-b715-fd520994f738`, from 200,000 to 400,000. **Not
+>   approved as far as this file knows.** Status page:
+>   `https://console.cloud.google.com/iam-admin/quotas/qirs?project=gridiron-gamble-uzuqo`.
+>   ACP to-do #603 (Kevin). When Google answers, change this box.
+> - **After the Super Bowl (Kevin, 2026-12-26):** remove the one-off functions
+>   that nothing calls. 37 of the 208 listed on 2026-12-25 look like one-off,
+>   simulator, test or setup tools (`sim*`, `backfill*`, `import*`, `fix*`,
+>   `migrate*`, `repair*`, `test*`). **Their callers are not checked, and some
+>   are in use.** That clean-up deletes live functions, so it waits.
+>
+> **Greptile reviews again** (Kevin, 2026-12-25; few credits). The rule is
+> AGENTS.md §2b: close every finding of a report that is on the PR, and never
+> hold a small PR for one.
+
 > ## 🟢 2026-12-18 — **FUNCTIONS, `www` AND RULES ARE DEPLOYED FOR #886, #888, #889, #897 AND #900. 🟢 THE #902 FUNCTIONS DEPLOY IS DONE TOO (KEVIN, LATER THE SAME DAY) AND A LIVE CHECKOUT TEST PASSED.**
 >
 > `firebase deploy` ships every functions file on `main`, not one pull request.
@@ -795,7 +861,7 @@ rather than kept as a second catalog.
   — this is the URL other runbooks mean by "the dashboard URL in HANDOFF's box".
 - Deploy: `npm --prefix functions ci` first (NOT `install` — it rewrites the lockfile and dirties the tree the deploy packages), then `npx firebase deploy --only functions:… --project gridiron-gamble-uzuqo`. Functions before rules. Frontend = Coolify — **manual trigger only**, pushing to `main` does NOT auto-deploy it (corrects a stale claim that lived here; matches CLAUDE.md + the mmp-deploy-and-operate skill).
 - Emulator tests need Java on PATH: `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-21.0.11.10-hotspot`; run `npm --prefix functions run test:emulator`. Unit: `npm --prefix functions test` (410 tests; emulator suite 39).
-- **PR review = two reviewers: codex before the PR opens, and the second reviewer `AGENTS.md` §2b names (none today: Greptile is paused with no credits, Kevin 2026-12-16; qodo was cancelled 2026-12-02).** The commands, the round cap and the stopping rule are in `AGENTS.md` §2b and §2c and are not restated here.
+- **PR review = two reviewers: codex before the PR opens, and the second reviewer `AGENTS.md` §2b names (Greptile, which reviews again since 2026-12-25 with few credits: never hold a small PR for it; qodo was cancelled 2026-12-02).** The commands, the round cap and the stopping rule are in `AGENTS.md` §2b and §2c and are not restated here.
 - Untracked strays at root: `PLAN-SECURITY-OBSERVABILITY*.md` (copies of branch-committed files). Harmless; don't commit blindly. **`PLAN-LOOPS.md` is no longer on this list** — it is tracked at `docs/plans/PLAN-LOOPS.md` as of 2026-09-19. If a copy still sits at the root of `D:\march-melee-pools`, diff it against the tracked one and DELETE it: two copies of a loop activation ledger is the bug that file was written to fix.
 
 ## Do NOT re-do

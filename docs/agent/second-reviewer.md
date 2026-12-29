@@ -11,7 +11,7 @@ for the rule and this file for the detail.
 
 ---
 
-## 2b. The second reviewer — qodo is CANCELLED; Greptile is PAUSED, no credits (Kevin, 2026-12-16)
+## 2b. The second reviewer — qodo is CANCELLED; Greptile REVIEWS AGAIN, few credits (Kevin, 2026-12-25)
 
 <!-- Dates in this repo are ET (#259). Commits from a late-evening session stamp
      the PREVIOUS day in local MT (-0600) — e.g. 07-24 22:24 MT is 07-25 00:24 ET.
@@ -32,7 +32,50 @@ because it could not. A mandatory gate that no longer has a reviewer behind it
 is unsatisfiable, and a PR parked at it waits forever. That is the whole reason
 this section is rewritten rather than annotated.
 
-### Greptile is PAUSED — no credits (Kevin, 2026-12-16)
+### Greptile reviews again — few credits (Kevin, 2026-12-25)
+
+Kevin, 2026-12-25: the credits on the free account renewed for the next month.
+He wants them spent on larger work only, if there is a way; if there is not,
+that is fine.
+
+What is measured:
+
+- `Greptile Security` and `Greptile Review` both returned `success` on #930
+  (2026-12-25), #936, #938 and #941 (2026-12-27).
+- On #930 it posted one finding, P2: the new tests proved the grace filter but
+  never called `checkPaymentReminders`. The finding was right. Six tests that
+  drive the sender went in as `d32ac7d3`, and Greptile approved that head at
+  2026-12-25T18:27:30Z.
+- No way to keep it off a small PR is known. It reviews every non-draft PR,
+  and a draft only moves the review to the moment the PR is marked ready. What
+  a session controls is the re-review: a draft toggle asks for a second run.
+
+So the rule in `AGENTS.md` §2b is:
+
+- A report that is on the PR is part of the gate: absorb or reject each
+  finding with written evidence, reply in its thread, resolve the thread.
+- Never hold a small PR for it, and never toggle draft on one to get a second
+  review. Trigger a re-review only on a change that touches money,
+  authorization, production data or scoring, or when Kevin asks. That scope is
+  a session's reading of "larger work", not Kevin's words.
+- A change that touches one of those four waits for Greptile's FIRST report:
+  both checks completed on the current head, or the completed pause signal
+  below. Codex raised this on the change that wrote this section: the report
+  is normally absent for the first minutes after a PR is marked ready, so
+  "did not report" was a way to merge a high-risk change before the reviewer
+  ran. Waiting for a first report spends no extra credit; only a re-review
+  does.
+- The PR body says what Greptile reported and how each finding was closed, or
+  "No second reviewer: Greptile did not report."
+- When `Greptile Security` has COMPLETED as `neutral` or `skipping`, the
+  credits are gone and the pause below applies again at once. An absent or
+  `pending` check is not that signal (codex on this change): `Greptile Review`
+  is absent on a draft and for the first minutes after a PR is marked ready,
+  so reading "absent" as "paused" lets a session merge before a live report
+  lands. On #930 the security report came inside a few minutes of the PR
+  opening, and the review finding a few minutes after it.
+
+### The pause, 2026-12-03 to 2026-12-25 — the rule that returns when the credits run out
 
 Kevin, 2026-12-16, after PR #888's body and the chat both told him to wait for
 a Greptile report: *"Greptile is paused - no credits, I have told you this
@@ -57,19 +100,21 @@ lines a session reads:
 - The PR body carries one line: "No second reviewer: Greptile is paused (no
   credits)."
 
-This ends when Kevin says Greptile has credits again, or names another
-reviewer. Until then everything below about Greptile is a record of how it
-behaved, kept for that day.
+It ended on 2026-12-25, when Kevin said the credits had renewed (see above).
+The three lines above are the rule again on the day the checks go back to
+`neutral` or `skipping`.
 
 ### The stopping rule is TWO conditions; a second reviewer is added when one works
 
 Stop when **a codex round comes back clean AND your own read of the diff agrees**
-(§2c). When a second reviewer is working, it must also have **reported and had
-every finding absorbed or rejected with written evidence**. Greptile filled that
-seat from 2026-12-02 until its credits ran out; the seat is empty now (see
-above). Never report a second review as done when none ran.
+(§2c). When a second reviewer is working, every finding of a report that is on
+the PR must also be **absorbed or rejected with written evidence**; a change
+that touches money, authorization, production data or scoring waits for that
+report, and no other PR is held for it. Greptile filled that
+seat from 2026-12-02 until its credits ran out on 2026-12-03, and fills it again
+since 2026-12-25 (see above). Never report a second review as done when none ran.
 
-### Greptile — its measured limits, for when it has credits again
+### Greptile — its measured limits
 
 Greptile reviews automatically on a non-draft PR; it **skips drafts**, so a PR
 opened as a draft gets no review until it is marked ready. Measured over #820
