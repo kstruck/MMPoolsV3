@@ -137,6 +137,16 @@ describe('the Pick\'em sheet', () => {
     expect(submitNFLPicks).not.toHaveBeenCalled();
   });
 
+  it('keeps an edit made between opening the link and accepting it', async () => {
+    await sheet('401873121.SF', null, vi.fn(), pool, games, false);
+    // Tapped a moment before the accept: the stored draft does not hold it yet.
+    const sea = screen.getAllByRole('button').find(b => b.hasAttribute('aria-pressed') && b.textContent?.includes('SEA'))!;
+    fireEvent.click(sea);
+    expect(loadDraft(KEY)).toBeNull();
+    acceptOffer();
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
+  });
+
   it('drops the link for good when the member ignores it', async () => {
     const entry = { picks: { [games[1].id]: 'SEA' }, confidence: {} };
     const { rerender } = await sheet('401873121.SF_401873122.PHI', entry, vi.fn(), pool, games, false);

@@ -501,15 +501,15 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const items = offeredFill;
     setPendingFill(null);
     if (!items) return;
-    // Do not flush before this read. On the render that restores a stored draft,
-    // the persist effect above has just queued the sheet as it was BEFORE the
-    // restore (empty); a flush would write that over the member's unsubmitted picks.
     const saved: PickemDraft = {
       picks: entry?.picks ?? {},
       confidence: entry?.confidence ?? {},
       tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
     };
-    const base = loadOwnDraft() ?? saved;
+    // Over THE SHEET ON SCREEN, never over stored copies. The member may have
+    // edited a game between opening the link and this tap; the stored draft is
+    // up to half a second behind those edits, and absent when storage is blocked.
+    const base: PickemDraft = { picks, confidence, tiebreakerPrediction };
     const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');

@@ -17,8 +17,9 @@ import {
  * `src/__tests__/pickFillLink.test.tsx` renders the pick sheet alone. This walks
  * the part it cannot see: `NFLPoolDashboard` hands the link over only after the
  * viewer's entry has loaded, and then takes `fill` out of the address, so a
- * refresh does not apply the link again. It also proves the promise that matters
- * most: opening a link saves nothing until the member presses the button.
+ * refresh does not apply the link again. It also proves the two promises that
+ * matter most: opening a link changes nothing until the member accepts it, and
+ * accepting it saves nothing until the member presses Submit.
  */
 
 const RUN_ID = `${Date.now()}`;
@@ -40,7 +41,7 @@ test.afterAll(async () => {
   for (const g of GAMES) await deleteDoc(`nfl_games/espn_${g.n}`);
 });
 
-test('a pick link fills the sheet, leaves the address, and saves only on submit', async ({ page }) => {
+test('a pick link is offered, fills the sheet on accept, leaves the address, and saves only on submit', async ({ page }) => {
   const email = `e2e-pickfill-${RUN_ID}@example.com`;
   await registerFreshUser(page, email);
   await promoteToSuperAdmin(email);
@@ -68,9 +69,16 @@ test('a pick link fills the sheet, leaves the address, and saves only on submit'
   // `.first()`: the dev server runs React in StrictMode, which runs effects twice, so a message can show twice.
   const message = (text: string) => page.getByText(text).first();
   const openLink = (fill: string) => page.goto(`/pool/${poolId}?tab=picks&week=${WEEK}&fill=${fill}`);
+  const offer = page.getByRole('region', { name: 'Picks from a link' });
+  const accept = () => offer.getByRole('button', { name: 'Use these picks' }).click();
 
   // One usable pick, and one game that is not on the slate.
   await openLink(`${GAMES[0].n}.SF_999999999.NE`);
+  // Opening the link changes nothing: it is offered, and the sheet stays empty.
+  await expect(offer).toContainText('wants to fill in 1 pick: SF.', { timeout: 20_000 });
+  await expect(pick('SF')).toHaveCount(0);
+  await accept();
+  await expect(offer).toHaveCount(0);
   await expect(message('Filled 1 pick from your link. 1 could not be used. Nothing is saved until you submit.')).toBeVisible({ timeout: 20_000 });
   await expect(pick('SF')).toBeVisible();
 
@@ -86,6 +94,10 @@ test('a pick link fills the sheet, leaves the address, and saves only on submit'
 
   // A second link adds to the unsubmitted picks. It does not replace them.
   await openLink(`${GAMES[1].n}.PHI`);
+  await expect(offer).toContainText('1 pick: PHI.', { timeout: 20_000 });
+  await expect(pick('SF')).toBeVisible();
+  await expect(pick('PHI')).toHaveCount(0);
+  await accept();
   await expect(message('Filled 1 pick from your link. Nothing is saved until you submit.')).toBeVisible({ timeout: 20_000 });
   await expect(pick('PHI')).toBeVisible();
   await expect(pick('SF')).toBeVisible();
@@ -102,6 +114,9 @@ test('a pick link fills the sheet, leaves the address, and saves only on submit'
   // Over a saved entry, a link that names one game keeps the other pick on the
   // sheet, and the saved entry does not change.
   await openLink(`${GAMES[0].n}.LAC`);
+  await expect(offer).toContainText('1 pick: LAC.', { timeout: 20_000 });
+  await expect(pick('SF')).toBeVisible();
+  await accept();
   await expect(message('Filled 1 pick from your link. Nothing is saved until you submit.')).toBeVisible({ timeout: 20_000 });
   await expect(pick('LAC')).toBeVisible();
   await expect(pick('PHI')).toBeVisible();
