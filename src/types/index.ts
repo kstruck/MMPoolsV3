@@ -500,14 +500,15 @@ export interface GameState {
   propTiebreakerActual?: number;
   lastBroadcastTime?: number; // Timestamp of last mass email
   status?: 'active' | 'archived'; // Pool lifecycle status (default: active)
-  waitlist?: WaitlistEntry[]; // Users waiting for squares to open up
   postGameEmailSent?: boolean; // Track if post-game summary email was sent
   themeId?: string; // Reference to custom theme from themes collection
   billing?: PoolBilling;
   entryCount?: number;
 }
 
+/** One document in /pools/{poolId}/waitlist. Never on the public pool document. */
 export interface WaitlistEntry {
+  id: string;
   email: string;
   name: string;
   timestamp: number;
@@ -611,7 +612,6 @@ export interface User {
   referralCount?: number; // Number of users this user has referred
   createdAt?: number; // Timestamp of account creation
   emailVerified?: boolean; // Is email verified by Firebase?
-  welcomeEmailSent?: boolean; // Has the welcome email been sent?
   updatedAt?: number; // Timestamp of last profile update
   lastLogin?: number | { seconds: number; nanoseconds: number }; // Last login timestamp
   referralCredits?: number; // Successful paying pool manager recruits
@@ -756,14 +756,6 @@ export interface AIArtifact {
   createdAt: number;
 }
 
-export interface AIComment {
-  id: string;
-  userId: string;
-  userName: string;
-  text: string;
-  timestamp: number;
-}
-
 export interface AIRequest {
   id: string;
   userId: string;
@@ -906,20 +898,6 @@ export interface BracketEntry {
   isWinner?: boolean;
 
   createdAt: number;
-  updatedAt: number;
-}
-
-export interface PaymentRecord {
-  id: string;
-  entryId: string;        // Links to BracketEntry
-  userName: string;
-  amount: number;          // Amount paid
-  amountOwed: number;      // Entry fee
-  method: 'venmo' | 'zelle' | 'cashapp' | 'paypal' | 'cash' | 'other';
-  status: 'PAID' | 'PARTIAL' | 'UNPAID';
-  paidAt?: number;
-  note?: string;
-  markedBy: string;        // Manager UID who marked it
   updatedAt: number;
 }
 
@@ -1135,17 +1113,9 @@ export type {
 /** @deprecated Legacy alias — use PricingTier from '@shared/schemas/billingConfig'. */
 export type BillingTierPrice = import('@shared/schemas/billingConfig').PricingTier;
 
-/**
- * @deprecated Legacy packagesList item shape (durationDays=0 => never expires,
- * poolsIncluded>=9999 => unlimited). New bundle products use `BillingPackage`
- * (CREDIT_BUNDLE | UNLIMITED_PASS); convert old Firestore data with
- * normalizeLegacyPackage from '@shared/schemas/billingConfig'.
- */
-export type BillingBundle = import('@shared/schemas/billingConfig').LegacyBillingBundle;
-
 export interface UserPoolCredit {
   id: string; // unique credit token ID
-  bundleId: string; // reference to the source BillingBundle
+  bundleId: string; // reference to the source bundle
   poolType: 'ALL' | PoolType;
   maxPlayersPerPool: number;
   expiresAt: number; // timestamp, 0 if never expires

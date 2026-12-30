@@ -35,9 +35,6 @@ export const managePlayoffEntrySchema = z.discriminatedUnion("action", [
     z.strictObject({ action: z.literal("delete"), poolId, entryId }),
 ]);
 
-export type SubmitPlayoffPicksInput = z.infer<typeof submitPlayoffPicksSchema>;
-export type ManagePlayoffEntryInput = z.infer<typeof managePlayoffEntrySchema>;
-
 /**
  * calculatePlayoffScores - SWEEP-LATER batch 17.
  *

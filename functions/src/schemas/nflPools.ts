@@ -105,9 +105,3 @@ export const overrideLockedSpreadSchema = z.strictObject({
     value: z.number().finite().min(-100).max(100),
     reason: z.string().trim().min(10).max(500),
 });
-
-export type JoinNFLPoolInput = z.infer<typeof joinNFLPoolSchema>;
-export type ExecuteSurvivorRebuyInput = z.infer<typeof executeSurvivorRebuySchema>;
-export type ScoreNFLWeekInput = z.infer<typeof scoreNFLWeekSchema>;
-export type RunNFLSpreadFreezeInput = z.infer<typeof runNFLSpreadFreezeSchema>;
-export type OverrideLockedSpreadInput = z.infer<typeof overrideLockedSpreadSchema>;

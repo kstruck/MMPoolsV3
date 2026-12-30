@@ -43,5 +43,3 @@ export const simulateGameUpdateSchema = z.object({
         { message: "scores must be a plain object" },
     ),
 });
-
-export type SimulateGameUpdateInput = z.infer<typeof simulateGameUpdateSchema>;

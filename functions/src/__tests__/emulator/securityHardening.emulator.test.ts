@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
-import { joinWaitlist, MAX_WAITLIST } from '../../waitlist';
+import { joinWaitlist } from '../../waitlist';
 import { createBracketEntry } from '../../bracketEntries';
 import { joinBracketPool } from '../../bracketPools';
 import { redeemCoupon } from '../../billing';
@@ -71,7 +71,7 @@ describe('joinWaitlist', () => {
   it('a guest joins once, and the confirmation escapes what they typed', async () => {
     await pool().set({ type: 'SQUARES', name: '<img src=x>' });
     await join('a@example.com');
-    expect((await poolData()).waitlist).toHaveLength(1);
+    expect((await pool().collection('waitlist').get()).size).toBe(1);
     await expect(join('A@example.com')).rejects.toThrow(/already on the waitlist/);
     await new Promise((r) => setTimeout(r, 300));
     const mail = (await db.collection('mail').get()).docs.map((d) => JSON.stringify(d.data()));
@@ -93,17 +93,16 @@ describe('joinWaitlist', () => {
       await expect(waitlist({ data: { poolId: 'nope', name: 'x', email: 'v@example.com' }, rawRequest: { ip: at(i) } } as never)).rejects.toThrow(/not found/);
     }
     for (let i = 0; i < 7; i++) {
+      await db.recursiveDelete(pool());
       await pool().set({ type: 'SQUARES', name: `P${i}` });
       await join('v@example.com', at(i));
-      expect((await poolData()).waitlist).toHaveLength(1);
+      expect((await pool().collection('waitlist').get()).size).toBe(1);
     }
     await new Promise((r) => setTimeout(r, 300));
     expect((await db.collection('mail').get()).size).toBe(5);
   });
 
-  it('refuses a full list and a pool that has no grid', async () => {
-    await pool().set({ type: 'SQUARES', name: 'P', waitlist: Array.from({ length: MAX_WAITLIST }, (_, i) => ({ email: `${i}@x.co` })) });
-    await expect(join('late@example.com')).rejects.toThrow(/full/);
+  it('refuses a pool that has no grid', async () => {
     await pool().set({ type: 'NFL_PICKEM', name: 'P' });
     await expect(join('late@example.com')).rejects.toThrow(/does not have a waitlist/);
   });

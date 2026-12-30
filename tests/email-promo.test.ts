@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
     activeEmailPromo, DEFAULT_EMAIL_PROMO, renderEmailPromoHtml, renderEmailPromoText, type EmailPromo,
@@ -82,14 +82,12 @@ describe('every email template ends with the blurb', () => {
         expect(html).not.toContain('Want to create and host your own pool?');
     });
 
-    it('the browser sender uses the same shared blurb, not its own copy', () => {
-        const src = readFileSync(join(__dirname, '..', 'src', 'services', 'emailService.ts'), 'utf8');
-        expect(src).toContain("from '@shared/emailPromo'");
-        expect(src).toContain('renderEmailPromoHtml(promo, { ctaUrl })');
-        // Server-corrected clock picks the special, never the device clock (qodo on #698).
-        expect(src).toContain('activeEmailPromo(serverNow())');
-        expect(src).not.toContain('activeEmailPromo(Date.now())');
-        expect(src).not.toContain('Want to create and host your own pool?');
+    it('the browser sends no email: the rules refuse every client write to `mail`', () => {
+        const root = join(__dirname, '..', 'src');
+        const offenders = readdirSync(root, { recursive: true, encoding: 'utf8' })
+            .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+            .filter((f) => /collection\(\s*db\s*,\s*['"]mail['"]/.test(readFileSync(join(root, f), 'utf8')));
+        expect(offenders).toEqual([]);
     });
 });
 
@@ -105,7 +103,6 @@ describe('email HTML uses the Melee Kit colours, not the old indigo (Kevin, 2026
         'functions/src/playoffPools.ts',
         'functions/src/userManagement.ts',
         'shared/emailPromo.ts',
-        'src/services/emailService.ts',
     ];
     const INDIGO = /#(4f46e5|6366f1|4338ca|818cf8|eef2ff|e0e7ff|c7d2fe|a5b4fc)\b/i;
 

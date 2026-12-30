@@ -82,7 +82,7 @@ Firestore  <-->  Cloud Functions v2 (functions/src/)   - Trigger Email extension
 | Surface | How it actually deploys | Trap |
 |---|---|---|
 | Prod www frontend | Docker (node build → nginx:alpine) via **Coolify, manually triggered by Kevin in the Coolify dashboard** (owner-attested 2026-07-06) | Pushing to main does NOT deploy the frontend. `firebase.json` hosting rewrites are **dead on www** — nginx.conf serves it |
-| Functions + rules | `npx firebase deploy` from the repo (predeploy builds functions) | Functions BEFORE rules; see mmp-deploy-and-operate for the full ritual |
+| Functions + rules | `npx firebase deploy --only functions:<name>,…` then `--only firestore:rules`, from the repo (predeploy builds functions). Functions BY NAME: since 2026-12-25 a full functions deploy fails part-way on the Cloud Run CPU quota; AGENTS.md §3 | Functions BEFORE rules; see mmp-deploy-and-operate for the full ritual |
 | Social previews | nginx proxies ONLY crawler user-agents on `/pool/` and `/join/` to the `joinPreview` Cloud Function (nginx.conf:40-69, 418-trick with runtime DNS so upstream failure can't block nginx startup) | Humans get the SPA; do not "fix" the 418 |
 
 - Pools are resolved by **id OR slug OR urlSlug**: the client route `/pool/:id`

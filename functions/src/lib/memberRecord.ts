@@ -377,10 +377,4 @@ export function reconcileMembership(
   tx.set(mRef, plan.member.data, { merge: plan.member.merge });
 }
 
-/** Convenience: does a Member Record exist? (Non-transactional read for migrations.) */
-export async function memberRecordExists(db: Firestore, poolId: string, uid: string): Promise<boolean> {
-  const snap = await membersCol(db, poolId).doc(uid).get();
-  return snap.exists;
-}
-
 export { ROSTER_SCHEMA_VERSION };

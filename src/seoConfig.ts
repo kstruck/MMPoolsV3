@@ -116,8 +116,8 @@ export const SEO_CONFIG: Record<string, RouteSeo> = {
         keywords: 'join public sports pool, find squares pool, open bracket pool',
     },
     '/scoreboard': {
-        title: 'How to read live scores | March Melee Pools',
-        description: 'Understand the game status, time of the last update and where to confirm your pool result.',
+        title: 'Live NFL & College Football Scores | March Melee Pools',
+        description: 'Follow live NFL, college football and NCAA basketball scores from ESPN. Check final scores and upcoming games, or start a football pool with friends.',
         keywords: 'live NFL scoreboard, NFL scores',
     },
     '/odds/super-bowl-squares': {

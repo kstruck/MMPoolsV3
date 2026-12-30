@@ -54,7 +54,6 @@ const fakeDb = (outcome: { count: number } | { throws: string }) => ({
       },
     };
   },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }) as any;
 
 describe('checkAiVolume', () => {

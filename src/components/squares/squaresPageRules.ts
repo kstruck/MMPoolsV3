@@ -1,4 +1,5 @@
 import type { Scores } from '../../types';
+import { getLastDigit } from '../../services/gameLogic';
 
 /**
  * Pure rules for the squares pool page (board first, Kevin 2026-11-16).
@@ -31,6 +32,40 @@ export function gameStatusLabel(status: Scores['gameStatus']): 'LIVE' | 'FINAL' 
     if (status === 'in') return 'LIVE';
     if (status === 'post') return 'FINAL';
     return 'PENDING';
+}
+
+/**
+ * The digits the board marks as "the score right now", or null when there is no
+ * live score to mark: before kickoff, and once the game is over (the winners
+ * carry the board from then on).
+ *
+ * A missing score is never read as 0-0. It used to be, so a locked pool lit up
+ * row 0 and column 0 before the game had started (Kevin, 2026-12-25).
+ *
+ * A pool scored by hand has no feed status, so a recorded quarter score or
+ * points on the board count as "started" too: the same evidence the server
+ * takes (`squaresScoresShowPlay`). `period` alone does not count: only the feed
+ * writes it, and the feed writes `gameStatus` with it.
+ */
+export function currentScoreDigits(scores: Scores | null | undefined): { home: number; away: number } | null {
+    if (!scores?.current || scores.gameStatus === 'post' || scores.final) return null;
+    const { home, away } = scores.current;
+    const started = scores.gameStatus === 'in' || !!(scores.q1 || scores.half || scores.q3) || home > 0 || away > 0;
+    return started ? { home: getLastDigit(home), away: getLastDigit(away) } : null;
+}
+
+/**
+ * In a four-sets pool, which set of numbers the game is being played on. A pool
+ * scored by hand has no `period`, so a recorded quarter score moves it on too.
+ */
+export function setInPlay(scores: Scores): 'q1' | 'q2' | 'q3' | 'final' {
+    if (scores.gameStatus === 'post' || scores.final) return 'final';
+    const recorded = scores.q3 ? 4 : scores.half ? 3 : scores.q1 ? 2 : 1;
+    const period = Math.max(scores.period || 1, recorded);
+    if (period >= 4) return 'final';
+    if (period === 3) return 'q3';
+    if (period === 2) return 'q2';
+    return 'q1';
 }
 
 /** Short team label for a narrow screen: the last word ("Bills"), never cut mid-word. */

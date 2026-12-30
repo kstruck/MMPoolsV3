@@ -487,7 +487,7 @@ describe('syncScoresWindow — the rescore handoff', () => {
     // The postponed-game case: a first FINAL is the ONLY signal, and past 24h the
     // live tier can no longer see the slate at all.
     const { db, enqueued } = fakeDbWithDocs(storedLive, NOW, HOT_WINDOW_LOOKBACK_MS);
-    const r = await syncScoresWindow(db, NOW, HOT_WINDOW_LOOKBACK_MS, { fetchSlate: async () => ({ games: fresh(), raw: { ok: true } }) });
+    await syncScoresWindow(db, NOW, HOT_WINDOW_LOOKBACK_MS, { fetchSlate: async () => ({ games: fresh(), raw: { ok: true } }) });
 
     expect(enqueued).toHaveLength(1);
     expect(enqueued[0]).toMatchObject({ season: '2026', seasonType: 1, week: 1, reason: 'terminal' });

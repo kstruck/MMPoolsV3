@@ -37,6 +37,3 @@ export const generateReferralTokenSchema = z.preprocess(
 export const resolveReferralTokenSchema = z.strictObject({
     token: z.string().min(1).max(200),
 });
-
-export type GenerateReferralTokenInput = z.infer<typeof generateReferralTokenSchema>;
-export type ResolveReferralTokenInput = z.infer<typeof resolveReferralTokenSchema>;

@@ -8,6 +8,7 @@ import { canAccessPoolCreation, canAccessSquaresCreation, canAccessPlayoffCreati
 
 interface CreatePoolSelectionProps {
     onSelectSquares: () => void;
+    /** Not read while bracket creation is closed for the offseason: no card offers it. */
     onSelectBracket: () => void;
     onSelectPlayoff: () => void;
     onSelectProps: () => void;
@@ -20,7 +21,6 @@ interface CreatePoolSelectionProps {
 
 export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
     onSelectSquares,
-    onSelectBracket,
     onSelectPlayoff,
     user,
     isManager,
@@ -36,13 +36,6 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
     // The Playoff Challenge has its own switch too (`PLAYOFF_CREATION_OPEN`).
     // The card below and the `/create/playoff` route read the same function.
     const canCreatePlayoff = canAccessPlayoffCreation(user);
-
-    // Prevent unused variable TS errors for offseason options
-    React.useEffect(() => {
-        if (false) {
-            onSelectBracket();
-        }
-    }, [onSelectBracket]);
 
     return (
         <div className="min-h-screen bg-page text-[color:var(--text)] font-body flex flex-col">

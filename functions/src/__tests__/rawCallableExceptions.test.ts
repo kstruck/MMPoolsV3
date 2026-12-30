@@ -18,11 +18,6 @@ const SRC = path.resolve(__dirname, '..');
 
 /** file (posix, relative to src) -> callable -> why it may stay raw. */
 const REVIEWED_RAW_CALLABLES: Record<string, Record<string, string>> = {
-    'aiTesting.ts': {
-        generateTestScenario: 'claim+doc assertCallerRole + named schema parse; gate order (role before schema) is deliberate',
-        validateTestResults: 'same',
-        generateTestReport: 'same',
-    },
     'bracketPools.ts': {
         createBracketPool: 'shape guard + shared bracketCreateInputSchema via validateCreateInput; maintenance-gate error must precede schema error, and the permissive top level is ADR-0001 design',
     },

@@ -7,6 +7,9 @@ import { assertCallerRole } from "./adminClaims";
 import { validated } from "./lib/validated";
 import { syncAllUsersSchema } from "./schemas/noInputAdmin";
 import { pickPreferredName } from "./shared/displayName";
+import { sendEmail } from "./reminders";
+import { renderEmailHtml } from "./emailStyles";
+import { SITE_ORIGIN } from "./lib/siteConfig";
 
 
 
@@ -110,6 +113,39 @@ export async function createUserProfileIfMissing(
     });
 }
 
+/**
+ * The welcome email, once per account.
+ *
+ * The browser used to send it, the rules refused that write, and the profile
+ * was still marked `welcomeEmailSent: true`. It hangs off the Auth-create event,
+ * so an account made before this shipped never gets a late "welcome".
+ *
+ * The event can be delivered twice; the key makes the second one a no-op.
+ * `sendEmail` reports a failure and does not throw, so a mail problem cannot
+ * make the platform replay the profile work.
+ *
+ * No name in it: on an email sign-up this runs before the typed name is saved.
+ */
+export async function sendWelcomeEmail(
+    db: admin.firestore.Firestore,
+    user: Pick<UserRecord, 'uid' | 'email' | 'emailVerified'>,
+): Promise<void> {
+    if (!user.email) return;
+    await sendEmail(db, user.email, "Welcome to March Melee Pools!", renderEmailHtml(
+        "Welcome to March Melee Pools!",
+        `<p>Your account is ready.</p>
+         ${user.emailVerified ? '' : '<p>Please confirm your email address. We sent you a separate email with the link.</p>'}
+         <p>You can now:</p>
+         <ul>
+            <li>Create a pool for your group</li>
+            <li>Join a pool with your friends</li>
+            <li>Follow live scores and winners</li>
+         </ul>`,
+        SITE_ORIGIN,
+        "Go to March Melee Pools",
+    ), { reason: "WELCOME", idempotencyKey: `welcome-${user.uid}` });
+}
+
 // v1 trigger — setGlobalOptions (v2) does not reach it; cap instances inline.
 //
 // `failurePolicy: true` + rethrow: this is the ONLY server-side profile creator
@@ -124,6 +160,7 @@ export const onUserCreated = functions.runWith({ maxInstances: 10, failurePolicy
         console.log(outcome === 'created'
             ? `[UserSync] Created profile for ${uid} (${email}).`
             : `[UserSync] Profile for ${uid} already existed; refreshed index/login fields, name left alone.`);
+        await sendWelcomeEmail(admin.firestore(), user);
     } catch (error) {
         console.error(`[UserSync] Failed to sync user ${uid}; rethrowing so the event is retried:`, error);
         throw error;

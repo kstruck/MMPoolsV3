@@ -47,7 +47,7 @@ Classify FIRST. The gate is determined by blast radius, not effort.
 
 | Class | Definition | Gate required |
 |---|---|---|
-| **Ordinary change** | Anything that touches none of the Rule-3 triggers below — **any file count**, from a one-line typo to a 14-file refactor | Own branch off `origin/main`, all five gates green, `codex exec review --base origin/main` (**judgement up to 10 rounds; past 10 ask Kevin with a reason** — CLAUDE.md §2c, his ruling 2026-07-27, which replaced the earlier 5-round cap. Stop on evidence — a clean round your own read of the diff agrees with — not on the counter; if you stop with findings still open, name them in the PR body), PR through CI. 🛑 **qodo is CANCELLED as of 2026-12-02 (Kevin: "Qodo subscription cancelled. No longer active. I am testing greptile as a replacement") — do NOT run it and do NOT load `mmp-qodo-cycle`; it can never report, so a PR held for its verdict never becomes mergeable. CLAUDE.md §2b is the live rule.** The stopping rule is TWO conditions — a codex round clean AND your own read of the diff agrees. 🛑 **Greptile is PAUSED: no credits, it cannot report (Kevin, 2026-12-16). Do NOT wait for it, toggle draft to trigger it, list it as pending, or tell Kevin to hold a merge for it.** No second reviewer is working, so write one line in the PR body: "No second reviewer: Greptile is paused (no credits)." Never report a second review as done. Only when Kevin says Greptile has credits, or names another reviewer, must that reviewer also have REPORTED, with every finding fixed or rejected with written evidence; §2b says how to check its report. qodo history: dormant 2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-01, restored 2026-09-01, cancelled 2026-12-02. **No plan doc.** Own worktree if another session may be active (Rule 4). |
+| **Ordinary change** | Anything that touches none of the Rule-3 triggers below — **any file count**, from a one-line typo to a 14-file refactor | Own branch off `origin/main`, all eight gates in CLAUDE.md §2e green, `codex exec review --base origin/main` (**judgement up to 10 rounds; past 10 ask Kevin with a reason** — CLAUDE.md §2c, his ruling 2026-07-27, which replaced the earlier 5-round cap. Stop on evidence — a clean round your own read of the diff agrees with — not on the counter; if you stop with findings still open, name them in the PR body), PR through CI. 🛑 **qodo is CANCELLED as of 2026-12-02 (Kevin: "Qodo subscription cancelled. No longer active. I am testing greptile as a replacement") — do NOT run it and do NOT load `mmp-qodo-cycle`; it can never report, so a PR held for its verdict never becomes mergeable. CLAUDE.md §2b is the live rule.** The stopping rule is TWO conditions — a codex round clean AND your own read of the diff agrees. 🟢 **Greptile reviews again since 2026-12-25 (Kevin: the free account's credits renewed for one month; few credits). When its report is on the PR, every finding must be fixed or rejected with written evidence, and its thread answered and resolved. 🛑 Never hold a small PR for it, toggle draft to get a second review, list it as pending, or tell Kevin to hold a merge for it.** A change that touches money, authorization, production data or scoring is not a small PR: it waits for Greptile's first report (both checks completed on the current head) or the completed pause signal. Write one line in the PR body: what Greptile reported and how each finding was closed, or "No second reviewer: Greptile did not report." Never report a second review as done when none ran. When `Greptile Security` has COMPLETED as `neutral` or `skipping` (that check only; an absent or pending check is not the signal), the credits are gone and it is paused again: then write "No second reviewer: Greptile is paused (no credits)." §2b says how to check its report. qodo history: dormant 2026-07-25 → 2026-07-30 and 2026-08-19 → 2026-09-01, restored 2026-09-01, cancelled 2026-12-02. **No plan doc.** Own worktree if another session may be active (Rule 4). |
 | **Plan-gated change** | Touches **money, authorization, production data, or scoring** — see the trigger list below | Rule 3: `PLAN-*.md` + adversarial review log + sweep pass, THEN implement. |
 | **Prod-data mutation** | Any code or action that writes/migrates/backfills/deletes production Firestore data outside a user's own normal flow (backfills, sweeps, role migrations, `fix*`/`recalculate*` ops) | Rule 1: kill-switch + dry-run-default, review dry-run output before enabling. Prod data is itself a Rule-3 trigger, so new code here takes the plan gate too. |
 | **Deploy** | Anything reaching prod: functions, firestore rules/indexes, www frontend | Rule 2 deploy ritual. Frontend additionally requires Kevin (Section 6). |
@@ -56,7 +56,7 @@ There is deliberately **no third, lighter class for one-file fixes.** An earlier
 version had a "Trivial fix" row permitting a branch off local `main` with only
 local tests — it overlapped **Ordinary change** while prescribing a weaker gate,
 so the same one-line change could be classified either way and the looser
-reading wins every argument. The five gates and a codex pass are cheap; a second
+reading wins every argument. The eight gates and a codex pass are cheap; a second
 classification anyone can talk themselves into is not.
 
 ### Rule-3 triggers — money, authorization, production data, or scoring
@@ -184,13 +184,14 @@ mutation code must prove itself in report-only mode against real data first.
    logClientError callable must exist before system_logs create is locked,
    else front-end error telemetry silently drops." Rules that lock a path to
    functions-only must never go live before the function exists.
-   ```powershell
-   npx firebase deploy --only functions --project gridiron-gamble-uzuqo
-   npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo
-   ```
-   To deploy a named subset (pattern from PHASE0-DEPLOY-CHECKLIST.md):
+   🛑 Since 2026-12-25 a full `--only functions` deploy fails part-way on the
+   Cloud Run CPU quota (18 of 209 failed on #930). Until HANDOFF.md says the
+   quota is raised, deploy the functions the change touches by name, and check
+   that none is listed under `Failed to update function` BEFORE the rules go
+   out (pattern from PHASE0-DEPLOY-CHECKLIST.md):
    ```powershell
    npx firebase deploy --only functions:logClientError,functions:scheduledHealthCheck --project gridiron-gamble-uzuqo
+   npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo
    ```
 4. **If the change touched `firestore.indexes.json`, deploy indexes too — it is
    a THIRD surface and neither command above ships it:**
@@ -231,7 +232,9 @@ mutation code must prove itself in report-only mode against real data first.
 CAUTION: `package.json` has `deploy:backend` = `npx firebase deploy --only
 functions,firestore:rules,firestore:indexes --project gridiron-gamble-uzuqo`
 (single command). Prefer the two explicit commands above so the
-functions-before-rules ordering is under your control.
+functions-before-rules ordering is under your control. 🛑 Do not run it at all
+until HANDOFF.md says the CPU quota is raised: it deploys every function, and
+since 2026-12-25 a full functions deploy fails part-way on the Cloud Run CPU quota; AGENTS.md §3.
 
 The `npx` and the `--project` pin were both added 2026-08-04 (qodo, PR #365).
 `--project` matters more than it looks now that the script deploys indexes: an
@@ -476,7 +479,7 @@ to main/master; token is contents:read only):
 |---|---|---|
 | `build-and-test` | `npm ci` (root + functions), `npm run build:static` (tsc -b + vite build + prerender), functions `npm run typecheck` (via the npm script — it mirrors `shared/` into `functions/src/shared/` first; bare tsc fails), root `npm test`, functions `npm test`. Node 20. | Intended as the REQUIRED check |
 | `nginx-validate` | `nginx -t` on `nginx.conf` in a docker nginx:alpine — gates the Coolify container config | Yes (job fails on bad conf) |
-| `lint` | `npm run lint:ratchet` — `eslint . --max-warnings 971`. **Warnings DO fail it above the cap** (measured 971 on 2026-12-20, so no headroom; the cap only moves down). Bare `npm run lint` stays uncapped for local use and gates errors only. | YES — required ruleset context since 2026-09-03 |
+| `lint` | `npm run lint:ratchet` — `eslint . --max-warnings 893`. **Warnings DO fail it above the cap** (measured 893 on 2026-12-26, so no headroom; the cap only moves down). Bare `npm run lint` stays uncapped for local use and gates errors only. | YES — required ruleset context since 2026-09-03 |
 
 `security-scan.yml` (same triggers): `npm audit --audit-level=high` + a Python
 dependency scanner (`skills/skill-security-scanner/scripts/scanner.py`).

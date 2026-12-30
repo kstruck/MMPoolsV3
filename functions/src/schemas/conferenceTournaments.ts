@@ -42,6 +42,3 @@ export const initializeBig12TournamentHttpSchema = z.preprocess(
     (v) => v ?? {},
     z.strictObject(conferenceInitShape),
 );
-
-export type InitializeBigEastTournamentHttpInput = z.infer<typeof initializeBigEastTournamentHttpSchema>;
-export type InitializeBig12TournamentHttpInput = z.infer<typeof initializeBig12TournamentHttpSchema>;

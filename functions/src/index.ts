@@ -41,8 +41,9 @@ export { adminInitTournament, syncBracketTournament, scheduledBracketSync, impor
 export { onGameComplete } from "./postGameEmail";
 export { onAnnouncementCreated } from "./announcements";
 export { submitPlayoffPicks, calculatePlayoffScores, updateGlobalPlayoffResults, checkPlayoffScores, onPlayoffConfigUpdate, syncPlayoffPools, managePlayoffEntry } from "./playoffPools";
-export { joinWaitlist, onSquareReleased } from "./waitlist";
-export { generateTestScenario, validateTestResults, generateTestReport } from "./aiTesting";
+export { joinWaitlist, onSquareReleased, onPoolDeleted } from "./waitlist";
+export { sendContactMessage } from "./contact";
+export { sendVerificationEmail } from "./verificationEmail";
 export { setUserRole, setSuperAdminClaim, syncMyClaims, backfillUserRoles } from "./adminClaims";
 export { logAdminAction } from "./adminOps";
 export { adminSaveBillingConfig, adminManageCoupon, adminUpdatePoolBilling, adminSetPoolFeature, adminAdjustUserCredits } from "./adminBillingOps";

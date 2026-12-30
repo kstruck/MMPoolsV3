@@ -93,16 +93,6 @@ export async function releaseSlateLease(db: Firestore, key: SlateKey, lease: Sla
 }
 
 /**
- * Is a freeze running on this slate right now? What `importNFLSeason` asks
- * before it writes, the way a scoring pass returns `leaseBusy` rather than
- * writing.
- */
-export async function slateLeaseIsHeld(db: Firestore, key: SlateKey, now: number): Promise<boolean> {
-  const snap = await db.collection(SLATE_LEASES).doc(slateDocId(key)).get();
-  return leaseIsLive(readSlateLease(snap.data() as Record<string, unknown> | undefined), now);
-}
-
-/**
  * Assert the fence INSIDE the committing transaction.
  *
  * A separate recheck-then-write is a TOCTOU race — a newer worker can acquire the

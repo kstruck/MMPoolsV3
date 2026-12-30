@@ -16,8 +16,3 @@ export function formatDeadline(ts: number): string {
 export function formatTimeWithZone(ts: number): string {
     return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 }
-
-/** Viewer's IANA zone, e.g. "America/Los_Angeles" — for copy like "shown in your timezone". */
-export function viewerZone(): string {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}

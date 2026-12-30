@@ -15,7 +15,8 @@ import { NFLManagerBentoDashboard } from './NFLManagerBentoDashboard';
 import { PaymentLedgerNFL } from './PaymentLedgerNFL';
 import { useToast } from '../ui/Toast';
 import { FieldLabel } from '../ui/Field';
-import { helpRegistry } from '../../help/registry';
+import { useHelpRegistry } from '../../help/loader';
+import type { Registry } from '../../help/engine';
 import { now as serverNow } from '../../utils/serverClock';
 import { gamesForPoolWeek, poolSeasonType } from '../../utils/nflPending';
 import { publicListingToggleValue, publicListingUpdate } from '../../utils/publicListing';
@@ -217,8 +218,8 @@ const COMMISH_TABS: { id: CommishTab; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ];
 
-const commishTabHint = (tab: CommishTab): string | undefined =>
-  helpRegistry.getPage(`pool.nfl.manager.${tab}`)?.summary;
+const commishTabHint = (help: Registry | null, tab: CommishTab): string | undefined =>
+  help?.getPage(`pool.nfl.manager.${tab}`)?.summary;
 
 interface NFLManagerViewProps {
   pool: Pool;
@@ -269,6 +270,7 @@ export const NFLManagerView: React.FC<NFLManagerViewProps> = ({
   // the two and the state was the copy. Reading it here makes the URL the only
   // one, and Back now works across these sections. `section`, not `sub`: that
   // parameter name is already live in links people have sent.
+  const help = useHelpRegistry();
   const [commishTab, setCommishTab] = useUrlTab(
     'section',
     COMMISH_TAB_IDS,
@@ -1219,7 +1221,7 @@ export const NFLManagerView: React.FC<NFLManagerViewProps> = ({
             key={t.id}
             type="button"
             aria-current={commishTab === t.id ? 'page' : undefined}
-            title={commishTabHint(t.id)}
+            title={commishTabHint(help, t.id)}
             onClick={() => setCommishTab(t.id)}
             className={`min-h-[44px] px-4 rounded-lg font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-ui duration-150 cursor-pointer ${
               commishTab === t.id

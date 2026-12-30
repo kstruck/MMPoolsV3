@@ -499,36 +499,11 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             return { success: false, message: msg };
         }
 
-        // Email Confirmation Trigger (Client Side for now per original App.tsx)
-        if ((squaresPool.emailConfirmation === 'Email Confirmation' || squaresPool.emailConfirmation === 'true') && details.email) {
-            const p = pool as { ownerId?: string; managerUid?: string };
-            const ownerId = p.ownerId || p.managerUid;
-            import('../../services/emailService').then(({ emailService }) => {
-                emailService.sendConfirmation(
-                    squaresPool.name,
-                    ids.map(id => ({ id, cost: squaresPool.costPerSquare })),
-                    details.email!,
-                    normalizedName,
-                    squaresPool.id,
-                    {
-                        ruleVariations: squaresPool.ruleVariations,
-                        charity: squaresPool.charity,
-                        costPerSquare: squaresPool.costPerSquare,
-                        payouts: squaresPool.payouts
-                    },
-                    ownerId,
-                    squaresPool.paymentHandles
-                ).catch(err => logger.error('[PoolRoute] Email failed', err));
-            }).catch(err => logger.error('[PoolRoute] Failed to import emailService', err));
-        }
-
+        // The confirmation email is sent by the server (reserveSquares).
         return { success: true };
     };
 
     const handleJoinWaitlist = async (name: string, email: string) => {
-        if (squaresPool.waitlist?.some(w => w.email.toLowerCase() === email.toLowerCase())) {
-            return { success: false, message: 'You are already on the waitlist!' };
-        }
         try {
             await dbService.joinWaitlist(squaresPool.id, { email, name, timestamp: Date.now() });
             return { success: true, message: 'You have been added to the waitlist!' };
@@ -634,8 +609,6 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                             gameState={squaresPool}
                             onClaimSquares={handleClaimSquares}
                             winners={winners}
-                            highlightHomeDigit={getLastDigit(squaresPool.scores.current?.home ?? 0)}
-                            highlightAwayDigit={getLastDigit(squaresPool.scores.current?.away ?? 0)}
                             currentUser={user}
                             onLogin={() => handleLocalAuth('login')}
                             onCreateClaimCode={(k) => dbService.createClaimCode(squaresPool.id, k)}

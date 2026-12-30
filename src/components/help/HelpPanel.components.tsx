@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { GlossaryTerm, HelpPage, HelpSearchResult, HelpTopic } from '../../help/types';
-import { resolveCopy } from '../../help/registry';
+import { resolveCopy } from '../../help/engine';
 import type { PoolType } from '@shared/poolTypes';
 import { cn } from '../ui/cn';
 

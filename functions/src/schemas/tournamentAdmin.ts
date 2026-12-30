@@ -54,9 +54,6 @@ export const updateGlobalPlayoffResultsSchema = z.strictObject({
     superBowlTotal: z.number().int().min(0).max(500).nullish(),
 });
 
-export type UpdateTournamentDataInput = z.infer<typeof updateTournamentDataSchema>;
-export type UpdateGlobalPlayoffResultsInput = z.infer<typeof updateGlobalPlayoffResultsSchema>;
-
 /**
  * markEntryPaidStatus (bracketOps) — commissioner toggles an entry's paid flag.
  *

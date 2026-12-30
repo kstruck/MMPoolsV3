@@ -33,7 +33,3 @@ export const createCheckoutSessionSchema = z.union([
     z.strictObject({ bundleType: z.string().trim().min(1).max(100) }),
     checkoutPoolInputSchema,
 ]);
-
-export type RedeemCouponInput = z.infer<typeof redeemCouponSchema>;
-export type RedeemPoolCreditInput = z.infer<typeof redeemPoolCreditSchema>;
-export type CreateCheckoutSessionInput = z.infer<typeof createCheckoutSessionSchema>;

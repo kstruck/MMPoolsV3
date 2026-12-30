@@ -1,5 +1,5 @@
 import React from 'react';
-import { squareCapLabel } from '@shared/squaresClaim';
+import { squareCapLabel, wantsClaimEmail } from '@shared/squaresClaim';
 import {
     Trophy, Users, DollarSign, Calendar, Shield, Bell,
     CheckCircle, AlertCircle, Zap, Palette, Edit3, ShieldCheck
@@ -200,7 +200,7 @@ export const WizardStepSummary: React.FC<WizardStepSummaryProps> = ({
                     <div className="border-t border-line pt-2 mt-2">
                         <InfoRow
                             label="Email Receipts"
-                            value={gameState.emailConfirmation === 'Email Confirmation' ? 'Yes' : 'No'}
+                            value={wantsClaimEmail(gameState) ? 'Yes' : 'No'}
                         />
                         <InfoRow
                             label="Grid Password"

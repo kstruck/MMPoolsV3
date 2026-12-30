@@ -5,7 +5,6 @@
  * Used by the Tournament Simulator and other test pages.
  */
 
-import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { generateTournament2025, revealRound } from './data/tournament2025';
 import type { Tournament } from '../../types';
@@ -68,34 +67,4 @@ export async function clearTournament(tournamentId: string = 'mens-2025'): Promi
     await httpsCallable(getFunctions(), 'simDeleteTournament')({ tournamentId });
 
     logger.log(`[TournamentTestUtils] Cleared tournament from Firestore: ${tournamentId}`);
-}
-
-/**
- * Get the current tournament from Firestore.
- * 
- * @param tournamentId - Firestore document ID to retrieve (default: 'mens-2025')
- * @returns The tournament object, or null if not found
- */
-export async function getCurrentTournament(tournamentId: string = 'mens-2025'): Promise<Tournament | null> {
-    const db = getFirestore();
-    const docSnap = await getDoc(doc(db, 'tournaments', tournamentId));
-
-    if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Tournament;
-    }
-
-    logger.log(`[TournamentTestUtils] Tournament not found: ${tournamentId}`);
-    return null;
-}
-
-/**
- * Check if a tournament exists in Firestore.
- * 
- * @param tournamentId - Firestore document ID to check (default: 'mens-2025')
- * @returns True if tournament exists, false otherwise
- */
-export async function tournamentExists(tournamentId: string = 'mens-2025'): Promise<boolean> {
-    const db = getFirestore();
-    const docSnap = await getDoc(doc(db, 'tournaments', tournamentId));
-    return docSnap.exists();
 }

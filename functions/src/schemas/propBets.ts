@@ -109,10 +109,3 @@ export const updatePropCardSchema = z.strictObject({
     tiebreakerVal: nullish(z.union([z.number().finite(), z.string().max(50)])),
     cardName: nullish(z.string().max(200)),
 });
-
-export type GradePropInput = z.infer<typeof gradePropSchema>;
-export type SuggestPropGradesInput = z.infer<typeof suggestPropGradesSchema>;
-export type ManagePropCardInput = z.infer<typeof managePropCardSchema>;
-export type SetPropTiebreakerResultInput = z.infer<typeof setPropTiebreakerResultSchema>;
-export type RepairPropsPoolsInput = z.infer<typeof repairPropsPoolsSchema>;
-export type UpdatePropCardInput = z.infer<typeof updatePropCardSchema>;
