@@ -525,7 +525,9 @@
 > **Open, named in the PR bodies:** no game link field in the Side Hustle
 > create wizard; reminders are not sent for a PROPS pool; the Side Hustle Lock
 > button reloads the page; deleting a pool does not delete its `playoffPicks`
-> or `propCards` documents; `tests/e2e` has no playoff picks flow.
+> or `propCards` documents; ~~`tests/e2e` has no playoff picks flow.~~ (Closed
+> 2026-12-30 by `tests/e2e/playoff-pool.spec.ts`; `docs/user-flows.md` has the
+> flows that are still open.)
 >
 > **codex:** from 2026-12-03 the Windows box is logged in with an API key and
 > reviews run on `-m gpt-6.2-sol` (CLAUDE.md §2c). Rounds are API-billed.
