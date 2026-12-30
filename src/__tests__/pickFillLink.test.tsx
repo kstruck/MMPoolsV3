@@ -95,14 +95,14 @@ describe('the Pick\'em sheet', () => {
   beforeEach(() => { localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
   afterEach(cleanup);
 
-  const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn()) => {
+  const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn(), sheetPool = pool, sheetGames = games) => {
     const { PickemPickEntry } = await import('../components/NFLPoolDashboard/PickemPickEntry');
-    const el = (e: unknown, fill: string | null) => (
-      <PickemPickEntry pool={pool} user={{ id: 'u1' } as User} week={15} games={games} entry={e}
+    const el = (e: unknown, fill: string | null, gamesNow = sheetGames) => (
+      <PickemPickEntry pool={sheetPool} user={{ id: 'u1' } as User} week={15} games={gamesNow} entry={e}
         isWeekLocked={false} linkFill={fill} onLinkFillUsed={onUsed} />
     );
     const view = render(el(entry, linkFill));
-    return { onUsed, rerender: (e: unknown, fill: string | null) => view.rerender(el(e, fill)) };
+    return { onUsed, rerender: (e: unknown, fill: string | null, gamesNow?: NFLGame[]) => view.rerender(el(e, fill, gamesNow)) };
   };
 
   it('drafts the link over the saved entry, skips the locked game, and submits nothing', async () => {
@@ -133,6 +133,17 @@ describe('the Pick\'em sheet', () => {
       confidence: { [games[0].id]: 14, [games[1].id]: 15 },
       tiebreakerPrediction: 51,
     });
+  });
+
+  it('waits while an ATS week has no final spreads, then fills', async () => {
+    const ats = { ...pool, settings: { ...(pool as any).settings, pickMode: 'ATS', confidenceMode: false } } as unknown as Pool;
+    const spread = (locked: boolean) => games.map(g => ({ ...g, spread: { value: -3, locked } }) as unknown as NFLGame);
+    const { onUsed, rerender } = await sheet('401873121.SF', null, vi.fn(), ats, spread(false));
+    expect(loadDraft(KEY)).toBeNull();
+    expect(onUsed).not.toHaveBeenCalled();
+    rerender(null, '401873121.SF', spread(true));
+    expect(onUsed).toHaveBeenCalledTimes(1);
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF' } });
   });
 
   it('changes nothing for a broken link, and nothing without one', async () => {

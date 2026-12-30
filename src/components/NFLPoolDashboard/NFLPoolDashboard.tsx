@@ -48,6 +48,7 @@ import { isPinnableMessageId } from '@shared/pinnedMessage';
 import { poolTypeLabel, poolOptionLabels } from '../../utils/poolTypeLabel';
 import { weekValueFor, seasonCompare } from '../../utils/nflResults';
 import { NFL_KICKOFF_MS } from '../../config/season';
+import { useConfirmedLinkFill } from '../../hooks/useConfirmedLinkFill';
 
 interface NFLPoolDashboardProps {
   pool: Pool;
@@ -204,6 +205,10 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
       return p;
     }, { replace: true });
   };
+  const confirmedLinkFill = useConfirmedLinkFill(
+    searchParams.get('fill'), pool.id, user?.id, dbService.confirmMyNFLEntries,
+    () => toast.error('Your saved picks could not be checked, so the pick link was not used. Refresh the page to try again.'),
+  );
   const setSelectedWeek = (week: number) => {
     setSearchParams(prev => {
       const p = new URLSearchParams(prev);
@@ -1276,7 +1281,7 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                             entryIndex={activeEntryIndex}
                             entryName={draft?.entryName}
                             isWeekLocked={isWeekLocked}
-                            linkFill={ownEntryKnown ? searchParams.get('fill') : null}
+                            linkFill={ownEntryKnown ? confirmedLinkFill : null}
                             onLinkFillUsed={clearLinkFill}
                           />
                         )}

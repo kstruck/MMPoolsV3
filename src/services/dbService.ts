@@ -15,7 +15,8 @@ import {
     orderBy,
     limit,
     addDoc,
-    writeBatch
+    writeBatch,
+    getDocsFromServer
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions } from "../firebase";
@@ -2716,6 +2717,16 @@ export const dbService = {
             logger.error("Error subscribing to own NFL entries:", error);
         });
         return () => { seq += 1; unsub(); };
+    },
+
+    /**
+     * Resolves once the SERVER has answered `subscribeToMyNFLEntries`' query;
+     * rejects when it cannot be reached. It returns nothing on purpose: the live
+     * subscription is the one source of the entries. Same query, so Firestore
+     * serves both from one view and the earlier listener hears the result first.
+     */
+    confirmMyNFLEntries: async (poolId: string, uid: string): Promise<void> => {
+        await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
     },
 
     // `onError` (optional) — same reason as subscribeToPayoutRecords above.

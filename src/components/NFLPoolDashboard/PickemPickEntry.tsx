@@ -64,8 +64,9 @@ interface PickemPickEntryProps {
   isWeekLocked: boolean;
   /**
    * The `?fill=` value of a pick link (`utils/pickFill`), or null. Pass it only
-   * once the viewer's entry is known: filling over an entry that has not arrived
-   * would draft a sheet without the picks they already saved.
+   * once the SERVER has answered for the viewer's entry (`useConfirmedLinkFill`):
+   * filling over a missing or cached entry would draft a sheet without the picks
+   * they already saved.
    */
   linkFill?: string | null;
   /** Called once the link has been used, so a refresh does not apply it again. */
@@ -454,8 +455,10 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
    * second entry snapshot can land right after the first, and the load effect
    * would then rebuild the sheet from storage that does not hold the fill yet.
    */
+  // The sheet is hidden while an ATS week waits for its spreads, so the link waits too.
+  const linkFillBlocked = games.length === 0 || spreadsBlockWeek(castPool, games);
   useEffect(() => {
-    if (!linkFill || games.length === 0) return;
+    if (!linkFill || linkFillBlocked) return;
     onLinkFillUsed?.();
     const items = parsePickFill(linkFill);
     if (items.length === 0) {
@@ -488,7 +491,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     );
     // Once per link: the parent clears `linkFill` through `onLinkFillUsed`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkFill, games.length > 0]);
+  }, [linkFill, linkFillBlocked]);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
