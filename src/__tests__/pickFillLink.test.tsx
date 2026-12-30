@@ -90,9 +90,10 @@ describe('the Pick\'em sheet', () => {
     settings: { confidenceMode: true, lockMode: 'PER_GAME', lockRuleVersion: 2, lockBufferMinutes: 5, pickMode: 'STRAIGHT' },
   } as unknown as Pool;
   const games = [game(1, 'SF', 'LAC'), game(2, 'SEA', 'PHI'), game(3, 'CHI', 'BUF', -HOUR)];
-  const KEY = 'pickem:p1:15';
+  const SHARED_KEY = 'pickem:p1:15'; // how drafts were stored before they named the account
+  const KEY = `${SHARED_KEY}:u:u1`;
 
-  beforeEach(() => { clearDraft(KEY); localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
+  beforeEach(() => { clearDraft(KEY); clearDraft(SHARED_KEY); localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
   afterEach(cleanup);
 
   const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn(), sheetPool = pool, sheetGames = games) => {
@@ -132,15 +133,23 @@ describe('the Pick\'em sheet', () => {
       picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' },
       confidence: { [games[0].id]: 14, [games[1].id]: 15 },
       tiebreakerPrediction: 51,
-      uid: 'u1',
     });
   });
 
-  it('never opens or fills over a draft that another account left in this browser', async () => {
-    saveDraft(KEY, { picks: { [games[1].id]: 'SEA' }, confidence: {}, tiebreakerPrediction: 51, uid: 'somebody-else' });
+  it('never opens, fills over or removes a draft of another account in this browser', async () => {
+    const other = { picks: { [games[1].id]: 'SEA' }, confidence: {}, tiebreakerPrediction: 51 };
+    saveDraft(`${SHARED_KEY}:u:u2`, other);
     flushDrafts();
     await sheet('401873121.SF', { picks: { [games[1].id]: 'PHI' }, confidence: {} });
-    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'PHI' }, tiebreakerPrediction: 40, uid: 'u1' });
+    expect(loadDraft(KEY)).toEqual({ picks: { [games[0].id]: 'SF', [games[1].id]: 'PHI' }, confidence: {}, tiebreakerPrediction: 40 });
+    expect(loadDraft(`${SHARED_KEY}:u:u2`)).toEqual(other);
+  });
+
+  it('still finds a draft stored before drafts named the account', async () => {
+    saveDraft(SHARED_KEY, { picks: { [games[1].id]: 'SEA' }, confidence: {}, tiebreakerPrediction: 40 });
+    flushDrafts();
+    await sheet('401873121.SF', null);
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
   });
 
   it('stores no draft when the link only repeats saved picks', async () => {

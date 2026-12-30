@@ -40,19 +40,6 @@ const sameSheet = (a: PickemDraft, b: PickemDraft): boolean => {
   return flat(a) === flat(b);
 };
 
-/**
- * Drafts carry the account that made them. The key names only the pool, week and
- * entry, so on a shared browser one member's unsent picks would otherwise open on
- * another member's sheet. A draft stored before this had no owner; it is kept.
- */
-const loadOwnDraft = (key: string, uid: string): PickemDraft | null => {
-  const stored = loadDraft<PickemDraft & { uid?: string }>(key);
-  if (!stored) return null;
-  const { uid: owner, ...draft } = stored;
-  return owner === undefined || owner === uid ? draft : null;
-};
-const saveOwnDraft = (key: string, uid: string, draft: PickemDraft) => saveDraft(key, { ...draft, uid });
-
 interface PickemPickEntryProps {
   pool: Pool;
   user: User;
@@ -141,7 +128,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   //
   // Entry #1 keeps the ORIGINAL key, so a draft saved before this shipped is
   // still restored for the entry it was made on.
-  const draftKey = `pickem:${pool.id}:${week}${entryIndex && entryIndex > 1 ? `:e${entryIndex}` : ''}`;
+  const sharedDraftKey = `pickem:${pool.id}:${week}${entryIndex && entryIndex > 1 ? `:e${entryIndex}` : ''}`;
+  // AND SO IS THE ACCOUNT. On a shared browser one member's unsent picks would
+  // otherwise open on another member's sheet, or be overwritten by it. A draft
+  // stored before this names no account; it is read until it is submitted.
+  const draftKey = `${sharedDraftKey}:u:${user.id}`;
+  const loadOwnDraft = () => loadDraft<PickemDraft>(draftKey) ?? loadDraft<PickemDraft>(sharedDraftKey);
+  const clearOwnDraft = () => { clearDraft(draftKey); clearDraft(sharedDraftKey); };
 
   // Re-evaluate lock state every 30s so the UI flips to locked in place at T-0
   // instead of accepting taps the server will reject
@@ -183,7 +176,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
       : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
 
-    const draft = loadOwnDraft(draftKey, user.id);
+    const draft = loadOwnDraft();
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
       setPicks(draft.picks);
       setConfidence(draft.confidence);
@@ -191,19 +184,19 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       dirtyRef.current = true;
       toast.info('Restored your unsubmitted picks from last time — submit to lock them in.');
     } else {
-      if (draft) clearDraft(draftKey);
+      if (draft) clearOwnDraft();
       setPicks(base.picks);
       setConfidence(base.confidence);
       setTiebreakerPrediction(base.tiebreakerPrediction);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry, week, draftKey, user.id]);
+  }, [entry, week, draftKey]);
 
   // Persist edits so a closed tab never loses work
   useEffect(() => {
     if (!dirtyRef.current || isWeekLocked) return;
-    saveOwnDraft(draftKey, user.id, { picks, confidence, tiebreakerPrediction });
-  }, [picks, confidence, tiebreakerPrediction, draftKey, isWeekLocked, user.id]);
+    saveDraft<PickemDraft>(draftKey, { picks, confidence, tiebreakerPrediction });
+  }, [picks, confidence, tiebreakerPrediction, draftKey, isWeekLocked]);
 
   // The confidence range is computed below `isGameLocked` (it depends on it):
   // `confidenceSlate` / `availableConfidenceValues`.
@@ -493,7 +486,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       confidence: entry?.confidence ?? {},
       tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
     };
-    const base = loadOwnDraft(draftKey, user.id) ?? saved;
+    const base = loadOwnDraft() ?? saved;
     const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
@@ -506,12 +499,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     if (sameSheet(filled, saved)) {
       // Nothing left to submit. A stored draft would win over a newer entry later.
       dirtyRef.current = false;
-      clearDraft(draftKey);
+      clearOwnDraft();
       toast.info('The picks in that link are already saved.');
       return;
     }
     dirtyRef.current = true;
-    saveOwnDraft(draftKey, user.id, filled);
+    saveDraft<PickemDraft>(draftKey, filled);
     flushDrafts();
     toast.info(
       `Filled ${result.filled} ${result.filled === 1 ? 'pick' : 'picks'} from your link.`
@@ -629,7 +622,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         await new Promise(resolve => setTimeout(resolve, 2000));
         await dbService.submitNFLPicks(payload);
       }
-      clearDraft(draftKey);
+      clearOwnDraft();
       dirtyRef.current = false;
       setSubmittedAt(serverNow());
       toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} picks submitted!`);
