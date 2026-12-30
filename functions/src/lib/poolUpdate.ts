@@ -13,6 +13,7 @@ import { isPinnableMessageId } from '../shared/pinnedMessage';
 import { usesWeeklyHardLock, normalizeLockBufferMinutes } from '../shared/weeklyHardLock';
 import { MAX_TEAM_USES } from '../shared/survivorReuse';
 import { MAX_ENTRIES_PER_USER_CAP } from '../shared/multiEntry';
+import { poolFieldProblem } from '../shared/poolFields';
 import { isPickDistributionVisibility, PICK_DISTRIBUTION_VALUES } from '../shared/pickDistribution';
 
 export interface PoolSettingsUpdatePlan {
@@ -92,6 +93,10 @@ export function buildPoolSettingsUpdate(
       `These changes are not allowed right now: ${rejected.join('; ')}.`,
     );
   }
+
+  // The matrix says which keys may change; this bounds what they may hold.
+  const problem = poolFieldProblem(set, pool);
+  if (problem) throw new HttpsError('invalid-argument', `This change was not saved. ${problem}`);
 
   // Reconcile payment handles: when nested paymentHandles are edited, dual-write
   // the legacy top-level fields (clearing any that are now empty).

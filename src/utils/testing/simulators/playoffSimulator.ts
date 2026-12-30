@@ -169,19 +169,19 @@ export async function runScenario(
 
             // Scoring: Use inverse rank (rank 1 = 14 points, rank 14 = 1 point)
             for (const teamId of (results.WILD_CARD || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.WILD_CARD;
             }
             for (const teamId of (results.DIVISIONAL || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.DIVISIONAL;
             }
             for (const teamId of (results.CONF_CHAMP || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.CONF_CHAMP;
             }
             for (const teamId of (results.SUPER_BOWL || [])) {
-                const rank = entry.rankings[teamId] || 0;
+                const rank = entry.rankings?.[teamId] || 0;
                 score += rank * MULTIPLIERS.SUPER_BOWL;
             }
 

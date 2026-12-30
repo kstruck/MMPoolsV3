@@ -46,7 +46,7 @@ const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString()
 // component types during render; these close over nothing).
 const Stat = ({ icon, label, value, accent }: { icon: React.ReactNode; label: string; value: string; accent?: boolean }) => (
   <div className="bg-card border border-line rounded-2xl p-4 shadow-card flex items-center gap-4">
-    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accent ? 'bg-gold-500/10 border border-gold-500/30 text-gold-700 dark:text-gold-400' : 'bg-navy-600/10 dark:bg-navy-600/30 border border-navy-600/20 text-navy-700 dark:text-[#9FB0CC]'}`}>{icon}</div>
+    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accent ? 'bg-gold-500/10 border border-gold-500/30 text-gold-700 dark:text-gold-400' : 'bg-navy-600/10 dark:bg-navy-600/30 border border-navy-600/20 text-navy-700 dark:text-[#c9c4b5]'}`}>{icon}</div>
     <div>
       <p className="text-[10px] text-muted uppercase font-display font-bold tracking-[0.08em] leading-none mb-1.5">{label}</p>
       <p className={`text-2xl font-display font-bold num leading-none ${accent ? 'text-gold-700 dark:text-gold-400' : 'text-[color:var(--text)]'}`}>{value}</p>
@@ -168,11 +168,11 @@ export const PlayerProfile: React.FC<{ previewData?: any }> = ({ previewData }) 
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
         <div className="bg-card border border-line rounded-3xl p-6 shadow-card flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-navy-800 flex items-center justify-center font-display font-bold uppercase text-white text-2xl shadow-card">
+          <div className="w-16 h-16 rounded-2xl bg-navy-800 flex items-center justify-center font-poster font-bold uppercase text-white text-2xl shadow-card">
             {isExpert ? <Shield size={26} className="text-gold-400" /> : (profile?.userName || 'P').substring(0, 2).toUpperCase()}
           </div>
           <div>
-            <h1 className="text-2xl font-display font-bold uppercase tracking-[0.04em] flex items-center gap-3">
+            <h1 className="text-2xl font-poster font-bold uppercase tracking-[0.04em] flex items-center gap-3">
               {profile?.userName || (loaded ? 'Player' : '…')}
               {isExpert && <span className="text-[10px] font-display font-bold uppercase tracking-[0.08em] bg-gold-500/10 border border-gold-500/30 text-gold-700 dark:text-gold-400 rounded-full px-2.5 py-1">Expert</span>}
             </h1>
@@ -218,8 +218,8 @@ export const PlayerProfile: React.FC<{ previewData?: any }> = ({ previewData }) 
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(124,134,152,0.15)" />
                       <XAxis dataKey="label" tick={{ fill: '#7C8698', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
                       <YAxis domain={[0, 100]} tick={{ fill: '#7C8698', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={{ backgroundColor: '#0E1C34', borderColor: 'rgba(230,206,150,0.16)', borderRadius: '12px', fontSize: '12px', fontWeight: 'bold' }} itemStyle={{ color: '#D9BC80' }} formatter={(v: any, name: any) => [`${v}%`, name === 'leagueAvg' ? 'League Avg' : 'Accuracy']} />
-                      <Line type="monotone" dataKey="accuracy" stroke="#C9A867" strokeWidth={2.5} dot={{ r: 3, fill: '#C9A867' }} />
+                      <Tooltip contentStyle={{ backgroundColor: '#191915', borderColor: 'rgba(250,245,233,0.16)', borderRadius: '12px', fontSize: '12px', fontWeight: 'bold' }} itemStyle={{ color: '#ff783e' }} formatter={(v: any, name: any) => [`${v}%`, name === 'leagueAvg' ? 'League Avg' : 'Accuracy']} />
+                      <Line type="monotone" dataKey="accuracy" stroke="#ff510e" strokeWidth={2.5} dot={{ r: 3, fill: '#ff510e' }} />
                       {hasLeagueAvg && (
                         <Line type="monotone" dataKey="leagueAvg" stroke="#7C8698" strokeWidth={1.5} strokeDasharray="6 4" dot={false} connectNulls />
                       )}

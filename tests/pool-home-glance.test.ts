@@ -83,10 +83,15 @@ describe('the at-a-glance strip', () => {
 });
 
 describe('the type chip is readable in both themes', () => {
-  it('never inks a fixed-light chip with the theme text token', () => {
-    // bg-cream is a fixed light colour; var(--text) flips near-white in dark
-    // mode — the white-on-white chip Kevin screenshotted on 2026-08-23.
-    expect(cards()).not.toContain('bg-cream text-[color:var(--text)]');
-    expect(dash()).not.toContain('bg-cream text-[color:var(--text)]');
+  it('pairs the themed chip fill with the themed text token', () => {
+    // History: on 2026-08-23 bg-cream was a FIXED light colour, so var(--text)
+    // (near-white in dark mode) gave a white-on-white chip. Since the Melee Kit
+    // redesign bg-cream is `var(--cream)` and turns charcoal in dark mode, so
+    // the failure flipped: a fixed INK label vanished on it (seen in the
+    // 2026-12-13 dark-mode screenshots). Fill and label must both be tokens.
+    expect(read('tailwind.config.js')).toContain("cream: 'var(--cream)'");
+    expect(cards()).not.toMatch(/bg-cream text-navy-\d/);
+    expect(dash()).not.toMatch(/bg-cream text-navy-\d/);
+    expect(dash()).toContain('bg-cream text-[color:var(--text)]');
   });
 });

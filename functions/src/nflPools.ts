@@ -1,4 +1,6 @@
 import * as admin from 'firebase-admin';
+import { isSimPool } from './shared/testPool';
+import { latestStartedWeek, rebuyWeekProblem } from './lib/survivorRebuy';
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from 'firebase-functions/v2/https';
 import { writeAuditEvent, type AuditOptions } from "./audit";
@@ -9,7 +11,7 @@ import { loadBillingConfig, resolveCouponForQuote } from "./billing";
 import { validLaunchCouponCode } from "./lib/launchCoupon";
 import { normalizeAddonSelection } from "./lib/launchFields";
 import { assertPoolCreationAllowed, assertNotMaintenance, assertNotBannedLive } from "./lib/systemGuards";
-import { isPoolType, type PoolType } from "./shared/poolTypes";
+import { isPoolType, NFL_SEASON_TYPES, type PoolType } from "./shared/poolTypes";
 import { nflWeekLabel } from "./shared/nflWeekLabel";
 import { sendNFLPickConfirmation, type CommittedPickSave } from "./nflPickConfirmation";
 import { ensureMemberRecord, membersCol } from "./lib/memberRecord";
@@ -346,6 +348,26 @@ export function stageEnrollment(
 }
 
 /**
+ * The NFL join is the join of the three NFL season formats and of nothing
+ * else (PLAN-NFL-JOIN-TYPE-GUARD). Until this check `joinNFLPoolInternal` never
+ * read `type`, so a signed-in caller could pass the id of a Squares, Bracket,
+ * Props or Playoff pool and be written into its `participantIds`, given a
+ * Member Record with `feeOwed` stamped, and counted in `entryCount`. The
+ * invitation page stopped offering that (PR #927), but a page guard is not an
+ * authorization check.
+ *
+ * FAIL-CLOSED on a missing or unknown type: `createNFLPool` always stamps one,
+ * and the rest of the repo reads a typeless pool as SQUARES. Pure and exported
+ * for unit tests.
+ */
+export function assertNFLSeasonPool(pool: { type?: unknown } | undefined | null): void {
+  const type = pool?.type;
+  if (typeof type !== 'string' || !(NFL_SEASON_TYPES as readonly string[]).includes(type)) {
+    throw new HttpsError('failed-precondition', 'NOT_AN_NFL_POOL: This pool is not joined here. Open the pool page to enter.');
+  }
+}
+
+/**
  * Join flow, extracted verbatim from the joinNFLPool callable (auth/maintenance
  * checks stay in the wrapper — they are auth-plane concerns). Enrolls the SUBJECT:
  * participantIds, participation doc, Member Record, join audit event.
@@ -370,6 +392,11 @@ export async function joinNFLPoolInternal(
 
   const pool = poolSnap.data() as any;
 
+  // Refused here, before the scoring lease, so a wrong-type call costs one read
+  // and never waits on a settlement. Decided AGAIN inside the transaction, on
+  // the snapshot the writes use.
+  assertNFLSeasonPool(pool);
+
   // Lease-checked like its two siblings (PLAN-SPLIT-POT-SETTLEMENT review r1 #2):
   // a join moves `entryCount`, which a settlement's finalizer prices the pot on.
   await retryWhileScoring(() => db.runTransaction(async (transaction) => {
@@ -388,6 +415,9 @@ export async function joinNFLPoolInternal(
     const joinerName = pickSubjectName(profileSnap.data()?.name, ctx.subjectName) || 'Member';
     const poolData = poolDoc.data();
     if (!poolData) throw new HttpsError('not-found', 'Pool data not found');
+    // Before every branch below, the "already a participant" one included: that
+    // branch creates a Member Record too (PLAN-NFL-JOIN-TYPE-GUARD).
+    assertNFLSeasonPool(poolData);
 
     // PLAN-MULTI-ENTRY D8: `pool.entryCount` counts LIABLE entries and an
     // ordinary member's join is one — derived from the Member Records when the
@@ -1418,6 +1448,14 @@ export async function executeSurvivorRebuyInternal(
   if (week > settings.rebuyDeadlineWeek) {
     throw new HttpsError('failed-precondition', `PAST_DEADLINE: Rebuys are blocked after week ${settings.rebuyDeadlineWeek}.`);
   }
+  // ...and against the week the season is really in, because `week` is the
+  // caller's. A simulated pool has no real calendar, so it skips this half.
+  const startedWeek = isSimPool(pool)
+    ? null
+    : await latestStartedWeek(db, pool.season, Number((pool as { seasonType?: number }).seasonType ?? 2), Date.now());
+  const facts = { week, rebuyDeadlineWeek: settings.rebuyDeadlineWeek, latestStartedWeek: startedWeek };
+  const closed = rebuyWeekProblem({ ...facts, eliminatedWeek: null });
+  if (closed) throw new HttpsError('failed-precondition', closed);
 
   const memberRef = membersCol(db, poolId).doc(uid);
   const rebuyAmt = settings.rebuyCost ?? settings.entryFee ?? 0;
@@ -1450,6 +1488,8 @@ export async function executeSurvivorRebuyInternal(
     if (entry.rebuysUsed >= settings.maxRebuys) {
       throw new HttpsError('failed-precondition', `MAX_REBUYS_EXCEEDED: You have reached the limit of ${settings.maxRebuys} rebuys.`);
     }
+    const wrongWeek = rebuyWeekProblem({ ...facts, eliminatedWeek: entry.eliminatedWeek });
+    if (wrongWeek) throw new HttpsError('failed-precondition', wrongWeek);
 
     // 3. Reset strikes, increment rebuysUsed, retain previously used teams.
     // strikeWeeks is the per-week strike ledger scoreNFLWeek recomputes
@@ -1959,7 +1999,6 @@ async function scoreWeekPass(
   // the card. Without the name change a recap reading "Kevin" would be true of
   // both his entries and identify neither.
   let sharpUser: { uid: string; entryId: string; name: string; val: number } | null = null;
-  const biggestUpset: { uid: string; name: string; gameId: string; team: string } | null = null;
   let closestTie: { uid: string; entryId: string; name: string; diff: number } | null = null;
 
   // WEEKLY WINNER candidates (PLAN-WEEKLY-TIEBREAKERS §8). One per SCORED entry

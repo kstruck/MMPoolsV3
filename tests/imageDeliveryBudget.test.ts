@@ -28,13 +28,11 @@ function imgTag(fileText: string, src: string): string {
 }
 
 describe('image delivery budget (audit item 22)', () => {
-    it('the bracket infographic has a webp twin and it is the one referenced', () => {
+    it('the bracket infographic webp stays small', () => {
         // 691KB original (a JPEG carrying a .png name) -> 100KB webp.
         expect(bytes('images/bracket-pool-features.webp')).toBeLessThan(150_000);
-        const article = read('src/components/articles/BracketPoolGuideArticle.tsx');
-        expect(article).toContain('/images/bracket-pool-features.webp');
-        expect(article, 'the heavyweight original must not be referenced')
-            .not.toContain('/images/bracket-pool-features.png');
+        // The article that showed it was unrouted and was deleted 2026-12-25.
+        // The image is still served from public/.
     });
 
     it('og-image.png keeps its name, path and declared aspect ratio', () => {
@@ -52,15 +50,19 @@ describe('image delivery budget (audit item 22)', () => {
         const declared = read('index.html').match(/og:image:width" content="(\d+)"/);
         expect(declared, 'index.html declares og:image:width').not.toBeNull();
         const [w, h] = pngSize(path.join(PUB, 'og-image.png'));
-        // Not yet equal to the declared 1200x630 — that needs a re-layout, and
-        // is Kevin's call. Pinned at today's value so the drift is visible.
-        expect([w, h]).toEqual([1024, 1024]);
+        // Melee Kit (Kevin, 2026-12-13: "Replace the old crest in the
+        // og-image"): the card was redrawn by scripts/generate-brand-images.mjs
+        // at the size the meta has always declared, so the two finally agree.
+        expect([w, h]).toEqual([1200, 630]);
+        expect(String(w)).toBe(declared![1]);
+        const declaredH = read('index.html').match(/og:image:height" content="(\d+)"/);
+        expect(declaredH, 'index.html declares og:image:height').not.toBeNull();
+        expect(String(h)).toBe(declaredH![1]);
         expect(bytes('og-image.png')).toBeLessThanOrEqual(382_385);
     });
 
     it('both article images are lazy and reserve their space', () => {
         const cases: Array<[string, string]> = [
-            ['src/components/articles/BracketPoolGuideArticle.tsx', '/images/bracket-pool-features.webp'],
             ['src/components/articles/SuperBowlOddsArticle.tsx', '/images/squares-heatmap.jpg'],
             ['src/components/articles/SuperBowlOddsArticle.tsx', '/images/squares-digit-frequency.webp'],
         ];

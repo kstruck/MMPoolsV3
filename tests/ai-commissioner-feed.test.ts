@@ -79,7 +79,7 @@ describe('2. the mood buttons and prompt reach the REAL pipeline', () => {
         // redelivery. The fresh read runs BEFORE the provider call; the
         // deterministic id means a race overwrites rather than appends.
         // A plain re-read is not enough: two overlapping deliveries both read
-        // PENDING and both call Gemini. The request is CLAIMED in a transaction
+        // PENDING and both call the provider. The request is CLAIMED in a transaction
         // before the provider is touched (codex r3 [P2]).
         expect(ai).toContain('const claim = await db.runTransaction(async (txn) => {');
         expect(ai).toContain("txn.update(requestRef, { status: 'GENERATING', updatedAt: Date.now() });");
@@ -97,7 +97,7 @@ describe('2. the mood buttons and prompt reach the REAL pipeline', () => {
 
     it('the standings facts are mapped, not invented (codex r3 [P1])', () => {
         // The projection's field names are type-specific and none is the
-        // obvious one. Mapping invented keys sent Gemini all-nulls, and with
+        // obvious one. Mapping invented keys sent the model all-nulls, and with
         // the no-hallucination rule that leaves it nothing to say.
         expect(ai).toContain('banterStandingsRow(r, poolType)');
         expect(ai).not.toContain('r.displayName ?? r.name');
@@ -111,10 +111,10 @@ describe('2. the mood buttons and prompt reach the REAL pipeline', () => {
         // COMMISSIONER_SYSTEM_PROMPT's whole job is neutrality and "show the
         // math"; asking it for trash talk produces a referee reading a scoreboard.
         expect(ai).toContain('BANTER_SYSTEM_PROMPT');
-        const gemini = read('functions/src/gemini.ts');
-        expect(gemini).toContain('export const BANTER_SYSTEM_PROMPT');
-        expect(gemini).toContain('**PLAY, NOT PEOPLE.**');
-        expect(gemini).toContain('**NO HALLUCINATIONS.**');
+        const provider = read('functions/src/claude.ts');
+        expect(provider).toContain('export const BANTER_SYSTEM_PROMPT');
+        expect(provider).toContain('**PLAY, NOT PEOPLE.**');
+        expect(provider).toContain('**NO HALLUCINATIONS.**');
     });
 });
 

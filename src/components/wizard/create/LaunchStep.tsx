@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { measure, hostingCheckout } from '../../../analytics';
 import type { PoolType } from '@shared/poolTypes';
 import {
   type AddonKey,
   type AddonSelection,
   type PoolQuote,
-  creditSatisfiesPool,
-  isPassLive,
 } from '@shared/schemas';
+import { redeemableEntitlements, type RedeemableEntitlement } from '../../billing/redeemableEntitlements';
 import { dbService } from '../../../services/dbService';
 import { logger } from '../../../utils/logger';
 import type { User } from '../../../types';
@@ -46,14 +46,6 @@ const ADDON_LABELS: Record<AddonKey, string> = {
   whatIfSimulator: 'What-If simulator',
   customBranding: 'Custom branding',
 };
-
-// A redeemable entitlement resolved from the user's bundles that satisfies this
-// pool's type + size constraint. `kind` distinguishes the redeem call shape.
-interface RedeemableEntitlement {
-  bundleId: string;
-  kind: 'CREDIT_BUNDLE' | 'UNLIMITED_PASS';
-  label: string;
-}
 
 export interface LaunchStepProps {
   uid: string;
@@ -169,50 +161,20 @@ export function LaunchStep(props: LaunchStepProps) {
     if (!uid) return;
     const unsub = dbService.subscribeToMyBundles(
       uid,
-      (bundles) => {
-        const now = Date.now();
-        const matches: RedeemableEntitlement[] = [];
-        for (const raw of bundles) {
-          const b = raw as Record<string, any>;
-          const snapshot = (b.productSnapshot ?? {}) as { poolType?: string; maxPlayersPerPool?: number; name?: string };
-          const constraints = {
-            poolType: snapshot.poolType as any,
-            maxPlayersPerPool: snapshot.maxPlayersPerPool,
-          };
-          // Same size test the server enforces: pool player count within the
-          // entitlement's ceiling, and pool type matches (or 'ALL').
-          if (!creditSatisfiesPool(constraints, poolType, estimatedPlayers || undefined)) continue;
-
-          if (b.productKind === 'UNLIMITED_PASS') {
-            if (isPassLive({ productKind: 'UNLIMITED_PASS', status: b.status, termEndsAt: b.termEndsAt }, now)) {
-              matches.push({
-                bundleId: String(b.id),
-                kind: 'UNLIMITED_PASS',
-                label: snapshot.name ? `Unlimited Pass — ${snapshot.name}` : 'Unlimited Pass',
-              });
-            }
-          } else if (b.productKind === 'CREDIT_BUNDLE') {
-            const total = Number(b.creditsTotal ?? 0);
-            const used = Number(b.creditsUsed ?? 0);
-            if (b.status === 'active' && used < total) {
-              matches.push({
-                bundleId: String(b.id),
-                kind: 'CREDIT_BUNDLE',
-                label: snapshot.name
-                  ? `Pool Credit — ${snapshot.name} (${total - used} left)`
-                  : `Pool Credit (${total - used} left)`,
-              });
-            }
-          }
-        }
-        setRedeemables(matches);
-      },
+      // One rule, shared with the upgrade invoice (`redeemableEntitlements`).
+      (bundles) => setRedeemables(
+        // No pool is stored yet: the wizard's own type and player count.
+        redeemableEntitlements(
+          bundles,
+          { poolType, creditSize: estimatedPlayers || undefined, passSize: estimatedPlayers || undefined },
+          Date.now(),
+        ),
+      ),
       // Bundles rules may be pending (Wave 5) → permission-denied. Degrade: just
       // hide the redeem option rather than blocking the whole launch step.
       () => setRedeemables([]),
     );
     return () => unsub();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, poolType, estimatedPlayers]);
 
   // Which launch actions to render. The rule lives in `launchButtonsState` so a
@@ -330,6 +292,7 @@ export function LaunchStep(props: LaunchStepProps) {
     const couponForLaunch = couponInput.trim().toUpperCase();
     const poolId = await createPool(couponForLaunch ? { ...clean, couponCode: couponForLaunch } : clean);
     setCreatedPoolId(poolId);
+    if (poolId) measure('pool_created');
 
     // Remember this commissioner's contact + payout handles so their NEXT pool
     // starts pre-filled. Blanks only — see profilePrefill's docblock.
@@ -391,9 +354,13 @@ export function LaunchStep(props: LaunchStepProps) {
         estimatedPlayers,
         addons: stripFreeAddons(addons),
         couponCode: trimmed ? trimmed.toUpperCase() : undefined,
+        // The total on screen. The server refuses when its own amount is
+        // different, and makes no Stripe page (PLAN-INVOICE-CHECKOUT-AMOUNT).
+        expectedTotal: quote?.total,
       });
       // Leaves the app for Stripe. If the user cancels/abandons there, the pool
       // simply stays a trial (server side) — nothing to undo here.
+      hostingCheckout(sessionUrl, quote?.total);
       window.location.href = sessionUrl;
     } catch (e) {
       setActionError(
@@ -401,10 +368,15 @@ export function LaunchStep(props: LaunchStepProps) {
           ? `Your pool was created as a trial, but checkout could not start: ${e.message}`
           : 'Your pool was created as a trial, but checkout could not start.',
       );
+      // Nothing was charged. Load the current price; the next click reuses the
+      // pool that already exists (`createdPoolId`) and confirms that price.
+      if ((e as { details?: { reason?: string } } | null)?.details?.reason === 'price-changed') {
+        setQuoteReloadKey((k) => k + 1);
+      }
     } finally {
       setBusy(null);
     }
-  }, [runCreate, couponInput, name, poolType, estimatedPlayers, addons]);
+  }, [runCreate, couponInput, name, poolType, estimatedPlayers, addons, quote]);
 
   const redeem = useCallback(async (ent: RedeemableEntitlement) => {
     setBusy('redeem');
@@ -428,8 +400,8 @@ export function LaunchStep(props: LaunchStepProps) {
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Review &amp; launch</h3>
-      <p className="mb-5 text-sm text-slate-400">
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Review &amp; launch</h3>
+      <p className="mb-5 text-sm text-muted">
         Tell us how big you expect this pool to get — pricing is calculated on our server, never guessed here.
       </p>
 
@@ -451,12 +423,12 @@ export function LaunchStep(props: LaunchStepProps) {
           hardcoding a fifth copy — so the number on screen is the number the
           server will enforce, not a copy of it. Falls back to the old
           unnumbered sentence when the quote has not loaded. */}
-      <p className="-mt-3 mb-4 text-xs text-slate-400">
+      <p className="-mt-3 mb-4 text-xs text-muted">
         Small pools launch free; above that limit, hosting is priced by size. This is the number we price —
         estimate high rather than low, because growing past it later means upgrading.
       </p>
       {!estimateSet && (
-        <p className="-mt-2 mb-4 text-xs font-semibold text-amber-300">
+        <p className="-mt-2 mb-4 text-xs font-semibold text-amber-800 dark:text-amber-300">
           Enter how many players you expect before launching.
         </p>
       )}
@@ -464,7 +436,7 @@ export function LaunchStep(props: LaunchStepProps) {
           how the commissioner clears it. Shown whenever the pool would launch
           free, which is exactly when the ceiling applies. */}
       {freeCapNotice !== null && (
-        <div className="-mt-2 mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+        <div className="-mt-2 mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
           <p className="font-semibold">
             A free pool holds {freeCapNotice} {capUnit}. {capUnit === 'players' ? 'Player' : 'Entry'} {freeCapNotice + 1} cannot join.
           </p>
@@ -483,8 +455,8 @@ export function LaunchStep(props: LaunchStepProps) {
       )}
 
       {/* Premium add-ons — priced server-side; any paid add-on starts a trial. */}
-      <p className="mb-2 mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Premium add-ons (optional)</p>
-      <div className="mb-2 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+      <p className="mb-2 mt-2 text-xs font-semibold uppercase tracking-wide text-muted">Premium add-ons (optional)</p>
+      <div className="mb-2 rounded-lg border border-line bg-surface p-4">
         {SELLABLE_ADDON_KEYS.filter((key) => {
           // SMS notifications disabled for now (product decision 2026-07-07).
           if (key === 'smsNotifications') return false;
@@ -500,7 +472,7 @@ export function LaunchStep(props: LaunchStepProps) {
       <Field label="Coupon code (optional)" htmlFor="launch-coupon" helpId="launch.coupon">
         <input
           id="launch-coupon"
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white uppercase outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] uppercase outline-none focus:ring-2 focus:ring-indigo-500"
           placeholder="SAVE10"
           value={couponInput}
           onChange={(e) => setCouponInput(e.target.value)}
@@ -508,17 +480,17 @@ export function LaunchStep(props: LaunchStepProps) {
       </Field>
 
       {/* Itemized SERVER quote (verbatim — no client math). */}
-      <div className="mb-5 rounded-lg border border-slate-800 bg-slate-950/50 p-4 text-sm">
-        {quoteLoading && <p className="text-slate-400">Fetching your quote…</p>}
+      <div className="mb-5 rounded-lg border border-line bg-surface p-4 text-sm">
+        {quoteLoading && <p className="text-muted">Fetching your quote…</p>}
         {!quoteLoading && quoteError && (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-amber-300">{quoteError}</p>
+            <p className="text-amber-800 dark:text-amber-300">{quoteError}</p>
             {/* An enabled control, not a disabled button promising an action —
                 same split BillingInvoiceCard uses for its quote retry. */}
             <button
               type="button"
               onClick={() => setQuoteReloadKey((k) => k + 1)}
-              className="rounded-md border border-amber-400/60 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-400/10"
+              className="rounded-md border border-amber-400/60 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-400/10"
             >
               Try again
             </button>
@@ -527,44 +499,44 @@ export function LaunchStep(props: LaunchStepProps) {
         {!quoteLoading && !quoteError && quote && (
           <dl className="space-y-2">
             <div className="flex justify-between">
-              <dt className="text-slate-400">Base ({quote.pricingKey})</dt>
-              <dd className="text-white">{money(quote.basePrice)}</dd>
+              <dt className="text-muted">Base ({quote.pricingKey})</dt>
+              <dd className="text-[color:var(--text)]">{money(quote.basePrice)}</dd>
             </div>
             {quote.addonLines.map((line) => (
               <div key={line.key} className="flex justify-between">
-                <dt className="text-slate-400">{line.label}</dt>
-                <dd className="text-white">{money(line.amount)}</dd>
+                <dt className="text-muted">{line.label}</dt>
+                <dd className="text-[color:var(--text)]">{money(line.amount)}</dd>
               </div>
             ))}
-            <div className="flex justify-between border-t border-slate-800 pt-2">
-              <dt className="text-slate-400">Subtotal</dt>
-              <dd className="text-white">{money(quote.subtotal)}</dd>
+            <div className="flex justify-between border-t border-line pt-2">
+              <dt className="text-muted">Subtotal</dt>
+              <dd className="text-[color:var(--text)]">{money(quote.subtotal)}</dd>
             </div>
             {quote.couponState && (
               <div className="flex justify-between">
-                <dt className={quote.couponState.valid ? 'text-emerald-400' : 'text-rose-400'}>
+                <dt className={quote.couponState.valid ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                   {quote.couponState.valid
                     ? `Coupon ${quote.couponState.code}${quote.couponState.discountLabel ? ` — ${quote.couponState.discountLabel}` : ''}`
                     : `Coupon ${quote.couponState.code} — ${quote.couponState.reason || 'invalid'}`}
                 </dt>
-                <dd className="text-emerald-400">{quote.discount > 0 ? `− ${money(quote.discount)}` : ''}</dd>
+                <dd className="text-emerald-700 dark:text-emerald-400">{quote.discount > 0 ? `− ${money(quote.discount)}` : ''}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-slate-800 pt-2 text-base font-bold">
-              <dt className="text-white">Total today</dt>
-              <dd className="text-white">{money(quote.total)}</dd>
+            <div className="flex justify-between border-t border-line pt-2 text-base font-bold">
+              <dt className="text-[color:var(--text)]">Total today</dt>
+              <dd className="text-[color:var(--text)]">{money(quote.total)}</dd>
             </div>
             {fee !== undefined && fee > 0 && (
-              <p className="pt-1 text-xs text-slate-500">
+              <p className="pt-1 text-xs text-faint">
                 {/* What the fee is charged FOR: a square, a card, or a seat in the pool. */}
                 Entry fee ({money(fee)}/{poolType === 'SQUARES' ? 'square' : poolType === 'PROPS' ? 'card' : 'player'}) is collected peer-to-peer and is not part of this total.
               </p>
             )}
             <p className="pt-1 text-xs font-semibold">
               {freeEligible ? (
-                <span className="text-emerald-400">This pool qualifies for the free plan — launch at no charge.</span>
+                <span className="text-emerald-700 dark:text-emerald-400">This pool qualifies for the free plan — launch at no charge.</span>
               ) : (
-                <span className="text-indigo-300">
+                <span className="text-[#a33a04] dark:text-indigo-300">
                   {/* T7 — the trial line said what it COST and nothing about what
                       it does. Three facts a commissioner needs before they
                       commit a pool of real people to it, and all three were
@@ -582,7 +554,7 @@ export function LaunchStep(props: LaunchStepProps) {
       </div>
 
       {/* Terms gate (this step owns it; the shell suppresses its own submit). */}
-      <div className="mb-4 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+      <div className="mb-4 rounded-lg border border-line bg-surface p-4">
         <CheckboxField
           name="_tosAccepted"
           label={
@@ -598,7 +570,7 @@ export function LaunchStep(props: LaunchStepProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
+                className="font-semibold text-[#a33a04] dark:text-indigo-400 underline underline-offset-2 hover:text-[#7a2b03] dark:hover:text-indigo-300"
               >
                 Terms of Service
               </a>{' '}
@@ -609,13 +581,13 @@ export function LaunchStep(props: LaunchStepProps) {
       </div>
 
       {actionError && (
-        <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">
+        <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
           {actionError}
           {createdPoolId && (
             <button
               type="button"
               onClick={() => onCreated(createdPoolId)}
-              className="ml-2 font-semibold underline hover:text-rose-200"
+              className="ml-2 font-semibold underline hover:text-rose-800 dark:hover:text-rose-200"
             >
               Continue to your pool
             </button>
@@ -624,7 +596,7 @@ export function LaunchStep(props: LaunchStepProps) {
       )}
 
       {feeWarning && (
-        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
           {feeWarning}
         </div>
       )}
@@ -648,7 +620,7 @@ export function LaunchStep(props: LaunchStepProps) {
             type="button"
             onClick={() => startTrialOrFree('trial')}
             disabled={busy !== null || !tosAccepted || !estimateSet}
-            className="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-indigo-600 px-6 py-2.5 text-sm font-bold text-navy-900 shadow-lg hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === 'trial' ? 'Launching…' : `Start ${quote?.trialDays ?? 14}-day trial`}
           </button>
@@ -662,7 +634,7 @@ export function LaunchStep(props: LaunchStepProps) {
             type="button"
             onClick={activateNow}
             disabled={busy !== null || !tosAccepted || !estimateSet || buttons.activateDisabled}
-            className="rounded-md border border-indigo-500/60 bg-indigo-500/10 px-6 py-2.5 text-sm font-bold text-indigo-100 hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md border border-indigo-500/60 bg-indigo-500/10 px-6 py-2.5 text-sm font-bold text-[#a33a04] dark:text-indigo-100 hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === 'activate'
               ? 'Starting checkout…'
@@ -677,7 +649,7 @@ export function LaunchStep(props: LaunchStepProps) {
         {/* Redeem — only when the user owns a matching Pool Credit / Unlimited Pass. */}
         {redeemables.length > 0 && (
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-300">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
               Use an entitlement you already own
             </p>
             <div className="flex flex-col gap-2">

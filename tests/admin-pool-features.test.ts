@@ -103,7 +103,7 @@ describe('the Super-Admin surface offers it per pool', () => {
     expect(admin).toContain('toast.confirm({');
     expect(admin).toContain('with no payment recorded');
     // The AI add-on is the one that starts real spend, and the copy says so.
-    expect(admin).toContain('bills real Gemini usage');
+    expect(admin).toContain('bills real Claude usage');
   });
 
   it('renders a real switch for every add-on key', () => {

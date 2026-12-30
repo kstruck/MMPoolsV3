@@ -153,7 +153,7 @@ export const MembersUsersPanel: React.FC<MembersUsersPanelProps> = ({
                                 }
                             }
                         }}
-                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
+                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
                     >
                         Force Sync
                     </button>
@@ -183,7 +183,7 @@ export const MembersUsersPanel: React.FC<MembersUsersPanelProps> = ({
                                 }
                             }
                         }}
-                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
+                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
                     >
                         <Activity size={12} /> Recalculate Stats
                     </button>
@@ -195,7 +195,7 @@ export const MembersUsersPanel: React.FC<MembersUsersPanelProps> = ({
                     </button>
                     <button
                         onClick={handleExportEmails}
-                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
+                        className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1 rounded transition-colors flex items-center gap-1 font-display font-bold uppercase tracking-[0.05em]"
                     >
                         <ArrowDown size={12} /> Export Emails
                     </button>
@@ -583,7 +583,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                         </button>
                         <button
                             onClick={handleSaveTiers}
-                            className="bg-brandred-600 hover:bg-brandred-500 text-white px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta"
+                            className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta"
                         >
                             Save Tier Configuration
                         </button>
@@ -926,7 +926,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                                     setPromoBulkTier(null);
                                 }}
                                 disabled={isSendingPromo}
-                                className="bg-brandred-600 hover:bg-brandred-500 text-white px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta disabled:opacity-50"
+                                className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta disabled:opacity-50"
                             >
                                 {isSendingPromo ? 'Sending Simulation...' : 'Execute Mock Campaign'}
                             </button>
@@ -1093,7 +1093,7 @@ export const MembersEditUserModal: React.FC<MembersEditUserModalProps> = ({
                 </div>
                 <div className="flex justify-end gap-3">
                     <button onClick={() => setEditingUser(null)} className="text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em] text-sm">Cancel</button>
-                    <button onClick={saveUserChanges} className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm shadow-red-cta">Save Changes</button>
+                    <button onClick={saveUserChanges} className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm shadow-red-cta">Save Changes</button>
                 </div>
             </div>
         </OverlayRoot>
@@ -1124,7 +1124,7 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
             <div className="bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-panel flex flex-col">
                 <div className="p-6 border-b border-line flex justify-between items-start bg-surface rounded-t-2xl">
                     <div>
-                        <h2 className="text-3xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1">{viewingUser.name}</h2>
+                        <h2 className="text-3xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1">{viewingUser.name}</h2>
                         <p className="text-muted font-body flex items-center gap-2 text-sm">
                             <span className="bg-card px-2 py-0.5 rounded text-[color:var(--text)] border border-line">ID: {viewingUser.id}</span>
                             <span className="text-faint">•</span>
@@ -1143,13 +1143,13 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
                     <div className="flex flex-wrap gap-2 mb-6">
                         <button
                             onClick={() => handleEmailUser(viewingUser)}
-                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
+                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
                         >
                             <Mail size={14} /> Email User
                         </button>
                         <button
                             onClick={() => handleResetPassword(viewingUser)}
-                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
+                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1.5 transition-colors"
                         >
                             <KeyRound size={14} /> Reset Password
                         </button>
@@ -1240,14 +1240,14 @@ export const MembersViewUserModal: React.FC<MembersViewUserModalProps> = ({
                                                     window.location.href = `/admin/${pool.id}`;
                                                     setViewingUser(null);
                                                 }}
-                                                className="flex-1 bg-brandred-600 hover:bg-brandred-500 text-white py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
+                                                className="flex-1 bg-gold-500 hover:bg-gold-400 text-navy-900 py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
                                             >
                                                 Manage Pool
                                             </button>
                                             <a
                                                 href={`#pool/${pool.id}`}
                                                 target="_blank"
-                                                className="flex-1 bg-navy-800 hover:bg-navy-700 text-white py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
+                                                className="flex-1 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white py-2 rounded font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors text-center"
                                             >
                                                 {isBracket ? 'View Bracket' : 'View Grid'}
                                             </a>

@@ -11,6 +11,7 @@ import { isFeedLogoUrl, squaresCreateDefaults, SQUARES_DEFAULT_PAYOUTS } from ".
 import { firestoreFixtureReader, lookupSquaresGame, squaresFeedGameHasStarted } from "./lib/squaresFeedGame";
 import { assertPoolCreationAllowed } from './lib/systemGuards';
 import { isPoolType, type PoolType } from './shared/poolTypes';
+import { declaredPoolSize } from './shared/poolSize';
 import { ADDON_KEYS, isIncludedAddon } from './shared/schemas/quote';
 import { normalizeAddonSelection } from './lib/launchFields';
 import {
@@ -38,6 +39,8 @@ import { confirmedAdminClaim } from './lib/confirmedRole';
 import { rethrowOrInternal } from "./lib/safeError";
 import { hasAnyPlayoffResult, playoffMillis, playoffSeasonFor } from './shared/playoffRules';
 import { readStoredPlayoffResults, seasonPlayoffTeams } from './lib/playoffSeason';
+import { normalizePropQuestions, resolvePropMaxCards } from './shared/propsRules';
+import { newPropQuestionId } from './lib/propIds';
 
 /**
  * Is `uid` the pool's owner or its legacy designated manager?
@@ -135,6 +138,10 @@ const PRIVILEGED_POOL_FIELDS = [
     // envelope cannot write an unvalidated `couponCode` to the pool's top level,
     // where nothing would ever check it but a reader might trust it.
     'couponCode',
+    // The old public waitlist. Nothing reads it now (lib/waitlistEntries.ts holds
+    // the private one), but names and emails must never be on this public
+    // document again, so it stays listed.
+    'waitlist',
 ];
 
 // Sim harness trust anchor (PLAN-TEST-SUITE 8f): simRunId is stripped from
@@ -212,18 +219,9 @@ export function payloadHasPaidAddon(data: Record<string, any> | null | undefined
  *  is present — the caller then defaults to 'free' (see computeLaunchMode). A
  *  cap of -1 / 0 means "unlimited/unset" and is treated as no estimate. */
 export function estimatedPlayersFromPayload(data: Record<string, any> | null | undefined): number | undefined {
-    if (!data || typeof data !== 'object') return undefined;
-    const candidates = [
-        data.estimatedPlayers,
-        data.maxPlayers,
-        data.maxEntriesTotal,
-        data.settings?.maxEntriesTotal,
-        data.settings?.maxPlayers,
-    ];
-    for (const c of candidates) {
-        if (typeof c === 'number' && Number.isFinite(c) && c > 0) return c;
-    }
-    return undefined;
+    // The rule lives in `shared/poolSize.ts`, so that the upgrade invoice tests
+    // a redemption against the same number this server does.
+    return declaredPoolSize(data);
 }
 
 /**
@@ -447,7 +445,43 @@ export const createPool = validated(
             newPool.teams = seasonPlayoffTeams(configSnap.data(), playoffSeason) ?? [];
             newPool.results = {};
             newPool.entries = {};
+            // Picks are kept off this document until they close
+            // (lib/playoffPicks.ts). `false`, not absent: the job that looks
+            // for closed pools still to reveal finds them by this value.
+            newPool.picksRevealed = false;
             delete newPool.superBowlTotal;
+        }
+
+        // SIDE HUSTLE (PLAN-SIDE-HUSTLE-READY). The card count and the
+        // tiebreaker result are the server's on every pool type: a create
+        // payload cannot carry either.
+        delete newPool.propCardCount;
+        delete newPool.propTiebreakerActual;
+        if (poolType === 'PROPS') {
+            // A stand-alone props pool closes at its lock time. It had none:
+            // it stayed open until the commissioner pressed Lock.
+            const lockAt = playoffMillis(newPool.lockDate);
+            if (lockAt === null || lockAt <= now.toMillis()) {
+                throw new HttpsError('invalid-argument', 'Lock date and time must be in the future.');
+            }
+            newPool.lockDate = lockAt;
+            // Every question gets a stable id here, whatever the client sent.
+            // A card stores its answers BY question id; the wizard sent none,
+            // so every answer of every card landed under one key and a card
+            // could hold one answer at most.
+            let questions;
+            try {
+                questions = normalizePropQuestions(newPool.props?.questions, newPropQuestionId);
+            } catch (e) {
+                throw new HttpsError('invalid-argument', e instanceof Error ? e.message : 'The questions are not valid.');
+            }
+            newPool.props = {
+                ...newPool.props,
+                enabled: true,
+                maxCards: resolvePropMaxCards(newPool.props?.maxCards),
+                questions,
+            };
+            newPool.propCardCount = 0;
         }
 
         // simRunId computed above the creation guard; stamped here.

@@ -18,19 +18,19 @@ export const PrivacyPage: React.FC<Props> = (props) => {
 
             {/* Content — content body (flips) */}
             <div className="max-w-4xl mx-auto px-6 py-16">
-                <h1 className="font-display font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Privacy Policy</h1>
+                <h1 className="font-poster font-extrabold uppercase text-4xl leading-[0.95] text-[color:var(--text)] mb-4">Privacy Policy</h1>
                 <p className="text-muted mb-12 num">Last Updated: March 10, 2026</p>
 
                 <div className="prose max-w-none space-y-8">
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">1. Introduction</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">1. Introduction</h2>
                         <p className="text-muted leading-relaxed">
                             Welcome to March Melee Pools ("we," "our," or "us"). We are committed to protecting your privacy and ensuring the security of your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">2. Information We Collect</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">2. Information We Collect</h2>
                         <h3 className="font-display font-bold uppercase text-xl text-[color:var(--text)] mb-2 mt-6">2.1 Information You Provide</h3>
                         <ul className="list-disc pl-6 space-y-2 text-muted">
                             <li><strong>Account Information:</strong> Name, email address, profile picture</li>
@@ -48,7 +48,7 @@ export const PrivacyPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">3. How We Use Your Information</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">3. How We Use Your Information</h2>
                         <p className="text-muted leading-relaxed mb-4">We use your information to:</p>
                         <ul className="list-disc pl-6 space-y-2 text-muted">
                             <li>Provide and maintain our services</li>
@@ -62,14 +62,14 @@ export const PrivacyPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section className="bg-card border border-line rounded-xl p-6">
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">4. We Never Sell Your Data</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">4. We Never Sell Your Data</h2>
                         <p className="text-muted leading-relaxed font-semibold">
                             <strong>Important:</strong> We do not and will never sell, rent, or trade your personal information to third parties for marketing purposes. Your data is yours, and we respect that.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">5. Data Sharing and Disclosure</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">5. Data Sharing and Disclosure</h2>
                         <p className="text-muted leading-relaxed mb-4">We may share your information only in the following circumstances:</p>
                         <ul className="list-disc pl-6 space-y-2 text-muted">
                             <li><strong>With Your Consent:</strong> When you explicitly authorize us to share information</li>
@@ -81,14 +81,14 @@ export const PrivacyPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">6. Data Security</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">6. Data Security</h2>
                         <p className="text-muted leading-relaxed">
                             We implement industry-standard security measures to protect your personal information, including encryption, secure authentication, and regular security audits. However, no method of transmission over the Internet is 100% secure, and we cannot guarantee absolute security.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">7. Your Rights</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">7. Your Rights</h2>
                         <p className="text-muted leading-relaxed mb-4">Depending on your location, you may have the following rights:</p>
                         <ul className="list-disc pl-6 space-y-2 text-muted">
                             <li><strong>Access:</strong> Request a copy of your personal data</li>
@@ -104,28 +104,28 @@ export const PrivacyPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">8. Cookies and Tracking</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">8. Cookies and Tracking</h2>
                         <p className="text-muted leading-relaxed">
                             We use cookies and similar technologies for authentication, preferences, and analytics. You can control cookies through your browser settings, but disabling them may affect functionality.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">9. Children's Privacy</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">9. Children's Privacy</h2>
                         <p className="text-muted leading-relaxed">
                             Our services are not directed to individuals under 18. We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">10. Changes to This Policy</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">10. Changes to This Policy</h2>
                         <p className="text-muted leading-relaxed">
                             We may update this Privacy Policy from time to time. We will notify you of material changes by posting the new policy on this page and updating the "Last Updated" date.
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">11. Google User Data & Limited Use</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">11. Google User Data & Limited Use</h2>
                         <p className="text-muted leading-relaxed mb-4">
                             March Melee Pools' use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-gold-600 dark:text-gold-400 hover:underline" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.
                         </p>
@@ -140,7 +140,7 @@ export const PrivacyPage: React.FC<Props> = (props) => {
                     </section>
 
                     <section>
-                        <h2 className="font-display font-bold uppercase text-2xl text-[color:var(--text)] mb-4">12. Contact Us</h2>
+                        <h2 className="font-poster font-bold uppercase text-2xl text-[color:var(--text)] mb-4">12. Contact Us</h2>
                         <p className="text-muted leading-relaxed">
                             If you have questions about this Privacy Policy, please contact us at:
                         </p>

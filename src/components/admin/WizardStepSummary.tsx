@@ -1,5 +1,5 @@
 import React from 'react';
-import { squareCapLabel } from '@shared/squaresClaim';
+import { squareCapLabel, wantsClaimEmail } from '@shared/squaresClaim';
 import {
     Trophy, Users, DollarSign, Calendar, Shield, Bell,
     CheckCircle, AlertCircle, Zap, Palette, Edit3, ShieldCheck
@@ -82,7 +82,7 @@ export const WizardStepSummary: React.FC<WizardStepSummaryProps> = ({
                         <Trophy size={24} />
                     </div>
                     <div>
-                        <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)]">{gameState.name || 'Unnamed Pool'}</h3>
+                        <h3 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)]">{gameState.name || 'Unnamed Pool'}</h3>
                         <p className="text-muted text-sm">Review your pool configuration before launching</p>
                     </div>
                 </div>
@@ -162,7 +162,6 @@ export const WizardStepSummary: React.FC<WizardStepSummaryProps> = ({
                 {/* Branding */}
                 <SummaryCard title="Branding" icon={Palette} step={6} color="pink" onEditStep={onEditStep}>
                     <InfoRow label="Theme" value={gameState.theme || 'Default'} />
-                    <InfoRow label="Custom Theme" value={gameState.themeId ? 'Custom' : 'Preset'} />
                 </SummaryCard>
 
                 {/* Reminders & Lock */}
@@ -201,7 +200,7 @@ export const WizardStepSummary: React.FC<WizardStepSummaryProps> = ({
                     <div className="border-t border-line pt-2 mt-2">
                         <InfoRow
                             label="Email Receipts"
-                            value={gameState.emailConfirmation === 'Email Confirmation' ? 'Yes' : 'No'}
+                            value={wantsClaimEmail(gameState) ? 'Yes' : 'No'}
                         />
                         <InfoRow
                             label="Grid Password"

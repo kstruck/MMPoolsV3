@@ -31,6 +31,24 @@ export const ROUND_WINNER_COUNT: Record<PlayoffRound, number> = {
 export const PLAYOFF_FIELD_SIZE = 14;
 
 /**
+ * The most entries one Playoff Challenge pool can hold, whatever its plan or
+ * its own limit says.
+ *
+ * WHY. When picks close, every entry's rankings are copied onto the pool
+ * document in one write, and a Firestore document holds 1 MiB. While picks are
+ * open an entry on that document is small (no rankings), so without this limit
+ * a pool could take more entries than its revealed document can hold. The
+ * reveal would then fail every time, and with it the lock and the scores
+ * (codex PR 3 r2). At this limit the revealed document stays under 1 MiB with
+ * names of the longest size the server stores
+ * (`PLAYOFF_NAME_MAX`, tested in `playoffSeason.test.ts`).
+ */
+export const PLAYOFF_MAX_ENTRIES_TOTAL = 500;
+
+/** The longest player name or entry name stored on an entry, in characters. */
+export const PLAYOFF_NAME_MAX = 200;
+
+/**
  * The multipliers a pool scores with. A stored value is used when it is a
  * finite number of 0 or more (0 is a legal stored value on an old pool and
  * must score as 0 everywhere, not as 1 on one screen); anything else falls
@@ -138,12 +156,17 @@ export function playoffMillis(value: unknown): number | null {
  * Are picks closed? Closed when the commissioner locked the pool, when the
  * lock time has passed, or when any playoff result exists. The last two hold
  * whatever `isLocked` says, so unlocking a pool after kickoff reopens nothing.
+ *
+ * Closed for good once the picks are REVEALED (`picksRevealed`): from then on
+ * every player's rankings are on the pool document for all to read, so a pick
+ * made or changed after that would be a pick made with the others in view.
  */
 export function playoffPicksClosed(
-  pool: { isLocked?: unknown; lockDate?: unknown; results?: unknown } | undefined | null,
+  pool: { isLocked?: unknown; lockDate?: unknown; results?: unknown; picksRevealed?: unknown } | undefined | null,
   nowMs: number,
 ): boolean {
   if (!pool) return true;
+  if (pool.picksRevealed === true) return true;
   if (pool.isLocked === true) return true;
   const lockAt = playoffMillis(pool.lockDate);
   if (lockAt !== null && nowMs >= lockAt) return true;

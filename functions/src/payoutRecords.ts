@@ -143,7 +143,6 @@ async function planBoundAward(
   const liveMatches = live !== undefined && Number((live.data() as any).place) === row.rank && Number((live.data() as any).amount) === a.amount;
   const freeSlot = async (supersedes?: string): Promise<Planned> => {
     let k = 1;
-    // eslint-disable-next-line no-constant-condition
     while (true) {
       const candidate = recordsCol.doc(idFor(k));
       if (!(await tx.get(candidate)).exists) return { awardRef: candidate, a, ...(supersedes ? { supersedes } : {}), write: true };

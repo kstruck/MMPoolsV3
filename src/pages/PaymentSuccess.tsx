@@ -24,11 +24,9 @@ export const PaymentSuccess: React.FC = () => {
         (poolId.length > 0 && poolId.length !== 20);
 
     return (
-        <div className="min-h-screen bg-navy-950 flex items-center justify-center p-6 relative overflow-hidden">
+        <div className="min-h-screen bg-page flex items-center justify-center p-6 relative overflow-hidden">
             {/* Background ambient glow */}
             <div className="absolute inset-0 pointer-events-none">
-                <div className={`absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-[180px] ${isBundle ? 'bg-gold-500/10' : 'bg-[#0F7B4A]/15'}`} />
-                <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full blur-[140px] bg-gold-500/5" />
             </div>
 
             <AnimatePresence>
@@ -65,7 +63,7 @@ export const PaymentSuccess: React.FC = () => {
                                     damping: 20,
                                 }}
                             >
-                                <CheckCircle size={52} className={isBundle ? 'text-gold-400' : 'text-[#4CC38A]'} strokeWidth={1.5} />
+                                <CheckCircle size={52} className={isBundle ? 'text-gold-600 dark:text-gold-400' : 'text-[#4CC38A]'} strokeWidth={1.5} />
                             </motion.div>
                         </motion.div>
 
@@ -76,10 +74,10 @@ export const PaymentSuccess: React.FC = () => {
                             transition={{ delay: 0.7, duration: 0.5 }}
                             className="space-y-3"
                         >
-                            <h1 className="text-3xl md:text-4xl font-display font-extrabold uppercase leading-none text-white">
+                            <h1 className="text-3xl md:text-4xl font-poster font-extrabold uppercase leading-none text-[color:var(--text)]">
                                 {isBundle ? 'Bundle Purchased!' : 'Payment Confirmed'}
                             </h1>
-                            <p className="text-base font-body text-[#9FB0CC] max-w-sm mx-auto leading-relaxed">
+                            <p className="text-base font-body text-muted max-w-sm mx-auto leading-relaxed">
                                 {isBundle 
                                     ? 'Your Multi-Pool Bundle hosting credits have been successfully added to your account! You can now use them to create or activate premium pools.'
                                     : 'Your pool is now fully active! All premium features have been unlocked and are ready to use.'
@@ -93,7 +91,7 @@ export const PaymentSuccess: React.FC = () => {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.9, duration: 0.4 }}
-                                className="text-[10px] text-[#9FB0CC]/50 font-mono truncate px-4"
+                                className="text-[10px] text-muted/50 font-mono truncate px-4"
                             >
                                 Session: {sessionId}
                             </motion.div>
@@ -107,7 +105,7 @@ export const PaymentSuccess: React.FC = () => {
                         >
                             <Link
                                 to={isBundle ? '/' : poolId ? `/pool/${poolId}` : '/'}
-                                className="inline-flex items-center gap-2 px-8 py-3.5 text-white font-display font-bold uppercase tracking-[0.05em] rounded-md text-sm transition-all duration-150 hover:-translate-y-px bg-brandred-600 hover:bg-brandred-500 shadow-[0_6px_16px_rgba(196,52,46,0.28)]"
+                                className="inline-flex items-center gap-2 px-8 py-3.5 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-md text-sm transition-all duration-150 hover:-translate-y-px bg-gold-500 hover:bg-gold-400"
                             >
                                 {isBundle ? 'Go to My Dashboard' : 'Go to Pool Dashboard'}
                                 <ArrowRight size={16} />

@@ -39,7 +39,7 @@ export const SquaresScoreStrip: React.FC<{
     const away = quarterPoints(scores, 'away');
     const home = quarterPoints(scores, 'home');
     return (
-        <section aria-label="Game score" data-testid="squares-score-strip" className="bg-navy-900 rounded-xl border border-[rgba(230,206,150,0.16)] shadow-panel overflow-hidden">
+        <section aria-label="Game score" data-testid="squares-score-strip" className="bg-navy-900 rounded-xl border border-[rgba(250,245,233,0.16)] shadow-panel overflow-hidden">
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
@@ -58,8 +58,8 @@ export const SquaresScoreStrip: React.FC<{
                 <span className="shrink-0 flex flex-col items-center">
                     {status === 'LIVE'
                         ? <Badge status="live" />
-                        : <span className="text-[10px] text-[#9FB0CC] font-display font-bold uppercase tracking-[0.08em]">{status}</span>}
-                    <span className="text-[10px] text-[#9FB0CC] flex items-center gap-0.5 font-body">
+                        : <span className="text-[10px] text-[#c9c4b5] font-display font-bold uppercase tracking-[0.08em]">{status}</span>}
+                    <span className="text-[10px] text-[#c9c4b5] flex items-center gap-0.5 font-body">
                         Quarters {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                     </span>
                 </span>
@@ -73,22 +73,22 @@ export const SquaresScoreStrip: React.FC<{
                 </span>
             </button>
             {open && (
-                <div id="squares-quarter-scores" className="overflow-x-auto border-t border-[rgba(230,206,150,0.16)]">
+                <div id="squares-quarter-scores" className="overflow-x-auto border-t border-[rgba(250,245,233,0.16)]">
                     <table className="w-full text-center text-sm">
                         <thead>
                             <tr className="bg-navy-950/50">
-                                <th className="py-2 px-3 text-xs font-display font-bold text-[#9FB0CC] uppercase tracking-[0.08em] text-left">Team</th>
-                                {['Q1', 'Q2', 'Q3', 'Q4'].map(q => <th key={q} className="py-2 px-3 text-xs font-display font-bold text-[#9FB0CC] uppercase tracking-[0.08em]">{q}</th>)}
+                                <th className="py-2 px-3 text-xs font-display font-bold text-[#c9c4b5] uppercase tracking-[0.08em] text-left">Team</th>
+                                {['Q1', 'Q2', 'Q3', 'Q4'].map(q => <th key={q} className="py-2 px-3 text-xs font-display font-bold text-[#c9c4b5] uppercase tracking-[0.08em]">{q}</th>)}
                                 <th className="py-2 px-3 text-xs font-display font-bold text-white uppercase tracking-[0.08em] bg-navy-800">Total</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[rgba(230,206,150,0.12)]">
+                        <tbody className="divide-y divide-[rgba(250,245,233,0.12)]">
                             {/* Keyed by SIDE, never by team name: both names are '' before
                                 the teams are set, which made a duplicate key (qodo, PR #783). */}
                             {([['away', awayTeam, away, scores.current?.away ?? 0, 'text-gold-400'], ['home', homeTeam, home, scores.current?.home ?? 0, 'text-brandred-500']] as const).map(([side, team, pts, total, color]) => (
                                 <tr key={side}>
                                     <td className="py-2 px-3 font-bold text-white text-left font-body">{team}</td>
-                                    {pts.map((p, i) => <td key={i} className="py-2 px-3 num text-[#9FB0CC]">{p}</td>)}
+                                    {pts.map((p, i) => <td key={i} className="py-2 px-3 num text-[#c9c4b5]">{p}</td>)}
                                     <td className={`py-2 px-3 font-display font-bold text-lg bg-navy-950/50 num ${color}`}>{total}</td>
                                 </tr>
                             ))}

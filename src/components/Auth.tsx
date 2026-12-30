@@ -82,7 +82,7 @@ export const Auth: React.FC<AuthProps> = ({ onLogin, defaultIsRegistering = fals
     <div className="w-full max-w-md mx-auto">
       <div className="bg-card border border-line rounded-2xl shadow-panel overflow-hidden">
         <div className="p-8 text-center border-b border-line bg-surface">
-          <h2 className="font-display font-extrabold uppercase text-[28px] leading-none text-[color:var(--text)] mb-2">
+          <h2 className="font-poster font-extrabold uppercase text-[28px] leading-none text-[color:var(--text)] mb-2">
             {isResetting ? 'Reset Password' : (isRegistering ? 'Create Account' : 'Welcome Back')}
           </h2>
           <p className="text-muted text-sm font-body">

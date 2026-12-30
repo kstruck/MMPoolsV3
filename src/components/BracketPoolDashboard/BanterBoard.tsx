@@ -77,7 +77,7 @@ export const BanterBoard: React.FC<BanterBoardProps> = ({ poolId, user }) => {
 
     return (
         <div className="flex flex-col h-[600px] bg-card rounded-xl border border-line shadow-card overflow-hidden">
-            <div className="p-4 border-b border-line bg-card/80 sticky top-0 z-10">
+            <div className="p-4 border-b border-line bg-card sticky top-0 z-10">
                 <h2 className="text-xl font-display font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
                     <MessageSquareIcon className="w-5 h-5 text-gold-500" />
                     Banter Board
@@ -110,7 +110,7 @@ export const BanterBoard: React.FC<BanterBoardProps> = ({ poolId, user }) => {
                                 </div>
                                 <div
                                     className={`px-4 py-2 rounded-2xl max-w-[85%] break-words font-body ${isMe
-                                        ? 'bg-navy-800 text-white rounded-tr-sm'
+                                        ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] rounded-tr-sm'
                                         : 'bg-surface border border-line text-[color:var(--text)] rounded-tl-sm'
                                         }`}
                                 >
@@ -150,7 +150,7 @@ export const BanterBoard: React.FC<BanterBoardProps> = ({ poolId, user }) => {
                         <button
                             type="submit"
                             disabled={!newMessage.trim() || sending}
-                            className="p-3 bg-brandred-600 text-white rounded-xl hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 flex items-center justify-center"
+                            className="p-3 bg-gold-500 text-navy-900 rounded-xl hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 flex items-center justify-center"
                         >
                             <Send className="w-5 h-5" />
                         </button>

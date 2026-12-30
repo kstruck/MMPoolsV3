@@ -80,7 +80,7 @@ export function isPoolCommissionerUid(pool: any, uid: string | undefined, caller
  * obvious one: it is `userName` (not name/displayName), and the season total is
  * `totalScore` on Pick'em, `seasonTotal` on Margin, with Survivor carrying no
  * points column at all — it carries alive/eliminated and strikes. The first
- * version of this mapped invented keys, so every value reached Gemini as null
+ * version of this mapped invented keys, so every value reached the model as null
  * and the "no hallucinations" rule left it with nothing to say.
  *
  * Survivor's status is included precisely BECAUSE it has no score: without it

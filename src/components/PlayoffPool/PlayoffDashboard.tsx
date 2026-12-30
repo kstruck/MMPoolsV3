@@ -17,7 +17,7 @@ import { useUrlTab } from '../help/useUrlTab';
 import { playoffPicksClosed, resolveRoundMultipliers } from '@shared/playoffRules';
 import { readPaymentHandles } from '@shared/paymentHandles';
 import { brandingStyles } from '../../utils/brandingStyles';
-import { buildPlayoffLeaderboard, entriesLeftForPlayer, knownSuperBowlTotal } from './playoffBoard';
+import { buildPlayoffLeaderboard, entriesLeftForPlayer, entryPicksShown, knownSuperBowlTotal, ownEntriesWithPicks, type OwnPlayoffPicks } from './playoffBoard';
 
 /** The lock time as the reader's own local date and time. */
 const formatLockTime = (ms: number) =>
@@ -54,7 +54,12 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
         return () => clearInterval(timer);
     }, []);
     const picksClosed = playoffPicksClosed(pool, now);
-    const canViewPicks = picksClosed || isManager;
+    // PICKS ARE PRIVATE UNTIL THEY CLOSE (PR 3). The pool document holds no
+    // rankings while picks are open; the server puts them there when picks
+    // close. So an entry's picks are shown only when picks are closed AND the
+    // entry has them (`entryPicksShown`). A commissioner sees no more than a
+    // player does before the lock.
+    const canViewPicks = picksClosed;
     const brand = brandingStyles(pool.branding);
     const handles = readPaymentHandles(pool);
     const hasHandles = Object.keys(handles).length > 0;
@@ -76,12 +81,33 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
     const [activeTab, setActiveTab] = useUrlTab('tab', offeredTabs, 'picks');
 
     // --- My Entries Logic ---
-    const myEntries = useMemo(() => {
-        if (!user || !pool.entries) return [];
-        return Object.entries(pool.entries)
-            .map(([id, entry]) => ({ ...entry, id }))
-            .filter(e => e.userId === user.id);
-    }, [pool.entries, user]);
+    // The player's own picks come from their picks documents while the pool
+    // is open (`subscribeToMyPlayoffPicks`).
+    // Kept with the uid they were read for: after a sign-out or a change of
+    // account, picks read for the last account are not shown.
+    const [loadedPicks, setLoadedPicks] = useState<{ uid: string; picks: Record<string, OwnPlayoffPicks> } | null>(null);
+    // The uid whose picks could NOT be read. An entry whose picks are not
+    // here yet (slow read) or not readable (failed read) cannot be edited:
+    // the form would start from the default order and a save would replace
+    // the saved picks (codex PR 3 r1).
+    const [picksFailedFor, setPicksFailedFor] = useState<string | null>(null);
+    const userId = user?.id;
+    useEffect(() => {
+        if (!userId) return;
+        return dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }), () => setPicksFailedFor(userId));
+    }, [pool.id, userId]);
+    const myPicks = useMemo(
+        () => (loadedPicks && loadedPicks.uid === userId ? loadedPicks.picks : {}),
+        [loadedPicks, userId],
+    );
+    // The time of this page's own last save, by entry. Until the pool and the
+    // picks both show that save, the entry has no picks here, so an edit
+    // cannot open on the picks of the save before (codex PR 3 r3).
+    const [savedMarks, setSavedMarks] = useState<Record<string, number>>({});
+    const myEntries = useMemo(
+        () => ownEntriesWithPicks(pool, userId, myPicks, savedMarks),
+        [pool, userId, myPicks, savedMarks],
+    );
 
     // [NEW] Calculate Paid Entries Count
     const paidEntriesCount = useMemo(() => {
@@ -138,7 +164,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                             <img src={pool.branding.logoUrl} alt="Pool Logo" className="w-16 h-16 md:w-20 md:h-20 object-contain drop-shadow-lg" />
                         </div>
                     )}    <div>
-                            <h1 className={`text-3xl font-display font-extrabold uppercase leading-[0.95] mb-2 ${brand.themed ? '' : 'text-[color:var(--text)]'}`}>{pool.name}</h1>
+                            <h1 className={`text-3xl font-poster font-extrabold uppercase leading-[0.95] mb-2 ${brand.themed ? '' : 'text-[color:var(--text)]'}`}>{pool.name}</h1>
                             <div className={`flex items-center gap-3 text-sm flex-wrap ${brand.themed ? '' : 'text-muted'}`} style={brand.headerBandMuted}>
                                 <Tag sport="nfl">
                                     {pool.type === 'NFL_PLAYOFFS' ? 'Playoff Challenge' : 'Pool'}
@@ -224,7 +250,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                             {/* Render Form if Adding or Editing, OR if no entries exist yet (force first entry) */}
                             {(!user) ? (
                                 <div className="text-center py-12">
-                                    <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">Login Required</h3>
+                                    <h3 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">Login Required</h3>
                                     <p className="text-muted mb-8 max-w-md mx-auto">
                                         You must be logged in to create an entry for the <span className="text-gold-600 dark:text-gold-400 font-bold">{pool.name}</span>.
                                     </p>
@@ -239,7 +265,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 /* Closed, and this player has no entry: there is nothing to
                                    fill in. A read-only form with no way out is not shown (codex). */
                                 <div className="text-center py-12">
-                                    <h3 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-4">Picks are closed</h3>
+                                    <h3 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-4">Picks are closed</h3>
                                     <p className="text-muted max-w-md mx-auto">
                                         This pool no longer takes new entries. You can still follow the Leaderboard.
                                     </p>
@@ -250,7 +276,9 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                     pool={pool}
                                     user={user}
                                     entryId={editingEntryId || undefined}
-                                    onSaved={() => {
+                                    ownEntry={editingEntryId ? myEntries.find(e => e.id === editingEntryId) : undefined}
+                                    onSaved={(saved) => {
+                                        if (saved) setSavedMarks((marks) => ({ ...marks, [saved.entryId]: saved.savedAt }));
                                         setEditingEntryId(null);
                                         setIsAddingNew(false);
                                         // Refresh is handled by snapshot
@@ -275,14 +303,15 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                 <div className="flex justify-between items-start mb-4">
                                                     <div>
                                                         <h4 className="font-body font-bold text-[color:var(--text)] text-lg">{entry.entryName || `Entry #${idx + 1}`}</h4>
-                                                        <p className="text-xs text-muted uppercase font-display font-bold tracking-[0.08em] num">Tiebreaker: {entry.tiebreaker}</p>
+                                                        <p className="text-xs text-muted uppercase font-display font-bold tracking-[0.08em] num">Tiebreaker: {entry.tiebreaker ?? '-'}</p>
                                                     </div>
                                                     {!picksClosed ? (
                                                         <div className="flex gap-2">
                                                             <button
                                                                 onClick={() => handleEditEntry(entry.id || '')}
-                                                                className="text-muted hover:text-[color:var(--text)] bg-card hover:bg-page border border-line p-2 rounded-lg transition-colors duration-150"
-                                                                title="Edit Entry"
+                                                                disabled={!entryPicksShown(entry)}
+                                                                className="text-muted hover:text-[color:var(--text)] bg-card hover:bg-page border border-line p-2 rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                title={entryPicksShown(entry) ? 'Edit Entry' : 'Your picks are not loaded'}
                                                             >
                                                                 <Edit2 size={16} />
                                                             </button>
@@ -312,12 +341,20 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                     )}
                                                 </div>
 
+                                                {!picksClosed && !entryPicksShown(entry) && (
+                                                    <p className="text-xs text-muted mb-3" role="status">
+                                                        {picksFailedFor === userId
+                                                            ? 'Your picks did not load. Reload the page to edit this entry.'
+                                                            : 'Loading your picks...'}
+                                                    </p>
+                                                )}
+
                                                 {/* Preview top 3 picks? */}
                                                 <div className="space-y-2">
                                                     <p className="text-xs text-muted uppercase font-display font-bold tracking-[0.08em]">Top Picks:</p>
                                                     <div className="flex flex-wrap gap-2">
                                                         {pool.teams
-                                                            .map(t => ({ ...t, rank: entry.rankings[t.id] || 0 }))
+                                                            .map(t => ({ ...t, rank: entry.rankings?.[t.id] || 0 }))
                                                             .sort((a, b) => b.rank - a.rank)
                                                             .slice(0, 3)
                                                             .map(t => (
@@ -382,7 +419,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                 .map((entry) => {
                                                     const isMe = user?.id === entry.userId;
                                                     return (
-                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'}`}>
+                                                        <tr key={entry.entryKey} className={`border-b border-line ${isMe ? 'bg-gold-500/[0.12]' : 'hover:bg-[color:var(--page)]'}`}>
                                                             <td className="p-4 sticky left-0 bg-inherit border-r border-line">
                                                                 <RankChip rank={entry.rank} />
                                                             </td>
@@ -392,7 +429,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                         {entry.entryName || entry.userName}
                                                                     </div>
                                                                     {isMe && <YouPill />}
-                                                                    {canViewPicks && (
+                                                                    {canViewPicks && entryPicksShown(entry) && (
                                                                         <button
                                                                             onClick={() => setViewingEntry(entry)}
                                                                             className="text-faint hover:text-gold-500 transition-colors duration-150"
@@ -404,7 +441,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                                                 </div>
                                                                 {/* Status Indicators (Always Visible) */}
                                                                 <div className="text-xs text-muted mt-1 flex items-center gap-2 flex-wrap">
-                                                                    {canViewPicks && (
+                                                                    {canViewPicks && entryPicksShown(entry) && (
                                                                         <span className="num">
                                                                             Tiebreaker: {entry.tiebreaker}
                                                                             {entry.tiebreakerOff !== null && ` (off by ${entry.tiebreakerOff})`}
@@ -579,7 +616,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                     {/* [NEW] Commissioner Tab */}
                     {activeTab === 'commissioner' && isManager && user && (
                         <div className="bg-card rounded-xl border border-line shadow-card p-8 space-y-8">
-                            <h2 className="text-2xl font-display font-bold uppercase text-[color:var(--text)] mb-6 flex items-center gap-2">
+                            <h2 className="text-2xl font-poster font-bold uppercase text-[color:var(--text)] mb-6 flex items-center gap-2">
                                 <Settings className="text-gold-500" /> Commissioner Tools
                             </h2>
 
@@ -594,21 +631,22 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 <div className="flex items-center justify-between gap-4">
                                     <p className="text-sm text-muted">
                                         {pool.isLocked
-                                            ? "Pool is locked. New entries cannot be added and picks are visible to everyone."
+                                            ? "Pool is locked. New entries cannot be added and picks are visible to everyone. A locked pool cannot be unlocked: the picks have been shown."
                                             : picksClosed
-                                                ? "Picks are closed: the lock time has passed or the playoffs have a result. Unlocking does not reopen them."
+                                                ? "Picks are closed: the lock time has passed or the playoffs have a result. They cannot be reopened."
                                                 : "Pool is open. Users can add/edit entries and picks are hidden. It locks by itself at the lock time."
                                         }
                                     </p>
                                     <Button
                                         variant={pool.isLocked ? 'secondary' : 'primary'}
                                         size="sm"
+                                        disabled={pool.isLocked && pool.picksRevealed === true}
                                         onClick={async () => {
                                             const newStatus = !pool.isLocked;
                                             const ok = await toast.confirm({
                                                 title: newStatus ? 'Lock Pool?' : 'Unlock Pool?',
                                                 message: newStatus
-                                                    ? 'Lock the pool now? Players can no longer add or change entries.'
+                                                    ? 'Lock the pool now? Players can no longer add or change entries, and every pick is shown to everyone. You cannot undo this.'
                                                     : 'Unlock the pool? Picks reopen only if the lock time has not passed and no playoff game has a result.',
                                                 confirmLabel: newStatus ? 'Lock Pool' : 'Unlock Pool',
                                                 danger: newStatus
@@ -658,7 +696,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                             {/* Render picks grouped by rank */}
                             <div className="space-y-4">
                                 {pool.teams
-                                    .map(t => ({ ...t, rank: viewingEntry.rankings[t.id] || 0 }))
+                                    .map(t => ({ ...t, rank: viewingEntry.rankings?.[t.id] || 0 }))
                                     .sort((a, b) => b.rank - a.rank)
                                     .map((team, index) => (
                                         <div key={team.id} className={`flex items-center gap-4 bg-surface p-3 rounded-lg border border-line ${team.eliminated ? 'opacity-50 grayscale' : ''}`}>

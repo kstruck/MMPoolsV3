@@ -90,28 +90,28 @@ export const ChampionBanner: React.FC<ChampionBannerProps> = ({ pool, entries, t
 
     const championNames = champions.map(c => c.name).join(' & ');
     const medalStyles = [
-        'text-amber-300 border-amber-500/40 bg-amber-500/10',
-        'text-slate-300 border-slate-500/40 bg-slate-500/10',
-        'text-orange-400 border-orange-500/40 bg-orange-500/10',
+        'text-amber-800 dark:text-amber-300 border-amber-500/40 bg-amber-500/10',
+        'text-[color:var(--text)] border-slate-500/40 bg-slate-500/10',
+        'text-orange-700 dark:text-orange-400 border-orange-500/40 bg-orange-500/10',
     ];
     const medalLabels = ['1st', '2nd', '3rd'];
 
     return (
-        <div className="relative overflow-hidden w-full rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-slate-900 to-amber-500/15 p-6 mb-6 shadow-xl shadow-amber-500/10 animate-in fade-in slide-in-from-top-2">
+        <div className="relative overflow-hidden w-full rounded-xl border border-amber-500/40 bg-card p-6 mb-6 animate-in fade-in slide-in-from-top-2">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                 {/* Champion */}
                 <div className="flex items-center gap-4">
                     <div className="p-3 rounded-full bg-amber-500/20 border border-amber-500/40 shrink-0">
-                        <Trophy size={32} className="text-amber-400" />
+                        <Trophy size={32} className="text-amber-800 dark:text-amber-400" />
                     </div>
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">
+                        <p className="text-xs font-bold uppercase tracking-widest text-amber-800 dark:text-amber-400 mb-1">
                             🏆 Champion{champions.length > 1 ? 's' : ''}
                         </p>
-                        <h2 className="text-2xl md:text-3xl font-extrabold text-white leading-tight">
+                        <h2 className="text-2xl md:text-3xl font-extrabold text-[color:var(--text)] leading-tight">
                             {championNames}
                         </h2>
-                        <p className="text-sm text-slate-400 mt-1">
+                        <p className="text-sm text-muted mt-1">
                             {champions[0].score || 0} points · {pool.name}
                         </p>
                     </div>

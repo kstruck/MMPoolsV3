@@ -42,7 +42,15 @@ describe('the front door does not contradict the flip', () => {
         // invite traffic lands on.
         const landing = read('src/components/LandingPage.tsx');
         expect(landing).not.toMatch(/>Super Bowl Squares Pools Coming Soon</);
-        expect(landing).toContain("squaresOpen ? 'Super Bowl Squares Pools Are Open'");
+        // Melee Kit redesign (2026-12-12): the hero badge is gone. The same
+        // signal now drives the Squares card: "Featured" when open, "Coming
+        // soon" (and no host button) when not. Rendered in
+        // src/__tests__/FormatExamples.test.tsx.
+        expect(landing).not.toMatch(/Squares Pools Are Open/);
+        expect(landing).toContain('squaresOpen={squaresOpen}');
+        const cards = read('src/components/landing/FormatExamples.tsx');
+        expect(cards).toContain('const isOpenFor: Record<FormatId, boolean> = { squares: squaresOpen, props: propsOpen, playoff: playoffOpen };');
+        expect(cards).toMatch(/\{!isOpenFor\[f\.id\] \? \(\s*<span[^>]*>Coming soon<\/span>/);
         expect(landing).toContain('const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;');
     });
 

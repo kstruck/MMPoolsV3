@@ -171,8 +171,8 @@ simulator UI still works as described.
 - Scenario runs do NOT clean up. `cleanupTestResources` / `trackResource` exist in
   `src/utils/testing/simulators/common.ts:131-149`, but the live
   `simpleTestRunner.ts` path never calls them (grep for `cleanup` in that file: zero
-  hits). The only wired cleanup UI is in the orphaned `TestingDashboard.tsx` (the
-  Gemini variant), which is imported nowhere.
+  hits). No screen calls them: the orphaned `TestingDashboard.tsx` that did was
+  deleted 2026-12-25.
 - There is **no `isTestPool` flag**. The only markers are naming conventions:
 
 | Creator | Marker (verified) |
@@ -189,11 +189,6 @@ simulator UI still works as described.
   rules allow owner/SUPER_ADMIN delete). Use `firestore-census.mjs` (§5) to count the
   current backlog before and after cleanup. Deleting prod pools is a prod-data
   mutation: follow `mmp-change-control` (list first, delete from the reviewed list).
-
-Also deployed but orphaned: `functions/src/aiTesting.ts` callables
-(`generateTestScenario` / `validateTestResults` / `generateTestReport`, Gemini-backed,
-SUPER_ADMIN-gated) — reachable only by direct callable invocation; no UI imports
-`TestingDashboard.tsx`. Treat logs from them as "someone invoked them by hand."
 
 ---
 
@@ -374,7 +369,6 @@ Two integrity caveats:
 | `admin_audit` entry `status:"error"` | Admin action attempted and failed server-side | The `error` field (capped 300 chars) + §1 logs at that timestamp |
 | Expected `admin_audit` entry absent | Action may still have happened (audit writes are non-fatal, best-effort) | Corroborate with function logs and the target doc's current state |
 | No logs at all for `lockNFLSpreadsJob` | Correct — it was never exported/deployed | `mmp-nfl-season-campaign` |
-| Logs mention `generateTestScenario`/`validateTestResults` | Someone invoked the orphaned Gemini test callables directly (no UI path exists) | Ask who; consider it unexpected traffic |
 
 ---
 

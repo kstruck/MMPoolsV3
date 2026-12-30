@@ -8,6 +8,10 @@
  *   3. Role       (JWT claim AND users/{uid}.role, via assertCallerRole — C5)
  *   4. Schema     (zod; use .strict()/strictObject or discriminatedUnion so
  *                  unknown fields are REJECTED, wrong types REJECTED — PLAN #1)
+ *   5. Ban        (users/{uid}.role, live). A ban does not disable the Auth
+ *                  account, so each call has to refuse it. Doing it here covers
+ *                  every wrapped callable; it used to be a line each handler had
+ *                  to remember, and about forty did not.
  *
  * The handler receives the PARSED, typed data (never raw request.data) plus the
  * raw CallableRequest for auth/rawRequest access.
@@ -15,7 +19,7 @@
  * App Check note: fleet-wide enforcement is rolled out monitor→enforce per
  * endpoint (PLAN #5). Default is "monitor": we do NOT block, but log calls that
  * arrive without a token so coverage can be measured before flipping to
- * "enforce". "exempt" is for public/boot/crash/webhook paths (sweep Sweep 2).
+ * "enforce". The flip is configuration, not code: see ./appCheckPolicy. "exempt" is for public/boot/crash/webhook paths (sweep Sweep 2).
  */
 
 import {
@@ -27,6 +31,8 @@ import {
 import * as logger from "firebase-functions/logger";
 import { z } from "zod";
 import { assertCallerRole } from "./assertRole";
+import { assertNotBannedLive } from "./systemGuards";
+import { isAppCheckEnforced } from "./appCheckPolicy";
 import type { CanonicalRole } from "./roles";
 import { extractCorrelationId, traceLogFields } from "./correlationId";
 
@@ -42,6 +48,8 @@ export interface ValidatedConfig<S extends z.ZodType> {
     auth?: AuthMode;
     /** If set, assertCallerRole enforces claim+doc role agreement. */
     role?: CanonicalRole | CanonicalRole[];
+    /** Let a BANNED account through (recovery paths only). Default false. */
+    allowBanned?: boolean;
     /** App Check posture. Default "monitor". */
     appCheck?: AppCheckMode;
     /** Passthrough onCall options (cors, secrets, memory, timeoutSeconds). */
@@ -61,7 +69,7 @@ export interface GateRequest {
 }
 
 export async function runGate<S extends z.ZodType>(
-    cfg: Pick<ValidatedConfig<S>, "schema" | "auth" | "role">,
+    cfg: Pick<ValidatedConfig<S>, "schema" | "auth" | "role" | "allowBanned">,
     request: GateRequest,
 ): Promise<z.infer<S>> {
     // 1. Auth (before schema — C3)
@@ -83,6 +91,12 @@ export async function runGate<S extends z.ZodType>(
             `Invalid request: ${path} — ${issue?.message ?? "validation failed"}`,
         );
     }
+    // 4. Ban. A role gate already read the same document and BANNED is never an
+    // allowed role, so only the ungated callables need the read. Public ones are
+    // left to their handlers: they serve guests, and some check it themselves.
+    if (!cfg.role && (cfg.auth ?? "required") === "required" && !cfg.allowBanned) {
+        await assertNotBannedLive(request.auth?.uid);
+    }
     return parsed.data;
 }
 
@@ -98,6 +112,12 @@ export function validated<S extends z.ZodType, R>(
     };
 
     return onCall(callOptions, async (request) => {
+        // Configured enforcement (default: none). Checked here, not through
+        // `enforceAppCheck`, so one setting moves an endpoint without a code
+        // change and can never reach an "exempt" one.
+        if (!request.app && isAppCheckEnforced(cfg.label, { mode: appCheck, privileged: !!cfg.role })) {
+            throw new HttpsError("unauthenticated", "This request could not be verified. Reload the page and try again.");
+        }
         // App Check monitor: log token-less calls to measure coverage before enforce.
         if (appCheck === "monitor" && !request.app) {
             console.warn(

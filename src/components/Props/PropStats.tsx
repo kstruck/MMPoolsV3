@@ -6,9 +6,14 @@ import { Badge, StatTile } from '../ui';
 interface PropStatsProps {
     questions: PropQuestion[];
     cards: PropCard[];
+    /**
+     * The viewer can read only their own cards (a player, before the lock).
+     * The numbers are then theirs alone, and the screen says so.
+     */
+    ownOnly?: boolean;
 }
 
-export const PropStats: React.FC<PropStatsProps> = ({ questions, cards }) => {
+export const PropStats: React.FC<PropStatsProps> = ({ questions, cards, ownOnly = false }) => {
     const totalEntries = cards.length;
 
     if (totalEntries === 0) {
@@ -24,8 +29,13 @@ export const PropStats: React.FC<PropStatsProps> = ({ questions, cards }) => {
         <div className="space-y-6 animate-in fade-in font-body">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Summary Card */}
-                <StatTile label="Total Entries" value={totalEntries} />
+                <StatTile label={ownOnly ? 'Your Cards' : 'Total Entries'} value={totalEntries} />
             </div>
+            {ownOnly && (
+                <p className="text-sm text-muted" role="note" data-testid="props-stats-own-only">
+                    These numbers count your cards only. The stats for the whole pool show when picks lock.
+                </p>
+            )}
 
             <div className="grid gap-6">
                 {questions.map((q, qIdx) => {

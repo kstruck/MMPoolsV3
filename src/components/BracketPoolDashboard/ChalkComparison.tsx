@@ -129,7 +129,7 @@ export const ChalkComparison: React.FC<ChalkComparisonProps> = ({ tournament, us
         <div className="space-y-6">
             <div className="bg-card border border-line rounded-xl p-6 shadow-card relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                    <span className="text-8xl font-display font-extrabold italic">CHALK</span>
+                    <span className="text-8xl font-poster font-extrabold italic">CHALK</span>
                 </div>
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>

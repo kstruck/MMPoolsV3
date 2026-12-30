@@ -1,5 +1,6 @@
+import { safeHttpUrl, venmoProfileUrl } from '@shared/safeUrl';
 import { OverlayRoot } from '../ui/OverlayRoot';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Loader, Shield, Edit2, Lock, Zap, HelpCircle, ExternalLink, Check, Copy, Heart, DollarSign } from 'lucide-react';
 
@@ -10,6 +11,7 @@ import { PoolTimer } from '../PoolTimer';
 import { Grid } from '../Grid';
 import { AuditLog } from '../AuditLog';
 import { AICommissioner } from '../AICommissioner';
+import type { PoolBilling } from '../../types';
 import { PaymentSuccessBanner } from '../billing/PaymentSuccessBanner';
 import { AddonUpgradeButton } from '../billing/AddonUpgradeButton';
 import { SquaresScoreStrip, SquaresFactChips, FactChip, SquaresInfoTabs } from '../squares/SquaresPageParts';
@@ -66,12 +68,21 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
     const [pool, setPool] = useState<Pool | null>(null);
     const [isFetchingPool, setIsFetchingPool] = useState(true);
 
+    // The app-wide public pool list, read when the subscription starts and NOT a
+    // dependency of it. That list gets a new identity whenever any public pool
+    // changes. As a dependency it put a private pool (never in the list) back to
+    // "Loading Pool...", which unmounted the dashboard and lost unsaved input.
+    // Same fix as `AdminRoute`.
+    const poolsRef = useRef(pools);
+    useEffect(() => {
+        poolsRef.current = pools;
+    }, [pools]);
+
     useEffect(() => {
         if (!id) return;
 
         // Optimistically set from global cache if available to prevent flash
-        // We do not add pools to default dependency to avoid re-subscribing on every global update
-        const cached = pools.find(p => p.id === id || ('slug' in p && p.slug === id) || ('urlSlug' in p && p.urlSlug === id));
+        const cached = poolsRef.current.find(p => p.id === id || ('slug' in p && p.slug === id) || ('urlSlug' in p && p.urlSlug === id));
         if (cached) {
             setPool(cached);
             setIsFetchingPool(false);
@@ -84,7 +95,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             setIsFetchingPool(false);
         });
         return () => unsubscribe();
-    }, [id, pools]);
+    }, [id]);
 
     // State for winners
     const [winners, setWinners] = useState<Winner[]>([]);
@@ -212,6 +223,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 a payment that pool never received. */}
             <PaymentSuccessBanner
                 key={pool.id}
+                receipt={isManager ? (pool as { billing?: PoolBilling }).billing : undefined}
                 status={(pool as { billing?: { status?: BillingStatus } }).billing?.status}
             />
             {node}
@@ -289,7 +301,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
         <div className="min-h-screen bg-page flex items-center justify-center p-4">
             <div className="bg-card border border-line rounded-xl p-8 max-w-md w-full text-center shadow-card">
                 <div className="w-16 h-16 bg-page rounded-full flex items-center justify-center mx-auto mb-6 border border-line"><Lock size={32} className="text-gold-500" /></div>
-                <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-2">Password Protected</h2>
+                <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-2">Password Protected</h2>
                 <p className="text-muted mb-6 font-body">This pool is private. Please enter the password to view it.</p>
                 {passwordError && <div role="alert" className="bg-brandred-600/10 border border-brandred-600/30 text-brandred-500 p-3 rounded-lg text-sm mb-4 font-body">{passwordError}</div>}
                 <div className="flex gap-2">
@@ -487,36 +499,11 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             return { success: false, message: msg };
         }
 
-        // Email Confirmation Trigger (Client Side for now per original App.tsx)
-        if ((squaresPool.emailConfirmation === 'Email Confirmation' || squaresPool.emailConfirmation === 'true') && details.email) {
-            const p = pool as { ownerId?: string; managerUid?: string };
-            const ownerId = p.ownerId || p.managerUid;
-            import('../../services/emailService').then(({ emailService }) => {
-                emailService.sendConfirmation(
-                    squaresPool.name,
-                    ids.map(id => ({ id, cost: squaresPool.costPerSquare })),
-                    details.email!,
-                    normalizedName,
-                    squaresPool.id,
-                    {
-                        ruleVariations: squaresPool.ruleVariations,
-                        charity: squaresPool.charity,
-                        costPerSquare: squaresPool.costPerSquare,
-                        payouts: squaresPool.payouts
-                    },
-                    ownerId,
-                    squaresPool.paymentHandles
-                ).catch(err => logger.error('[PoolRoute] Email failed', err));
-            }).catch(err => logger.error('[PoolRoute] Failed to import emailService', err));
-        }
-
+        // The confirmation email is sent by the server (reserveSquares).
         return { success: true };
     };
 
     const handleJoinWaitlist = async (name: string, email: string) => {
-        if (squaresPool.waitlist?.some(w => w.email.toLowerCase() === email.toLowerCase())) {
-            return { success: false, message: 'You are already on the waitlist!' };
-        }
         try {
             await dbService.joinWaitlist(squaresPool.id, { email, name, timestamp: Date.now() });
             return { success: true, message: 'You have been added to the waitlist!' };
@@ -554,7 +541,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                             <img src={squaresPool.branding.logoUrl} className="h-10 sm:h-16 w-auto object-contain drop-shadow-lg" alt="Pool Logo" />
                         )}
                         <div className="min-w-0">
-                            <h1 className="text-xl sm:text-3xl font-display font-extrabold uppercase tracking-[0.02em] leading-tight text-[color:var(--text)] text-balance">{squaresPool.name}</h1>
+                            <h1 className="text-xl sm:text-3xl font-poster font-extrabold uppercase tracking-[0.02em] leading-tight text-[color:var(--text)] text-balance">{squaresPool.name}</h1>
                             <button onClick={() => setShowAudit(true)} className="mt-1 bg-gold-500/10 hover:bg-gold-500/20 text-gold-600 border border-gold-500/30 text-[10px] font-display font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors duration-150">
                                 <Shield size={10} className="fill-gold-400/20" /> Fully Auditable
                             </button>
@@ -578,7 +565,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 {/* Latest Winner Banner */}
                 {latestWinner && (
                     <div className="flex justify-center">
-                        <div className="bg-[#FBF3E0] border border-[#EAD9A8] rounded-full px-4 sm:px-8 py-2 text-gold-700 font-display font-bold tracking-[0.12em] uppercase shadow-card flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                        <div className="bg-[#ffe1cc] border border-[#ffc7a5] rounded-full px-4 sm:px-8 py-2 text-gold-700 font-display font-bold tracking-[0.12em] uppercase shadow-card flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
                             <DollarSign size={16} /> In The Money: <span className="text-ink text-base sm:text-lg">{latestWinner}</span> <DollarSign size={16} />
                         </div>
                     </div>
@@ -622,8 +609,6 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                             gameState={squaresPool}
                             onClaimSquares={handleClaimSquares}
                             winners={winners}
-                            highlightHomeDigit={getLastDigit(squaresPool.scores.current?.home ?? 0)}
-                            highlightAwayDigit={getLastDigit(squaresPool.scores.current?.away ?? 0)}
                             currentUser={user}
                             onLogin={() => handleLocalAuth('login')}
                             onCreateClaimCode={(k) => dbService.createClaimCode(squaresPool.id, k)}
@@ -653,7 +638,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                     <div className="flex justify-between items-center text-sm border-b border-line pb-2 mb-2 mt-2"><span className="text-[color:var(--text)] font-bold font-body">Net Prize Pool</span><span className="text-gold-600 font-display font-bold text-lg num" data-testid="net-prize-pool">{formatPrize(pot.net)}</span></div>
                                     <div className="space-y-1 mt-2">
                                         {quarterlyPayouts.map((card) => (
-                                            <div key={card.period} className="flex justify-between items-center text-sm border-b border-line/50 pb-2 last:border-0">
+                                            <div key={card.period} className="flex justify-between items-center text-sm border-b border-line pb-2 last:border-0">
                                                 <span className="text-muted font-bold font-body">{card.label} <span className="text-faint font-normal num">({(squaresPool as GameState).payouts[card.period as keyof typeof squaresPool.payouts]}%)</span></span>
                                                 <span className="text-[color:var(--text)] font-bold num">{formatPrize(card.prize)}</span>
                                             </div>
@@ -697,7 +682,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                 <div className="space-y-4 w-full">
                                     {(squaresPool.paymentHandles?.venmo || squaresPool.paymentHandles?.zelle) ? (
                                         <div className="flex flex-col gap-2">
-                                            {squaresPool.paymentHandles?.venmo && <a href={`https://venmo.com/u/${squaresPool.paymentHandles.venmo.replace('@', '')}`} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 min-h-[44px] rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">Venmo: {squaresPool.paymentHandles.venmo} <ExternalLink size={14} /></a>}
+                                            {squaresPool.paymentHandles?.venmo && <a href={venmoProfileUrl(squaresPool.paymentHandles.venmo)} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 min-h-[44px] rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">Venmo: {squaresPool.paymentHandles.venmo} <ExternalLink size={14} /></a>}
                                             {squaresPool.paymentHandles?.zelle && <div className="bg-page border border-line text-[color:var(--text)] px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-2 justify-center w-full font-body">Zelle: {squaresPool.paymentHandles.zelle} <button aria-label="Copy Zelle handle" onClick={() => { navigator.clipboard.writeText(squaresPool.paymentHandles?.zelle || ''); setZelleCopied(true); setTimeout(() => setZelleCopied(false), 2000); }} className="ml-2 bg-card hover:bg-surface p-1.5 rounded transition-colors duration-150 border border-line">{zelleCopied ? <Check size={14} className="text-[#0F7B4A]" /> : <Copy size={14} className="text-muted opacity-80" />}</button></div>}
                                         </div>
                                     ) : <div className="text-faint text-xs italic font-body">No digital payment methods configured.</div>}
@@ -721,7 +706,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                         <div className="absolute top-0 right-0 p-4 opacity-10"><Heart size={80} className="text-gold-500" /></div>
                         <div className="relative z-10">
                             <div className="flex items-center gap-2 mb-2"><div className="bg-gold-500/20 p-1.5 rounded-lg"><Heart size={18} className="text-gold-600" /></div><h3 className="text-sm font-display font-bold text-[color:var(--text)] uppercase tracking-[0.08em]">Proudly Supporting</h3></div>
-                            <h2 className="text-2xl font-display font-bold uppercase text-gold-600 mb-1 leading-tight">{squaresPool.charity.name}</h2>
+                            <h2 className="text-2xl font-poster font-bold uppercase text-gold-600 mb-1 leading-tight">{squaresPool.charity.name}</h2>
                             <span className="text-2xl font-display font-bold text-[color:var(--text)] num" data-testid="charity-amount">{formatPrize(pot.charity)}</span>
                         </div>
                     </div>
@@ -732,11 +717,11 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
             <div className="max-w-[1600px] mx-auto px-4 grid grid-cols-1 xl:grid-cols-2 gap-8 items-start mb-8">
                 <div className="border border-gold-500/30 rounded-xl p-0 overflow-hidden">
                     <div className="bg-page p-4 border-b border-line flex items-center gap-2"><h3 className="text-gold-600 font-display font-bold uppercase tracking-[0.05em] text-sm">If {squaresPool.awayTeam} scores next...</h3></div>
-                    <div className="bg-card p-4 space-y-4">{awayPredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line/50 pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
+                    <div className="bg-card p-4 space-y-4">{awayPredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
                 </div>
                 <div className="border border-gold-500/30 rounded-xl p-0 overflow-hidden">
                     <div className="bg-page p-4 border-b border-line flex items-center gap-2"><h3 className="text-gold-600 font-display font-bold uppercase tracking-[0.05em] text-sm">If {squaresPool.homeTeam} scores next...</h3></div>
-                    <div className="bg-card p-4 space-y-4">{homePredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line/50 pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
+                    <div className="bg-card p-4 space-y-4">{homePredictions.map(pred => <div key={pred.points} className="flex justify-between items-center border-b border-line pb-2"><div><span className="block text-[color:var(--text)] font-bold text-sm num">+{pred.points}</span><span className="text-[10px] text-faint num">Digit: {pred.newDigit}</span></div><span className="text-[color:var(--text)] font-bold text-sm font-body">{pred.owner}</span></div>)}</div>
                 </div>
             </div>
 
@@ -960,7 +945,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                         <div className="flex gap-3">
                                             <div className="shrink-0 w-1 bg-navy-700 rounded-full"></div>
                                             <div>
-                                                <p className="font-display font-bold uppercase text-navy-700 dark:text-[#9FB0CC] text-sm">4 Number Sets</p>
+                                                <p className="font-display font-bold uppercase text-navy-700 dark:text-[#c9c4b5] text-sm">4 Number Sets</p>
                                                 <p className="text-muted text-xs font-body">New numbers are generated for each quarter (Q1, Half, Q3, Final). This increases randomness and fairness.</p>
                                             </div>
                                         </div>
@@ -1013,7 +998,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                                     <div>
                                         <h4 className="text-gold-600 font-display font-bold text-sm uppercase tracking-[0.05em]">Fundraiser Pool</h4>
                                         <p className="text-[color:var(--text)] text-sm mb-1 font-body"><span className="font-bold num">{squaresPool.charity.percentage}%</span> of all proceeds go directly to <span className="font-bold">{squaresPool.charity.name}</span>.</p>
-                                        {squaresPool.charity.url && <a href={squaresPool.charity.url} target="_blank" rel="noreferrer" className="text-xs text-gold-600 hover:text-gold-500 underline font-body">Learn more about this cause</a>}
+                                        {safeHttpUrl(squaresPool.charity.url) && <a href={safeHttpUrl(squaresPool.charity.url)!} target="_blank" rel="noreferrer" className="text-xs text-gold-600 hover:text-gold-500 underline font-body">Learn more about this cause</a>}
                                     </div>
                                 </div>
                             )}

@@ -24,17 +24,17 @@ export const PoolTypeGate: React.FC<{ type?: PoolType; children: React.ReactNode
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-8 text-center">
-      <div className="p-4 bg-slate-800 rounded-2xl border border-slate-700 mb-6 text-slate-400">
+    <div className="min-h-screen bg-page text-[color:var(--text)] flex flex-col items-center justify-center p-8 text-center">
+      <div className="p-4 bg-cream rounded-2xl border border-line mb-6 text-muted">
         <Lock size={40} />
       </div>
-      <h1 className="text-2xl font-black text-white mb-2">This pool type is temporarily unavailable</h1>
-      <p className="text-slate-400 max-w-md mb-8">
+      <h1 className="text-2xl font-black text-[color:var(--text)] mb-2">This pool type is temporarily unavailable</h1>
+      <p className="text-muted max-w-md mb-8">
         The site administrator has paused new {resolved.replace(/_/g, ' ')} pools. Please check back soon.
       </p>
       <button
         onClick={() => navigate('/create-pool')}
-        className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-colors"
+        className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-navy-900 font-bold rounded-xl transition-colors"
       >
         Back to pool types
       </button>

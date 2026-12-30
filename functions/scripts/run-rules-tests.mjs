@@ -41,7 +41,13 @@ process.chdir(repoRoot);
 // only does its job when it tracks the real number.
 // 14 as of PLAN-SPLIT-POT-SETTLEMENT (poolSettlement.rules.test.mjs).
 // 15 as of PLAN-SQUARES-SERVER-FIELDS (squaresServerFields.rules.test.mjs).
-const MIN_FILES = 16; // 16 as of PLAN-PLAYOFF-CHALLENGE-READY (playoffServerFields.rules.test.mjs)
+// 17 as of PLAN-SIDE-HUSTLE-READY (propCards.rules.test.mjs).
+// 18 as of PLAN-PLAYOFF-CHALLENGE-READY PR 3 (playoffPicks.rules.test.mjs).
+// 19 as of PLAN-PROPS-AI-GRADE-SUGGEST (propGradeUsage.rules.test.mjs).
+// 20 as of PLAN-USERS-CREATE-ENTITLEMENT-GUARD (usersEntitlementFields.rules.test.mjs).
+// Both branches said 19, each for its own file; the merge recounted the folder.
+// 22 as of PLAN-SECURITY-HARDENING (userProfileFields, clientWritePayloads).
+const MIN_FILES = 23;
 // Every test file initialises rules-unit-testing with this project id.
 const PROJECT_ID = 'gridiron-gamble-uzuqo';
 const host = process.env.FIRESTORE_EMULATOR_HOST;

@@ -133,7 +133,7 @@ export function buildPickConfirmationEmail(input: PickConfirmationInput): { subj
     const name = escapeHtml(input.recipientName || 'there');
 
     const side = (team: string, picked: boolean) => picked
-        ? `<strong style="color: #4f46e5;">${escapeHtml(team)}</strong>`
+        ? `<strong style="color: #c24208;">${escapeHtml(team)}</strong>`
         : escapeHtml(team);
 
     const pickBlocks = rows.map(r => {
@@ -144,10 +144,10 @@ export function buildPickConfirmationEmail(input: PickConfirmationInput): { subj
             ? `<div style="font-size: 13px; color: #64748b; margin-top: 2px;">${escapeHtml(r.kickoff)}</div>`
             : '';
         const points = r.points !== undefined
-            ? ` <span style="font-weight: normal; color: #4f46e5;">· ${r.points} ${r.points === 1 ? 'point' : 'points'}</span>`
+            ? ` <span style="font-weight: normal; color: #c24208;">· ${r.points} ${r.points === 1 ? 'point' : 'points'}</span>`
             : '';
         return `
-        <div style="background-color: #f8fafc; border-left: 4px solid #4f46e5; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px 0;">
+        <div style="background-color: #f8fafc; border-left: 4px solid #ff510e; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px 0;">
             <div style="font-size: 16px; font-weight: bold; color: #0f172a;">${escapeHtml(r.pick)}${points}</div>
             ${game}
             ${kickoff}

@@ -56,7 +56,6 @@ const h = vi.hoisted(() => {
 
     function makeQuery(rows: Array<{ id: string; data: Record<string, unknown> }>, opts: { collection?: string } = {}) {
         const qs = { limit: Infinity, startAfter: undefined as string | undefined };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const q: any = {
             orderBy: () => q,
             select: () => q,
@@ -81,7 +80,6 @@ const h = vi.hoisted(() => {
         return q;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function makeDocRef(id: string): any {
         return {
             id,
@@ -94,7 +92,6 @@ const h = vi.hoisted(() => {
         };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const firestoreFactory: any = () => ({
         doc: (path: string) => ({
             get: async () => {
@@ -167,7 +164,6 @@ import { confirmedSuperAdminHttp } from "../lib/confirmedRole";
 import { backfillPoolsCore, ENTRY_SCAN_CAP, MAX_POOLS_PER_RUN, WRITE_BUDGET_PER_RUN } from "../backfill";
 import { recomputeSiteAverages, SITE_AVERAGES_MAX_PAGES, SITE_AVERAGES_PAGE_SIZE } from "../siteAverages";
 import { simulateGameUpdateSchema } from "../schemas/scoreUpdates";
-import { generateTestScenarioSchema, validateTestResultsSchema } from "../schemas/aiTesting";
 import { refreshExpertProfilesSchema } from "../expertProfiles";
 import { backfillPoolsSchema } from "../schemas/noInputAdmin";
 import { fixParticipantIdsSchema } from "../schemas/poolOps";
@@ -289,15 +285,6 @@ describe("Phase 2: schemas kill the null-payload crash class", () => {
         expect(guardAt).toBeLessThan(destructureAt);
     });
 
-    it("aiTesting schemas: null and junk are invalid-argument shapes, bounds hold", () => {
-        expect(generateTestScenarioSchema.safeParse(null).success).toBe(false);
-        expect(generateTestScenarioSchema.safeParse({ poolType: "SQUARES" }).success).toBe(true);
-        expect(generateTestScenarioSchema.safeParse({ poolType: "x".repeat(65) }).success).toBe(false);
-        expect(validateTestResultsSchema.safeParse({ scenario: { poolType: "SQUARES" }, testResult: {} }).success).toBe(true);
-        expect(validateTestResultsSchema.safeParse({ scenario: {}, testResult: {} }).success).toBe(false); // poolType required
-        expect(validateTestResultsSchema.safeParse({ scenario: [], testResult: {} }).success).toBe(false);
-    });
-
     it("refreshExpertProfiles: NaN can no longer reach the recompute", () => {
         expect(refreshExpertProfilesSchema.safeParse({ season: "2026", seasonType: "x" }).success).toBe(false);
         const ok = refreshExpertProfilesSchema.safeParse({ season: 2026 });
@@ -395,12 +382,10 @@ describe("Phase 3: source pins — every migrated site resolves claim+doc", () =
         expect(code("poolOps.ts")).toMatch(/const claimRole = await confirmedAdminClaim\(request\);\s*\n\s*const simRunId = simRunIdForCreate/);
     });
 
-    it("both privileged HTTP endpoints confirm the role and keep 401/403 boundaries separate", () => {
-        for (const f of ["debug.ts", "userManagement.ts"]) {
-            const src = code(f);
-            expect(src, f).toMatch(/await confirmedSuperAdminHttp\(decoded\)/);
-            expect(src, f).not.toMatch(/decoded\.role !== 'SUPER_ADMIN'/);
-        }
+    it("the privileged HTTP endpoint confirms the role and keeps 401/403 boundaries separate", () => {
+        const src = code("userManagement.ts");
+        expect(src).toMatch(/await confirmedSuperAdminHttp\(decoded\)/);
+        expect(src).not.toMatch(/decoded\.role !== 'SUPER_ADMIN'/);
     });
 });
 

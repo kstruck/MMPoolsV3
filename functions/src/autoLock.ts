@@ -9,7 +9,10 @@ import { autoLockVerdict } from "./lib/heartbeatVerdicts";
 import { isUsableAxis } from "./lib/squaresGame";
 import { randomInt } from "crypto";
 import { SQUARES_LOCK_LEAD_MS } from "./shared/squaresDefaults";
-import { playoffLockDue, playoffSeasonFor } from "./shared/playoffRules";
+import { playoffLockDue, playoffPicksClosed, playoffSeasonFor } from "./shared/playoffRules";
+import { readPlayoffPicks, revealPlayoffPicks } from "./lib/playoffPicks";
+import { playoffRevealUpdate } from "./lib/playoffSeason";
+import { propLockDue } from "./shared/propsRules";
 
 const db = admin.firestore();
 
@@ -108,14 +111,29 @@ export const autoLockPools = functions.scheduler.onSchedule(
             .where("season", "==", playoffSeasonFor(now))
             .get();
 
-        console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools, ${playoffSnapshot.size} unlocked NFL_PLAYOFFS pools`);
+        // Query stand-alone PROPS pools: they lock at the root-level
+        // `lockDate` too (PLAN-SIDE-HUSTLE-READY item 3). Two EQUALITY
+        // filters, so no composite index; the lock time is compared below.
+        //
+        // What bounds it: a pool leaves this set the minute it is locked, and
+        // every pool made from now on has a lock time, so the set is the pools
+        // still open for cards. A pool from before lock times existed has no
+        // `lockDate`; while its commissioner leaves it unlocked it stays in
+        // the set and is read each run. There is no season to filter on, and
+        // a `lockDate <=` range filter here would need a composite index.
+        const propsSnapshot = await db.collection("pools")
+            .where("type", "==", "PROPS")
+            .where("isLocked", "==", false)
+            .get();
+
+        console.log(`[AutoLock] Found ${squaresSnapshot.size} SQUARES pools, ${bracketSnapshot.size} BRACKET pools, ${playoffSnapshot.size} unlocked NFL_PLAYOFFS pools, ${propsSnapshot.size} unlocked PROPS pools`);
 
         // Collect the pools that are actually due (lockAt within 30s), then lock
         // them with bounded concurrency below.
         const duePools: GameState[] = [];
 
         for (const doc of squaresSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const raw = pool.reminders?.lock?.lockAt;
             if (!raw) continue;
             const lockAtNum = toMillis(raw);
@@ -128,7 +146,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         }
 
         for (const doc of bracketSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const raw = (pool as any).lockAt;
             if (!raw) continue;
             const lockAtNum = toMillis(raw);
@@ -141,7 +159,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         }
 
         for (const doc of playoffSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const lockDate: unknown = doc.get('lockDate');
             const verdict = playoffLockDue(lockDate, now);
             if (verdict === 'invalid') {
@@ -152,14 +170,49 @@ export const autoLockPools = functions.scheduler.onSchedule(
             }
         }
 
+        for (const doc of propsSnapshot.docs) {
+            const pool = { ...doc.data(), id: doc.id } as GameState;
+            const lockDate: unknown = doc.get('lockDate');
+            const verdict = propLockDue(lockDate, now);
+            if (verdict === 'invalid') {
+                invalidDeadlines++;
+                console.warn(`[AutoLock] Invalid lockDate for PROPS pool ${pool.id}:`, lockDate);
+            } else if (verdict === 'due') {
+                duePools.push(pool);
+            }
+        }
+
         console.log(`[AutoLock] Locking ${duePools.length} due pool(s) with bounded concurrency`);
-        const failed = await lockAllWithConcurrency(duePools);
+        let failed = await lockAllWithConcurrency(duePools);
+
+        // PLAYOFF PICKS STILL TO REVEAL (PLAN-PLAYOFF-CHALLENGE-READY PR 3).
+        // The lock above reveals a pool's picks in its own transaction, and
+        // so does the pool trigger when a commissioner locks. This is the
+        // repair for a reveal that did not happen: a trigger that failed, or
+        // a pool closed some other way. Three EQUALITY filters, so no
+        // composite index. A pool leaves this set when it is revealed.
+        const unrevealedSnapshot = await db.collection("pools")
+            .where("type", "==", "NFL_PLAYOFFS")
+            .where("season", "==", playoffSeasonFor(now))
+            .where("picksRevealed", "==", false)
+            .get();
+        let revealsDue = 0;
+        for (const doc of unrevealedSnapshot.docs) {
+            if (!playoffPicksClosed(doc.data(), now)) continue;
+            revealsDue++;
+            try {
+                if (await revealPlayoffPicks(doc.ref)) console.log(`[AutoLock] Revealed picks: ${doc.id}`);
+            } catch (e) {
+                failed++;
+                console.error(`[AutoLock] Failed to reveal picks for pool ${doc.id}:`, e);
+            }
+        }
 
         console.log(`[AutoLock] Completed auto-lock check`);
         // A pool that failed to lock leaves picks OPEN past its deadline. The
         // per-pool catch stops one failure taking the batch down, which meant a
         // run where none of the due pools locked still reported healthy.
-        return autoLockVerdict({ duePools: duePools.length, failed, invalidDeadlines });
+        return autoLockVerdict({ duePools: duePools.length + revealsDue, failed, invalidDeadlines });
     } catch (error) {
         // Caught so a scheduled run cannot become an unhandled rejection — but
         // NO pool was locked, and this job runs every minute on the path that
@@ -242,7 +295,18 @@ export async function executeAutoLock(pool: GameState): Promise<boolean> {
             }
             // PROPS and NFL_PLAYOFFS just use isLocked: true
 
+            // A Playoff Challenge pool's picks go on the pool document in the
+            // same transaction as the lock (lib/playoffPicks.ts). The read is
+            // here because a transaction does all its reads before its writes.
+            const revealArgs = type === 'NFL_PLAYOFFS' && currentPool.picksRevealed !== true
+                ? playoffRevealUpdate(currentPool, await readPlayoffPicks(t, poolRef)).args
+                : [];
+
             t.update(poolRef, updates);
+            if (revealArgs.length > 0) {
+                const [field, value, ...rest] = revealArgs;
+                t.update(poolRef, field as string, value, ...rest);
+            }
 
             // Generic Audit Log
             await writeAuditEvent({

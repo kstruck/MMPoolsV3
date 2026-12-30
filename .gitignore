@@ -25,10 +25,11 @@ dist-ssr
 
 # Security
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# Every env file, at any depth, except the empty template and the emulator-only
+# e2e settings.
+.env.*
+!.env.example
+!.env.e2e
 # Prod admin keys — the census script documents scripts/service-account.json as
 # a legacy credential location; a key dropped there must never be committable.
 scripts/service-account.json

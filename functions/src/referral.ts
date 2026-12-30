@@ -78,6 +78,10 @@ export const generateReferralToken = validated(
     // _input.userId is accepted for wire compatibility and deliberately unused —
     // the token owner is the AUTHENTICATED caller, never a client-supplied id.
     const uid = request.auth!.uid;
+    // One token per person. Every call used to create another document.
+    const existing = await db.collection('referralTokens').where('uid', '==', uid).limit(1).get();
+    if (!existing.empty) return { token: existing.docs[0].id };
+
     const token = crypto.randomBytes(16).toString('hex');
 
     await db.collection('referralTokens').doc(token).set({

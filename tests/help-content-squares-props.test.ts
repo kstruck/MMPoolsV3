@@ -382,6 +382,7 @@ describe('T13 — copy that names a default matches the code', () => {
     const base = {
       type: 'PROPS' as const,
       name: 'Card pool',
+      lockDate: 1_900_000_000_000,
       props: { cost: 5, maxCards: 1, questions: [] },
     };
     expect(propsCreateInputSchema.safeParse(base).success).toBe(true);

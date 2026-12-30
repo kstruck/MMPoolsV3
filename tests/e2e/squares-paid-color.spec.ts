@@ -46,7 +46,9 @@ test.describe('Squares grid colours', () => {
     // inherited dark colour on the dark square.
     const nameColour = (i: number) => page.getByTestId(`square-${i}`).locator('.line-clamp-2')
       .evaluate((el) => getComputedStyle(el).color);
-    expect(await nameColour(1)).toBe('rgb(230, 206, 150)');   // gold-300, unpaid
+    // Melee Kit (2026-12): the `gold-300` token is now light orange #ffa27a
+    // (was #E6CE96). Still a defined shade, still light on the dark square.
+    expect(await nameColour(1)).toBe('rgb(255, 162, 122)');   // gold-300, unpaid
     expect(await nameColour(0)).toBe('rgb(255, 255, 255)');   // white, paid
 
     // The legend says so too.

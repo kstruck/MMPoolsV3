@@ -4,12 +4,12 @@ import { Tag, type SportType } from './Tag';
 import { Badge, type BadgeStatus } from './Badge';
 
 const HEADER_BG: Record<SportType, string> = {
-    nfl: 'bg-navy-800',
-    ncaa: 'bg-gold-foil',
-    squares: 'bg-brandred-600',
-    survivor: 'bg-navy-950',
-    margin: 'bg-navy-950',
-    props: 'bg-navy-950',
+    nfl: 'bg-navy-900',
+    ncaa: 'bg-[#ffe1cc]',
+    squares: 'bg-gold-500',
+    survivor: 'bg-navy-900',
+    margin: 'bg-navy-900',
+    props: 'bg-navy-900',
 };
 
 export interface PoolCardFigure {
@@ -42,7 +42,7 @@ export const PoolCard: React.FC<PoolCardProps> = ({
     <div
         className={cn(
             'rounded-2xl border border-line bg-card shadow-card overflow-hidden',
-            'transition-ui duration-150 fine:hover:-translate-y-1 hover:shadow-card-hover',
+            'transition-ui duration-150 fine:hover:-translate-y-[3px] hover:border-[color:var(--text)]',
             className
         )}
         {...props}
@@ -51,7 +51,7 @@ export const PoolCard: React.FC<PoolCardProps> = ({
             <Tag
                 sport={sport}
                 className={
-                    sport === 'ncaa'
+                    sport === 'ncaa' || sport === 'squares'
                         ? 'border-[1.5px] border-navy-900/25 bg-transparent text-navy-900'
                         : 'border-[1.5px] border-white/30 bg-transparent text-white dark:border-white/30 dark:text-white'
                 }
@@ -59,7 +59,7 @@ export const PoolCard: React.FC<PoolCardProps> = ({
             {status && <Badge status={status} />}
         </div>
         <div className="p-5">
-            <h3 className="font-display font-bold uppercase text-[23px] leading-[0.95] text-[color:var(--text)]">
+            <h3 className="font-poster uppercase text-[26px] leading-none text-[color:var(--text)]">
                 {title}
             </h3>
             {meta && <p className="mt-1 font-body text-sm text-muted">{meta}</p>}
@@ -72,10 +72,10 @@ export const PoolCard: React.FC<PoolCardProps> = ({
                             </div>
                             <div
                                 className={cn(
-                                    'font-display font-bold text-[24px] leading-tight num',
+                                    'font-body font-bold text-[22px] leading-tight num',
                                     f.tone === 'gold'
                                         ? 'text-gold-700 dark:text-gold-400'
-                                        : 'text-navy-800 dark:text-[color:var(--text)]'
+                                        : 'text-[color:var(--text)]'
                                 )}
                             >
                                 {f.value}

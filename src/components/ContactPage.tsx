@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Mail, MessageSquare, CheckCircle, AlertCircle, Phone, MapPin, Clock, Rocket } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
-import { emailService } from '../services/emailService';
+import { sendContactMessage, contactErrorText, CONTACT_LIMITS } from '../services/contactService';
 import { logger } from '../utils/logger';
 import type { User } from '../types';
 import { Input, Select, FieldLabel, Checkbox, Button } from './ui';
@@ -41,31 +41,26 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+    const [errorText, setErrorText] = useState('');
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
         setStatus('idle');
         try {
-            const body = `Contact Form Submission\n\nName: ${formData.name}\nEmail: ${formData.email}\nSubject: ${formData.subject}\n\nMessage:\n${formData.message}\n\n---\nSent via March Melee Pools Contact Page`;
-            await emailService.sendEmail(
-                'support@marchmeleepools.com',
-                `Contact: ${formData.subject}`,
-                body,
-                undefined,
-                { replyTo: formData.email }
-            );
-            if (formData.sendCopy) {
-                await emailService.sendEmail(
-                    formData.email,
-                    `Copy of your message: ${formData.subject}`,
-                    `Hi ${formData.name},\n\nThanks for reaching out to March Melee Pools! Here's a copy of your message:\n\n${body}\n\nWe typically respond within 48 business hours.\n\n— The March Melee Team`
-                );
-            }
+            await sendContactMessage({
+                source: 'contact',
+                name: formData.name,
+                email: formData.email,
+                topic: formData.subject,
+                message: formData.message,
+                sendCopy: formData.sendCopy,
+            });
             setStatus('success');
             setFormData({ name: '', email: '', subject: '', message: '', sendCopy: false });
         } catch (err) {
             logger.error('ContactPage submit error:', err);
+            setErrorText(contactErrorText(err));
             setStatus('error');
         } finally {
             setIsSubmitting(false);
@@ -82,18 +77,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
             <main className="flex-1">
                 {/* Hero band — navy chrome (always dark) */}
-                <div className="relative overflow-hidden bg-gradient-to-b from-navy-900 to-navy-950 border-b border-[rgba(230,206,150,0.16)]">
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(230,206,150,0.10),transparent)]" />
+                <div className="relative overflow-hidden bg-navy-950 border-b border-[rgba(250,245,233,0.16)]">
                     <div className="relative max-w-4xl mx-auto px-6 py-20 text-center">
                         <div className="inline-flex items-center gap-2 bg-gold-500/10 border border-gold-500/25 rounded-full px-4 py-1.5 mb-6">
                             <MessageSquare size={14} className="text-gold-400" />
                             <span className="font-display font-bold uppercase text-xs tracking-[0.16em] text-gold-400">Get In Touch</span>
                         </div>
-                        <h1 className="font-display font-extrabold uppercase text-5xl md:text-6xl text-white mb-4 leading-[0.9]">
+                        <h1 className="font-poster font-extrabold uppercase text-5xl md:text-6xl text-white mb-4 leading-[0.9]">
                             We'd love to<br />
                             <span className="text-gold-400">hear from you.</span>
                         </h1>
-                        <p className="text-lg font-body text-[#9FB0CC] max-w-xl mx-auto">
+                        <p className="text-lg font-body text-[#c9c4b5] max-w-xl mx-auto">
                             Questions, feedback, or partnership inquiries — we're real people who read every message.
                         </p>
                     </div>
@@ -116,7 +110,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                 </a>
                                 <div className="flex items-start gap-3">
                                     <div className="w-9 h-9 bg-navy-600/15 border border-line rounded-lg flex items-center justify-center shrink-0">
-                                        <Clock size={16} className="text-navy-700 dark:text-[#9FB0CC]" />
+                                        <Clock size={16} className="text-navy-700 dark:text-[#c9c4b5]" />
                                     </div>
                                     <div>
                                         <p className="font-display font-bold uppercase text-xs tracking-[0.08em] text-faint">Response Time</p>
@@ -134,7 +128,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                 </div>
                                 <div className="flex items-start gap-3">
                                     <div className="w-9 h-9 bg-navy-600/15 border border-line rounded-lg flex items-center justify-center shrink-0">
-                                        <Phone size={16} className="text-navy-700 dark:text-[#9FB0CC]" />
+                                        <Phone size={16} className="text-navy-700 dark:text-[#c9c4b5]" />
                                     </div>
                                     <div>
                                         <p className="font-display font-bold uppercase text-xs tracking-[0.08em] text-faint">SMS / Text</p>
@@ -155,25 +149,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
                     {/* Contact Form */}
                     <div className="lg:col-span-2">
-                        {status === 'success' && (
-                            <div className="mb-6 bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-xl p-5 flex items-start gap-3">
-                                <CheckCircle className="text-[#0F7B4A] dark:text-emerald-400 shrink-0 mt-0.5" size={20} />
-                                <div>
-                                    <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message sent!</h3>
-                                    <p className="text-sm text-muted">We'll get back to you within 48 business hours. Check your inbox for a confirmation.</p>
-                                </div>
-                            </div>
-                        )}
-                        {status === 'error' && (
-                            <div role="alert" className="mb-6 bg-brandred-600/15 border border-brandred-600/35 rounded-xl p-5 flex items-start gap-3">
-                                <AlertCircle className="text-brandred-500 shrink-0 mt-0.5" size={20} />
-                                <div>
-                                    <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Something went wrong</h3>
-                                    <p className="text-sm text-muted">Please try again or email us directly at support@marchmeleepools.com.</p>
-                                </div>
-                            </div>
-                        )}
-
+                        <section data-guide="P24" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                            <h2 className="font-display font-bold uppercase text-xl">Where should I send my question?</h2>
+                            <p className="mt-3 leading-relaxed">Ask your commissioner about entry fees, invitations and prizes. For a site issue, include the page, device, time and error message below. Omit passwords, payment details and private links.</p>
+                        </section>
                         <form
                             onSubmit={handleSubmit}
                             className="bg-card border border-line rounded-2xl p-8 space-y-5"
@@ -185,6 +164,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                     </FieldLabel>
                                     <Input
                                         id="contact-name"
+                                        maxLength={CONTACT_LIMITS.name}
                                         type="text"
                                         required
                                         value={formData.name}
@@ -198,6 +178,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                     </FieldLabel>
                                     <Input
                                         id="contact-email"
+                                        maxLength={CONTACT_LIMITS.email}
                                         type="email"
                                         required
                                         value={formData.email}
@@ -230,6 +211,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                 </FieldLabel>
                                 <textarea
                                     id="contact-message"
+                                    maxLength={CONTACT_LIMITS.message}
                                     required
                                     rows={7}
                                     value={formData.message}
@@ -239,16 +221,35 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                                 />
                             </div>
 
-                            <div className="flex items-center gap-3">
+                            {user?.emailVerified && <div className="flex items-center gap-3">
                                 <Checkbox
                                     id="sendCopy"
                                     checked={formData.sendCopy}
                                     onChange={(e) => setFormData({ ...formData, sendCopy: e.target.checked })}
                                 />
                                 <label htmlFor="sendCopy" className="text-sm font-body text-muted cursor-pointer">
-                                    Send me a copy of this message
+                                    Send a copy of this message to {user.email}
                                 </label>
-                            </div>
+                            </div>}
+
+                            {status === 'success' && (
+                                <div role="status" className="bg-[#0F7B4A]/15 border border-[#0F7B4A]/40 rounded-xl p-5 flex items-start gap-3">
+                                    <CheckCircle className="text-[#0F7B4A] dark:text-emerald-400 shrink-0 mt-0.5" size={20} />
+                                    <div>
+                                        <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Message sent!</h3>
+                                        <p className="text-sm text-muted">We'll get back to you within 48 business hours.</p>
+                                    </div>
+                                </div>
+                            )}
+                            {status === 'error' && (
+                                <div role="alert" className="bg-brandred-600/15 border border-brandred-600/35 rounded-xl p-5 flex items-start gap-3">
+                                    <AlertCircle className="text-brandred-500 shrink-0 mt-0.5" size={20} />
+                                    <div>
+                                        <h3 className="font-display font-bold uppercase text-[color:var(--text)] mb-1">Something went wrong</h3>
+                                        <p className="text-sm text-muted">{errorText} You can also email us at <a href="mailto:support@marchmeleepools.com" className="underline">support@marchmeleepools.com</a>.</p>
+                                    </div>
+                                </div>
+                            )}
 
                             <Button
                                 type="submit"

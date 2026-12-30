@@ -65,7 +65,7 @@ async function checkFirestore(db: admin.firestore.Firestore): Promise<Check> {
 /**
  * AI request volume, last 24h, across every pool (PLAN-COST-CONTROLS 0.5.5).
  * Interim spend visibility until Phase 6's cost card exists: each ai_requests
- * doc triggers a Gemini generation, so this count IS the AI spend driver, and a
+ * doc triggers a Claude generation, so this count IS the AI spend driver, and a
  * spike is the thing an operator needs to see before an invoice tells them.
  *
  * ⚠️ Needs the `ai_requests.createdAt` COLLECTION_GROUP field override in

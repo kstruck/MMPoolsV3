@@ -32,7 +32,7 @@ the author.
 | P11 one multiplier default; whole numbers of 1 or more | done: server and wizard PR 1, pool page PR 2 |
 | P12 tiebreaker: the actual Super Bowl total is stored | done: stored PR 1, leaderboard rank PR 2 |
 | C1 to C7, C9 client items | done, PR 2 (task #44) |
-| C8 picks private before lock | NOT done; ACP task #49, a PR of its own |
+| C8 picks private before lock | done, PR 3 (task #49). See "PR 3" below |
 | `PLAYOFF_CREATION_OPEN` | `false` in PR 2. Kevin flips it to sell (a one-line PR and a `www` rebuild) |
 
 ## Goal
@@ -94,7 +94,51 @@ C1 remove the hardcoded Wild Card schedule. C2 a `PLAYOFF_CREATION_OPEN` switch
 for the create card and the route. C3 leaderboard ranks with
 `rankPlayoffEntries`. C4 pool page uses `resolveRoundMultipliers`. C5 marketing
 and help copy. C6 "Reset Default Teams" removed. C7 wizard parity. C8 picks
-privacy before lock (see open questions). C9 minor items.
+privacy before lock (moved to PR 3). C9 minor items.
+
+### PR 3 (picks private; task #49, stacked on the Side Hustle client branch)
+
+**Classification: plan-gated** (authorization and scoring).
+
+The pool document is `allow get: if true`, and every entry's rankings and
+tiebreaker were on it. Any visitor with the link could read every pick before
+the lock.
+
+- **Where picks are while open.** `pools/{id}/playoffPicks/{entryId}` holds
+  `userId`, `rankings`, `tiebreaker`, `updatedAt`. `submitPlayoffPicks` writes
+  it in the same transaction as the entry. The entry on the pool document
+  holds the name, the owner, the paid mark and the score: no rankings.
+- **Who reads a picks document.** The player who owns it, and a super admin.
+  **The commissioner does NOT**, before or after the lock: a commissioner can
+  play in the pool. After the lock the pool document has the picks. No client
+  writes a picks document.
+- **Reveal.** When picks close the server copies each picks document onto its
+  entry (`entries.<id>.rankings`, `.tiebreaker`) and sets `picksRevealed:
+  true`, in one transaction that read the pool, so an entry deleted meanwhile
+  does not come back. Only entries on the pool document get picks.
+- **Where the reveal runs.** (1) `executeAutoLock`, in the transaction that
+  sets `isLocked`. (2) `onPoolLocked`, the pool trigger, for a commissioner's
+  Lock. (3) `propagateResultsToPool`, before the scores, in the same write:
+  an entry is never scored without its picks. (4) `autoLockPools` also looks
+  each minute for this season's pools with `picksRevealed == false` whose
+  picks are closed, and reveals them. That is the repair for (2).
+- **A revealed pool is closed for good.** `playoffPicksClosed` returns true
+  when `picksRevealed` is true. The rules refuse a commissioner's unlock after
+  the reveal, and refuse any commissioner write of `picksRevealed`.
+- **Old pools.** No migration. An entry with rankings on the pool document and
+  no picks document keeps them; the reveal sets the marker only. An edit of
+  such an entry moves its picks to a picks document and takes them off the
+  pool. `createPool` stamps `picksRevealed: false`; a pick on a pool that has
+  no marker stamps it too.
+- **No new index, no new function.** The new query is three equality filters.
+
+Behaviour changes: a commissioner's Lock on a Playoff Challenge pool cannot be
+undone once the picks are revealed (seconds). A wrong result saved by hand in
+Super Admin reveals every pool of the season; only a console edit undoes that.
+The commissioner sees no picks before the lock.
+
+Not done here: a picks document is not removed when a pool document is deleted
+(no server code deletes a pool's subcollections today; `propCards` is the same).
 
 ## Key decisions and tradeoffs
 
@@ -125,10 +169,8 @@ privacy before lock (see open questions). C9 minor items.
   from `dbService.savePlayoffConfig` never writing one). So after deploy, new
   pools get no teams until Kevin saves the Playoff Challenge Configuration
   once with the new `www`. That is the intended behaviour.
-- **OPEN (C8): picks are readable before lock.** Entries live in a map on the
-  pool document, and `allow get: if true`. Closing it needs entries moved to a
-  subcollection: a data migration of live documents. Not in these two PRs
-  unless a no-migration way is found; it will be listed as an open finding.
+- **CLOSED in PR 3 (C8): picks were readable before lock.** The picks moved to
+  a subcollection with no migration of live documents: see "PR 3" above.
 - **Live state not checked:** `system/config.poolTypeFlags.NFL_PLAYOFFS`.
 
 ## Out of scope

@@ -61,50 +61,50 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl"
+        className="w-full max-w-md bg-card border border-line rounded-2xl p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl ${destructive ? 'bg-rose-500/15 text-rose-400' : 'bg-indigo-500/15 text-indigo-400'}`}>
+            <div className={`p-2 rounded-xl ${destructive ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-indigo-500/15 text-[#a33a04] dark:text-indigo-400'}`}>
               <AlertTriangle size={20} />
             </div>
-            <h3 className="text-lg font-black text-white">{title}</h3>
+            <h3 className="text-lg font-black text-[color:var(--text)]">{title}</h3>
           </div>
-          <button aria-label="Cancel" onClick={onCancel} className="text-slate-500 hover:text-white">
+          <button aria-label="Cancel" onClick={onCancel} className="text-faint hover:text-[color:var(--text)]">
             <X size={20} />
           </button>
         </div>
 
-        <p className="text-sm text-slate-300 mb-3">{description}</p>
+        <p className="text-sm text-[color:var(--text)] mb-3">{description}</p>
         {blastRadius && (
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2 mb-4">
+          <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2 mb-4">
             {blastRadius}
           </p>
         )}
 
         {confirmToken && (
           <div className="mb-4">
-            <label className="text-xs text-slate-400 block mb-1">
-              Type <span className="font-mono text-white">{confirmToken}</span> to confirm
+            <label className="text-xs text-muted block mb-1">
+              Type <span className="font-mono text-[color:var(--text)]">{confirmToken}</span> to confirm
             </label>
             <input
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-[color:var(--text)] font-mono text-sm focus:outline-none focus:border-indigo-500"
               autoFocus
             />
           </div>
         )}
 
         <div className="flex justify-end gap-3">
-          <button onClick={onCancel} className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">
+          <button onClick={onCancel} className="px-4 py-2 rounded-xl bg-cream hover:bg-cream text-[color:var(--text)] font-bold text-sm">
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={!tokenOk}
-            className={`px-4 py-2 rounded-xl font-bold text-sm text-white disabled:opacity-40 disabled:cursor-not-allowed ${destructive ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}
+            className={`px-4 py-2 rounded-xl font-bold text-sm text-navy-900 disabled:opacity-40 disabled:cursor-not-allowed ${destructive ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}
           >
             {confirmLabel}
           </button>

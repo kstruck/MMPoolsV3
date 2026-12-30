@@ -533,7 +533,7 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
   const pickAccuracyRatio = useMemo(() => {
     const s = entryStats(myEntry);
     return [
-      { name: 'Correct Picks', value: s.correct, color: '#C9A867' },
+      { name: 'Correct Picks', value: s.correct, color: '#ff510e' },
       { name: 'Incorrect Picks', value: s.incorrect, color: '#C4342E' },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -922,13 +922,13 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                     key={i} 
                     className={`flex justify-between items-center p-3 rounded-lg border transition-ui duration-150 ${
                       member.highlight
-                        ? 'bg-brandred-600/[0.07] border-brandred-600/30 shadow-card'
+                        ? 'bg-gold-500/[0.12] border-gold-500/40 shadow-card'
                         : 'bg-page border-line'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-xl font-display font-bold text-xs flex items-center justify-center ${
-                        member.highlight ? 'bg-navy-800 text-white' : 'bg-surface text-muted'
+                        member.highlight ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted'
                       }`}>
                         {member.avatar}
                       </div>
@@ -974,15 +974,15 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                   <AreaChart data={attritionHistoryData} margin={{ top: 5, right: 0, left: 0, bottom: 5 }}>
                     <defs>
                       <linearGradient id="colorAlive" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#C9A867" stopOpacity={0.25}/>
-                        <stop offset="95%" stopColor="#C9A867" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#ff510e" stopOpacity={0.25}/>
+                        <stop offset="95%" stopColor="#ff510e" stopOpacity={0}/>
                       </linearGradient>
                       <linearGradient id="colorStrikes" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#DA463F" stopOpacity={0.2}/>
                         <stop offset="95%" stopColor="#DA463F" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
-                    <Area type="monotone" dataKey="alive" stroke="#C9A867" strokeWidth={2} fillOpacity={1} fill="url(#colorAlive)" name="Players Alive" />
+                    <Area type="monotone" dataKey="alive" stroke="#ff510e" strokeWidth={2} fillOpacity={1} fill="url(#colorAlive)" name="Players Alive" />
                     <Area type="monotone" dataKey="strikes" stroke="#DA463F" strokeWidth={1.5} strokeDasharray="3,3" fillOpacity={1} fill="url(#colorStrikes)" name="Total Strikes" />
                     <Tooltip 
                       content={({ active, payload }) => {
@@ -1066,7 +1066,7 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                         return (
                           <Cell 
                             key={`cell-${index}`} 
-                            fill={isSelected ? '#C9A867' : (isPositive ? '#24507F' : '#C4342E')}
+                            fill={isSelected ? '#ff510e' : (isPositive ? '#4a4a41' : '#C4342E')}
                             opacity={isSelected ? 1 : 0.7}
                           />
                         );
@@ -1156,14 +1156,14 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                       key={i}
                       className={`flex justify-between items-center p-3 rounded-lg border transition-ui duration-150 ${
                         row.highlight
-                          ? 'bg-brandred-600/[0.07] border-brandred-600/30 shadow-card'
+                          ? 'bg-gold-500/[0.12] border-gold-500/40 shadow-card'
                           : 'bg-page border-line'
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <RankChip rank={row.rank} />
                         <div className={`w-8 h-8 rounded-xl font-display font-bold text-xs flex items-center justify-center ${
-                          row.highlight ? 'bg-navy-800 text-white' : 'bg-surface text-muted'
+                          row.highlight ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted'
                         }`}>
                           {row.avatar}
                         </div>
@@ -1254,8 +1254,8 @@ export const NFLUserBentoDashboard: React.FC<NFLUserBentoDashboardProps> = ({
                   <PolarGrid stroke="var(--line)" />
                   <PolarAngleAxis dataKey="subject" stroke="var(--text-muted)" tick={{ fontSize: 9, fontWeight: 700, fill: 'var(--text-muted)' }} />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="var(--line)" tick={false} />
-                  <Radar name="You" dataKey="User" stroke="#C9A867" fill="#C9A867" fillOpacity={0.25} />
-                  <Radar name="League Average" dataKey="Average" stroke="#24507F" fill="#24507F" fillOpacity={0.1} />
+                  <Radar name="You" dataKey="User" stroke="#ff510e" fill="#ff510e" fillOpacity={0.25} />
+                  <Radar name="League Average" dataKey="Average" stroke="#4a4a41" fill="#4a4a41" fillOpacity={0.1} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--line)', borderRadius: '12px', color: 'var(--text)' }}
                     itemStyle={{ fontSize: '10px', fontWeight: 'bold' }}

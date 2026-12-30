@@ -346,10 +346,10 @@ const BracketColumn: React.FC<BracketColumnProps> = ({
 // ─── Region Panel ──────────────────────────────────────────────────────────
 
 const REGION_COLORS: Record<string, string> = {
-    East: '#C9A867',
-    West: '#C9A867',
-    South: '#C9A867',
-    Midwest: '#C9A867',
+    East: '#ff510e',
+    West: '#ff510e',
+    South: '#ff510e',
+    Midwest: '#ff510e',
 };
 
 interface RegionPanelProps extends ESPNBracketProps {
@@ -360,7 +360,7 @@ interface RegionPanelProps extends ESPNBracketProps {
 const RegionPanel: React.FC<RegionPanelProps> = ({
     region, align, tournament, picks, onPick, readOnly, eliminatedTeamIds
 }) => {
-    const color = REGION_COLORS[region] ?? '#C9A867';
+    const color = REGION_COLORS[region] ?? '#ff510e';
     const elims = eliminatedTeamIds ?? new Set<string>();
 
     const getGames = (round: number): (Game | undefined)[] => {
@@ -481,8 +481,8 @@ const ChampionBanner: React.FC<ChampionBannerProps> = ({ picks, champGameId }) =
 
             {/* Banner card */}
             <div
-                className="relative w-full rounded-xl overflow-hidden border border-gold-500/50 shadow-lg shadow-[rgba(140,109,51,0.25)]"
-                style={{ background: 'linear-gradient(145deg, #142A4C 0%, #0B1526 60%, #142A4C 100%)' }}
+                className="relative w-full rounded-xl overflow-hidden border border-gold-500/50 shadow-lg shadow-[rgba(25,25,21,0.25)]"
+                style={{ background: 'linear-gradient(145deg, #23231e 0%, #0f0f0c 60%, #23231e 100%)' }}
             >
                 {/* Gold accent top bar */}
                 <div className="h-[3px] w-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600" />

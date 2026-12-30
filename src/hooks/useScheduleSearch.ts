@@ -56,9 +56,11 @@ export function useScheduleSearch(
   initialLeague: ScheduleLeague = 'nfl',
   /** The clock to judge kickoff by. The server-corrected one; a test passes its own. */
   nowMs: () => number = serverNow,
+  /** The day the date box starts on (`YYYY-MM-DD`). Today when not given. */
+  initialDate?: string | null,
 ): ScheduleSearch {
   const [league, setLeagueState] = useState<ScheduleLeague>(initialLeague);
-  const [date, setDateState] = useState(todayIso);
+  const [date, setDateState] = useState(() => initialDate || todayIso());
   const [games, setGames] = useState<ScheduleGame[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

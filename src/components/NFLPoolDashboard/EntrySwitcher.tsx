@@ -46,13 +46,13 @@ import { getUserMessage } from '../../utils/errorMessages';
  * Kevin, 2026-08-25, first live use: *"the My entries card is white on white
  * text."* Two independent instances of one mistake:
  *
- *   - the idle chip was `bg-cream` (`tailwind.config.js` — a FIXED `#F7F4EE`
+ *   - the idle chip was `bg-cream` (`tailwind.config.js` — a FIXED `#faf5e9`
  *     that does not follow the theme) with `text-[color:var(--text)]`, which in
- *     dark mode is `#EDF1F8`. Near-white on near-white.
+ *     dark mode is `#f6f0e2`. Near-white on near-white.
  *   - the name input was `bg-white` with no colour of its own, so it inherited
  *     the same near-white `--text`.
  *
- * And the ACTIVE chip was `#142A4C` against a dark `--card` of `#152747` — all
+ * And the ACTIVE chip was `#23231e` against a dark `--card` of `#23231e` — all
  * but the same colour, so the selected state vanished too.
  *
  * These are the values T10's Standings segmented control already ships

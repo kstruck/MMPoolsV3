@@ -95,15 +95,19 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     setSubmittedAt(null);
   }, [week, entryIndex]);
 
-  // Load existing pick for this week when entry or week changes
+  // The pick the SERVER already holds for this week — see MarginPickEntry for
+  // the twin of this pattern and the reasoning.
+  const savedPick: string | null = entry?.picks?.[week] || null;
+
+  // Load the saved pick when it, the week, the entry or the pool changes
+  // — NOT on every new `entry` object. Live scoring rewrites every entry on each
+  // pass, and reloading then threw away a team the member had tapped but not
+  // saved yet. The saved pick itself changing (this submit, or another tab) does
+  // reload the sheet.
   useEffect(() => {
-    if (entry && entry.picks && entry.picks[week]) {
-      setSelectedTeam(entry.picks[week]);
-    } else {
-      setSelectedTeam(null);
-    }
+    setSelectedTeam(savedPick);
     setError(null);
-  }, [entry, week]);
+  }, [savedPick, week, entryIndex, pool.id]);
 
   // Teams this member can no longer pick. Advisory only — the callable is the
   // enforcement point — but it must AGREE with it, or the grid disables a pick
@@ -214,10 +218,6 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
 
     setSelectedTeam(teamAbbreviation);
   };
-
-  // The pick the SERVER already holds for this week — see MarginPickEntry for
-  // the twin of this pattern and the reasoning.
-  const savedPick: string | null = entry?.picks?.[week] ?? null;
 
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;

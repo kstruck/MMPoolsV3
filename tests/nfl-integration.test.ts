@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 // Mock DB callers to verify integration state flows
 const mockSubmitPicks = vi.fn().mockImplementation(async (data) => {
-  const { poolId, week, picks, confidence } = data;
+  const { poolId, week, picks } = data;
   if (!poolId || !week || !picks) {
     throw new Error('Missing required arguments');
   }

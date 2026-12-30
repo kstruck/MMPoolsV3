@@ -27,7 +27,7 @@ export const NFLPoolRules: React.FC<NFLPoolRulesProps> = ({ pool, isManager, onE
   const lockBuffer = settings.lockBufferMinutes ?? 5;
 
   const branding = castPool.branding || {};
-  const primaryAccent = branding.secondaryColor || '#C9A867';
+  const primaryAccent = branding.secondaryColor || '#ff510e';
 
   const locked = typeof lockTime === 'number' && Date.now() >= lockTime;
   const lockLabel = typeof lockTime === 'number'
@@ -57,7 +57,7 @@ export const NFLPoolRules: React.FC<NFLPoolRulesProps> = ({ pool, isManager, onE
           {!locked && onEditRules && (
             <button
               onClick={onEditRules}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-colors"
             >
               <Settings size={14} /> Edit Rules &amp; Settings
             </button>

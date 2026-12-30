@@ -348,7 +348,7 @@ export const BracketBuilder: React.FC<BracketBuilderProps> = ({ tournament, pick
                     <button
                         onClick={handleNextRegion}
                         disabled={activeRegion === 'FF'}
-                        className="px-6 py-2 bg-brandred-600 hover:bg-brandred-500 text-white rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed transition-ui duration-150 fine:hover:-translate-y-px"
+                        className="px-6 py-2 bg-gold-500 hover:bg-gold-400 text-navy-900 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 shadow-red-cta disabled:opacity-50 disabled:cursor-not-allowed transition-ui duration-150 fine:hover:-translate-y-px"
                     >
                         Next Region <ChevronRight className="w-4 h-4" />
                     </button>
@@ -492,7 +492,7 @@ const FinalFourBracket: React.FC<BracketBuilderProps & { eliminatedTeamIds: Set<
 
     return (
         <div className="flex flex-col items-center justify-center h-full gap-8 min-h-[400px]">
-            <h3 className="text-2xl font-display font-bold text-gold-500 tracking-widest uppercase mb-4">Final Four</h3>
+            <h3 className="text-2xl font-poster font-bold text-gold-500 tracking-widest uppercase mb-4">Final Four</h3>
 
             <div className="flex gap-8 items-center">
                 <div className="flex flex-col items-center gap-2">

@@ -3,8 +3,6 @@
 
 <head>
   <!-- Preconnect to critical origins (saves DNS+TLS handshake time) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://a.espncdn.com" />
   <!-- Character Encoding (CRITICAL) -->
   <meta charset="UTF-8" />
@@ -12,31 +10,22 @@
   <!-- Viewport for Mobile (CRITICAL) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <!-- <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self';
-    script-src  'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://*.firebaseapp.com;
-    style-src   'self' 'unsafe-inline' https://fonts.googleapis.com;
-    font-src    'self' https://fonts.gstatic.com;
-    img-src     'self' data: blob: https://*.espncdn.com https://*.espn.com https://a.espncdn.com https:;
-    connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.firebase.com https://*.firebaseapp.com https://www.google-analytics.com https://site.api.espn.com https://generativelanguage.googleapis.com wss://*.firebaseio.com https://us-central1-gridiron-gamble-uzuqo.cloudfunctions.net;
-    frame-src   'self' https://*.firebaseapp.com https://accounts.google.com;
-    object-src  'none';
-    base-uri    'self';
-  " /> -->
-
   <!-- Theme Color (Mobile) -->
-  <meta name="theme-color" content="#0A192F" />
+  <meta name="theme-color" content="#faf5e9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141411" media="(prefers-color-scheme: dark)" />
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="icon" type="image/png" href="/logo.png" sizes="96x96" />
-  <link rel="apple-touch-icon" href="/logo.png" />
+  <link rel="icon" type="image/png" href="/brand/captain-32.png" sizes="32x32" />
+  <link rel="icon" type="image/png" href="/brand/captain-16.png" sizes="16x16" />
+  <link rel="icon" type="image/png" href="/brand/captain-96.png" sizes="96x96" />
+  <link rel="apple-touch-icon" href="/brand/captain-180.png" sizes="180x180" />
   <link rel="manifest" href="/manifest.webmanifest" />
 
-  <title>Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools</title>
+  <title>Office Football Pools &amp; Super Bowl Squares | March Melee Pools</title>
 
   <!-- Meta description -->
   <meta name="description"
-    content="Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group." />
+    content="Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools." />
 
   <meta name="keywords"
     content="Super Bowl Squares, NFL Playoff Pool, March Madness Bracket, Sports Betting, Office Sports Pools, Host Sports Pools, Online Pool Manager, free online pools, football pool software" />
@@ -48,18 +37,18 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="March Melee Pools" />
   <meta property="og:url" content="https://www.marchmeleepools.com/" />
-  <meta property="og:title" content="Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools" />
+  <meta property="og:title" content="Office Football Pools &amp; Super Bowl Squares | March Melee Pools" />
   <meta property="og:description"
-    content="Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group." />
+    content="Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools." />
   <meta property="og:image" content="https://www.marchmeleepools.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Super Bowl Squares, Playoff Challenge &amp; Props - March Melee Pools" />
+  <meta name="twitter:title" content="Office Football Pools &amp; Super Bowl Squares | March Melee Pools" />
   <meta name="twitter:description"
-    content="Host Super Bowl Squares pools, the NFL Playoff Challenge and Side Hustle Props games online. Live scoring, automated standings and easy invites for your group." />
+    content="Run an office football pool with friends, family or coworkers. Explore Super Bowl Squares, playoff picks and custom props, or browse public pools." />
   <meta name="twitter:image" content="https://www.marchmeleepools.com/og-image.png" />
 
   <!-- Organization structured data -->
@@ -69,21 +58,15 @@
       "@type": "Organization",
       "name": "March Melee Pools",
       "url": "https://www.marchmeleepools.com",
-      "logo": "https://www.marchmeleepools.com/logo.png"
+      "logo": "https://www.marchmeleepools.com/brand/captain-512.png"
     }
   </script>
 
-  <!-- Non-blocking Google Fonts (prevents render-blocking) -->
-  <link rel="preload" as="style"
-    href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap"
-    rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap"
-      rel="stylesheet" />
-  </noscript>
+  <!-- Self-hosted fonts (Anton + DM Sans, SIL OFL 1.1; licences in /fonts).
+       Preloaded because both are used above the fold on every page. The
+       @font-face rules live in src/index.css. -->
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/anton.woff2" crossorigin />
 </head>
 
 <body class="bg-page text-[color:var(--text)] transition-colors duration-200">
@@ -91,7 +74,7 @@
 
   <!-- Noscript fallback for search engines and users without JavaScript -->
   <noscript>
-    <div style="padding: 40px; max-width: 800px; margin: 0 auto; font-family: sans-serif; color: #e2e8f0;">
+    <div style="padding: 40px; max-width: 800px; margin: 0 auto; font-family: sans-serif; color: #191915;">
       <h1>March Melee Pools - Easy Online Super Bowl Squares & Sports Pools</h1>
       <p>Create and join Super Bowl squares, football pools, and March Madness brackets online. Our platform offers:</p>
       <ul>
@@ -115,15 +98,6 @@
   </noscript>
 
   <script type="module" src="/src/main.tsx"></script>
-
-  <!-- Deferred Google Analytics (moved to end of body to avoid render-blocking) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-V051BTG0JZ"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-V051BTG0JZ');
-  </script>
 
 </body>
 

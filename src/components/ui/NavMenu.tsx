@@ -119,10 +119,10 @@ export const NavMenu: React.FC<{
                     setOpen(true);
                 }}
                 className={cn(
-                    'relative flex items-center gap-1 min-h-[24px] font-display font-semibold uppercase',
-                    'text-[14px] tracking-[0.06em] pb-0.5 transition-colors rounded-[6px]',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500',
-                    active || open ? 'text-white' : 'text-white/70 hover:text-white',
+                    'relative flex items-center gap-1 min-h-[24px] font-body font-bold',
+                    'text-[15px] pb-0.5 transition-colors rounded-[6px]',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus)]',
+                    active || open ? 'text-[color:var(--text)]' : 'text-muted hover:text-[color:var(--text)]',
                     triggerClassName,
                 )}
             >
@@ -141,8 +141,7 @@ export const NavMenu: React.FC<{
                     id={panelId}
                     className={cn(
                         'absolute top-full mt-2 z-50 min-w-[220px] rounded-[12px] p-1.5',
-                        'bg-navy-800 border border-[rgba(230,206,150,0.22)]',
-                        'shadow-[0_18px_40px_rgba(4,10,24,0.55)]',
+                        'bg-surface border border-line shadow-panel',
                         align === 'right' ? 'right-0' : 'left-0',
                         panelClassName,
                     )}
@@ -174,8 +173,8 @@ const NavMenuCloseContext = createContext<() => void>(() => {});
 
 const itemBase =
     'w-full flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left transition-colors ' +
-    'font-display font-semibold uppercase text-[13px] tracking-[0.05em] ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500';
+    'font-body font-bold text-[14px] ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus)]';
 
 /**
  * A destination inside a NavMenu. A real `<a href>`: plain left-click is SPA
@@ -205,18 +204,18 @@ export const NavMenuItem: React.FC<{
         }}
         className={cn(
             itemBase,
-            active ? 'bg-white/10 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
+            active ? 'bg-cream text-[color:var(--text)]' : 'text-muted hover:bg-cream hover:text-[color:var(--text)]',
             hint && 'items-start',
             className,
         )}
     >
-        {icon && <span className={cn('shrink-0 text-gold-400', hint && 'mt-0.5')} aria-hidden="true">{icon}</span>}
+        {icon && <span className={cn('shrink-0 text-gold-600 dark:text-gold-400', hint && 'mt-0.5')} aria-hidden="true">{icon}</span>}
         <span className="flex flex-col gap-0.5">
             <span>{children}</span>
             {/* One short line of "what is this" — the redesign moved
                 destinations behind a trigger, and a label alone loses the
                 context the flat bar had. */}
-            {hint && <span className="font-body font-normal normal-case tracking-normal text-[11px] text-white/50">{hint}</span>}
+            {hint && <span className="font-body font-normal normal-case tracking-normal text-[11px] text-faint">{hint}</span>}
         </span>
     </a>
     );
@@ -234,9 +233,9 @@ export const NavMenuAction: React.FC<{
         <button
             type="button"
             onClick={() => { onClick(); close(); }}
-            className={cn(itemBase, 'text-white/80 hover:bg-white/10 hover:text-white', className)}
+            className={cn(itemBase, 'text-muted hover:bg-cream hover:text-[color:var(--text)]', className)}
         >
-            {icon && <span className="shrink-0 text-gold-400" aria-hidden="true">{icon}</span>}
+            {icon && <span className="shrink-0 text-gold-600 dark:text-gold-400" aria-hidden="true">{icon}</span>}
             {children}
         </button>
     );
@@ -244,5 +243,5 @@ export const NavMenuAction: React.FC<{
 
 /** Hairline between groups of items inside a panel. */
 export const NavMenuSeparator: React.FC = () => (
-    <div role="separator" className="my-1.5 h-px bg-white/12" />
+    <div role="separator" className="my-1.5 h-px bg-line" />
 );

@@ -4,7 +4,7 @@ import * as admin from "firebase-admin";
 import { GameState } from "./types";
 import { writeAuditEvent } from "./audit";
 import { sendEmail } from "./reminders";
-import { renderEmailHtml } from "./emailStyles";
+import { renderEmailHtml, escapeHtml } from "./emailStyles";
 import { checkBillingAccess } from "./billing";
 import { SQUARE_PRIVATE, buildSquarePrivate } from "./squarePrivate";
 import { assertNotBannedLive } from "./lib/systemGuards";
@@ -16,6 +16,8 @@ import { planClaim, claimRefusalMessage, type ClaimRefusal } from "./shared/squa
 import { guestKeyHashOrNull } from "./lib/guestKey";
 import { squaresGameHasStarted } from "./lib/squaresGame";
 import { SITE_ORIGIN } from "./lib/siteConfig";
+import { sendClaimEmail } from "./lib/squaresConfirmation";
+import { callerIp } from "./lib/callerQuota";
 
 
 /** What a claim needs, whichever callable it arrived through. */
@@ -54,7 +56,7 @@ function refusalToHttpsError(refusal: ClaimRefusal): HttpsError {
 async function reserveSquaresForCaller(
     args: ReserveArgs,
     request: CallableRequest<unknown>,
-): Promise<{ reserved: number[]; alreadyHeld: number[] }> {
+): Promise<{ reserved: number[]; alreadyHeld: number[]; pool: GameState; displayName: string }> {
     const db = admin.firestore();
 
     // Banned users can't reserve (guests/anonymous are unaffected — no account).
@@ -164,7 +166,7 @@ async function reserveSquaresForCaller(
 
         // Every square asked for is already the caller's: nothing to write.
         if (plan.reserved.length === 0) {
-            return { reserved: [] as number[], alreadyHeld: plan.alreadyHeld, isGridFull: false, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: false };
+            return { reserved: [] as number[], alreadyHeld: plan.alreadyHeld, isGridFull: false, pool, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: false };
         }
 
         transaction.update(poolRef, {
@@ -193,14 +195,14 @@ async function reserveSquaresForCaller(
         }
 
         const isGridFull = plan.squares.every(s => s.owner !== null);
-        return { reserved: plan.reserved, alreadyHeld: plan.alreadyHeld, isGridFull, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: pool.notifyAdminFull };
+        return { reserved: plan.reserved, alreadyHeld: plan.alreadyHeld, isGridFull, pool, poolName: pool.name, contactEmail: pool.contactEmail, notifyAdminFull: pool.notifyAdminFull };
     });
 
     if (result.isGridFull && result.notifyAdminFull && result.contactEmail) {
         const subject = `Grid Full: ${result.poolName}`;
         const html = renderEmailHtml(
             "Your Grid is Full!",
-            `<p>Great news! All squares in your pool <strong>${result.poolName}</strong> have been reserved.</p>
+            `<p>Great news! All squares in your pool <strong>${escapeHtml(result.poolName)}</strong> have been reserved.</p>
              <p>It's time to generate the numbers and lock the pool!</p>`,
             `${SITE_ORIGIN}/pool/${poolId}`,
             "Go to Pool"
@@ -208,11 +210,7 @@ async function reserveSquaresForCaller(
         sendEmail(db, result.contactEmail, subject, html, { poolId, reason: 'GRID_FULL' }).catch(err => console.error("Failed to send grid full email", err));
     }
 
-    // NOTE: Confirmation emails are sent by the frontend (PoolRoute.tsx) AFTER the
-    // reservation completes, as one summary for the whole selection, and respect
-    // the pool's emailConfirmation setting. Do NOT send emails here.
-
-    return { reserved: result.reserved, alreadyHeld: result.alreadyHeld };
+    return { reserved: result.reserved, alreadyHeld: result.alreadyHeld, pool: result.pool, displayName };
 }
 
 /**
@@ -242,6 +240,19 @@ export const reserveSquares = validated(
     { schema: reserveSquaresSchema, label: "reserveSquares", auth: "public", appCheck: "monitor" },
     async (input, request) => {
         const result = await reserveSquaresForCaller(input, request);
+        // Here and not in the shared function: the single-square callable is hit
+        // once per square by old tabs, and would send one email each time.
+        const uid = request.auth?.uid ?? null;
+        await sendClaimEmail(admin.firestore(), {
+            poolId: input.poolId,
+            pool: result.pool,
+            squareIds: result.reserved,
+            playerName: result.displayName,
+            typedEmail: input.customerDetails?.email,
+            verifiedEmail: request.auth?.token.email_verified === true ? request.auth.token.email ?? null : null,
+            ip: callerIp(request),
+            organizerUid: uid && result.pool.ownerId === uid ? uid : null,
+        });
         return { success: true, reserved: result.reserved, alreadyHeld: result.alreadyHeld };
     },
 );
@@ -389,12 +400,13 @@ export const updatePlayer = validated(
  * releaseSquares — manager/admin releases squares (clears owner + payment) and
  * deletes the associated PII from the squarePrivate subcollection.
  * Accepts either explicit squareIds or an ownerName (releases all their squares).
+ * With squareIds, an `expectedOwner` makes it refuse when a square changed hands.
  */
 export const releaseSquares = validated(
     // Manager/admin gate stays in-handler (assertPoolManager needs the pool doc
     // inside the transaction).
     { schema: releaseSquaresSchema, label: "releaseSquares", appCheck: "monitor" },
-    async ({ poolId, squareIds, ownerName }, request) => {
+    async ({ poolId, squareIds, ownerName, expectedOwner }, request) => {
     const db = admin.firestore();
     const userId = request.auth!.uid;
 
@@ -411,6 +423,18 @@ export const releaseSquares = validated(
         assertPoolManager(pool, userId, isConfirmedAdmin);
 
         const idSet = new Set<number>(Array.isArray(squareIds) ? squareIds : []);
+        // The manager said yes to a question that named a player. If the square
+        // changed hands since, nothing is released. A square that is already
+        // free is not a conflict: there is nothing left to take.
+        const changed = expectedOwner
+            ? pool.squares.filter((s) => idSet.has(s.id) && s.owner && s.owner !== expectedOwner)
+            : [];
+        if (changed.length > 0) {
+            throw new HttpsError(
+                "failed-precondition",
+                `Square ${changed.map((s) => `#${s.id}`).join(", ")} no longer belongs to ${expectedOwner}. Nothing was released.`,
+            );
+        }
         const toRelease = pool.squares
             .filter((s) => s.owner && (ownerName ? s.owner === ownerName : idSet.has(s.id)))
             .map((s) => s.id);

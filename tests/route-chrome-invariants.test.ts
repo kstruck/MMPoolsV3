@@ -93,3 +93,43 @@ describe('public pages render site chrome', () => {
     expect(el).toContain('<Footer />');
   });
 });
+
+/**
+ * THE HOMEPAGE CARRIES THE FULL SITE FOOTER (Kevin, 2026-12-13).
+ *
+ * *"The new design is missing the footer we had on the old design. Add a new
+ * footer with the links."*
+ *
+ * The Melee Kit homepage shipped with the reference's own footer: a logo and
+ * one "Full guide" link. So About, Contact, Charity, Privacy and Terms could
+ * not be reached from `/`, the one page every visitor lands on. `/` is not a
+ * route element in App.tsx like the pages above; LandingPage renders its own
+ * chrome, so it is pinned on that file.
+ */
+describe('the homepage renders the shared site footer', () => {
+  const landing = readFileSync(resolve(__dirname, '..', 'src/components/LandingPage.tsx'), 'utf8');
+  const footer = readFileSync(resolve(__dirname, '..', 'src/components/Footer.tsx'), 'utf8');
+
+  it('LandingPage renders <Footer />, not a footer of its own', () => {
+    expect(landing).toContain("import { Footer } from './Footer';");
+    expect(landing).toContain('<Footer />');
+    expect(landing, 'LandingPage draws a second, private footer').not.toContain('<footer');
+  });
+
+  it.each([
+    ['Products', ['/march-madness', '/gameday-squares', '/nfl-playoffs', '/how-it-works?sport=survivor', '/how-it-works?sport=pickem', '/how-it-works?sport=margin', '/how-it-works?sport=props']],
+    ['Resources', ['/how-it-works', '/pricing', '/how-it-works?view=strategy', '/how-it-works?view=faq']],
+    ['Company', ['/about', '/contact', '/charity']],
+    ['Legal', ['/privacy', '/terms']],
+  ])('the footer keeps the %s column and its links', (heading, routes) => {
+    expect(footer).toContain(`>${heading}</h4>`);
+    for (const route of routes) {
+      expect(footer, `${heading}: ${route}`).toContain(`<Link to="${route}"`);
+    }
+  });
+
+  it('the footer is an ink band with the kit colours, not the old navy and gold hex', () => {
+    expect(footer).toContain('bg-navy-900'); // --navy-900 is kit ink (#191915)
+    expect(footer).not.toMatch(/#9FB0CC|#7C8BA6|rgba\(230,\s*206,\s*150/i);
+  });
+});

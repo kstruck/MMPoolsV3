@@ -15,7 +15,7 @@ const reason = z.string().trim().min(3).max(200);
 /** NFL week: regular season + postseason. */
 const week = z.number().int().min(1).max(23);
 
-/** extendWeekDeadline — cap mirrors MAX_EXTRA_MINUTES (24h). */
+/** extendWeekDeadline — extensions are capped at 24h. */
 export const extendWeekDeadlineSchema = z.strictObject({
     poolId,
     week,
@@ -45,8 +45,3 @@ export const cancelPoolSchema = z.strictObject({ poolId, reason });
 
 /** closePool — { poolId } only (no reason field in the client contract). */
 export const closePoolSchema = z.strictObject({ poolId });
-
-export type ExtendWeekDeadlineInput = z.infer<typeof extendWeekDeadlineSchema>;
-export type ProxyPickInput = z.infer<typeof proxyPickSchema>;
-export type CancelPoolInput = z.infer<typeof cancelPoolSchema>;
-export type ClosePoolInput = z.infer<typeof closePoolSchema>;

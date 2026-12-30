@@ -62,10 +62,13 @@ export const PLAYOFF_CREATION_OPEN = true;
 /**
  * The homepage "Squares are FREE" promo (Kevin, 2026-11-19). It opened as a
  * Thanksgiving special; on 2026-12-02 Kevin extended it through the end of
- * the year, and the card now reads "Holiday special · free through Dec 31".
+ * the year. On 2026-12-22 he extended it through 2027-01-31, and the card now
+ * reads "Squares special · free through Jan 31". Nothing in code ends
+ * this card on that date: the price and this switch are both changed by hand.
+ * Only the scoreboard link hides itself (`ScoreboardPoolInvite`, 2027-02-01).
  *
  * It is a CLAIM about price, and the price lives somewhere else: Super-Admin's
- * squares tier is one band, 11-9999 at $0, through 2026-12-31 (plan K10,
+ * squares tier is one band, 11-9999 at $0, through 2027-01-31 (plan K10,
  * extended), and a $0 squares pool launches free at any size since #786. When
  * Kevin sets the 2027 prices (PLAN-SQUARES-PRICING option B), set this to
  * `false` IN THE SAME SITTING, or the homepage promises a price that is gone.

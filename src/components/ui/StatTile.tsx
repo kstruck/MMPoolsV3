@@ -4,7 +4,7 @@ import { cn } from './cn';
 export type StatAccent = 'navy' | 'gold' | 'red';
 
 const ACCENTS: Record<StatAccent, string> = {
-    navy: 'text-navy-800 dark:text-gold-400',
+    navy: 'text-[color:var(--text)]',
     gold: 'text-gold-600 dark:text-gold-400',
     red: 'text-brandred-600',
 };
@@ -32,10 +32,10 @@ export const StatTile: React.FC<StatTileProps> = ({
         className={cn('rounded-xl border border-line bg-card p-5 shadow-card', className)}
         {...props}
     >
-        <div className="font-display font-bold uppercase text-[12px] tracking-[0.08em] text-muted">
+        <div className="font-display font-extrabold uppercase text-[11px] tracking-[0.1em] text-muted">
             {label}
         </div>
-        <div className={cn('mt-1 font-display font-bold text-[40px] leading-none num', ACCENTS[accent])}>
+        <div className={cn('mt-1 font-poster text-[40px] leading-none num', ACCENTS[accent])}>
             {value}
         </div>
         {delta && (

@@ -26,8 +26,8 @@ async function createBracketPool(values: Record<string, unknown>): Promise<strin
 function StepBracketDetails() {
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Tournament</h3>
-      <p className="mb-5 text-sm text-slate-400">Which bracket and how it scores.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Tournament</h3>
+      <p className="mb-5 text-sm text-muted">Which bracket and how it scores.</p>
       <NumberField name="seasonYear" label="Season year" min={2000} placeholder="2026" />
       <div className="grid grid-cols-2 gap-x-4">
         <SelectField name="gender" label="Bracket" options={[
@@ -110,9 +110,9 @@ export function CreateBracketPool(props: { user: User; onComplete: (poolId: stri
   ], [user, onComplete]);
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create a Bracket pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Bracket pool</h1>
       </div>
       <WizardShell
         poolType="BRACKET"

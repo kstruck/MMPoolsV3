@@ -32,7 +32,12 @@ describe('the pool page', () => {
 
   it('closes picks by the server rule, and has no check on isLocked alone for add, edit or view', () => {
     expect(page).toContain('const picksClosed = playoffPicksClosed(pool, now);');
-    expect(page).toContain('const canViewPicks = picksClosed || isManager;');
+    // PR 3: a commissioner sees no picks before the lock. Picks are shown only
+    // when they are closed AND the entry has them on the pool document.
+    expect(page).toContain('const canViewPicks = picksClosed;');
+    expect(page).not.toContain('picksClosed || isManager');
+    expect(page.match(/\{canViewPicks && entryPicksShown\(entry\) && \(/g)?.length).toBe(2);
+    expect(page).not.toMatch(/\{canViewPicks && \(/);
     expect(page).not.toContain('!pool.isLocked &&');
     expect(page).not.toContain('{!pool.isLocked ? (');
     expect(page).toContain('{!picksClosed && entriesLeft > 0 && (');
@@ -134,5 +139,56 @@ describe('copy and admin tools that were not true', () => {
     const schedule = read('src/components/PlayoffPool/ScheduleDisplay.tsx');
     expect(schedule).toContain('wildCardMatchups(teams)');
     expect(schedule).not.toContain('DEMO_SCHEDULE');
+  });
+});
+
+// PR 3 (C8): picks are private until they close.
+describe('picks are private until they close', () => {
+  const page = read(DASHBOARD);
+  const form = read(FORM);
+  const service = read('src/services/dbService.ts');
+
+  it('the page reads the player\'s own picks from their picks documents', () => {
+    expect(page).toContain('dbService.subscribeToMyPlayoffPicks(pool.id, userId, (picks) => setLoadedPicks({ uid: userId, picks }), () => setPicksFailedFor(userId))');
+    expect(page).toContain('loadedPicks.uid === userId ? loadedPicks.picks : {}');
+    expect(page).toContain('ownEntriesWithPicks(pool, userId, myPicks, savedMarks)');
+    // The reply of a save marks the entry, so an edit waits for that save.
+    expect(page).toContain('if (saved) setSavedMarks((marks) => ({ ...marks, [saved.entryId]: saved.savedAt }));');
+    expect(form).toContain('{ entryId: data.entryId, savedAt: data.savedAt }');
+    expect(page).toContain('ownEntry={editingEntryId ? myEntries.find(e => e.id === editingEntryId) : undefined}');
+    // A query on the player's own uid: a read by id of a missing document is refused.
+    expect(service).toContain("query(collection(db, 'pools', poolId, 'playoffPicks'), where('userId', '==', userId))");
+  });
+
+  it('the form takes the picks it edits from the page, and no screen reads rankings unguarded', () => {
+    expect(form).toContain('ownEntry ?? pool.entries?.[entryId]');
+    expect(page).not.toMatch(/\.rankings\[/);
+    expect(form).not.toMatch(/\.rankings\[/);
+  });
+
+  // codex PR 3 r1: with the picks not read yet (slow) or not readable
+  // (failed), the form would start from the default order and a save would
+  // replace the saved picks.
+  it('an entry cannot be edited until its picks are loaded, and a failed read is not "no picks"', () => {
+    expect(page).toContain('disabled={!entryPicksShown(entry)}');
+    expect(page).toContain('Your picks did not load. Reload the page to edit this entry.');
+    expect(page).toContain("picksFailedFor === userId");
+    // The service reports a failed read apart from an empty one.
+    const fn = service.slice(service.indexOf('subscribeToMyPlayoffPicks:'));
+    const body = fn.slice(0, fn.indexOf('subscribeToAllPropCards'));
+    expect(body).toContain('onError();');
+    expect(body).not.toContain('callback({})');
+  });
+
+  // codex PR 3 r2: the pool and the picks arrive by listener, and each
+  // snapshot gives new objects. The form fills its draft one time per edit.
+  it('the form does not put saved values back over a draft on a new snapshot', () => {
+    expect(form).toContain("const draftKey = `${entryId ?? 'new'}|${user?.id ?? ''}|${(pool?.teams ?? []).map((t) => t.id).join(',')}`;");
+    expect(form).toContain('if (draftFor.current === draftKey) return;');
+  });
+
+  it('the Unlock button is off once the picks are revealed, and the Lock prompt says it is final', () => {
+    expect(page).toContain('disabled={pool.isLocked && pool.picksRevealed === true}');
+    expect(page).toContain('You cannot undo this.');
   });
 });

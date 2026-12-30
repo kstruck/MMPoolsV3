@@ -52,11 +52,11 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                             }`}
                     >
                         <div className="flex justify-between items-start mb-4">
-                            <div className={`p-3 rounded-xl ${!gameState.ruleVariations.scoreChangePayout ? 'bg-navy-800 text-white' : 'bg-page text-muted'}`}>
+                            <div className={`p-3 rounded-xl ${!gameState.ruleVariations.scoreChangePayout ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-page text-muted'}`}>
                                 <Trophy size={24} />
                             </div>
                             {!gameState.ruleVariations.scoreChangePayout && (
-                                <div className="bg-navy-800 text-white text-[10px] uppercase font-display font-bold px-2 py-1 rounded-full">
+                                <div className="bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] text-[10px] uppercase font-display font-bold px-2 py-1 rounded-full">
                                     Selected
                                 </div>
                             )}
@@ -104,11 +104,11 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                             }`}
                     >
                         <div className="flex justify-between items-start mb-4">
-                            <div className={`p-3 rounded-xl ${gameState.ruleVariations.scoreChangePayout ? 'bg-navy-800 text-white' : 'bg-page text-muted'}`}>
+                            <div className={`p-3 rounded-xl ${gameState.ruleVariations.scoreChangePayout ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-page text-muted'}`}>
                                 <Zap size={24} />
                             </div>
                             {gameState.ruleVariations.scoreChangePayout && (
-                                <div className="bg-navy-800 text-white text-[10px] uppercase font-display font-bold px-2 py-1 rounded-full">
+                                <div className="bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] text-[10px] uppercase font-display font-bold px-2 py-1 rounded-full">
                                     Selected
                                 </div>
                             )}
@@ -186,12 +186,12 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                                     }`}
                             >
                                 {gameState.ruleVariations.scoreChangePayoutStrategy === 'equal_split' && (
-                                    <div className="absolute top-3 right-3 bg-navy-800 text-white p-1 rounded-full">
+                                    <div className="absolute top-3 right-3 bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] p-1 rounded-full">
                                         <CheckCircle size={14} />
                                     </div>
                                 )}
                                 <div className="font-display font-bold uppercase text-[color:var(--text)] mb-2 flex items-center gap-2">
-                                    <div className={`p-1.5 rounded-lg ${gameState.ruleVariations.scoreChangePayoutStrategy === 'equal_split' ? 'bg-navy-800 text-white' : 'bg-page text-muted'}`}>
+                                    <div className={`p-1.5 rounded-lg ${gameState.ruleVariations.scoreChangePayoutStrategy === 'equal_split' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-page text-muted'}`}>
                                         <Zap size={16} />
                                     </div>
                                     Option A: Equal Split
@@ -209,12 +209,12 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                                     }`}
                             >
                                 {gameState.ruleVariations.scoreChangePayoutStrategy === 'hybrid' && (
-                                    <div className="absolute top-3 right-3 bg-navy-800 text-white p-1 rounded-full">
+                                    <div className="absolute top-3 right-3 bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] p-1 rounded-full">
                                         <CheckCircle size={14} />
                                     </div>
                                 )}
                                 <div className="font-display font-bold uppercase text-[color:var(--text)] mb-2 flex items-center gap-2">
-                                    <div className={`p-1.5 rounded-lg ${gameState.ruleVariations.scoreChangePayoutStrategy === 'hybrid' ? 'bg-navy-800 text-white' : 'bg-page text-muted'}`}>
+                                    <div className={`p-1.5 rounded-lg ${gameState.ruleVariations.scoreChangePayoutStrategy === 'hybrid' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-page text-muted'}`}>
                                         <Trophy size={16} />
                                     </div>
                                     Option B: Hybrid (Best of Both)
@@ -472,7 +472,7 @@ export const WizardStepPayouts: React.FC<WizardStepPayoutsProps> = ({
                             </button>
                             <button
                                 onClick={confirmRandomDraw}
-                                className="px-4 py-2 bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-md shadow-[0_6px_16px_rgba(140,109,51,0.28)] transition-ui duration-150 fine:hover:-translate-y-px"
+                                className="px-4 py-2 bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] rounded-md shadow-[0_6px_16px_rgba(25,25,21,0.28)] transition-ui duration-150 fine:hover:-translate-y-px"
                             >
                                 Yes, Use Random Draw
                             </button>

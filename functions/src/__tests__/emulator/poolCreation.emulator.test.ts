@@ -94,7 +94,7 @@ describe('createPool side-effect bundle (emulator)', () => {
       expect(((await db.collection('users').doc('u1').get()).data() as Record<string, unknown>).role).toBe('PARTICIPANT');
 
       // The flag closes squares only.
-      const props = (await wrappedCreatePool({ data: { type: 'PROPS', name: 'Test Props', props: { cost: 5, maxCards: 1, questions: [] } }, auth: { uid: 'u1', token: {} } } as never)) as { poolId: string };
+      const props = (await wrappedCreatePool({ data: { type: 'PROPS', name: 'Test Props', lockDate: Date.now() + 86_400_000, props: { cost: 5, maxCards: 1, questions: [] } }, auth: { uid: 'u1', token: {} } } as never)) as { poolId: string };
       expect(props.poolId).toBeTruthy();
     } finally {
       await config.delete();
@@ -103,7 +103,7 @@ describe('createPool side-effect bundle (emulator)', () => {
 
   it('PROPS: pool + managedPools + POOL_CREATED activity + free billing + role upgrade; no participations', async () => {
     await seedUser('u1', 'PARTICIPANT');
-    const res = (await wrappedCreatePool({ data: { type: 'PROPS', name: 'Test Props', props: { cost: 5, maxCards: 1, questions: [] } }, auth: { uid: 'u1', token: {} } } as never)) as { poolId: string };
+    const res = (await wrappedCreatePool({ data: { type: 'PROPS', name: 'Test Props', lockDate: Date.now() + 86_400_000, props: { cost: 5, maxCards: 1, questions: [] } }, auth: { uid: 'u1', token: {} } } as never)) as { poolId: string };
     expect(res.poolId).toBeTruthy();
 
     const pool = (await db.collection('pools').doc(res.poolId).get()).data() as Record<string, any>;

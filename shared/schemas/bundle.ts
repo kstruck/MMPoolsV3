@@ -48,7 +48,6 @@ export const bundleStatusSchema = z.enum([
 export type BundleStatus = z.infer<typeof bundleStatusSchema>;
 
 export const creditStatusSchema = z.enum(['available', 'used', 'revoked']);
-export type CreditStatus = z.infer<typeof creditStatusSchema>;
 
 /** The hard ceiling on credits per bundle — enforced at EVERY creation entrypoint. */
 export const MAX_CREDITS_PER_BUNDLE = 100;
@@ -161,7 +160,6 @@ export const creditDocSchema = z.object({
   usedByPoolId: z.string().optional(),
   usedAt: z.number().int().nonnegative().optional(),
 });
-export type CreditDoc = z.infer<typeof creditDocSchema>;
 
 // --- Pure helpers (unit-testable; no I/O) -------------------------------------
 
@@ -188,6 +186,48 @@ export function creditSatisfiesPool(
     return false;
   }
   return true;
+}
+
+/**
+ * `maxPlayersPerPool` at or above this is how a product says "no limit" (the
+ * grant paths write it so).
+ *
+ * For a pass it is still applied as the number it is, on purpose: a pool that
+ * declares more than 9,999 players is refused, and 9,999 is written as the
+ * pool's paid ceiling (PLAN-UNLIMITED-PASS-REDEEM 4.3). No pool on this platform
+ * is near that size, and a real number keeps every reader of
+ * `billing.paid.maxPlayersAllowed` (join checks, the add-on quote, the admin
+ * money profile) working with no special case for "absent".
+ */
+export const NO_PLAYER_LIMIT = 9999;
+/** The most a Squares pool can hold: one grid. */
+export const SQUARES_GRID_SIZE = 100;
+
+/**
+ * True when an Unlimited Pass with this product snapshot may activate a pool of
+ * `poolType` (PLAN-UNLIMITED-PASS-REDEEM 4.2). The server decides; the launch
+ * step calls the same function so that it never offers a pass the server will
+ * refuse.
+ *
+ * A pass limit is only worth something where a join check enforces it after
+ * activation. Bracket, NFL and playoff joins do. Squares and Props joins do not,
+ * so a LIMITED pass is tested against the most such a pool can ever hold: 100
+ * for Squares, and no known maximum for Props, which is therefore refused.
+ * Total function: never throws.
+ */
+export function passCoversPool(
+  snapshot: { poolType?: BundlePoolType; maxPlayersPerPool?: number } | undefined,
+  poolType: PoolType,
+  declaredSize: number | undefined
+): boolean {
+  const limit = snapshot?.maxPlayersPerPool;
+  if (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 1) return false;
+  let size = declaredSize;
+  if (limit < NO_PLAYER_LIMIT) {
+    if (poolType === 'PROPS') return false;
+    if (poolType === 'SQUARES') size = Math.max(size ?? 0, SQUARES_GRID_SIZE);
+  }
+  return creditSatisfiesPool({ poolType: snapshot?.poolType, maxPlayersPerPool: limit }, poolType, size);
 }
 
 /** An UNLIMITED_PASS is live only while active AND before its term ends. */

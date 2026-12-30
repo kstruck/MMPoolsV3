@@ -637,8 +637,9 @@ describe('repo wiring', () => {
     expect(audit).toMatch(/exit 1\s*$/);
   });
 
-  it('CLAUDE.md says the pre-review is not a codex round and names the key variable', () => {
-    const doc = read('CLAUDE.md');
+  // The rules live in AGENTS.md since 2026-12-10; CLAUDE.md is `@AGENTS.md`.
+  it('AGENTS.md says the pre-review is not a codex round and names the key variable', () => {
+    const doc = read('AGENTS.md');
     expect(doc).toMatch(/pre-review is optional, runs BEFORE codex, and is NOT a round/);
     expect(doc).toContain('MMP_AGENT_API_KEY');
   });

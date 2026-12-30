@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '@shared/safeUrl';
 import { OverlayRoot } from './ui/OverlayRoot';
 import { logger } from '../utils/logger';
 import { nflWeekLabel } from '../utils/nflWeekLabel';
@@ -21,6 +22,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { HelpRoutePublisher } from '../help/publish';
 import type { GameState, Pool, User, SystemSettings, PropSeed, PlayoffTeam, PoolTheme, LoyaltyTier } from '../types';
+import { SeedQuestionForm } from './admin/SeedQuestionForm';
+import { PropsRepairPanel } from './admin/PropsRepairPanel';
 import { dbService, type GlobalStats } from '../services/dbService';
 import { isTestPool } from '@shared/testPool';
 import { settingsService } from '../services/settingsService';
@@ -127,9 +130,6 @@ export const SuperAdmin: React.FC = () => {
     // Prop Seeds State
     const [propSeeds, setPropSeeds] = useState<PropSeed[]>([]);
     const [editingSeed, setEditingSeed] = useState<PropSeed | null>(null);
-    const [seedText, setSeedText] = useState('');
-    const [seedOpt1, setSeedOpt1] = useState('');
-    const [seedOpt2, setSeedOpt2] = useState('');
 
     // Playoff State
     const [playoffTeams, setPlayoffTeams] = useState<PlayoffTeam[]>([]);
@@ -504,19 +504,11 @@ export const SuperAdmin: React.FC = () => {
 
     // --- Categories State ---
     // --- Categories State ---
-    const [seedCategories, setSeedCategories] = useState<string[]>(['Game']);
     const [seedCategoryFilter, setSeedCategoryFilter] = useState<string>('All');
     const [newCategoryName, setNewCategoryName] = useState('');
 
     const availableCategories = settings?.propCategories || ['Game', 'Player', 'Offense', 'Defense', 'Yards', 'TD', 'FG', 'Fun'];
 
-    const toggleCategory = (cat: string) => {
-        if (seedCategories.includes(cat)) {
-            setSeedCategories(seedCategories.filter(c => c !== cat));
-        } else {
-            setSeedCategories([...seedCategories, cat]);
-        }
-    };
 
     const handleAddCategory = () => {
         if (!newCategoryName || !settings) return;
@@ -543,82 +535,15 @@ export const SuperAdmin: React.FC = () => {
         });
     };
 
-    const handleSeedNCAAProps = async () => {
-        const okSeed = await toast.confirm({
-            title: 'Seed NCAA props?',
-            message: 'Seed NCAA March Madness props into the library?',
-        });
-        if (!okSeed) return;
-
-        const ncaaProps = [
-            { text: "Who will win the National Championship?", options: ["Favorite", "Field"], categories: ["NCAA"] },
-            { text: "Will a 1-seed win the tournament?", options: ["Yes", "No"], categories: ["NCAA", "Tournament"] },
-            { text: "How many 1-seeds reach the Final Four?", options: ["Over 1.5", "Under 1.5"], categories: ["NCAA", "Final Four"] },
-            { text: "Will there be a buzzer-beater in the Round of 64?", options: ["Yes", "No"], categories: ["NCAA", "Game"] },
-            { text: "Will a 12-seed or lower reach the Sweet 16?", options: ["Yes", "No"], categories: ["NCAA", "Upset"] },
-            { text: "Which conference will have more teams in the Final Four?", options: ["Big East/Big Ten/ACC", "SEC/Big 12/Other"], categories: ["NCAA", "Conference"] },
-            { text: "Will the Championship game go to overtime?", options: ["Yes", "No"], categories: ["NCAA", "Finals"] },
-            { text: "Total points in the Championship Game?", options: ["Over 145.5", "Under 145.5"], categories: ["NCAA", "Finals"] },
-            { text: "Will any player score 40+ points in a single game?", options: ["Yes", "No"], categories: ["NCAA", "Player"] },
-            { text: "Will the Most Outstanding Player be a guard or a forward/center?", options: ["Guard", "Forward/Center"], categories: ["NCAA", "Player"] }
-        ];
-
-        let added = 0;
-        for (const p of ncaaProps) {
-            const exists = propSeeds.some(s => s.text === p.text);
-            if (!exists) {
-                await dbService.savePropSeed({
-                    text: p.text,
-                    options: p.options,
-                    categories: p.categories,
-                    category: p.categories[0] // Legacy fallback
-                });
-                added++;
-            }
-        }
-
-        if (settings) {
-            const currentCats = settings.propCategories || [];
-            const newCats = ['NCAA', 'Tournament', 'Final Four', 'Upset', 'Conference', 'Finals'];
-            const combined = [...currentCats, ...newCats].filter((v, idx, arr) => arr.indexOf(v) === idx);
-            if (combined.length !== currentCats.length) {
-                settingsService.update({ propCategories: combined });
-            }
-        }
-
-        toast.success(`Seeded ${added} NCAA props!`);
-    };
-
-
-
-    const handleSaveSeed = async () => {
-        if (!seedText || !seedOpt1 || !seedOpt2) return;
-
-        const seed: Partial<PropSeed> = {
-            text: seedText,
-            options: [seedOpt1, seedOpt2],
-            category: seedCategories[0] || 'General',   // Legacy back-compat
-            categories: seedCategories                 // New Array
-        };
-
-        if (editingSeed) {
-            seed.id = editingSeed.id;
-        }
-
+    // One seed question, added or changed. The form (`SeedQuestionForm`) owns
+    // the boxes: 2 to 10 answers.
+    const handleSaveSeed = async (seed: Partial<PropSeed>) => {
         await dbService.savePropSeed(seed);
         setEditingSeed(null);
-        setSeedText('');
-        setSeedOpt1('');
-        setSeedOpt2('');
-        setSeedCategories(['Game']);
     };
 
     const handleEditSeed = (seed: PropSeed) => {
         setEditingSeed(seed);
-        setSeedText(seed.text);
-        setSeedOpt1(seed.options[0]);
-        setSeedOpt2(seed.options[1]);
-        setSeedCategories(seed.categories || (seed.category ? [seed.category] : ['Game']));
     };
 
     // --- PLAYOFF LOGIC ---
@@ -1234,7 +1159,7 @@ export const SuperAdmin: React.FC = () => {
                 summaries themselves are T14. */}
             <HelpRoutePublisher tab={activeTab} audience="admin" />
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-3xl font-display font-extrabold uppercase leading-none flex items-center gap-3">
+                <h1 className="text-3xl font-poster font-extrabold uppercase leading-none flex items-center gap-3">
                     <Shield className="text-gold-500" /> Super Admin Dashboard
                 </h1>
                 {/* Tournament Simulator lives in the Test Suite tab now (CONTEXT.md:
@@ -1255,7 +1180,7 @@ export const SuperAdmin: React.FC = () => {
                                 setActiveTab(navStructure[group][0].id as typeof activeTab);
                             }}
                             className={`px-4 py-2 rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em] transition-ui ${activeGroup === group
-                                ? 'bg-navy-800 text-white shadow-card'
+                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-card'
                                 : 'text-muted hover:text-[color:var(--text)] hover:bg-card'
                                 }`}
                         >
@@ -1292,7 +1217,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="bg-card p-8 rounded-xl border border-brandred-600/30 text-center">
                         <h3 className="text-lg font-display font-bold uppercase text-brandred-500 mb-2">This panel hit an error</h3>
                         <p className="text-sm text-muted font-body mb-4">The rest of the dashboard is fine — switch tabs and come back, or reload.</p>
-                        <button onClick={() => window.location.reload()} className="px-4 py-2 bg-navy-800 hover:bg-navy-700 text-white rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em]">Reload</button>
+                        <button onClick={() => window.location.reload()} className="px-4 py-2 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-lg text-sm font-display font-bold uppercase tracking-[0.05em]">Reload</button>
                     </div>
                 }
             >
@@ -1360,7 +1285,7 @@ export const SuperAdmin: React.FC = () => {
                         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                             <button
                                 onClick={() => setSportFilter('ALL')}
-                                className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === 'ALL' ? 'bg-navy-800 text-white' : 'bg-surface text-muted hover:bg-card border border-line'} `}
+                                className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === 'ALL' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted hover:bg-card border border-line'} `}
                             >
                                 ALL SPORTS
                             </button>
@@ -1368,7 +1293,7 @@ export const SuperAdmin: React.FC = () => {
                                 <button
                                     key={sport}
                                     onClick={() => setSportFilter(sport)}
-                                    className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-navy-800 text-white' : 'bg-surface text-muted hover:bg-card border border-line'} `}
+                                    className={`px-4 py-2 rounded-full text-xs font-display font-bold uppercase tracking-[0.08em] whitespace-nowrap transition-colors ${sportFilter === sport ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface text-muted hover:bg-card border border-line'} `}
                                 >
                                     {sport.toUpperCase()}
                                 </button>
@@ -1392,7 +1317,7 @@ export const SuperAdmin: React.FC = () => {
                                         key={status.id}
                                         onClick={() => setStatusFilter(status.id as 'all' | 'open' | 'locked' | 'live' | 'final' | 'closed')}
                                         className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors ${statusFilter === status.id
-                                            ? status.id === 'live' ? 'bg-brandred-600 text-white' : 'bg-navy-800 text-white'
+                                            ? status.id === 'live' ? 'bg-brandred-600 text-white' : 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'bg-surface text-muted hover:bg-card border border-line'
                                             } `}
                                     >
@@ -1414,7 +1339,7 @@ export const SuperAdmin: React.FC = () => {
                                         key={price.id}
                                         onClick={() => setPriceFilter(price.id as 'all' | 'low' | 'mid' | 'high')}
                                         className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] num transition-colors ${priceFilter === price.id
-                                            ? 'bg-navy-800 text-white'
+                                            ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]'
                                             : 'bg-surface text-muted hover:bg-card border border-line'
                                             } `}
                                     >
@@ -1511,7 +1436,7 @@ export const SuperAdmin: React.FC = () => {
                                                                         locked: 'bg-navy-700/40 text-[color:var(--text)]',
                                                                         live: 'bg-brandred-600 text-white',
                                                                         final: 'bg-surface text-muted border border-line',
-                                                                        closed: 'bg-[#3B4A66]/30 text-[#9FB0CC] border border-[#3B4A66]/50',
+                                                                        closed: 'bg-[#191915]/10 text-[#494944] border border-[#191915]/25 dark:bg-[#3B4A66]/30 dark:text-[#c9c4b5] dark:border-[#3B4A66]/50',
                                                                     };
                                                                     return (
                                                                         <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-display font-bold uppercase tracking-[0.08em] ${styles[lc]}`}>
@@ -1621,13 +1546,13 @@ export const SuperAdmin: React.FC = () => {
                                                                                     onClick={async () => {
                                                                                         // Explain, then confirm. A grant is money-adjacent:
                                                                                         // it hands a pool a paid feature for nothing, and
-                                                                                        // aiCommissioner in particular starts real Gemini
+                                                                                        // aiCommissioner in particular starts real Claude
                                                                                         // spend (PLAN-COST-CONTROLS).
                                                                                         const ok = await toast.confirm({
                                                                                             title: `${on ? 'Turn OFF' : 'Turn ON'} ${ADMIN_FEATURE_LABELS[key]}?`,
                                                                                             message: on
                                                                                                 ? `"${pool.name}" loses ${ADMIN_FEATURE_LABELS[key]} immediately. Nothing is refunded — this only changes the entitlement. Written to admin_audit.`
-                                                                                                : `"${pool.name}" gets ${ADMIN_FEATURE_LABELS[key]} for free, immediately, with no payment recorded.${key === 'aiCommissioner' ? ' The AI Commissioner bills real Gemini usage against the platform.' : ''} Written to admin_audit.`,
+                                                                                                : `"${pool.name}" gets ${ADMIN_FEATURE_LABELS[key]} for free, immediately, with no payment recorded.${key === 'aiCommissioner' ? ' The AI Commissioner bills real Claude usage against the platform.' : ''} Written to admin_audit.`,
                                                                                             danger: on,
                                                                                         });
                                                                                         if (!ok) return;
@@ -1778,7 +1703,7 @@ export const SuperAdmin: React.FC = () => {
                                     setShowThemeBuilder(true);
                                 });
                             }}
-                            className="flex items-center gap-2 bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-red-cta"
+                            className="flex items-center gap-2 bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-red-cta"
                         >
                             <Plus size={18} /> Create Theme
                         </button>
@@ -1874,7 +1799,7 @@ export const SuperAdmin: React.FC = () => {
                                     <div className="flex gap-2 flex-wrap">
                                         <button
                                             onClick={() => { setEditingTheme(theme); setShowThemeBuilder(true); }}
-                                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em]"
+                                            className="text-xs bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em]"
                                         >
                                             Edit
                                         </button>
@@ -1953,7 +1878,7 @@ export const SuperAdmin: React.FC = () => {
                                         setShowThemeBuilder(false);
                                         setEditingTheme(null);
                                     }}
-                                    className="bg-brandred-600 hover:bg-brandred-500 text-white px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
+                                    className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
                                 >
                                     Save Theme
                                 </button>
@@ -2162,7 +2087,7 @@ export const SuperAdmin: React.FC = () => {
                         </div>
                         <button
                             onClick={() => setShowSimDashboard(true)}
-                            className="shrink-0 bg-navy-800 hover:bg-navy-700 text-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-card whitespace-nowrap flex items-center gap-2"
+                            className="shrink-0 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-card whitespace-nowrap flex items-center gap-2"
                         >
                             <PlayCircle size={16} /> Open Simulation Dashboard
                         </button>
@@ -2179,7 +2104,7 @@ export const SuperAdmin: React.FC = () => {
                         </div>
                         <button
                             onClick={() => navigate('/tournament-sim')}
-                            className="shrink-0 bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta whitespace-nowrap flex items-center gap-2"
+                            className="shrink-0 bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-3 rounded-xl text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta whitespace-nowrap flex items-center gap-2"
                         >
                             <Trophy size={16} /> Open Tournament Simulator
                         </button>
@@ -2473,20 +2398,20 @@ export const SuperAdmin: React.FC = () => {
 
                             {/* Per-pool-type creation flags (T5). Server-enforced: disabling a
                                 type blocks its create callable end-to-end, not just the UI. */}
-                            <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
-                                <h4 className="font-bold text-white mb-1">Pool Type Availability</h4>
-                                <p className="text-sm text-slate-400 mb-4">Disabling a type hides its card on <span className="font-mono">/create-pool</span> and rejects new creation server-side.</p>
+                            <div className="p-4 bg-cream rounded-lg border border-line">
+                                <h4 className="font-bold text-[color:var(--text)] mb-1">Pool Type Availability</h4>
+                                <p className="text-sm text-muted mb-4">Disabling a type hides its card on <span className="font-mono">/create-pool</span> and rejects new creation server-side.</p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {POOL_TYPES.map((pt) => {
                                         const flags = resolvePoolTypeFlags(settings);
                                         const on = flags[pt];
                                         return (
-                                            <div key={pt} className="flex items-center justify-between px-3 py-2 bg-slate-900/60 rounded-lg border border-slate-700/60">
-                                                <span className="text-sm font-mono text-slate-200">{pt}</span>
+                                            <div key={pt} className="flex items-center justify-between px-3 py-2 bg-card rounded-lg border border-line">
+                                                <span className="text-sm font-mono text-[color:var(--text)]">{pt}</span>
                                                 <button
                                                     aria-label={`Toggle ${pt} pool creation`}
                                                     onClick={() => settingsService.update({ poolTypeFlags: { ...flags, [pt]: !on } })}
-                                                    className={on ? 'text-emerald-400' : 'text-slate-500'}
+                                                    className={on ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}
                                                 >
                                                     {on ? <ToggleRight size={32} className="fill-emerald-500/20" /> : <ToggleLeft size={32} />}
                                                 </button>
@@ -2520,7 +2445,7 @@ export const SuperAdmin: React.FC = () => {
                             {/* Modal Header */}
                             <div className="p-6 border-b border-line flex justify-between items-start bg-surface">
                                 <div>
-                                    <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1 flex items-center gap-2">
+                                    <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] mb-1 flex items-center gap-2">
                                         {viewingPool.name}
                                         {viewingPool.type !== 'BRACKET' && (viewingPool as GameState).charity?.enabled && <Heart size={20} className="text-brandred-500 fill-brandred-500 animate-pulse" />}
                                     </h2>
@@ -2574,7 +2499,7 @@ export const SuperAdmin: React.FC = () => {
                                         onClick={() => setModalTab(tab.id as any)}
                                         className={`px-4 py-2 text-xs font-display font-bold uppercase tracking-[0.08em] rounded-lg transition-ui ${
                                             modalTab === tab.id
-                                                ? 'bg-navy-800 text-white shadow-card'
+                                                ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow-card'
                                                 : 'text-muted hover:text-[color:var(--text)] hover:bg-card'
                                         }`}
                                     >
@@ -2652,7 +2577,7 @@ export const SuperAdmin: React.FC = () => {
                                                 <div className="flex-1 min-w-0">
                                                     <h4 className="text-brandred-500 text-xs font-display font-bold uppercase tracking-[0.08em] mb-1">Fundraising for Charity</h4>
                                                     <p className="text-[color:var(--text)] font-bold text-lg">{(viewingPool as GameState).charity?.name}</p>
-                                                    <a href={(viewingPool as GameState).charity?.url} target="_blank" rel="noreferrer" className="text-brandred-500 text-sm hover:underline truncate block mt-0.5">{(viewingPool as GameState).charity?.url}</a>
+                                                    <a href={safeHttpUrl((viewingPool as GameState).charity?.url) ?? undefined} target="_blank" rel="noreferrer" className="text-brandred-500 text-sm hover:underline truncate block mt-0.5">{(viewingPool as GameState).charity?.url}</a>
                                                     <p className="text-xs text-brandred-500/80 mt-2 bg-brandred-600/10 px-3 py-1.5 rounded-lg w-fit num">Donating {(viewingPool as GameState).charity?.percentage}% of the pot</p>
                                                 </div>
                                             </div>
@@ -2717,7 +2642,7 @@ export const SuperAdmin: React.FC = () => {
                                             <div className="pt-2">
                                                 <button
                                                     onClick={handleSavePoolSettingsAdmin}
-                                                    className="w-full bg-brandred-600 hover:bg-brandred-500 text-white font-display font-bold uppercase tracking-[0.05em] py-3 rounded-xl transition-ui shadow-red-cta flex items-center justify-center gap-2"
+                                                    className="w-full bg-gold-500 hover:bg-gold-400 text-navy-900 font-display font-bold uppercase tracking-[0.05em] py-3 rounded-xl transition-ui shadow-red-cta flex items-center justify-center gap-2"
                                                 >
                                                     <CheckCircle size={18} />
                                                     Save Settings Override
@@ -2895,7 +2820,7 @@ export const SuperAdmin: React.FC = () => {
                                                 </div>
                                                 <button
                                                     onClick={() => handleFixScores(viewingPool as GameState)}
-                                                    className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
+                                                    className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
                                                 >
                                                     <RefreshCw size={14} />
                                                     Process ESPN Sync
@@ -2910,7 +2835,7 @@ export const SuperAdmin: React.FC = () => {
                                                     </div>
                                                     <button
                                                         onClick={() => handleForceReopenPool(viewingPool)}
-                                                        className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
+                                                        className="w-full sm:w-auto px-4 py-2.5 bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center justify-center gap-1.5"
                                                     >
                                                         <Lock size={14} />
                                                         Force Re-Open
@@ -3035,7 +2960,7 @@ export const SuperAdmin: React.FC = () => {
                                 <button
                                     onClick={handleAddCategory}
                                     disabled={!newCategoryName}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-4 py-2 rounded text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2 rounded text-sm font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2"
                                 >
                                     <Plus size={16} /> Add
                                 </button>
@@ -3045,87 +2970,33 @@ export const SuperAdmin: React.FC = () => {
                         {/* When editing (gear clicked), the form floats as a modal so a
                             low seed in the list can be edited without scrolling to the top.
                             When adding, it stays inline. */}
-                        <OverlayRoot id="sa-edit-seed" label="Edit seed question" active={!!editingSeed} onEscape={() => { setEditingSeed(null); setSeedText(''); setSeedOpt1(''); setSeedOpt2(''); }}
+                        <OverlayRoot id="sa-edit-seed" label="Edit seed question" active={!!editingSeed} onEscape={() => setEditingSeed(null)}
                             className={editingSeed ? "fixed inset-0 z-50 bg-black/70 flex items-start justify-center overflow-y-auto p-6" : ""}
-                            onClick={editingSeed ? (e) => { if (e.target === e.currentTarget) { setEditingSeed(null); setSeedText(''); setSeedOpt1(''); setSeedOpt2(''); } } : undefined}
+                            onClick={editingSeed ? (e) => { if (e.target === e.currentTarget) setEditingSeed(null); } : undefined}
                         >
                         <div className={`bg-card p-6 rounded-xl border border-line shadow-card${editingSeed ? ' max-w-2xl w-full mt-10 shadow-2xl' : ''}`}>
                             <h3 className="text-xl font-display font-bold uppercase tracking-[0.05em] mb-4">{editingSeed ? 'Edit Seed Question' : 'Add New Seed Question'}</h3>
-                            <div className="grid gap-4 bg-surface border border-line p-4 rounded-lg">
-                                <input
-                                    className="w-full bg-card border border-line p-2 rounded font-body text-[color:var(--text)]"
-                                    placeholder="Question Text (e.g. Who wins the coin toss?)"
-                                    value={seedText}
-                                    onChange={e => setSeedText(e.target.value)}
-                                />
-                                <div className="grid grid-cols-2 gap-4">
-                                    <input
-                                        className="w-full bg-card border border-line p-2 rounded font-body text-[color:var(--text)]"
-                                        placeholder="Option 1 (e.g. Heads)"
-                                        value={seedOpt1}
-                                        onChange={e => setSeedOpt1(e.target.value)}
-                                    />
-                                    <input
-                                        className="w-full bg-card border border-line p-2 rounded font-body text-[color:var(--text)]"
-                                        placeholder="Option 2 (e.g. Tails)"
-                                        value={seedOpt2}
-                                        onChange={e => setSeedOpt2(e.target.value)}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs text-muted font-display font-bold uppercase tracking-[0.08em] mb-2 block">Categories</label>
-                                    <div className="flex flex-wrap gap-2">
-                                        {availableCategories.map(cat => (
-                                            <button
-                                                key={cat}
-                                                onClick={() => toggleCategory(cat)}
-                                                className={`px-3 py-1 rounded-full text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui border ${seedCategories.includes(cat)
-                                                    ? 'bg-navy-800 text-white border-navy-700'
-                                                    : 'bg-card text-muted border-line hover:border-navy-600'
-                                                    }`}
-                                            >
-                                                {cat}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="flex justify-end gap-2">
-                                    {editingSeed && (
-                                        <button
-                                            onClick={() => { setEditingSeed(null); setSeedText(''); setSeedOpt1(''); setSeedOpt2(''); }}
-                                            className="px-4 py-2 text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em]"
-                                        >
-                                            Cancel
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={handleSaveSeed}
-                                        disabled={!seedText || !seedOpt1 || !seedOpt2}
-                                        className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded font-display font-bold uppercase tracking-[0.05em] shadow-red-cta"
-                                    >
-                                        {editingSeed ? 'Update Seed' : 'Add Seed'}
-                                    </button>
-                                </div>
-                            </div>
+                            <SeedQuestionForm
+                                key={editingSeed?.id ?? 'new'}
+                                seed={editingSeed}
+                                availableCategories={availableCategories}
+                                onSave={handleSaveSeed}
+                                onCancel={() => setEditingSeed(null)}
+                            />
                         </div>
                         </OverlayRoot>
+
+                        <PropsRepairPanel />
 
                         <div className="bg-card rounded-xl border border-line overflow-hidden">
                             <div className="p-4 border-b border-line bg-surface flex flex-col md:flex-row gap-4 justify-between items-center">
                                 <div className="flex items-center gap-4">
                                     <h3 className="font-display font-bold uppercase tracking-[0.05em] num">Seed Library ({propSeeds.length})</h3>
-                                    <button
-                                        onClick={handleSeedNCAAProps}
-                                        className="bg-navy-800 hover:bg-navy-700 text-white px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-[0.05em] transition-colors shadow-card"
-                                    >
-                                        Seed NCAA Props
-                                    </button>
                                 </div>
                                 <div className="flex gap-2 text-xs overflow-x-auto max-w-full pb-2 md:pb-0">
                                     <button
                                         onClick={() => setSeedCategoryFilter('All')}
-                                        className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === 'All' ? 'bg-navy-800 text-white' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
+                                        className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === 'All' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
                                     >
                                         All
                                     </button>
@@ -3133,7 +3004,7 @@ export const SuperAdmin: React.FC = () => {
                                         <button
                                             key={cat}
                                             onClick={() => setSeedCategoryFilter(cat)}
-                                            className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === cat ? 'bg-navy-800 text-white' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
+                                            className={`px-3 py-1 rounded-full font-display font-bold uppercase tracking-[0.05em] transition-colors ${seedCategoryFilter === cat ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915]' : 'bg-surface border border-line text-muted hover:text-[color:var(--text)]'}`}
                                         >
                                             {cat}
                                         </button>
@@ -3147,7 +3018,7 @@ export const SuperAdmin: React.FC = () => {
                                         <div key={seed.id} className="p-4 hover:bg-surface flex justify-between items-center group">
                                             <div>
                                                 <p className="font-medium text-[color:var(--text)]">{seed.text}</p>
-                                                <p className="text-sm text-muted mb-1">{seed.options.join(' vs ')}</p>
+                                                <p className="text-sm text-muted mb-1">{seed.options.join(' / ')}</p>
                                                 <div className="flex gap-1 flex-wrap">
                                                     {seed.categories?.map(c => (
                                                         <span key={c} className="text-[10px] uppercase font-display font-bold tracking-[0.08em] px-1.5 py-0.5 rounded bg-surface border border-line text-muted">
@@ -3186,7 +3057,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="bg-card p-6 rounded-xl border border-line shadow-card">
                         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                             <div>
-                                <h2 className="text-2xl font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2">
+                                <h2 className="text-2xl font-poster font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2">
                                     <Trophy className="text-gold-500" /> Playoff Challenge Configuration
                                 </h2>
                                 <p className="text-muted font-body">Global configuration for teams, seeds, and elimination status.</p>
@@ -3194,14 +3065,14 @@ export const SuperAdmin: React.FC = () => {
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setShowResultsManager(true)}
-                                    className="bg-navy-800 hover:bg-navy-700 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
+                                    className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
                                 >
                                     <Trophy size={16} /> Manage Results / Score
                                 </button>
                                 <button
                                     onClick={handleSavePlayoffs}
                                     disabled={isSavingPlayoffs}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-red-cta"
                                 >
                                     {isSavingPlayoffs ? 'Saving...' : 'Save Global Config'}
                                 </button>
@@ -3221,7 +3092,7 @@ export const SuperAdmin: React.FC = () => {
                                             }
                                         }
                                     }}
-                                    className="bg-navy-800 hover:bg-navy-700 text-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
+                                    className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-6 py-2 rounded-xl font-display font-bold uppercase tracking-[0.05em] transition-ui shadow-card flex items-center gap-2"
                                 >
                                     <Bot size={16} /> Force Sync
                                 </button>

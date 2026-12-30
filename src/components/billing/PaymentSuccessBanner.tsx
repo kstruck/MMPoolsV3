@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Loader, X } from 'lucide-react';
-import type { BillingStatus } from '../../types';
+import { confirmedHosting } from '../../analytics';
+import type { BillingStatus, PoolBilling } from '../../types';
 import { paymentAckState, consumePaymentSuccess } from './paymentSuccessState';
 
 interface PaymentSuccessBannerProps {
     /** The pool's live billing status — this route subscribes, so it updates. */
     status?: BillingStatus | undefined;
+    receipt?: PoolBilling | undefined;
     /**
      * 'bundle' for the /pricing return from a credit-pack or pass purchase,
      * which has no pool and therefore no status to wait on.
@@ -23,13 +25,17 @@ interface PaymentSuccessBannerProps {
  * banner survives the webhook round-trip (component state) without a refresh
  * re-announcing the payment.
  */
-export const PaymentSuccessBanner: React.FC<PaymentSuccessBannerProps> = ({ status, purchase = 'pool' }) => {
+export const PaymentSuccessBanner: React.FC<PaymentSuccessBannerProps> = ({ status, receipt, purchase = 'pool' }) => {
     // Read the marker ONCE, on the first render, and hold the answer. A lazy
     // initializer rather than an effect: `consumePaymentSuccess` is a pure read
     // of the query string, and holding the verdict in state is what lets the
     // banner survive the URL being cleaned below (and a re-render from the live
     // pool subscription flipping `status`).
     const [arrival] = useState(() => consumePaymentSuccess(window.location.search));
+    const [session] = useState(() => new URLSearchParams(window.location.search).get('session_id'));
+    useEffect(() => {
+        if (arrival.returned && purchase === 'pool') void confirmedHosting(session, receipt);
+    }, [arrival.returned, purchase, session, receipt]);
     const [dismissed, setDismissed] = useState(false);
 
     // Strip the marker so a refresh does not re-announce the payment — the same

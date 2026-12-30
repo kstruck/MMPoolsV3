@@ -20,8 +20,8 @@ async function createSurvivorPool(values: Record<string, unknown>): Promise<stri
 function StepSurvivorRules() {
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Survivor rules</h3>
-      <p className="mb-5 text-sm text-slate-400">Season, strikes, and buy-backs.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Survivor rules</h3>
+      <p className="mb-5 text-sm text-muted">Season, strikes, and buy-backs.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
       <SelectField
         name="seasonType"
@@ -115,9 +115,9 @@ export function CreateNFLSurvivorPool(props: { user: User; onComplete: (poolId: 
   ], [user, onComplete]);
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create an NFL Survivor pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create an NFL Survivor pool</h1>
       </div>
       <WizardShell
         poolType="NFL_SURVIVOR"

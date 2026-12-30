@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { vegasPickFromSpread, parseFpiPredictor } from '../expertPicks';
+import { vegasPickFromSpread, parseFpiPredictor, espnPredictorUrl } from '../expertPicks';
 
 // Real shape captured from ESPN's FPI predictor endpoint (2024 wk1 DAL@PHI):
 // homeTeam = Eagles (id 21), awayTeam = Cowboys (id 6).
@@ -67,4 +67,21 @@ describe('parseFpiPredictor', () => {
     expect(parseFpiPredictor({}, '21', '6')).toBeNull();
     expect(parseFpiPredictor(null as any)).toBeNull();
   });
+});
+
+// Aikido SSRF finding (2026-12-08): the event id comes from a Firestore doc id
+// and goes into a URL path, so only a plain numeric ESPN id may build a URL.
+describe('espnPredictorUrl', () => {
+  it('builds the predictor URL for a numeric ESPN event id', () => {
+    expect(espnPredictorUrl('401671789')).toBe(
+      'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/401671789/competitions/401671789/predictor',
+    );
+  });
+
+  it.each(['', '../teams', '401671789/../x', '401?x=1', '401#frag', 'abc', '1 2', '1'.repeat(21)])(
+    'refuses %j',
+    (id) => {
+      expect(espnPredictorUrl(id)).toBeNull();
+    },
+  );
 });

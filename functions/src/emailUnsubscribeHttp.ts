@@ -1,6 +1,7 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
+import { escapeHtml } from "./emailStyles";
 import { getUnsubSecret, verifyUnsubToken, emailHash } from "./emailPrefs";
 
 /** HTTP endpoint behind the unsubscribe link in every email footer. */
@@ -44,6 +45,6 @@ export const emailUnsubscribe = onRequest({ timeoutSeconds: 15, memory: "256MiB"
 
     res.status(200).send(page(
         "You're unsubscribed",
-        `${email} will no longer receive emails from March Melee Pools. Note: your pool commissioner may still contact you directly about money owed or won. Changed your mind? Contact your commissioner or support to re-subscribe.`
+        `${escapeHtml(email)} will no longer receive emails from March Melee Pools. Note: your pool commissioner may still contact you directly about money owed or won. Changed your mind? Contact your commissioner or support to re-subscribe.`
     ));
 });

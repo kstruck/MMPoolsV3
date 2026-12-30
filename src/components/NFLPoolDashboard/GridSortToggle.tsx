@@ -12,7 +12,7 @@ export const GridSortToggle: React.FC<{ value: GridSort; onChange: (v: GridSort)
       onClick={() => onChange(v)}
       aria-pressed={value === v}
       className={`px-2.5 py-1 font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-colors ${
-        value === v ? 'bg-brandred-600 text-white' : 'bg-page text-muted hover:text-[color:var(--text)]'
+        value === v ? 'bg-gold-500 text-navy-900' : 'bg-page text-muted hover:text-[color:var(--text)]'
       }`}
     >
       {label}

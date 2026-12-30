@@ -95,7 +95,7 @@ export const EliminationTracker: React.FC<EliminationTrackerProps> = ({ entry, a
     const { alivePercent, aliveTotal, bustedPicks, totalPicks, currentScore, maxPossible, correctPicks, bestRank, totalEntries } = analysis;
 
     // Color coding
-    const ringColor = alivePercent > 75 ? '#0F7B4A' : alivePercent > 50 ? '#C9A867' : '#C4342E';
+    const ringColor = alivePercent > 75 ? '#0F7B4A' : alivePercent > 50 ? '#ff510e' : '#C4342E';
     const statusLabel = alivePercent > 75 ? 'Strong' : alivePercent > 50 ? 'Hanging On' : alivePercent > 25 ? 'In Trouble' : 'Busted';
     const statusBg = alivePercent > 75 ? 'bg-[#0F7B4A]/10 border-[#0F7B4A]/30' : alivePercent > 50 ? 'bg-gold-500/10 border-gold-500/30' : 'bg-brandred-600/10 border-brandred-600/30';
 

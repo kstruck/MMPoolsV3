@@ -59,6 +59,8 @@ export interface Violation {
     directive: string;
     blockedUri: string;
     documentPath: string;
+    /** Came from the Content-Security-Policy-Report-Only header: nothing was blocked. */
+    reportOnly?: boolean;
 }
 
 /** `2026-08-25T05` — the UTC hour bucket a report folds into. */
@@ -138,7 +140,9 @@ export function normalizeDocumentPath(raw: unknown): string {
 }
 
 export function signatureFor(v: Violation): string {
-    return sanitizeKey(`${v.directive}|${v.blockedUri}`);
+    // Kept apart, or a source that only the trial policy refuses would read as
+    // one the live policy is blocking.
+    return sanitizeKey(`${v.reportOnly ? "trial|" : ""}${v.directive}|${v.blockedUri}`);
 }
 
 /**
@@ -159,7 +163,7 @@ export function parseReports(raw: string): Violation[] {
         return [];
     }
     const out: Violation[] = [];
-    const push = (directive: unknown, blocked: unknown, doc: unknown): void => {
+    const push = (directive: unknown, blocked: unknown, doc: unknown, disposition: unknown): void => {
         // A body with neither field is not a CSP report — do not record a
         // fully-synthesised "other|unknown" row for arbitrary JSON.
         if (typeof directive !== "string" && typeof blocked !== "string") return;
@@ -167,6 +171,7 @@ export function parseReports(raw: string): Violation[] {
             directive: normalizeDirective(directive),
             blockedUri: normalizeBlockedUri(blocked),
             documentPath: normalizeDocumentPath(doc),
+            ...(disposition === "report" ? { reportOnly: true } : {}),
         });
     };
 
@@ -180,6 +185,7 @@ export function parseReports(raw: string): Violation[] {
                 body.effectiveDirective ?? body.violatedDirective,
                 body.blockedURL ?? body.blockedURI,
                 body.documentURL ?? it.url,
+                body.disposition,
             );
         }
         return out;
@@ -193,6 +199,7 @@ export function parseReports(raw: string): Violation[] {
             r["effective-directive"] ?? r["violated-directive"] ?? r.effectiveDirective,
             r["blocked-uri"] ?? r.blockedURL,
             r["document-uri"] ?? r.documentURL,
+            r.disposition,
         );
     }
     return out;

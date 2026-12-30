@@ -179,7 +179,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange,
                         <button
                             onClick={confirm}
                             disabled={!selectedDate}
-                            className="flex-1 bg-brandred-600 hover:bg-brandred-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-display font-bold uppercase tracking-[0.05em] py-2 rounded-lg transition-colors"
+                            className="flex-1 bg-gold-500 hover:bg-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-navy-900 text-xs font-display font-bold uppercase tracking-[0.05em] py-2 rounded-lg transition-colors"
                         >
                             Confirm
                         </button>

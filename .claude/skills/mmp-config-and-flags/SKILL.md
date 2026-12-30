@@ -22,7 +22,7 @@ must inspect an env file, redact values first, e.g.:
 | 1. Client build-time env | `.env` / `.env.e2e` locally; Coolify build args for prod www | Edit file / Coolify dashboard | Next build only (values are BAKED into the JS bundle) |
 | 2. Functions runtime secrets | Google Secret Manager (`defineSecret`) | `npx firebase functions:secrets:set NAME` | Next function deploy |
 | 3. Firestore flag docs | `system/config`, `settings/*`, `config/*` docs | SuperAdmin UI / callables / console | Immediately, no deploy |
-| 4. Client compile-time constants | `src/config/season.ts`, `src/version.ts`, `src/seoConfig.ts` | Code edit + redeploy of the frontend | Next build |
+| 4. Client compile-time constants | `src/config/season.ts`, `src/seoConfig.ts` | Code edit + redeploy of the frontend | Next build |
 | 5. Firestore composite indexes | `firestore.indexes.json` | `npx firebase deploy --only firestore:indexes` | Minutes after deploy (index build) |
 
 Key trap: planes 1 and 4 require a MANUAL Coolify deploy by the owner to reach
@@ -136,7 +136,7 @@ Inventory of every `defineSecret` in `functions/src` (verified by grep, 2026-07-
 |---|---|---|
 | `STRIPE_SECRET_KEY` | `functions/src/stripe.ts:19` | `createCheckoutSession`, `handleStripeWebhook` |
 | `STRIPE_WEBHOOK_SECRET` | `functions/src/stripe.ts:20` | `handleStripeWebhook` signature verification |
-| `GEMINI_API_KEY` | `functions/src/gemini.ts:5` | AI commissioner + admin Test Suite functions |
+| `CLAUDE_API_KEY` | `functions/src/claude.ts` (`claudeApiKey`; Claude replaced Gemini 2026-12-06) | AI commissioner + admin Test Suite functions |
 | `COURIER_AUTH_TOKEN` | `functions/src/notifications/smsService.ts:3` | SMS alerts (`sendSecuritySMSAlert`, `testSmsHttp`) |
 
 `process.env` usage in deployed code is limited to the platform-provided
@@ -270,9 +270,6 @@ audit output reviewed BEFORE enabling. `autoClosePools` is the template.
 ## 5. Client config (plane 4) + App Check
 
 - `src/config/` contains exactly one file: `season.ts` (`POOLS_OPEN`, §3.1).
-- `src/version.ts`: single export `BUILD_TIMESTAMP = '2026-01-12-APP-REFACTOR-FIX'`
-  — a manual build marker. It is NOT auto-bumped; a stale value on prod tells
-  you when www was last meaningfully rebuilt only if someone updated it.
 - `src/seoConfig.ts`: central per-route SEO metadata; exports
   `SITE_URL = 'https://www.marchmeleepools.com'` and `DEFAULT_OG_IMAGE`.
   Consumed by `<RouteSEO/>` and the build-time prerender

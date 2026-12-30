@@ -5,7 +5,7 @@ import * as admin from "firebase-admin";
 import { withHeartbeat, configReadFailedVerdict } from "./lib/heartbeat";
 
 import { sendEmail } from "./reminders";
-import { renderEmailHtml } from "./emailStyles";
+import { renderEmailHtml, escapeHtml } from "./emailStyles";
 import { getSquareEmails } from "./squarePrivate";
 import { isAdminCloseTransition, ADMIN_CLOSE } from "./lib/lifecycle";
 import { validated } from "./lib/validated";
@@ -14,6 +14,7 @@ import { NFL_SEASON_TYPES } from "./shared/poolTypes";
 import { computeRosterSummary, type DuesInputs, type MemberRecord } from "./shared/memberRecord";
 import { isTestPool } from "./shared/testPool";
 import { PROJECT_ID, SITE_ORIGIN } from "./lib/siteConfig";
+import { revealPlayoffPicks } from "./lib/playoffPicks";
 
 /**
  * Dues actually COLLECTED, read from a pool's Member Records — the money in the pot.
@@ -94,6 +95,10 @@ const memberRecordsPot = async (
  * SuperAdmin Overview. And it matches the SQUARES branch directly above, which
  * has always counted squares SOLD rather than squares paid — squares and prop
  * cards are both per-unit purchases, so that is the closer analogue.
+ *
+ * UPDATE (PLAN-SIDE-HUSTLE-READY): `managePropCard` now writes `isPaid` for
+ * the commissioner, and the rules refuse every client write. The pot still
+ * counts every card, for the reasons in the last paragraph above.
  *
  * FOLLOW-UP OWED, not fixed here: Props has no payment-state path at all. NFL got
  * one (Member Records + `setPaidStatus`); Props never did. Building one is a
@@ -190,6 +195,20 @@ export const onPoolLocked = onDocumentUpdated("pools/{poolId}", async (event) =>
         const before = event.data.before.data();
         const after = event.data.after.data();
 
+        // A Playoff Challenge pool that was just locked gets its picks put on
+        // the pool document (lib/playoffPicks.ts). A commissioner's Lock is a
+        // write from the browser, so this trigger is the place that sees it.
+        // It is before the admin-close return: a closed pool is locked too.
+        // It has its own catch: a failure here must not stop the stats below,
+        // and `autoLockPools` reveals the pool within a minute if this did not.
+        if (after.type === 'NFL_PLAYOFFS' && !before.isLocked && after.isLocked) {
+            try {
+                await revealPlayoffPicks(admin.firestore().collection('pools').doc(event.params.poolId));
+            } catch (e) {
+                console.error(`[onPoolLocked] Failed to reveal playoff picks for pool ${event.params.poolId}:`, e);
+            }
+        }
+
         // T2: an admin close dual-writes isLocked/isFinal/scores.gameStatus to make
         // the pool leave open/live lists — but must NOT fire member emails or stat
         // increments. Skip the whole side-effect path on that transition.
@@ -236,10 +255,10 @@ export const onPoolLocked = onDocumentUpdated("pools/{poolId}", async (event) =>
 
                 const html = renderEmailHtml(
                     "The Numbers Are Set!",
-                    `<p>The pool <strong>${after.name}</strong> has been locked and the numbers have been generated.</p>
+                    `<p>The pool <strong>${escapeHtml(after.name)}</strong> has been locked and the numbers have been generated.</p>
                      <div style="background-color: #f1f5f9; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                        <p style="margin: 5px 0;"><strong>${after.homeTeam} (Row):</strong> ${homeNums}</p>
-                        <p style="margin: 5px 0;"><strong>${after.awayTeam} (Col):</strong> ${awayNums}</p>
+                        <p style="margin: 5px 0;"><strong>${escapeHtml(after.homeTeam)} (Row):</strong> ${homeNums}</p>
+                        <p style="margin: 5px 0;"><strong>${escapeHtml(after.awayTeam)} (Col):</strong> ${awayNums}</p>
                      </div>
                      <p>Good luck!</p>`,
                     `${SITE_ORIGIN}/pool/${event.params.poolId}`,

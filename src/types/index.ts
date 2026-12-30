@@ -76,8 +76,14 @@ export interface PlayoffEntry {
   userId: string;
   userName: string; // Denormalized for display
   entryName?: string; // NEW: Custom entry name
-  rankings: Record<string, number>; // teamId -> rank (1-14)
-  tiebreaker: number; // Super Bowl Total Score
+  /**
+   * teamId -> rank (1-14). NOT on the pool document while picks are open: the
+   * player's own picks come from `pools/{id}/playoffPicks/{entryId}`. The
+   * server puts them here when picks close (`picksRevealed`).
+   */
+  rankings?: Record<string, number>;
+  /** Super Bowl total score. Absent while picks are open, like `rankings`. */
+  tiebreaker?: number;
   totalScore: number;
   submittedAt: number;
   paid?: boolean; // NEW: Payment status
@@ -163,6 +169,8 @@ export interface PlayoffPool {
   };
 
   isLocked: boolean;
+  /** True once the server has put every entry's picks on this document. Server-only. Then the pool cannot be unlocked. */
+  picksRevealed?: boolean;
   /** When picks close, in milliseconds. Required on a pool made since PLAN-PLAYOFF-CHALLENGE-READY. */
   lockDate?: number;
   /** Both Super Bowl scores added together, once known. Written by the server; the tiebreaker answer. */
@@ -178,6 +186,8 @@ export interface PropsPool {
   ownerId: string;
   managerUid: string;
   participantIds?: string[];
+  /** Optional charity setting. The donation comes off the pot before the winners share it. */
+  charity?: CharityConfig;
   createdAt: number;
 
   // Custom Branding
@@ -212,6 +222,10 @@ export interface PropsPool {
   status?: 'active' | 'archived';
   isPublic?: boolean;
   entryCount?: number;
+  /** Server-owned: how many prop cards the pool has (purchase and delete keep it). */
+  propCardCount?: number;
+  /** Server-owned: the actual tiebreaker value, once the commissioner sets it. */
+  propTiebreakerActual?: number;
 
   // Reminders
   reminders?: ReminderSettings;
@@ -344,6 +358,8 @@ export interface PropQuestion {
   correctOption?: number; // 0, 1, 2, or 3
   points?: number; // Point value for correct answer (default: 1)
   type?: 'standard' | 'tiebreaker'; // Question type (default: 'standard')
+  /** A void question scores for nobody (gradeProp, action "void"). */
+  void?: boolean;
   category?: string; // Optional category (e.g. "Q1", "Player", "Fun")
   categories?: string[]; // Multiple categories support
 }
@@ -478,16 +494,21 @@ export interface GameState {
     payouts?: number[]; // Percentage split [1st, 2nd, 3rd...]
     questions: PropQuestion[];
   };
+  /** Server-owned: how many prop cards the pool has (purchase and delete keep it). */
+  propCardCount?: number;
+  /** Server-owned: the actual tiebreaker value, once the commissioner sets it. */
+  propTiebreakerActual?: number;
   lastBroadcastTime?: number; // Timestamp of last mass email
   status?: 'active' | 'archived'; // Pool lifecycle status (default: active)
-  waitlist?: WaitlistEntry[]; // Users waiting for squares to open up
   postGameEmailSent?: boolean; // Track if post-game summary email was sent
   themeId?: string; // Reference to custom theme from themes collection
   billing?: PoolBilling;
   entryCount?: number;
 }
 
+/** One document in /pools/{poolId}/waitlist. Never on the public pool document. */
 export interface WaitlistEntry {
+  id: string;
   email: string;
   name: string;
   timestamp: number;
@@ -591,7 +612,6 @@ export interface User {
   referralCount?: number; // Number of users this user has referred
   createdAt?: number; // Timestamp of account creation
   emailVerified?: boolean; // Is email verified by Firebase?
-  welcomeEmailSent?: boolean; // Has the welcome email been sent?
   updatedAt?: number; // Timestamp of last profile update
   lastLogin?: number | { seconds: number; nanoseconds: number }; // Last login timestamp
   referralCredits?: number; // Successful paying pool manager recruits
@@ -681,6 +701,12 @@ export type AuditEventType =
   | 'ADMIN_OVERRIDE_SQUARE_STATE'
   | 'PROP_CARD_PURCHASED'
   | 'PROP_QUESTION_GRADED'
+  | 'PROP_GRADES_SUGGESTED'
+  | 'PROP_CARD_UPDATED'
+  | 'PROP_CARD_DELETED'
+  | 'PROP_CARD_PAID'
+  | 'PROP_CARD_RENAMED'
+  | 'PROP_TIEBREAKER_SET'
   | 'AI_ARTIFACT_CREATED'
   | 'SURVIVOR_REBUY'
   | 'SURVIVOR_AUTO_STRIKE'
@@ -730,14 +756,6 @@ export interface AIArtifact {
   createdAt: number;
 }
 
-export interface AIComment {
-  id: string;
-  userId: string;
-  userName: string;
-  text: string;
-  timestamp: number;
-}
-
 export interface AIRequest {
   id: string;
   userId: string;
@@ -752,6 +770,9 @@ export interface AIRequest {
   /** Machine-readable reason when status is ERROR (e.g. 'AI_NOT_UNLOCKED',
    *  written by onAIRequest's entitlement gate — PLAN-COST-CONTROLS 0.5.2). */
   error?: string;
+  /** The provider's short reason code when `error` is 'AI_FAILED' or
+   *  'BANTER_FAILED' (e.g. 'BILLING_ERROR'); 'UNKNOWN' when there is none. */
+  errorDetail?: string;
   responseArtifactId?: string;
   createdAt: number;
   updatedAt?: number;
@@ -877,20 +898,6 @@ export interface BracketEntry {
   isWinner?: boolean;
 
   createdAt: number;
-  updatedAt: number;
-}
-
-export interface PaymentRecord {
-  id: string;
-  entryId: string;        // Links to BracketEntry
-  userName: string;
-  amount: number;          // Amount paid
-  amountOwed: number;      // Entry fee
-  method: 'venmo' | 'zelle' | 'cashapp' | 'paypal' | 'cash' | 'other';
-  status: 'PAID' | 'PARTIAL' | 'UNPAID';
-  paidAt?: number;
-  note?: string;
-  markedBy: string;        // Manager UID who marked it
   updatedAt: number;
 }
 
@@ -1068,10 +1075,14 @@ export interface PoolBilling {
    * `'credit'` by `redeemPoolCreditForPool` (functions/src/entitlements.ts:449),
    * which activates the pool and deliberately does NOT touch `tier` — so a
    * credit-activated pool can be `active` on `free_tier` with `pricePaid: 0`
-   * and still be fully settled. Typed loosely because the server owns the
-   * vocabulary and may add values without a client release.
+   * and still be fully settled. Written as `'pass'` when an Unlimited Pass
+   * activated the pool; that path also writes `passBundleId`, a standard tier
+   * and `paid` with the pass's player limit. Typed loosely because the server
+   * owns the vocabulary and may add values without a client release.
    */
   paidVia?: string;
+  /** The Unlimited Pass that activated this pool (`bundles/{id}`). */
+  passBundleId?: string;
   featuresUnlocked: {
     aiCommissioner: boolean;
     whatIfSimulator: boolean;
@@ -1102,17 +1113,9 @@ export type {
 /** @deprecated Legacy alias — use PricingTier from '@shared/schemas/billingConfig'. */
 export type BillingTierPrice = import('@shared/schemas/billingConfig').PricingTier;
 
-/**
- * @deprecated Legacy packagesList item shape (durationDays=0 => never expires,
- * poolsIncluded>=9999 => unlimited). New bundle products use `BillingPackage`
- * (CREDIT_BUNDLE | UNLIMITED_PASS); convert old Firestore data with
- * normalizeLegacyPackage from '@shared/schemas/billingConfig'.
- */
-export type BillingBundle = import('@shared/schemas/billingConfig').LegacyBillingBundle;
-
 export interface UserPoolCredit {
   id: string; // unique credit token ID
-  bundleId: string; // reference to the source BillingBundle
+  bundleId: string; // reference to the source bundle
   poolType: 'ALL' | PoolType;
   maxPlayersPerPool: number;
   expiresAt: number; // timestamp, 0 if never expires

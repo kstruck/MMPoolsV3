@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from './cn';
 
-/** Rank chip — #1 gets the gold-foil treatment, everyone else a subtle circle. */
+/** Rank chip — #1 gets the accent fill, everyone else a subtle circle. */
 export const RankChip: React.FC<{ rank: number; className?: string }> = ({ rank, className }) => (
     <span
         className={cn(
@@ -16,12 +16,12 @@ export const RankChip: React.FC<{ rank: number; className?: string }> = ({ rank,
     </span>
 );
 
-/** Red "You" pill for the highlighted current-user row. */
+/** Accent "You" pill for the highlighted current-user row. */
 export const YouPill: React.FC<{ className?: string }> = ({ className }) => (
     <span
         className={cn(
-            'inline-flex items-center rounded-full bg-brandred-600 px-2 py-0.5 leading-none',
-            'font-display font-bold uppercase text-[11px] tracking-[0.08em] text-white',
+            'inline-flex items-center rounded-sm bg-gold-500 px-2 py-0.5 leading-none',
+            'font-display font-extrabold uppercase text-[11px] tracking-[0.08em] text-navy-900',
             className
         )}
     >
@@ -76,7 +76,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({ columns, row
                         key={row.id}
                         className={cn(
                             'border-b border-line last:border-b-0 transition-colors',
-                            row.isYou ? 'bg-brandred-600/[0.07]' : 'hover:bg-[color:var(--page)]'
+                            row.isYou ? 'bg-gold-500/[0.12]' : 'hover:bg-[color:var(--page)]'
                         )}
                     >
                         {columns.map((col) => (

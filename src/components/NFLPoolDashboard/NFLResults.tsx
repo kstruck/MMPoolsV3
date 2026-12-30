@@ -183,7 +183,7 @@ export const NFLResults: React.FC<NFLResultsProps> = ({ pool, entries, games, we
         rowDisplayName(row)
       )}
       {!!viewerUid && (row.ownerUid ?? row.id) === viewerUid && (
-        <span className="ml-1.5 inline-flex items-center rounded-full bg-brandred-600 px-2 py-0.5 leading-none font-display font-bold uppercase text-[11px] tracking-[0.08em] text-white">
+        <span className="ml-1.5 inline-flex items-center rounded-full bg-gold-500 px-2 py-0.5 leading-none font-display font-bold uppercase text-[11px] tracking-[0.08em] text-navy-900">
           Me
         </span>
       )}
@@ -192,7 +192,7 @@ export const NFLResults: React.FC<NFLResultsProps> = ({ pool, entries, games, we
 
   const rowClass = (row: ResultsRow) =>
     `transition-colors hover:bg-[color:var(--page)] ${
-      !!viewerUid && (row.ownerUid ?? row.id) === viewerUid ? 'bg-brandred-600/[0.07]' : ''
+      !!viewerUid && (row.ownerUid ?? row.id) === viewerUid ? 'bg-gold-500/[0.12]' : ''
     }`;
 
   const views: Array<{ key: PickemView | MarginView; label: string; icon: React.ReactNode }> = isMargin

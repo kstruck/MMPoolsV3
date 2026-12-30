@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
     scoreBracketEntriesSchema,
     finalizeTournamentPayoutsSchema,
+    correctBracketAwardsSchema,
 } from "../schemas/bracketScoring";
 
 const okScore = (d: unknown) => scoreBracketEntriesSchema.safeParse(d).success;
@@ -37,5 +38,23 @@ describe("finalizeTournamentPayoutsSchema", () => {
         expect(okFinalize({})).toBe(false);
         expect(okFinalize({ tournamentId: "" })).toBe(false);
         expect(okFinalize({ tournamentId: "t1", dryRun: true })).toBe(false);
+    });
+});
+
+describe("correctBracketAwardsSchema", () => {
+    const ok = (d: unknown) => correctBracketAwardsSchema.safeParse(d).success;
+    const previewId = "a".repeat(64);
+
+    it("takes a preview, or a confirm with its preview id and a reason", () => {
+        expect(ok({ poolId: "p" })).toBe(true);
+        expect(ok({ poolId: "p", previewId, reason: "Game 63 was corrected" })).toBe(true);
+    });
+
+    it("never reads a half-made confirm as either one", () => {
+        expect(ok({ poolId: "p", previewId })).toBe(false);
+        expect(ok({ poolId: "p", reason: "Game 63 was corrected" })).toBe(false);
+        expect(ok({ poolId: "p", previewId: "short", reason: "Game 63 was corrected" })).toBe(false);
+        expect(ok({ poolId: "p", previewId, reason: "   " })).toBe(false);
+        expect(ok({})).toBe(false);
     });
 });

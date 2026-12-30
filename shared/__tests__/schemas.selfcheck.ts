@@ -85,13 +85,13 @@ assert.strictEqual(
 
 assert.doesNotThrow(
   () => propsCreateInputSchema.parse({
-    type: 'PROPS', name: 'SB Props',
+    type: 'PROPS', name: 'SB Props', lockDate: 1767034800000,
     props: { cost: 5, maxCards: 3, questions: [{ text: 'Coin toss?', options: ['H', 'T'] }] },
   }),
   'props parses',
 );
 assert.throws(
-  () => propsCreateInputSchema.parse({ type: 'PROPS', name: 'x', props: { cost: 5, maxCards: 3, questions: [{ text: 'q', options: ['only-one'] }] } }),
+  () => propsCreateInputSchema.parse({ type: 'PROPS', name: 'x', lockDate: 1767034800000, props: { cost: 5, maxCards: 3, questions: [{ text: 'q', options: ['only-one'] }] } }),
   'props question with <2 options rejected',
 );
 

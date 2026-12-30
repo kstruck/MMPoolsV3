@@ -136,7 +136,7 @@ export const PoolAnalytics: React.FC<PoolAnalyticsProps> = ({ entries, tournamen
 
     if (!analyticsData) return null;
 
-    const COLORS = ['#C9A867', '#24507F', '#0F7B4A', '#C4342E', '#B78F4A', '#1A3B62', '#D9BC80', '#9E241F'];
+    const COLORS = ['#ff510e', '#4a4a41', '#0F7B4A', '#C4342E', '#c24208', '#33332c', '#ff783e', '#9E241F'];
 
     return (
         <div className="space-y-8">
@@ -159,9 +159,9 @@ export const PoolAnalytics: React.FC<PoolAnalyticsProps> = ({ entries, tournamen
                                         contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--line)', color: 'var(--text)' }}
                                         cursor={{ fill: 'var(--line)', opacity: 0.4 }}
                                     />
-                                    <Bar dataKey="value" fill="#24507F" radius={[4, 4, 0, 0]}>
+                                    <Bar dataKey="value" fill="#4a4a41" radius={[4, 4, 0, 0]}>
                                         {analyticsData.championChart.map((_, index) => (
-                                            <Cell key={`cell-${index}`} fill={index === 0 ? '#C9A867' : '#24507F'} />
+                                            <Cell key={`cell-${index}`} fill={index === 0 ? '#ff510e' : '#4a4a41'} />
                                         ))}
                                     </Bar>
                                 </BarChart>

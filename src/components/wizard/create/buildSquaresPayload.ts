@@ -1,6 +1,7 @@
 import { writePaymentHandles, CLEAR } from '@shared/paymentHandles';
 import { readLaunchFields } from './launchFields';
 import { isFeedLogoUrl } from '@shared/squaresDefaults';
+import { storedPayoutSplit } from './squaresWizardSplit';
 
 // Maps validated wizard values to the SQUARES pool payload for
 // dbService.createPool. Fee is costPerSquare (top-level, not settings.entryFee).
@@ -36,10 +37,13 @@ function linkedGame(v: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-function payoutSplit(raw: unknown): Record<string, number> | undefined {
+// The wizard counts each quarter as a share of the WHOLE pot (quarters +
+// charity = 100). The pool stores each as a share of the PRIZE pot, the part
+// left after charity — `storedPayoutSplit` converts. With charity off the two
+// are the same numbers.
+function payoutSplit(raw: unknown, rawCharity: unknown): Record<string, number> | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as Record<string, unknown>;
-  return { q1: n(r.q1), half: n(r.half), q3: n(r.q3), final: n(r.final) };
+  return storedPayoutSplit(raw, rawCharity);
 }
 
 function charity(raw: unknown): Record<string, unknown> {
@@ -74,7 +78,7 @@ export function buildSquaresPayload(values: Record<string, unknown>): Record<str
     // `payouts` is server-owned and stripped from every create payload, so the
     // split travels as `squaresPayouts`; `createPool` copies it in once the
     // create schema has accepted it.
-    squaresPayouts: payoutSplit(v.squaresPayouts),
+    squaresPayouts: payoutSplit(v.squaresPayouts, v.charity),
     charity: charity(v.charity),
     ruleVariations: {
       reverseWinners: v.ruleVariations?.reverseWinners === true,

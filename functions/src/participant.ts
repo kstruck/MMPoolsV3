@@ -1,5 +1,6 @@
 
 import * as admin from "firebase-admin";
+import { requireQuota, callerIp, HOUR_MS } from "./lib/callerQuota";
 import { FieldValue } from "firebase-admin/firestore";
 
 import { HttpsError } from "firebase-functions/v2/https";
@@ -99,8 +100,11 @@ const CLAIM_CODE_ATTEMPT_SCOPE = "claim-code";
  */
 export const createClaimCode = validated(
     { schema: createClaimCodeSchema, label: "createClaimCode", auth: "public", appCheck: "monitor" },
-    async (input) => {
+    async (input, request) => {
     const { poolId, guestDeviceKey } = input;
+    await requireQuota(admin.firestore(), [
+        { bucket: "claim-code:ip", key: callerIp(request), max: 30, windowMs: HOUR_MS },
+    ], "Too many claim codes. Try again later.");
 
     const guestKeyHash = guestKeyHashOrNull(poolId, guestDeviceKey);
     if (!guestKeyHash) {

@@ -33,8 +33,3 @@ export const syncMyClaimsSchema = z.preprocess((v) => v ?? {}, z.strictObject({}
 export const backfillUserRolesSchema = z.strictObject({
     dryRun: z.boolean().optional(),
 });
-
-export type SetUserRoleInput = z.infer<typeof setUserRoleSchema>;
-export type SetSuperAdminClaimInput = z.infer<typeof setSuperAdminClaimSchema>;
-export type SyncMyClaimsInput = z.infer<typeof syncMyClaimsSchema>;
-export type BackfillUserRolesInput = z.infer<typeof backfillUserRolesSchema>;

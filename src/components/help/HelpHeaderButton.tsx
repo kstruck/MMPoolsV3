@@ -29,8 +29,8 @@ export function HelpHeaderButton({ className }: { className?: string }) {
       aria-expanded={control.isOpen}
       aria-controls={HELP_PANEL_ID}
       className={cn(
-        'inline-flex items-center justify-center rounded-[8px] p-1.5 text-white/70 transition-colors hover:text-white',
-        control.isOpen && 'text-gold-400',
+        'inline-flex items-center justify-center rounded-md p-2 text-muted transition-colors hover:text-[color:var(--text)]',
+        control.isOpen && 'text-gold-600 dark:text-gold-400',
         className,
       )}
     >

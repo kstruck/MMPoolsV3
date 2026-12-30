@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { User } from '../../../types';
 import { dbService } from '../../../services/dbService';
-import { squaresCreateInputSchema } from '@shared/schemas';
+import { squaresWizardSchema } from './squaresWizardSplit';
 import { WizardShell, StepBasics, StepFeeAndPayment, StepBranding, LaunchStep } from '../index';
 import type { WizardStepDef } from '../types';
 import { StepSquaresGame } from './StepSquaresGame';
@@ -58,7 +58,7 @@ export function CreateSquaresPool(props: { user: User; onComplete: (poolId: stri
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
     { id: 'grid', title: 'Matchup & grid', Component: StepSquaresGame },
     { id: 'fee', title: 'Fee & Payment', Component: () => <StepFeeAndPayment feeField="costPerSquare" feeLabel="Cost per square ($)" /> },
-    { id: 'payouts', title: 'Payouts', fields: ['squaresPayouts'], Component: StepSquaresPayouts },
+    { id: 'payouts', title: 'Payouts', fields: ['squaresPayouts', 'charity'], Component: StepSquaresPayouts },
     { id: 'branding', title: 'Branding', Component: StepBranding },
     {
       id: 'launch', title: 'Launch', ownsSubmit: true,
@@ -80,14 +80,16 @@ export function CreateSquaresPool(props: { user: User; onComplete: (poolId: stri
   // commissioner would fill in all six steps and be refused on the last one.
   return (
     <PoolTypeGate type="SQUARES">
-    <div className="min-h-screen bg-slate-950 px-4 py-10">
+    <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
-        <h1 className="text-2xl font-bold text-white">Create a Squares pool</h1>
+        <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Squares pool</h1>
       </div>
       <WizardShell
         poolType="SQUARES"
         steps={steps}
-        schema={squaresCreateInputSchema}
+        // The wizard's own schema: quarters + charity = 100. The payload
+        // builder converts to what the create contract checks.
+        schema={squaresWizardSchema}
         defaultValues={seededDefaults}
         userId={user.id}
         submitLabel="Launch pool"

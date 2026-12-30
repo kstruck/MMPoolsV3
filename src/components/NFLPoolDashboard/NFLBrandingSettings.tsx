@@ -4,7 +4,7 @@ import type { Pool } from '../../types';
 import { dbService } from '../../services/dbService';
 import { getUserMessage } from '../../utils/errorMessages';
 import { useToast } from '../ui/Toast';
-import { brandingStyles, isValidHex, normalizeHex, DEFAULT_ACCENT } from '../../utils/brandingStyles';
+import { brandingStyles, isValidHex, normalizeHex, DEFAULT_ACCENT, DEFAULT_PRIMARY_SWATCH } from '../../utils/brandingStyles';
 
 /**
  * Post-wizard branding editor (PLAN-WIZARD-BUYFLOW-FIXES T8, Kevin 2026-08-23).
@@ -72,7 +72,7 @@ function ColorRow(props: {
             <p className="mt-1 text-[11px] text-faint">{hint}</p>
             {trimmed && !valid && (
                 <p className="mt-1 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
-                    Use a hex colour like <code>#4f46e5</code>. Anything else is ignored and the pool keeps the default.
+                    Use a hex colour like <code>#ff510e</code>. Anything else is ignored and the pool keeps the default.
                 </p>
             )}
         </div>
@@ -151,8 +151,8 @@ export const NFLBrandingSettings: React.FC<NFLBrandingSettingsProps> = ({ pool }
                         hint="Header and primary buttons."
                         value={primaryColor}
                         onChange={setPrimaryColor}
-                        fallback="#4f46e5"
-                        placeholder="#4f46e5"
+                        fallback={DEFAULT_PRIMARY_SWATCH}
+                        placeholder={DEFAULT_PRIMARY_SWATCH}
                     />
                     <ColorRow
                         label="Accent color"
@@ -205,7 +205,7 @@ export const NFLBrandingSettings: React.FC<NFLBrandingSettingsProps> = ({ pool }
                     type="button"
                     onClick={save}
                     disabled={saving}
-                    className="bg-brandred-600 hover:bg-brandred-500 text-white px-6 py-2.5 rounded-md font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-ui disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-6 py-2.5 rounded-md font-display font-bold uppercase text-[11px] tracking-[0.08em] transition-ui disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {saving ? 'Saving…' : 'Save branding'}
                 </button>

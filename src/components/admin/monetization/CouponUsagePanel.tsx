@@ -99,7 +99,7 @@ export const CouponUsagePanel: React.FC<Props> = ({ coupons, locked, onSaveAsTem
                                     );
                                     return (
                                         <React.Fragment key={c.id}>
-                                            <tr className="border-t border-line/50">
+                                            <tr className="border-t border-line">
                                                 <td className="py-1.5 pr-2">
                                                     <button
                                                         onClick={() => setExpanded(isOpen ? '' : c.id)}
@@ -166,7 +166,7 @@ export const CouponUsagePanel: React.FC<Props> = ({ coupons, locked, onSaveAsTem
                                                                 </thead>
                                                                 <tbody>
                                                                     {log.map((e, i) => (
-                                                                        <tr key={e.reservationId ?? i} className="border-t border-line/40">
+                                                                        <tr key={e.reservationId ?? i} className="border-t border-line">
                                                                             <td className="py-1 pr-3">
                                                                                 <span
                                                                                     className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${

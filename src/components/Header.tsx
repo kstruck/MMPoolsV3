@@ -72,8 +72,8 @@ interface HeaderProps {
     onCreatePool?: () => void;
 }
 
-/* Nav link on the always-dark navy chrome: Saira 600 uppercase 14px,
-   gold underline when active. */
+/* Nav link on the themed header (cream in light, charcoal in dark): DM Sans
+   bold, mixed case, accent underline when active. */
 const NavLink: React.FC<{
     to: string;
     active?: boolean;
@@ -100,8 +100,8 @@ const NavLink: React.FC<{
             // the first thing to break when the row is squeezed (codex r1/r2
             // on the Public Pools promotion). No visual change when there is
             // room; it fails by scrolling rather than by wrapping.
-            'relative flex items-center gap-1 min-h-[24px] whitespace-nowrap shrink-0 font-display font-semibold uppercase text-[14px] tracking-[0.06em] pb-0.5 transition-colors',
-            active ? 'text-white' : 'text-white/70 hover:text-white',
+            'relative flex items-center gap-1 min-h-[24px] whitespace-nowrap shrink-0 font-body font-bold text-[15px] pb-0.5 transition-colors',
+            active ? 'text-[color:var(--text)]' : 'text-muted hover:text-[color:var(--text)]',
             'after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-[2px] after:rounded-full after:bg-gold-500',
             active ? 'after:opacity-100' : 'after:opacity-0 hover:after:opacity-40',
             'after:transition-opacity',
@@ -116,14 +116,14 @@ const NavLink: React.FC<{
    address the drawer by that same id rather than by a Tailwind class. */
 const MOBILE_DRAWER_ID = 'mobile-nav-drawer';
 
-/* Compact chrome action button (header is always navy — no theme flip here) */
+/* Compact header action button. The header follows the theme. */
 const chromeBtn =
-    'inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 font-display font-bold uppercase text-[13px] tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px';
+    'inline-flex items-center gap-1.5 rounded-md px-3.5 min-h-[40px] font-body font-bold text-[14px] transition-ui duration-150 fine:hover:-translate-y-px';
 
 /* Small gold caption over each mobile drawer section. */
 const DrawerSection: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
     <div className="w-full">
-        <div className="px-1 pb-1.5 font-display font-bold uppercase text-[11px] tracking-[0.14em] text-gold-400/70">
+        <div className="px-1 pb-1.5 font-display font-extrabold uppercase text-[11px] tracking-[0.14em] text-faint">
             {label}
         </div>
         <div className="flex flex-col gap-0.5">{children}</div>
@@ -160,12 +160,12 @@ const DrawerLink: React.FC<{
             onClick();
         }}
         className={cn(
-            'flex items-center gap-3 min-h-[44px] rounded-[10px] px-3 font-display font-semibold uppercase text-[14px] tracking-[0.05em] transition-colors',
-            active ? 'bg-white/10 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
+            'flex items-center gap-3 min-h-[44px] rounded-md px-3 font-body font-bold text-[15px] transition-colors',
+            active ? 'bg-cream text-[color:var(--text)]' : 'text-muted hover:bg-cream hover:text-[color:var(--text)]',
             className
         )}
     >
-        <span className="shrink-0 text-gold-400" aria-hidden="true">{icon}</span>
+        <span className="shrink-0 text-gold-600 dark:text-gold-400" aria-hidden="true">{icon}</span>
         {children}
     </a>
     );
@@ -186,11 +186,11 @@ const DrawerAction: React.FC<{
         type="button"
         onClick={() => { onClick(); if (!keepOpen) close(); }}
         className={cn(
-            'flex items-center gap-3 min-h-[44px] rounded-[10px] px-3 text-left font-display font-semibold uppercase text-[14px] tracking-[0.05em] text-white/80 transition-colors hover:bg-white/10 hover:text-white',
+            'flex items-center gap-3 min-h-[44px] rounded-md px-3 text-left font-body font-bold text-[15px] text-muted transition-colors hover:bg-cream hover:text-[color:var(--text)]',
             className
         )}
     >
-        <span className="shrink-0 text-gold-400" aria-hidden="true">{icon}</span>
+        <span className="shrink-0 text-gold-600 dark:text-gold-400" aria-hidden="true">{icon}</span>
         {children}
     </button>
     );
@@ -244,10 +244,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
     return (
         <>
             {user && !user.emailVerified && user.provider === 'password' && (
-                <div className="bg-gold-600 text-navy-950 text-xs font-bold text-center py-1 flex justify-center items-center gap-2">
+                <div className="bg-navy-900 text-[#faf5e9] text-xs font-bold text-center py-1 flex justify-center items-center gap-2">
                     <span>Verify your email to secure your account — check your inbox for the link.</span>
                     {resendStatus === 'sent' ? (
-                        <span className="flex items-center gap-1 bg-white/30 px-2 py-0.5 rounded-sm">
+                        <span className="flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-sm">
                             <CheckCircle size={12} /> Sent!
                         </span>
                     ) : resendStatus === 'error' ? (
@@ -258,7 +258,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                         <button
                             onClick={handleResend}
                             disabled={isResending}
-                            className="underline hover:text-navy-800 flex items-center gap-1 disabled:opacity-50"
+                            className="underline hover:text-gold-300 flex items-center gap-1 disabled:opacity-50"
                         >
                             {isResending ? <RefreshCw size={12} className="animate-spin" /> : 'Resend Email'}
                         </button>
@@ -274,13 +274,13 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                 regressed some other page's only navigation (codex r2 + r3,
                 both P2): /pool/:id also serves Bracket/Playoff/Squares
                 dashboards that have no replacement strip. */}
-            <header className="bg-navy-900 border-b border-[rgba(230,206,150,0.16)] sticky top-0 z-50 shadow-lg">
+            <header className="bg-page text-[color:var(--text)] border-b border-line sticky top-0 z-50">
                 <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-4">
-                    <a href="/" className="flex items-center gap-3 cursor-pointer" onClick={(e) => {
+                    <a href="/" aria-label="March Melee Pools home" className="flex items-center gap-3 cursor-pointer rounded-sm" onClick={(e) => {
                         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                         e.preventDefault(); setMenuOpen(false); navigate('/');
                     }}>
-                        <Logo height="h-12" />
+                        <Logo height="h-9 sm:h-10" />
                     </a>
 
                     {/* ---------- DESKTOP: destinations, then actions ----------
@@ -322,7 +322,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                 <NavLink to="/pricing" active={isActive('/pricing')} onClick={() => navigate('/pricing')}>
                                     Pricing
                                 </NavLink>
-                                <NavLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} className="text-gold-400 hover:text-gold-300">
+                                <NavLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} className="text-gold-600 hover:text-gold-700 dark:text-gold-400 dark:hover:text-gold-300">
                                     <Trophy size={14} /> Live Scores
                                 </NavLink>
                             </>
@@ -359,7 +359,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     </NavLink>
                                 )}
 
-                                <NavLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} className="text-gold-400 hover:text-gold-300">
+                                <NavLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} className="text-gold-600 hover:text-gold-700 dark:text-gold-400 dark:hover:text-gold-300">
                                     <Trophy size={14} /> Live Scores
                                 </NavLink>
 
@@ -415,13 +415,13 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                 <HelpHeaderButton />
                                 <button
                                     onClick={() => onOpenAuth('login')}
-                                    className={cn(chromeBtn, 'text-white/80 hover:text-white')}
+                                    className={cn(chromeBtn, 'text-muted hover:text-[color:var(--text)]')}
                                 >
                                     Log In
                                 </button>
                                 <button
                                     onClick={() => onOpenAuth('register')}
-                                    className={cn(chromeBtn, 'bg-brandred-600 text-white hover:bg-brandred-500 shadow-[0_6px_16px_rgba(196,52,46,0.28)]')}
+                                    className={cn(chromeBtn, 'bg-gold-500 text-navy-900 hover:bg-gold-400')}
                                 >
                                     Get Started
                                 </button>
@@ -434,14 +434,18 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     className={cn(
                                         chromeBtn,
                                         canCreate
-                                            ? 'bg-brandred-600 text-white hover:bg-brandred-500 shadow-[0_6px_16px_rgba(196,52,46,0.28)]'
-                                            : 'bg-navy-800 text-white/40 cursor-not-allowed hover:translate-y-0'
+                                            ? 'bg-gold-500 text-navy-900 hover:bg-gold-400'
+                                            : 'bg-cream text-faint cursor-not-allowed hover:translate-y-0'
                                     )}
                                     title={canCreate ? 'Create a new pool' : 'Pool creation is coming soon'}
                                 >
                                     <Plus size={14} /> {createLabel}
                                 </button>
 
+                                {/* The theme switch is on the bar itself, not only in the
+                                    account menu: a member must find it without opening
+                                    anything (owner report, 2026-12-13). */}
+                                <ThemeToggle compact />
                                 <HelpHeaderButton />
 
                                 {/* Account. Everything that is about YOU rather
@@ -452,13 +456,13 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     align="right"
                                     active={isAnyActive('/profile', '/super-admin')}
                                     ariaLabel={`Account menu for ${user.name}`}
-                                    triggerClassName="rounded-[8px] border border-white/20 px-3 py-1.5 hover:border-white/40"
+                                    triggerClassName="rounded-md border border-line px-3 min-h-[40px] hover:border-[color:var(--text)]"
                                     label={
                                         <span className="flex items-center gap-1.5">
                                             <UserIcon size={14} aria-hidden="true" />
                                             <span className="max-w-[12ch] truncate">{user.name.split(' ')[0]}</span>
                                             {elevatedRole && (
-                                                <span className="rounded-[4px] bg-gold-500/15 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.08em] text-gold-300">
+                                                <span className="rounded-[4px] bg-gold-500/15 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.08em] text-gold-700 dark:text-gold-300">
                                                     {elevatedRole}
                                                 </span>
                                             )}
@@ -466,10 +470,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     }
                                 >
                                     <div className="px-3 pt-1.5 pb-2">
-                                        <div className="font-display font-bold uppercase text-[13px] tracking-[0.05em] text-white">
+                                        <div className="font-body font-bold text-[14px] text-[color:var(--text)]">
                                             {user.name}
                                         </div>
-                                        <div className="font-body text-[11px] text-white/50">{user.role}</div>
+                                        <div className="font-body text-[11px] text-faint">{user.role}</div>
                                     </div>
                                     <NavMenuSeparator />
                                     <NavMenuItem
@@ -498,7 +502,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                                 active={isActive('/super-admin')}
                                                 onClick={() => navigate('/super-admin')}
                                                 icon={<Shield size={15} />}
-                                                className="text-gold-300 hover:text-gold-200"
+                                                className="text-gold-700 hover:text-gold-700 dark:text-gold-300 dark:hover:text-gold-300"
                                             >
                                                 SuperAdmin
                                             </NavMenuItem>
@@ -520,8 +524,12 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                     </div>
 
                     {/* ---------- MOBILE: one hamburger, one sectioned drawer ---------- */}
+                    {/* Below `lg` the right cluster is hidden, so the theme switch
+                        sits beside the hamburger: visible on every page, signed
+                        in or not, without opening the drawer. */}
+                    <ThemeToggle compact className="lg:hidden ml-auto" />
                     <button
-                        className="lg:hidden ml-auto p-2 text-white/80 hover:text-white"
+                        className="lg:hidden p-2 text-muted hover:text-[color:var(--text)]"
                         aria-label={menuOpen ? 'Close menu' : 'Open menu'}
                         aria-expanded={menuOpen}
                         aria-controls={MOBILE_DRAWER_ID}
@@ -536,7 +544,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                             // the unverified-email strip sits above this header
                             // and makes any hardcoded bar height wrong exactly
                             // for the users who have the most rows to scroll.
-                            className="lg:hidden absolute left-0 right-0 top-full max-h-[80vh] overflow-y-auto bg-navy-900 border-b border-[rgba(230,206,150,0.16)] shadow-lg px-4 py-4 flex flex-col gap-5"
+                            className="lg:hidden absolute left-0 right-0 top-full max-h-[80vh] overflow-y-auto bg-page border-b border-line shadow-panel px-4 py-4 flex flex-col gap-5"
                         >
                             {/* Rows close the drawer through DrawerCloseContext (see
                                 its comment). The theme toggle and Help button
@@ -549,7 +557,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                         <DrawerLink to="/browse" active={isActive('/browse')} onClick={() => navigate('/browse')} icon={<Compass size={16} />}>
                                             Public Pools
                                         </DrawerLink>
-                                        <DrawerLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} icon={<Trophy size={16} />} className="text-gold-400">
+                                        <DrawerLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} icon={<Trophy size={16} />} className="text-gold-600 dark:text-gold-400">
                                             Live Scores
                                         </DrawerLink>
                                         <DrawerLink to="/how-it-works" active={isActive('/how-it-works')} onClick={() => navigate('/how-it-works')} icon={<BookOpen size={16} />}>
@@ -565,13 +573,13 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => { onOpenAuth('login'); closeDrawer(); }}
-                                            className={cn(chromeBtn, 'flex-1 justify-center border border-white/20 text-white/80 hover:text-white')}
+                                            className={cn(chromeBtn, 'flex-1 justify-center border border-[color:var(--text)] text-[color:var(--text)] hover:bg-cream')}
                                         >
                                             Log In
                                         </button>
                                         <button
                                             onClick={() => { onOpenAuth('register'); closeDrawer(); }}
-                                            className={cn(chromeBtn, 'flex-1 justify-center bg-brandred-600 text-white hover:bg-brandred-500')}
+                                            className={cn(chromeBtn, 'flex-1 justify-center bg-gold-500 text-navy-900 hover:bg-gold-400')}
                                         >
                                             Get Started
                                         </button>
@@ -590,8 +598,8 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                             chromeBtn,
                                             'w-full justify-center min-h-[44px]',
                                             canCreate
-                                                ? 'bg-brandred-600 text-white hover:bg-brandred-500'
-                                                : 'bg-navy-800 text-white/40 cursor-not-allowed hover:translate-y-0'
+                                                ? 'bg-gold-500 text-navy-900 hover:bg-gold-400'
+                                                : 'bg-cream text-faint cursor-not-allowed hover:translate-y-0'
                                         )}
                                         title={canCreate ? 'Create a new pool' : 'Pool creation is coming soon'}
                                     >
@@ -610,7 +618,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                     </DrawerSection>
 
                                     <DrawerSection label="Explore">
-                                        <DrawerLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} icon={<Trophy size={16} />} className="text-gold-400">
+                                        <DrawerLink to="/scoreboard" active={isActive('/scoreboard')} onClick={() => navigate('/scoreboard')} icon={<Trophy size={16} />} className="text-gold-600 dark:text-gold-400">
                                             Live Scores
                                         </DrawerLink>
                                         <DrawerLink to="/browse" active={isActive('/browse')} onClick={() => navigate('/browse')} icon={<Compass size={16} />}>
@@ -635,7 +643,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isManager = false, onOpenA
                                             My Profile
                                         </DrawerLink>
                                         {isSuperAdmin(user) && (
-                                            <DrawerLink to="/super-admin" active={isActive('/super-admin')} onClick={() => navigate('/super-admin')} icon={<Shield size={16} />} className="text-gold-300">
+                                            <DrawerLink to="/super-admin" active={isActive('/super-admin')} onClick={() => navigate('/super-admin')} icon={<Shield size={16} />} className="text-gold-700 dark:text-gold-300">
                                                 SuperAdmin
                                             </DrawerLink>
                                         )}

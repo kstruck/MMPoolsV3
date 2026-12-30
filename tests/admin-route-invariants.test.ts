@@ -83,7 +83,6 @@ describe('URL literals are well-formed', () => {
   // the one defect that was verified at the byte level.
   const FILES = [
     'src/components/routes/AdminRoute.tsx',
-    'src/components/ManagerDashboard.tsx',
     'src/components/Dashboards/GlobalCommissionerDashboard.tsx',
   ];
 

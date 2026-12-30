@@ -10,8 +10,9 @@ import { getUserMessage } from '../utils/errorMessages';
 import { historyService } from '../services/historyService';
 import type { SeasonHistoryEntry } from '../services/historyService';
 import { formatDeadline } from '../utils/formatTime';
+import { normalizeProfileEdit } from '@shared/profileFields';
 
-import { Save, User as UserIcon, Phone, Twitter, Facebook, Linkedin, Globe, Instagram, Loader, Copy, Users, Link as LinkIcon, Edit2, Mail, ShieldAlert, Trophy, Medal, History } from 'lucide-react';
+import { Save, User as UserIcon, Phone, Twitter, Facebook, Linkedin, Globe, Instagram, Loader, Edit2, Mail, ShieldAlert, Trophy, Medal, History } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
@@ -35,7 +36,7 @@ const ordinal = (n: number): string => {
 /** Tailwind classes for the rank badge — gold/silver/bronze for the podium. */
 const rankBadgeClasses = (rank: number): string => {
     if (rank === 1) return 'bg-gold-foil text-navy-900 border-transparent';
-    if (rank === 2) return 'bg-navy-600/15 text-navy-700 dark:text-[#9FB0CC] border-line';
+    if (rank === 2) return 'bg-navy-600/15 text-navy-700 dark:text-[#c9c4b5] border-line';
     if (rank === 3) return 'bg-gold-700/15 text-gold-700 dark:text-gold-400 border-gold-700/30';
     return 'bg-surface text-muted border-line';
 };
@@ -66,6 +67,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
     const [isSaving, setIsSaving] = useState(false);
     const [isVerifying, setIsVerifying] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+    // The result of "Save Changes". It is shown beside that button, at the bottom
+    // of a long form: the banner at the top of the page is out of view there, so
+    // a saved profile looked like a click that did nothing (Kevin, 2026-12-18).
+    const [saveResult, setSaveResult] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
     // Email Change State
     const [showEmailModal, setShowEmailModal] = useState(false);
@@ -132,25 +137,23 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSaving(true);
         setMessage(null);
+        setSaveResult(null);
 
+        const edit = normalizeProfileEdit({ ...formData, name: formData.name || user.name }, user);
+        if (!edit.ok) {
+            setSaveResult({ type: 'error', text: edit.error });
+            return;
+        }
+
+        setIsSaving(true);
         try {
-            const updatedUser = {
-                ...user,
-                name: formData.name || user.name,
-                phone: formData.phone || '',
-                smsOptIn: formData.smsOptIn || false,
-                socialLinks: formData.socialLinks,
-                paymentHandles: formData.paymentHandles
-            };
-
-            await dbService.saveUser(updatedUser);
-            onUpdate(updatedUser);
-            setMessage({ type: 'success', text: 'Profile updated successfully!' });
+            await dbService.saveProfile(user.id, edit.value);
+            onUpdate({ ...user, ...edit.value });
+            setSaveResult({ type: 'success', text: 'Profile updated successfully!' });
         } catch (error) {
             logger.error('Error saving profile:', error);
-            setMessage({ type: 'error', text: 'Failed to save changes. Please try again.' });
+            setSaveResult({ type: 'error', text: 'Failed to save changes. Please try again.' });
         } finally {
             setIsSaving(false);
         }
@@ -223,8 +226,6 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
         }
     };
 
-    const fullReferralLink = `${window.location.origin}/?ref=${user.id}`;
-
     return (
         <div className="min-h-screen bg-page text-[color:var(--text)] font-body p-4 md:p-8 flex flex-col items-center">
 
@@ -235,7 +236,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         <UserIcon size={40} className="text-faint" />
                     </div>
                     <div>
-                        <h1 className="text-3xl font-display font-extrabold uppercase leading-none text-[color:var(--text)] mb-1">Your Profile</h1>
+                        <h1 className="text-3xl font-poster font-extrabold uppercase leading-none text-[color:var(--text)] mb-1">Your Profile</h1>
                         <p className="text-muted">Manage your account details and public links.</p>
                     </div>
                 </div>
@@ -245,36 +246,6 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         {message.text}
                     </div>
                 )}
-
-                {/* Referral Section */}
-                <div className="bg-gold-500/10 border border-gold-500/30 rounded-xl p-6 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-4 opacity-10">
-                        <Users size={100} className="text-gold-500" />
-                    </div>
-                    <h3 className="text-gold-600 font-display font-bold text-sm uppercase tracking-[0.08em] mb-4 flex items-center gap-2">
-                        <Users size={16} /> Referral Program
-                    </h3>
-
-                    <div className="max-w-xl relative z-10">
-                        <p className="text-[color:var(--text)] mb-4 text-sm">
-                            Share your unique link to earn referral credit!
-                        </p>
-                        <div className="flex gap-2">
-                            <code className="flex-grow bg-surface border border-gold-500/30 rounded-lg p-3 text-xs md:text-sm font-mono text-gold-700 dark:text-gold-400 truncate">
-                                {fullReferralLink}
-                            </code>
-                            <button
-                                onClick={() => { navigator.clipboard.writeText(fullReferralLink); toast.success('Link copied to clipboard!'); }}
-                                className="bg-navy-800 hover:bg-navy-700 text-white p-3 rounded-lg transition-colors duration-150"
-                            >
-                                <Copy size={18} />
-                            </button>
-                        </div>
-                        <div className="mt-4 flex items-center gap-2 text-xs text-muted font-display font-bold uppercase tracking-[0.08em]">
-                            <LinkIcon size={12} /> Your Referrals: <span className="text-[color:var(--text)] num">{0}</span> {/* Placeholder for referral count */}
-                        </div>
-                    </div>
-                </div>
 
                 {/* Admin Claims Sync helper */}
                 {user.role === 'SUPER_ADMIN' && (
@@ -303,7 +274,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                                     toast.error(getUserMessage(err, 'Error syncing claims.'));
                                 }
                             }}
-                            className="bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-2.5 rounded-lg text-sm transition-ui duration-150 shadow-[0_6px_16px_rgba(140,109,51,0.28)]"
+                            className="bg-gold-foil hover:brightness-105 text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-5 py-2.5 rounded-lg text-sm transition-ui duration-150 shadow-[0_6px_16px_rgba(25,25,21,0.28)]"
                         >
                             Sync Admin Token Claims
                         </button>
@@ -317,7 +288,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         <h3 className="font-display font-bold uppercase text-[color:var(--text)] text-lg">My Entries</h3>
                         <p className="text-muted text-sm">View all pools you have joined.</p>
                     </div>
-                    <button onClick={() => navigate('/participant')} className="bg-navy-800 hover:bg-navy-700 text-white px-5 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors duration-150">
+                    <button onClick={() => navigate('/participant')} className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white px-5 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-colors duration-150">
                         View Entries
                     </button>
                 </div>
@@ -643,6 +614,15 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                         </div>
 
                         {/* Action Buttons */}
+                        {saveResult && (
+                            <div
+                                data-testid="profile-save-result"
+                                role={saveResult.type === 'success' ? 'status' : 'alert'}
+                                className={`p-3 rounded-lg text-center text-sm font-bold border ${saveResult.type === 'success' ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FCEEED] text-brandred-600 border-brandred-500'}`}
+                            >
+                                {saveResult.text}
+                            </div>
+                        )}
                         <div className="pt-4 flex justify-end gap-3">
                             <button
                                 type="button"
@@ -654,7 +634,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                             <button
                                 type="submit"
                                 disabled={isSaving}
-                                className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-8 py-2.5 rounded-md font-display font-bold uppercase tracking-[0.05em] shadow-[0_6px_16px_rgba(196,52,46,0.28)] transition-ui duration-150 fine:hover:-translate-y-px flex items-center gap-2"
+                                className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 px-8 py-2.5 rounded-md font-display font-bold uppercase tracking-[0.05em] transition-ui duration-150 fine:hover:-translate-y-px flex items-center gap-2"
                             >
                                 {isSaving ? <Loader size={20} className="animate-spin" /> : <Save size={20} />}
                                 Save Changes
@@ -720,7 +700,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onUpdate }) => {
                                 <button
                                     type="submit"
                                     disabled={emailUpdateLoading}
-                                    className="bg-brandred-600 hover:bg-brandred-500 disabled:opacity-50 text-white px-6 py-2 rounded-md font-display font-bold uppercase tracking-[0.05em] shadow-[0_6px_16px_rgba(196,52,46,0.28)] flex items-center gap-2 transition-ui duration-150"
+                                    className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-6 py-2 rounded-md font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 transition-ui duration-150"
                                 >
                                     {emailUpdateLoading && <Loader size={16} className="animate-spin" />}
                                     Send Verification

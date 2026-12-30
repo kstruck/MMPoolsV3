@@ -1,7 +1,9 @@
+import { venmoProfileUrl } from '@shared/safeUrl';
 import React, { useState } from 'react';
 import { squareCapSentence } from '@shared/squaresClaim';
 import type { GameState } from '../types';
 import { PoolTimer } from './PoolTimer';
+import { propEntryFeeLine, propPoolHasGame } from './Props/propsBoard';
 import { Lock, Trophy, Zap, HelpCircle, ExternalLink, Check, Copy, Shuffle } from 'lucide-react';
 
 interface StatusCardProps {
@@ -82,7 +84,7 @@ export const StatusCard: React.FC<StatusCardProps> = ({ gameState, onOpenRules, 
                         <div><h3 className="text-muted font-display font-bold uppercase tracking-[0.08em] text-xs mb-1">Grid Owner:</h3><p className="text-[color:var(--text)] font-medium">{gameState.contactEmail || 'Admin'}</p></div>
                         {mode === 'props' ? (
                             <>
-                                <div><h3 className="text-muted font-display font-bold uppercase tracking-[0.08em] text-xs mb-1">Entry Fee:</h3><p className="text-[color:var(--text)] font-medium text-sm num">${gameState.props?.cost || 5} per card</p></div>
+                                <div><h3 className="text-muted font-display font-bold uppercase tracking-[0.08em] text-xs mb-1">Entry Fee:</h3><p className="text-[color:var(--text)] font-medium text-sm num">{propEntryFeeLine(gameState.props?.cost)}</p></div>
                                 <div><h3 className="text-muted font-display font-bold uppercase tracking-[0.08em] text-xs mb-1">Total Entries:</h3><p className="text-[color:var(--text)] font-medium text-sm num">{totalEntries}</p></div>
                             </>
                         ) : (
@@ -114,9 +116,9 @@ export const StatusCard: React.FC<StatusCardProps> = ({ gameState, onOpenRules, 
                                         <Trophy size={12} /> Side Hustle Rules
                                     </h4>
                                     <ul className="text-[color:var(--text)] text-xs leading-relaxed space-y-1 list-disc pl-4">
-                                        <li>Predictions relate to the upcoming game.</li>
-                                        <li>Most points wins the pot (or 1st place).</li>
-                                        <li><strong>Tiebreaker:</strong> Closest to Total Game Score.</li>
+                                        {propPoolHasGame(gameState) && <li>Predictions relate to the upcoming game.</li>}
+                                        <li>Most points wins.</li>
+                                        <li><strong>Tiebreaker:</strong> {propPoolHasGame(gameState) ? 'Closest to the total game score.' : 'Closest to the number your commissioner sets.'}</li>
                                     </ul>
                                 </div>
 
@@ -189,7 +191,7 @@ export const StatusCard: React.FC<StatusCardProps> = ({ gameState, onOpenRules, 
                                 <h3 className="text-muted font-display font-bold uppercase tracking-[0.08em] text-xs mb-2">Payment Options:</h3>
                                 <div className="flex flex-col gap-2">
                                     {gameState.paymentHandles?.venmo && (
-                                        <a href={`https://venmo.com/u/${gameState.paymentHandles.venmo.replace('@', '')}`} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">
+                                        <a href={venmoProfileUrl(gameState.paymentHandles.venmo)} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">
                                             Venmo: {gameState.paymentHandles.venmo} <ExternalLink size={14} />
                                         </a>
                                     )}

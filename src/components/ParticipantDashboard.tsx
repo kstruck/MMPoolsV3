@@ -68,10 +68,10 @@ const BRAND = {
 // and defeated their memoisation. Module scope rather than useMemo because
 // there is no dependency to track. (qodo #1 on PR #670.)
 const CHART_MARGIN = { top: 10, right: 10, left: -20, bottom: 0 };
-const CHART_TOOLTIP_STYLE = { backgroundColor: '#0E1C34', borderColor: 'rgba(230,206,150,0.16)', borderRadius: '12px' };
-const CHART_TOOLTIP_ITEM_STYLE = { fontSize: '11px', fontWeight: 'black', color: '#D9BC80' };
-const CHART_TOOLTIP_LABEL_STYLE = { fontSize: '9px', fontWeight: '900', color: '#9FB0CC', textTransform: 'uppercase' } as const;
-const PIE_TOOLTIP_STYLE = { backgroundColor: '#0E1C34', borderColor: 'rgba(230,206,150,0.16)', borderRadius: '12px', fontSize: '10px' };
+const CHART_TOOLTIP_STYLE = { backgroundColor: '#191915', borderColor: 'rgba(250,245,233,0.16)', borderRadius: '12px' };
+const CHART_TOOLTIP_ITEM_STYLE = { fontSize: '11px', fontWeight: 'black', color: '#ff783e' };
+const CHART_TOOLTIP_LABEL_STYLE = { fontSize: '9px', fontWeight: '900', color: '#c9c4b5', textTransform: 'uppercase' } as const;
+const PIE_TOOLTIP_STYLE = { backgroundColor: '#191915', borderColor: 'rgba(250,245,233,0.16)', borderRadius: '12px', fontSize: '10px' };
 
 interface ParticipantDashboardProps {
     user: User;
@@ -596,7 +596,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4 border-b border-line pb-6">
                     <div>
-                        <h2 className="text-3xl font-display font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
+                        <h2 className="text-3xl font-poster font-extrabold uppercase leading-[0.9] text-[color:var(--text)] flex items-center gap-3">
                             <LayoutGrid className="text-gold-600 dark:text-gold-400" /> My Roster Hub
                         </h2>
                         <p className="text-muted text-sm mt-1 font-body">Manage and track all your active pool entries, scores, and winnings across the site.</p>
@@ -618,7 +618,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
                 {/* Lifetime Stats Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                     <div className="bg-card border border-line rounded-2xl p-4 shadow-card flex items-center gap-4 relative overflow-hidden group hover:border-gold-500/40 transition-ui duration-150">
-                        <div className="w-10 h-10 rounded-xl bg-navy-600/10 dark:bg-navy-600/30 border border-navy-600/20 text-navy-700 dark:text-[#9FB0CC] flex items-center justify-center fine:group-hover:scale-105 transition-ui">
+                        <div className="w-10 h-10 rounded-xl bg-navy-600/10 dark:bg-navy-600/30 border border-navy-600/20 text-navy-700 dark:text-[#c9c4b5] flex items-center justify-center fine:group-hover:scale-105 transition-ui">
                             <LayoutGrid size={20} />
                         </div>
                         <div>
@@ -750,8 +750,8 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
                                             <AreaChart data={cumulativeEarningsData} margin={CHART_MARGIN}>
                                                 <defs>
                                                     <linearGradient id="colorEarnings" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="#C9A867" stopOpacity={0.25}/>
-                                                        <stop offset="95%" stopColor="#C9A867" stopOpacity={0}/>
+                                                        <stop offset="5%" stopColor="#ff510e" stopOpacity={0.25}/>
+                                                        <stop offset="95%" stopColor="#ff510e" stopOpacity={0}/>
                                                     </linearGradient>
                                                 </defs>
                                                 <XAxis dataKey="month" stroke="#7C8698" fontSize={9} fontWeight="bold" />
@@ -761,7 +761,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
                                                     itemStyle={CHART_TOOLTIP_ITEM_STYLE}
                                                     labelStyle={CHART_TOOLTIP_LABEL_STYLE}
                                                 />
-                                                <Area type="monotone" dataKey="Earnings" stroke="#C9A867" strokeWidth={2.5} fillOpacity={1} fill="url(#colorEarnings)" />
+                                                <Area type="monotone" dataKey="Earnings" stroke="#ff510e" strokeWidth={2.5} fillOpacity={1} fill="url(#colorEarnings)" />
                                             </AreaChart>
                                         </ResponsiveContainer>
                                     </div>
@@ -850,7 +850,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
                         {/* Additional Metrics Bento Box */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {[
-                                { title: 'Projected Buy-In Total', value: `$${projectedPotEarnings.cost}`, desc: 'Combined fee cost of active entries', icon: Coins, color: 'text-navy-700 dark:text-[#9FB0CC]' },
+                                { title: 'Projected Buy-In Total', value: `$${projectedPotEarnings.cost}`, desc: 'Combined fee cost of active entries', icon: Coins, color: 'text-navy-700 dark:text-[#c9c4b5]' },
                                 { title: 'Dues Cleared / Paid', value: `$${projectedPotEarnings.paid}`, desc: 'Total payments marked cleared by commissioner', icon: CheckCircle, color: 'text-[#0F7B4A]' },
                                 { title: 'Platform Loyalty Tier', value: userLoyaltyTier.name, desc: userLoyaltyTier.description, icon: Shield, color: 'text-gold-700 dark:text-gold-400' }
                             ].map((card, i) => (
@@ -1003,7 +1003,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
     dark mode while bg-cream stays light, which rendered this chip
     white-on-white (Kevin, 2026-08-23). Same fixed-pair pattern as
     Badge's `open`/`paid` styles. */}
-<span className="text-[10px] font-display font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full border border-[#E4DFD3] bg-cream text-navy-800">{typeLabel}</span>
+<span className="text-[10px] font-display font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full border border-line bg-cream text-[color:var(--text)]">{typeLabel}</span>
                                                         {optionLabels.map(o => (
                                                             <span key={o} className="text-[10px] font-body text-muted">{o}</span>
                                                         ))}

@@ -3,51 +3,83 @@
 @tailwind utilities;
 
 /* ============================================
-   MARCH MELEE POOLS — DESIGN TOKENS (v3)
-   Light theme default; `.dark` on <html> flips
-   content surfaces. Nav/hero/footer stay navy.
+   MARCH MELEE POOLS — DESIGN TOKENS (Melee Kit, 2026-12)
+   Cream canvas, ink text, one orange accent.
+   Light theme default; `.dark` on <html> flips every
+   surface to a coordinated charcoal. The header follows
+   the theme; the promo strip and footer stay ink.
    ============================================ */
+
+/* Self-hosted, SIL OFL 1.1 (licences beside the files in public/fonts). */
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/anton.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Brand — constant across themes */
-  --navy-950: #0B1526;
-  --navy-900: #0E1C34;
-  --navy-800: #142A4C; /* primary */
-  --navy-700: #1A3B62;
-  --navy-600: #24507F;
+  --ink: #191915;
+  --paper: #faf5e9;
+  --hot: #ff510e;        /* fill; label on it is always ink */
+  --hot-hover: #ff692f;
+  --hot-text: #c24208;   /* small orange text on cream: 4.7:1 */
 
-  --gold-700: #8C6D33;
-  --gold-600: #B78F4A;
-  --gold-500: #C9A867;
-  --gold-400: #D9BC80;
-  --gold-300: #E6CE96;
-  --gold-grad: linear-gradient(180deg, #EBD49B 0%, #C9A867 45%, #A98038 100%);
+  /* Legacy names kept for the few inline styles that read them. */
+  --navy-950: #0f0f0c;
+  --navy-900: #191915;
+  --navy-800: #23231e;
+  --navy-700: #33332c;
+  --navy-600: #4a4a41;
+  --gold-700: #a33a04;
+  --gold-600: #c24208;
+  --gold-500: #ff510e;
+  --gold-400: #ff783e;
+  --gold-300: #ffa27a;
+  --gold-grad: linear-gradient(#ff510e, #ff510e);
 
   --red-700: #9E241F;
-  --red-600: #C4342E; /* primary CTA / live */
+  --red-600: #C4342E; /* errors, destructive, live */
   --red-500: #DA463F;
 
   /* Themed surfaces — LIGHT (default) */
-  --page: #F7F4EE;
-  --surface: #FFFFFF;
-  --card: #FFFFFF;
-  --text: #131B2B;
-  --text-muted: #5C6678;
-  --faint: #8B93A3;
-  --line: #E7E3D9;
+  --page: #faf5e9;
+  --surface: #fffdf7;
+  --card: #fffdf7;
+  --cream: #f1ecdf;      /* quiet inset fill: disabled, locked, wells */
+  --text: #191915;
+  --text-muted: #55554f; /* 7.0:1 on --page */
+  --faint: #6d6b62;      /* 4.8:1 on --page */
+  --line: #d6d1c2;
+  --focus: #2763cf;
 
   /* Type */
-  --font-display: 'Saira Condensed', system-ui, sans-serif;
-  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-poster: 'Anton', Impact, 'Arial Narrow Bold', 'Arial Narrow', sans-serif;
+  --font-display: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
 }
 
 .dark {
-  --page: #0B1526;
-  --surface: #0E1C34;
-  --card: #152747;
-  --text: #EDF1F8;
-  --text-muted: #9FB0CC;
-  --faint: #7C8BA6;
-  --line: rgba(230, 206, 150, 0.16);
+  --page: #141411;
+  --surface: #1b1b17;
+  --card: #23231e;
+  --cream: #2b2b25;
+  --text: #f6f0e2;
+  --text-muted: #bbb6a7;
+  --faint: #979385;
+  --line: rgba(250, 245, 233, 0.15);
+  --focus: #8fb4ff;
+  --hot-text: #ff783e;
 }
 
 body {
@@ -57,18 +89,138 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4, .display {
+/* Poster type is for page titles and campaign headlines. Section and card
+   headings stay in the label face so dashboards read as tools, not posters. */
+h1, h2, .display {
+  font-family: var(--font-poster);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+h3, h4 {
   font-family: var(--font-display);
   text-transform: uppercase;
+}
+
+/* Anton ships one weight. A stray `font-bold` on the same element would make
+   the browser smear a fake bold over it, so the poster class pins the weight. */
+.font-poster {
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: -0.012em;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
 }
 
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 ::selection {
-  background: var(--red-600);
-  color: #fff;
+  background: var(--hot);
+  color: var(--ink);
+}
+
+/* One visible focus indicator everywhere a component does not draw its own. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Components that draw a charcoal focus ring would lose it on charcoal. */
+.dark .focus-visible\:ring-navy-600:focus-visible,
+.dark .focus\:ring-navy-600:focus {
+  --tw-ring-color: var(--focus);
+}
+
+/* The skewed three-bar "kicker" mark that sits before a short label. */
+.kicker-mark {
+  display: inline-block;
+  width: 33px;
+  height: 15px;
+  flex: none;
+  transform: skew(-25deg);
+  background: repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px);
+}
+
+/* Homepage hero (Melee Kit). The page follows the theme like every other
+   page. The player art is drawn on cream. In light mode it is laid over the
+   cream page with `multiply`, so its paper disappears into the page. In dark
+   mode `multiply` would turn the whole picture black, so the art is shown as
+   it is: a cream poster on the right that fades into the charcoal page on the
+   left, where the headline sits. The mask fades the picture's edges away, so
+   no hard rectangle shows. */
+.mk-hero-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(525px, 43vw, 660px);
+}
+
+.mk-hero-art {
+  position: absolute;
+  right: -7%;
+  bottom: 0;
+  z-index: -1;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 98%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 15%, #000 98%, transparent);
+}
+
+/* Dark mode, wide layout: no blend, and a longer fade on the left so the
+   cream paper never sits under the cream headline. */
+.dark .mk-hero-art {
+  mix-blend-mode: normal;
+  -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 98%, transparent);
+  mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 98%, transparent);
+}
+
+@media (min-width: 1550px) {
+  .mk-hero-art {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 15%, #000 88%, transparent);
+  }
+  .dark .mk-hero-art {
+    -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent 8%, #000 46%, #000 88%, transparent);
+  }
+}
+
+@media (max-width: 1160px) {
+  .mk-hero-stage { min-height: 0; }
+  .mk-hero-art { right: -12%; height: auto; width: 72%; }
+}
+
+@media (max-width: 980px) {
+  .mk-hero-art { right: -16%; width: 75%; }
+}
+
+@media (max-width: 800px) {
+  .mk-hero-stage { display: block; }
+  .mk-hero-art {
+    position: relative;
+    right: auto;
+    display: block;
+    width: 114%;
+    margin: -12px -7% 0;
+    -webkit-mask-image: linear-gradient(transparent, #000 4%);
+    mask-image: linear-gradient(transparent, #000 4%);
+  }
+}
+
+/* Dark mode, stacked layout: the picture is a block under the copy, so it only
+   needs a soft top and bottom edge. */
+@media (max-width: 800px) {
+  .dark .mk-hero-art {
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 14%, #000 92%, transparent);
+  }
 }
 
 /* ============================================
@@ -139,16 +291,16 @@ h1, h2, h3, h4, .display {
 }
 
 .grid-scroll::-webkit-scrollbar-track {
-  background: #1e293b;
+  background: var(--cream);
 }
 
 .grid-scroll::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #8a877b;
   border-radius: 4px;
 }
 
 .grid-scroll::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #6d6b62;
 }
 
 /* ============================================
@@ -231,25 +383,25 @@ h1, h2, h3, h4, .display {
   /* Force Squares background colors to print (brand palette) */
   /* Paid & confirmed */
   .bg-navy-700 {
-    background-color: #1A3B62 !important;
+    background-color: #33332c !important;
     color: white !important;
   }
 
   /* Reserved (unpaid) */
   .bg-navy-800 {
-    background-color: #142A4C !important;
+    background-color: #23231e !important;
     color: white !important;
   }
 
-  /* Winner / highlight (gold fill, navy text) */
+  /* Winner / highlight (accent fill, ink text) */
   .bg-gold-400 {
-    background-color: #D9BC80 !important;
-    color: #0B1526 !important;
+    background-color: #ff783e !important;
+    color: #191915 !important;
   }
 
   /* Current user's paid squares */
   .bg-navy-600 {
-    background-color: #24507F !important;
+    background-color: #4a4a41 !important;
     color: white !important;
   }
 

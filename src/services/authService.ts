@@ -1,4 +1,5 @@
 import {
+  getAdditionalUserInfo,
   signInWithPopup,
   GoogleAuthProvider,
   signOut,
@@ -11,13 +12,17 @@ import {
   verifyBeforeUpdateEmail,
   type User as FirebaseUser
 } from "firebase/auth";
-import { auth, db } from "../firebase";
+import { auth, db, functions } from "../firebase";
+import { httpsCallable } from "firebase/functions";
+import { withCorrelationId } from "../utils/correlationId";
 import { doc, getDoc, setDoc, updateDoc, increment, onSnapshot } from "firebase/firestore";
 import type { User } from "../types";
-import { emailService } from "./emailService";
 import { referralService } from "./referralService";
 import { logger } from '../utils/logger';
 import { pickNameOnSync } from '@shared/displayName';
+import { cleanProfileName, cleanProfilePicture } from '@shared/profileFields';
+
+import { measure } from '../analytics';
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -36,9 +41,11 @@ const mapUser = (firebaseUser: FirebaseUser | null): User | null => {
 
   return {
     id: firebaseUser.uid,
-    name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || "Unknown User",
+    // Cleaned here because firestore.rules refuses a profile write whose name or
+    // picture it cannot store, and a refused write fails the whole sign-in.
+    name: cleanProfileName(firebaseUser.displayName) || cleanProfileName(firebaseUser.email?.split('@')[0]) || "Unknown User",
     email: firebaseUser.email || "",
-    picture: firebaseUser.photoURL || null, // FIX: Use null, not undefined
+    picture: cleanProfilePicture(firebaseUser.photoURL), // FIX: Use null, not undefined
     registrationMethod: method,
     role: 'MEMBER', // Default, will be overwritten by Firestore data if exists
     provider: method === 'email' ? 'password' : 'google',
@@ -103,26 +110,11 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
     await setDoc(userRef, newUserData, { merge: true });
     localStorage.removeItem(REFERRAL_STORAGE_KEY); // Clear after use
 
-    // NEW USER: If Google user (auto-verified), send welcome email immediately
-    if (user.emailVerified) {
-      // We can treat this as "verified"
-      await emailService.sendWelcomeEmail(user.email, user.name, user.id);
-      await updateDoc(userRef, { welcomeEmailSent: true });
-      newUserData.welcomeEmailSent = true;
-    }
-
+    // The welcome email is sent by the server trigger `onUserCreated`.
     return { ...user, ...newUserData };
   } else {
     // EXISTING USER - Merge updates (name, picture)
     const existingData = userSnap.data() as User;
-
-    // Check for Verification Event
-    let welcomeSent = existingData.welcomeEmailSent;
-    if (user.emailVerified && !welcomeSent) {
-      logger.log("User verified! Sending welcome email...");
-      await emailService.sendWelcomeEmail(user.email, user.name || existingData.name, user.id);
-      welcomeSent = true;
-    }
 
     // 🛑 THE STORED PROFILE NAME WINS OVER THE AUTH `displayName` (2026-09-10).
     // `user.name` here is Auth's `displayName` (or the email prefix). /profile
@@ -137,8 +129,7 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
     await setDoc(userRef, {
       name,
       picture: user.picture ?? null,
-      emailVerified: user.emailVerified ?? false, // Sync Verification Status
-      welcomeEmailSent: welcomeSent ?? false
+      emailVerified: user.emailVerified ?? false // Sync Verification Status
     }, { merge: true });
 
     return {
@@ -147,8 +138,7 @@ const syncUserToFirestore = async (user: User, opts: SyncOptions = {}): Promise<
       picture: user.picture,
       role: existingData.role || 'MEMBER',
       provider: existingData.provider || 'password',
-      emailVerified: user.emailVerified,
-      welcomeEmailSent: welcomeSent
+      emailVerified: user.emailVerified
     };
   }
 };
@@ -180,7 +170,11 @@ export const authService = {
       const result = await signInWithPopup(auth, googleProvider);
       const user = mapUser(result.user);
       if (user) {
-        return await syncUserToFirestore(user);
+        const synced = await syncUserToFirestore(user);
+        try {
+          if (getAdditionalUserInfo(result)?.isNewUser) measure('sign_up');
+        } catch { /* missing provider metadata must not affect login */ }
+        return synced;
       }
       return null;
     } catch (error: unknown) {
@@ -203,11 +197,14 @@ export const authService = {
       // Update the user profile with their name
       await updateProfile(result.user, { displayName: name });
 
-      // Send Verification Email
-      await authService.sendVerificationEmail(result.user);
+      // Not awaited, and a failure does not fail the sign-up: the account exists
+      // by now, and the page header offers "resend" until the address is confirmed.
+      authService.sendVerificationEmail(result.user).catch(() => { /* logged there */ });
 
       const user = mapUser({ ...result.user, displayName: name }) as User;
-      return await syncUserToFirestore(user, { typedAtRegistration: true });
+      const synced = await syncUserToFirestore(user, { typedAtRegistration: true });
+      measure('sign_up');
+      return synced;
     } catch (error) {
       logger.error("Registration Error", error);
       throw error;
@@ -216,9 +213,19 @@ export const authService = {
 
   sendVerificationEmail: async (user: FirebaseUser) => {
     try {
+      // Our own template, sent by the server.
+      await httpsCallable(functions, 'sendVerificationEmail')(withCorrelationId({}));
+      return;
+    } catch (e) {
+      logger.error("Branded verification email failed:", e);
+      // Firebase's plain email is better than no email, but ONLY when the server
+      // said that nothing went out. A lost connection or a timeout can hide an
+      // email that was sent, and a second link can cancel the first one.
+      const code = (e as { code?: unknown } | null)?.code;
+      if (code !== 'functions/unavailable' && code !== 'functions/not-found') throw e;
+    }
+    try {
       const { sendEmailVerification } = await import('firebase/auth');
-      // [Reverted] Removed actionCodeSettings because it causes 'auth/unauthorized-continue-uri' 
-      // if the domain isn't whitelisted. Simpler to just send the basic email for now.
       await sendEmailVerification(user);
     } catch (e) {
       logger.error("Error sending verification email:", e);

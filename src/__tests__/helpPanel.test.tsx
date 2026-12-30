@@ -21,6 +21,7 @@ import { HelpRoutePublisher } from '../help/publish';
 import { HelpScopeProvider } from '../help/scope';
 import { HelpTip } from '../components/ui/HelpTip';
 import { helpRegistry, staticCopy } from '../help/registry';
+import { loadHelpRegistry } from '../help/loader';
 import { onCurrentRoute } from '../help/route-match';
 import { __resetOverlayStack, useOverlayOwner } from '../components/ui/overlayStack';
 
@@ -37,6 +38,8 @@ beforeAll(async () => {
   // goes through `loadAdminRegistry()` and its `import()`; the module is simply
   // already in the loader cache, which is also what a warm browser sees.
   await import('../help/content/super-admin');
+  // Same for the member copy. The cold start is `helpLazyLoad.test.tsx`.
+  await loadHelpRegistry();
   // `useIsMobile` asks for it and jsdom does not implement it. Desktop, so the
   // panel is a drawer rather than a modal — the mobile branch only adds a
   // backdrop and `aria-modal`.

@@ -13,8 +13,8 @@ export function StepFeeAndPayment(props: { feeField: string; feeLabel?: string }
 
   return (
     <div>
-      <h3 className="mb-1 text-lg font-bold text-white">Entry fee &amp; payment</h3>
-      <p className="mb-5 text-sm text-slate-400">Set the buy-in. Players pay you directly — the app never touches this money.</p>
+      <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Entry fee &amp; payment</h3>
+      <p className="mb-5 text-sm text-muted">Set the buy-in. Players pay you directly — the app never touches this money.</p>
 
       <NumberField name={feeField} label={feeLabel} min={0} placeholder="0" />
       {/* PLAN-PAYMENT-LEDGER T0 (D0, K8): the HYBRID split renders directly under
@@ -23,8 +23,8 @@ export function StepFeeAndPayment(props: { feeField: string; feeLabel?: string }
       <HybridSplitFields />
 
       {fee > 0 && (
-        <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <div className="mt-4 rounded-lg border border-line bg-surface p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
             How players pay you
           </p>
           <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">

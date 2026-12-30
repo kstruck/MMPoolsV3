@@ -2,7 +2,7 @@ import { OverlayRoot } from './ui/OverlayRoot';
 import { logger } from '../utils/logger';
 import React, { useState, useEffect } from 'react';
 import { dbService } from '../services/dbService';
-import type { PoolTheme, GameState, Scores, Square, User, PropCard, WaitlistEntry, PlayerDetails, Winner } from '../types';
+import type { GameState,Scores, Square, User, PropCard, WaitlistEntry, PlayerDetails, Winner } from '../types';
 import { isPlayerOwner, ROLLOVER, usesCurrentWinnerRules, type PayoutPool } from '@shared/squaresPayouts';
 import { describeWinnerDrift, finalScoresOf, planWinnerWrites, type StoredWinner } from '@shared/squaresWinnerPlan';
 import { formatPrize, payoutTotals } from '../utils/payouts';
@@ -119,6 +119,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const unsub = dbService.subscribeToSquarePrivate(gameState.id, setSquarePrivate);
     return () => unsub();
   }, [gameState.id]);
+  // Waitlist names and emails, also private (PLAN-WAITLIST-PRIVACY).
+  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+  useEffect(() => {
+    if (!gameState.id) return;
+    const unsub = dbService.subscribeToWaitlist(gameState.id, setWaitlist);
+    return () => unsub();
+  }, [gameState.id]);
+  const removeFromWaitlist = async (entries: WaitlistEntry[]) => {
+    try {
+      await dbService.removeFromWaitlist(gameState.id, entries.map((e) => e.id));
+    } catch (error) {
+      logger.error('Waitlist removal failed', error);
+      toast.error('The waitlist was not changed. Please try again.');
+    }
+  };
   // Contact info for a player = the private record of their first square.
   const contactFor = (squares: Square[]): PlayerDetails | undefined => {
     for (const s of squares) {
@@ -130,22 +145,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Email Broadcast State removed (replaced by AnnouncementManager)
 
 
-  // Theme State
-  const [availableThemes, setAvailableThemes] = useState<PoolTheme[]>([]);
-
-  useEffect(() => {
-    const fetchThemes = async () => {
-      const themes = await dbService.getActiveThemes();
-      if (themes && themes.length > 0) {
-        setAvailableThemes(themes as PoolTheme[]);
-      } else {
-        // Fallback to presets if DB is empty
-        const { PRESET_THEMES } = await import('../constants/presetThemes');
-        setAvailableThemes(PRESET_THEMES as unknown as PoolTheme[]);
-      }
-    };
-    fetchThemes();
-  }, []);
+  // The theme list and `handleThemeSelect` that lived here are removed with the
+  // "Pool Theme" picker (2026-12-11): the picker saved `themeId` and no page
+  // ever drew it. See the note in `admin/WizardStepBrandingAdmin.tsx`.
 
   // Prop Player Management
   const [propCards, setPropCards] = useState<PropCard[]>([]);
@@ -309,19 +311,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       toast.error(e instanceof Error && e.message ? e.message : 'Could not record the winners. Please try again.');
     } finally {
       setIsRecording(false);
-    }
-  };
-
-  const handleThemeSelect = async (theme: PoolTheme) => {
-    if (!theme.id) {
-      // Must be a preset. Save it to DB to make it real.
-      const newId = await dbService.saveTheme(theme);
-      // Update user config
-      updateConfig({ themeId: newId });
-      // Update local list to reflect reality
-      setAvailableThemes(prev => prev.map(t => t.name === theme.name ? { ...t, id: newId } : t));
-    } else {
-      updateConfig({ themeId: theme.id });
     }
   };
 
@@ -557,24 +546,64 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const updatePropPlayerDetails = async (uid: string, details: { name: string, email: string, phone: string, notes: string }) => {
     const userCards = propCards.filter(c => c.userId === uid && c.id);
-    const updates: Partial<PropCard> = { userName: details.name, userEmail: details.email };
+    // The name only. A card stores no email, phone or notes.
+    const updates: Partial<PropCard> = { userName: details.name };
     await Promise.all(userCards.map(c => dbService.updatePropCard(gameState.id, c.id!, updates)));
     setEditingPlayer(null);
   };
 
-  const removePropPlayer = async (uid: string) => {
-    // No confirmation dialog (Sandbox restriction)
-    const userCards = propCards.filter(c => c.userId === uid && c.id);
-    await Promise.all(userCards.map(c => dbService.deletePropCard(gameState.id, c.id!)));
+  // Every button that takes something away from a player asks first. On
+  // 2026-12-25 one stray tap on a phone released ten squares minutes before
+  // kickoff, and nothing in the app can put them back.
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const confirmRemoval = async (title: string, message: string, confirmLabel: string, remove: () => Promise<unknown>) => {
+    const ok = await toast.confirm({ title, message: `${message} This cannot be undone.`, confirmLabel, cancelLabel: 'Keep', danger: true });
+    if (!ok) return;
+    try {
+      await remove();
+    } catch {
+      toast.error('That did not finish. Check the player list, then try again.');
+    }
+  };
+
+  // The paid buttons stay off until the save returns. A slow save looks like a
+  // missed tap, and the second tap would undo the first.
+  const savePayment = async (save: () => Promise<unknown>) => {
+    if (paymentBusy) return;
+    setPaymentBusy(true);
+    try {
+      await save();
+    } catch {
+      toast.error('The payment change was not saved. Try again.');
+    } finally {
+      setPaymentBusy(false);
+    }
+  };
+  const markPaid = (squareIds: number[], isPaid: boolean) => savePayment(() => dbService.markSquarePaid(gameState.id, squareIds, isPaid));
+
+  const removePropPlayer = (player: PropPlayerSummary) => {
+    const cards = player.cards.filter(c => c.id);
+    return confirmRemoval(`Remove ${player.name}?`, `This deletes all ${cards.length} of their cards.`, 'Delete all cards',
+      () => Promise.all(cards.map(c => dbService.deletePropCard(gameState.id, c.id!))));
   };
 
 
 
 
-  const releasePlayer = async (ownerName: string) => {
-    // Release + PII deletion handled server-side (squarePrivate is Cloud-Functions-only).
-    await dbService.releaseSquares(gameState.id, { ownerName });
-  };
+  // Release + PII deletion handled server-side (squarePrivate is Cloud-Functions-only).
+  const releasePlayer = (player: PlayerSummary) =>
+    confirmRemoval(`Remove ${player.name}?`, `This releases all ${player.squares.length} of their squares.`, 'Release all squares',
+      () => dbService.releaseSquares(gameState.id, { ownerName: player.name }));
+  // The question can stay open while the grid changes, so the server checks the owner again.
+  const releaseSquare = (player: PlayerSummary, squareId: number) =>
+    confirmRemoval(`Release square #${squareId}?`, `This takes the square away from ${player.name}.`, 'Release square', async () => {
+      try {
+        await dbService.releaseSquares(gameState.id, { squareIds: [squareId], expectedOwner: player.name });
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'functions/failed-precondition') throw e;
+        toast.error(`Square #${squareId} no longer belongs to ${player.name}. Nothing was released.`);
+      }
+    });
 
   const [isRandomizing, setIsRandomizing] = useState(false);
   const [randomizingNumber, setRandomizingNumber] = useState<number | null>(null);
@@ -617,7 +646,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <button onClick={onBack} className="p-2 rounded-full hover:bg-card text-muted hover:text-[color:var(--text)] transition-colors"><ArrowLeft size={20} /></button>
-            <div><h1 className="text-xl font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] flex items-center gap-2"><Settings className="text-gold-500" size={20} /> {gameState.name} {gameState.charity?.enabled && <span className="text-xs font-display font-bold uppercase tracking-[0.08em] bg-[#FBF3E0] text-gold-700 border border-[#EAD9A8] px-2 py-0.5 rounded-full">Charity</span>}</h1><p className="text-xs font-body text-muted">Admin Editor</p></div>
+            <div><h1 className="text-xl font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] flex items-center gap-2"><Settings className="text-gold-500" size={20} /> {gameState.name} {gameState.charity?.enabled && <span className="text-xs font-display font-bold uppercase tracking-[0.08em] bg-[#ffe1cc] text-gold-700 border border-[#ffc7a5] px-2 py-0.5 rounded-full">Charity</span>}</h1><p className="text-xs font-body text-muted">Admin Editor</p></div>
           </div>
           <div className="flex gap-2">
             <Button onClick={onShare} variant="ghost" size="sm"><Share2 size={14} /> Share</Button>
@@ -716,8 +745,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <WizardStepBrandingAdmin
                 gameState={gameState}
                 updateConfig={updateConfig}
-                availableThemes={availableThemes}
-                handleThemeSelect={handleThemeSelect}
                 handleLogoUpload={handleLogoUpload}
               />
             )}
@@ -829,7 +856,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         onClick={handleRandomizeWinner}
                         disabled={!randomizerAvailable || isRandomizing}
                         className={`w-full py-6 rounded-xl font-display font-bold uppercase tracking-[0.05em] text-xl transition-ui duration-150 flex flex-col items-center gap-2 ${randomizerAvailable
-                          ? 'bg-gold-foil text-navy-900 hover:brightness-105 fine:hover:-translate-y-px shadow-[0_6px_16px_rgba(140,109,51,0.28)]'
+                          ? 'bg-gold-foil text-navy-900 hover:brightness-105 fine:hover:-translate-y-px shadow-[0_6px_16px_rgba(25,25,21,0.28)]'
                           : 'bg-card text-faint border border-line cursor-not-allowed'
                           }`}
                       >
@@ -961,7 +988,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                         setPayingId(null);
                                       }
                                     }}
-                                    className={'px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 disabled:opacity-50 disabled:cursor-wait ' + (win.isPaid ? 'bg-[#0F7B4A] text-white' : 'bg-navy-800 hover:bg-navy-700 text-white')}
+                                    className={'px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] text-sm transition-ui duration-150 disabled:opacity-50 disabled:cursor-wait ' + (win.isPaid ? 'bg-[#0F7B4A] text-white' : 'bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white')}
                                   >
                                     {win.isPaid ? <span className="flex items-center gap-1"><CheckCircle size={14} /> Paid</span> : 'Mark Paid'}
                                   </button>
@@ -1116,18 +1143,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Waitlist Section - Added for visibility */}
-            {gameState.waitlist && gameState.waitlist.length > 0 && (
+            {waitlist.length > 0 && (
               <div className="bg-card border border-line rounded-xl overflow-hidden mb-6">
                 <div className="p-4 border-b border-line bg-surface flex justify-between items-center">
                   <h3 className="font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] flex items-center gap-2">
                     <Clock size={18} className="text-gold-500" /> Waitlist
-                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 text-xs px-2 py-0.5 rounded-full border border-gold-500/20 num">{gameState.waitlist.length}</span>
+                    <span className="bg-gold-500/10 text-gold-700 dark:text-gold-400 text-xs px-2 py-0.5 rounded-full border border-gold-500/20 num">{waitlist.length}</span>
                   </h3>
-                  <button onClick={() => updateConfig({ waitlist: [] })} className="text-xs font-display font-bold uppercase tracking-[0.05em] text-brandred-600 hover:text-brandred-500">Clear List</button>
+                  <button onClick={() => removeFromWaitlist(waitlist)} className="text-xs font-display font-bold uppercase tracking-[0.05em] text-brandred-600 hover:text-brandred-500">Clear List</button>
                 </div>
                 <div className="divide-y divide-line">
-                  {gameState.waitlist.map((entry: WaitlistEntry, idx: number) => (
-                    <div key={idx} className="p-4 flex items-center justify-between hover:bg-surface transition-colors">
+                  {waitlist.map((entry, idx) => (
+                    <div key={entry.id} className="p-4 flex items-center justify-between hover:bg-surface transition-colors">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-surface border border-line flex items-center justify-center text-muted text-xs font-display font-bold num">
                           {idx + 1}
@@ -1143,11 +1170,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <div className="text-xs text-muted num">{new Date(entry.timestamp).toLocaleDateString()}</div>
                         </div>
                         <button
-                          onClick={() => {
-                            const newList = [...gameState.waitlist!];
-                            newList.splice(idx, 1);
-                            updateConfig({ waitlist: newList });
-                          }}
+                          onClick={() => removeFromWaitlist([entry])}
                           className="text-faint hover:text-brandred-600 transition-colors p-2"
                           title="Remove from waitlist"
                         >
@@ -1168,13 +1191,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <div className="flex bg-card rounded-lg p-1 border border-line">
                       <button
                         onClick={() => setPlayerTab('grid')}
-                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'grid' ? 'bg-navy-800 text-white shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
+                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'grid' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
                       >
                         Grid
                       </button>
                       <button
                         onClick={() => setPlayerTab('props')}
-                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'props' ? 'bg-navy-800 text-white shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
+                        className={`px-3 py-1 text-xs font-display font-bold uppercase tracking-[0.05em] rounded-md transition-colors ${playerTab === 'props' ? 'bg-navy-800 text-white dark:bg-[#f6f0e2] dark:text-[#191915] shadow' : 'text-muted hover:text-[color:var(--text)]'}`}
                       >
                         Side Hustle
                       </button>
@@ -1184,10 +1207,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <div className="flex gap-2">
                   <button onClick={handleExportUsers} className="text-xs bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-gold-400 px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors flex items-center gap-1"><Download size={12} /> Export CSV</button>
                   {playerTab === 'grid' && (
-                    <button onClick={async () => {
+                    <button disabled={paymentBusy} onClick={async () => {
                       const ids = gameState.squares.filter(s => s.owner && !s.isPaid).map(s => s.id);
-                      if (ids.length) await dbService.markSquarePaid(gameState.id, ids, true);
-                    }} className="text-xs bg-[#0F7B4A]/10 hover:bg-[#0F7B4A]/20 text-[#0F7B4A] px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors">Mark All Paid</button>
+                      if (ids.length) await markPaid(ids, true);
+                    }} className="min-h-11 disabled:opacity-50 text-xs bg-[#0F7B4A]/10 hover:bg-[#0F7B4A]/20 text-[#0F7B4A] px-3 py-1.5 rounded font-display font-bold uppercase tracking-[0.05em] transition-colors">Mark All Paid</button>
                   )}
                 </div>
               </div>
@@ -1235,7 +1258,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </div>
 
                         {expandedPlayer === player.name && (
-                          <div className="px-4 pb-4 pl-16 animate-in slide-in-from-top-2">
+                          <div className="px-4 pb-4 sm:pl-16 animate-in slide-in-from-top-2">
                             <div className="bg-surface rounded-lg p-4 border border-line">
                               {player.contact && (
                                 <div className="mb-4 text-xs text-muted grid grid-cols-2 gap-2 pb-4 border-b border-line">
@@ -1248,24 +1271,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               <div className="space-y-2">
                                 <div className="flex justify-between items-center mb-2">
                                   <span className="text-xs font-display font-bold text-muted uppercase tracking-[0.08em]">Squares Owned</span>
-                                  <button onClick={async () => {
+                                  <button disabled={paymentBusy} onClick={async () => {
                                     const ids = player.squares.map((s: Square) => s.id);
-                                    if (ids.length) await dbService.markSquarePaid(gameState.id, ids, true);
-                                  }} className="text-xs text-[#0F7B4A] hover:opacity-80 font-display font-bold uppercase tracking-[0.05em]">Mark All Paid</button>
+                                    if (ids.length) await markPaid(ids, true);
+                                  }} className="min-h-11 px-3 rounded border border-[#0F7B4A]/40 disabled:opacity-50 text-xs text-[#0F7B4A] hover:opacity-80 font-display font-bold uppercase tracking-[0.05em]">Mark All Paid</button>
                                 </div>
                                 {player.squares.map((sq: Square) => (
                                   <div key={sq.id} className="flex justify-between items-center bg-card p-2 rounded border border-line">
                                     <span className="text-sm font-body text-[color:var(--text)] num">Square #{sq.id}</span>
                                     <div className="flex items-center gap-3">
                                       <button
-                                        onClick={async () => await dbService.markSquarePaid(gameState.id, [sq.id], !sq.isPaid)}
-                                        className={`text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${sq.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
+                                        disabled={paymentBusy}
+                                        aria-label={`Mark square #${sq.id} ${sq.isPaid ? 'unpaid' : 'paid'}`}
+                                        onClick={() => markPaid([sq.id], !sq.isPaid)}
+                                        className={`min-h-11 min-w-[5.5rem] disabled:opacity-50 text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${sq.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
                                       >
                                         {sq.isPaid ? 'PAID' : 'UNPAID'}
                                       </button>
                                       <button
-                                        onClick={async () => { await dbService.releaseSquares(gameState.id, { squareIds: [sq.id] }); }}
-                                        className="text-faint hover:text-brandred-600 transition-colors"
+                                        onClick={() => releaseSquare(player, sq.id)}
+                                        aria-label={`Release square #${sq.id}`}
+                                        className="min-h-11 min-w-11 flex items-center justify-center text-faint hover:text-brandred-600 transition-colors"
                                         title="Release Square"
                                       >
                                         <Trash2 size={14} />
@@ -1275,8 +1301,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 ))}
                               </div>
 
-                              <div className="mt-4 pt-4 border-t border-line flex justify-end">
-                                <button onClick={() => releasePlayer(player.name)} className="text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Release All Squares</button>
+                              <div className="mt-8 pt-4 border-t border-line flex justify-end">
+                                <button onClick={() => releasePlayer(player)} className="min-h-11 px-2 text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Release All Squares</button>
                               </div>
                             </div>
                           </div>
@@ -1335,7 +1361,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </div>
 
                         {expandedPlayer === player.uid && (
-                          <div className="px-4 pb-4 pl-16 animate-in slide-in-from-top-2">
+                          <div className="px-4 pb-4 sm:pl-16 animate-in slide-in-from-top-2">
                             <div className="bg-surface rounded-lg p-4 border border-line">
                               <div className="space-y-2">
                                 {player.cards.map((card: PropCard, idx: number) => (
@@ -1344,14 +1370,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       <span className="text-sm font-display font-bold uppercase tracking-[0.02em] text-[color:var(--text)] num">Card #{idx + 1}</span>
                                       <div className="flex gap-2">
                                         <button
-                                          onClick={() => dbService.updatePropCard(gameState.id, card.id!, { isPaid: !card.isPaid })}
-                                          className={`text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${card.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
+                                          disabled={paymentBusy}
+                                          aria-label={`Mark card #${idx + 1} ${card.isPaid ? 'unpaid' : 'paid'}`}
+                                          onClick={() => savePayment(() => dbService.updatePropCard(gameState.id, card.id!, { isPaid: !card.isPaid }))}
+                                          className={`min-h-11 min-w-[5.5rem] disabled:opacity-50 text-xs px-2 py-1 rounded-full font-display font-bold uppercase tracking-[0.08em] border transition-colors ${card.isPaid ? 'bg-[#E4F5EC] text-[#0F7B4A] border-[#BEE7D0]' : 'bg-[#FBEEDD] text-[#B4530A] border-[#F2D6B0]'}`}
                                         >
                                           {card.isPaid ? 'PAID' : 'UNPAID'}
                                         </button>
                                         <button
-                                          onClick={() => dbService.deletePropCard(gameState.id, card.id!)}
-                                          className="text-faint hover:text-brandred-600 transition-colors"
+                                          onClick={() => confirmRemoval(`Delete card #${idx + 1}?`, `This takes the card away from ${player.name}.`, 'Delete card', () => dbService.deletePropCard(gameState.id, card.id!))}
+                                          aria-label={`Delete card #${idx + 1}`}
+                                          className="min-h-11 min-w-11 flex items-center justify-center text-faint hover:text-brandred-600 transition-colors"
                                           title="Delete Card"
                                         >
                                           <Trash2 size={14} />
@@ -1372,8 +1401,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   </div>
                                 ))}
                               </div>
-                              <div className="mt-4 pt-4 border-t border-line flex justify-end">
-                                <button onClick={() => removePropPlayer(player.uid)} className="text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Delete All Cards</button>
+                              <div className="mt-8 pt-4 border-t border-line flex justify-end">
+                                <button onClick={() => removePropPlayer(player)} className="min-h-11 px-2 text-xs text-brandred-600 hover:text-brandred-500 font-display font-bold uppercase tracking-[0.05em] flex items-center gap-1"><Trash2 size={12} /> Remove Player & Delete All Cards</button>
                               </div>
                             </div>
                           </div>
@@ -1396,6 +1425,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <label htmlFor="adminpanel-name-1396" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Name</label>
                       <input id="adminpanel-name-1396" type="text" value={editingPlayer.name} onChange={(e) => setEditingPlayer({ ...editingPlayer, name: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
                     </div>
+                    {playerTab !== 'props' && (<>
                     <div>
                       <label htmlFor="adminpanel-email-1400" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Email</label>
                       <input id="adminpanel-email-1400" type="email" value={editingPlayer.email} onChange={(e) => setEditingPlayer({ ...editingPlayer, email: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500" />
@@ -1408,6 +1438,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <label htmlFor="adminpanel-notes-1408" className="block text-xs font-display font-bold text-muted uppercase tracking-[0.08em] mb-1">Notes</label>
                       <textarea id="adminpanel-notes-1408" value={editingPlayer.notes} onChange={(e) => setEditingPlayer({ ...editingPlayer, notes: e.target.value })} className="w-full bg-surface border border-line rounded px-3 py-2 font-body text-[color:var(--text)] outline-none focus:border-gold-500 h-24 resize-none" />
                     </div>
+                    </>)}
+                    {playerTab === 'props' && (
+                      <p className="text-xs text-muted" data-testid="props-player-name-only">A Side Hustle card stores the player's name only.</p>
+                    )}
                     <div className="flex justify-end gap-2 pt-4">
                       <button onClick={() => setEditingPlayer(null)} className="px-4 py-2 text-muted hover:text-[color:var(--text)] font-display font-bold uppercase tracking-[0.05em]">Cancel</button>
                       <Button
@@ -1451,7 +1485,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {
         isRandomizing && (
           <OverlayRoot id="squares-randomizer" dialog={false} className="fixed inset-0 bg-black/90 z-[100] flex flex-col items-center justify-center backdrop-blur-md cursor-wait">
-            <h2 className="text-4xl md:text-6xl font-display font-extrabold uppercase leading-[0.9] text-white mb-8 animate-pulse text-center">PICKING A WINNER</h2>
+            <h2 className="text-4xl md:text-6xl font-poster font-extrabold uppercase leading-[0.9] text-white mb-8 animate-pulse text-center">PICKING A WINNER</h2>
             <div className="w-64 h-64 bg-navy-900 rounded-3xl border-4 border-gold-500 flex items-center justify-center shadow-[0_0_100px_rgba(201,168,103,0.5)]">
               <span className="text-8xl font-display font-bold text-white tabular-nums">
                 {randomizingNumber}

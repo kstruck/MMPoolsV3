@@ -13,7 +13,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { PoolType } from '@shared/poolTypes';
 import type { Audience } from './types';
-import { helpRegistry, resolveCopy, type TopicScope } from './registry';
+import { resolveCopy, type TopicScope } from './engine';
+import { useHelpRegistry } from './loader';
 import { useHelpRoute } from './publish';
 
 /**
@@ -79,14 +80,15 @@ export function useHelpScope(): TopicScope {
  * column, but a SECOND definition from the registry's point of view, and the
  * one nobody would think to update when the topic changed (voice rule 10, T4).
  *
- * `undefined` when the topic does not resolve for this reader — the caller
+ * `undefined` while the help chunk is still loading, and when the topic does
+ * not resolve for this reader — the caller
  * renders nothing rather than a placeholder, the same contract `HelpTip` has.
  * Because it resolves through the scope, a `template` renders the branch for
  * the reader's own pool.
  */
 export function useTopicShort(id: string): string | undefined {
   const scope = useHelpScope();
-  const topic = helpRegistry.resolveTopic(scope, id);
+  const topic = useHelpRegistry()?.resolveTopic(scope, id);
   return topic ? resolveCopy(topic.short, scope) : undefined;
 }
 

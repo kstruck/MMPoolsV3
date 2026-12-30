@@ -136,7 +136,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, shareUr
                     <span className="text-xs text-muted truncate flex-1 font-mono num">{cleanUrl}</span>
                     <button
                         onClick={() => { navigator.clipboard.writeText(cleanUrl); toast.success("Link copied to clipboard!"); }}
-                        className="bg-navy-800 hover:bg-navy-700 text-white p-2 rounded transition-colors"
+                        className="bg-navy-800 hover:bg-navy-700 text-white dark:bg-[#f6f0e2] dark:text-[#191915] dark:hover:bg-white p-2 rounded transition-colors"
                         title="Copy Link"
                     >
                         <LinkIcon size={16} />

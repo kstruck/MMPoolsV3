@@ -82,7 +82,6 @@ export const GlobalStandingsCard: React.FC<GlobalStandingsCardProps> = ({ user, 
   return (
     <div className="bg-card border border-line rounded-3xl p-6 relative overflow-hidden shadow-card">
       {/* Decorative background glow */}
-      <div className="absolute -right-16 -top-16 w-40 h-40 bg-gold-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="flex items-center gap-3 mb-6 relative z-10">
         <div className="p-2.5 bg-gold-500/15 text-gold-700 dark:text-gold-400 rounded-xl">
@@ -120,7 +119,7 @@ export const GlobalStandingsCard: React.FC<GlobalStandingsCardProps> = ({ user, 
 
         <div className="bg-surface p-3 rounded-2xl border border-line">
           <div className="flex items-center gap-1.5 text-[10px] text-muted font-display font-bold uppercase tracking-[0.08em] mb-1">
-            <Users size={12} className="text-navy-700 dark:text-[#9FB0CC]" /> Active Players
+            <Users size={12} className="text-navy-700 dark:text-[#c9c4b5]" /> Active Players
           </div>
           <div className="flex items-baseline gap-1">
             <span className="text-2xl font-display font-bold text-[color:var(--text)] num">

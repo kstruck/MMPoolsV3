@@ -15,10 +15,10 @@ const STYLES: Record<BadgeStatus, string> = {
     live: 'bg-brandred-600 text-white',
     paid: 'bg-[#E4F5EC] text-[#0F7B4A] border border-[#BEE7D0]',
     unpaid: 'bg-[#FBEEDD] text-[#B4530A] border border-[#F2D6B0]',
-    open: 'bg-[#E5EDF6] text-[#142A4C] border border-[#CBDCEC]',
+    open: 'bg-[#ffe1cc] text-[#6b2703] border border-[#ffc7a5]',
     locked: 'bg-cream text-muted border border-line',
     canceled: 'bg-brandred-600/10 text-brandred-600 border border-brandred-600/30',
-    winner: 'bg-[#FBF3E0] text-gold-700 border border-[#EAD9A8]',
+    winner: 'bg-gold-500 text-navy-900',
     everyScore: 'bg-[#5B2A86] text-white',
 };
 
@@ -40,8 +40,8 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const Badge: React.FC<BadgeProps> = ({ status, className, children, ...props }) => (
     <span
         className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3 py-[5px] leading-none',
-            'font-display font-bold uppercase text-[13px] tracking-[0.08em]',
+            'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-[5px] leading-none',
+            'font-display font-extrabold uppercase text-[11px] tracking-[0.08em]',
             STYLES[status],
             className
         )}
