@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { applyPickFill, parsePickFill } from '../utils/pickFill';
-import { flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
+import { clearDraft, flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
 import type { NFLGame, Pool, User } from '../types';
 
 const submitNFLPicks = vi.fn();
@@ -92,7 +92,7 @@ describe('the Pick\'em sheet', () => {
   const games = [game(1, 'SF', 'LAC'), game(2, 'SEA', 'PHI'), game(3, 'CHI', 'BUF', -HOUR)];
   const KEY = 'pickem:p1:15';
 
-  beforeEach(() => { localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
+  beforeEach(() => { clearDraft(KEY); localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
   afterEach(cleanup);
 
   const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn(), sheetPool = pool, sheetGames = games) => {
@@ -141,6 +141,22 @@ describe('the Pick\'em sheet', () => {
     expect(loadDraft(KEY)).toBeNull(); // still inside the half-second save delay
     rerender(null, '401873121.SF');
     expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
+  });
+
+  it('keeps that tap when the saved entry is refreshed at the same moment', async () => {
+    const entry = { picks: { [games[0].id]: 'LAC' }, confidence: {} };
+    const { rerender } = await sheet(null, entry);
+    fireEvent.click(screen.getAllByRole('button').find(b => b.hasAttribute('aria-pressed') && b.textContent?.includes('SEA'))!);
+    rerender({ ...entry }, '401873121.SF');
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
+  });
+
+  it('stores no draft when the link only repeats saved picks', async () => {
+    const { onUsed } = await sheet('401873121.SF', { picks: { [games[0].id]: 'SF' }, confidence: { [games[0].id]: 15 } });
+    flushDrafts();
+    expect(loadDraft(KEY)).toBeNull();
+    expect(onUsed).toHaveBeenCalledTimes(1);
+    expect(toastInfo).toHaveBeenLastCalledWith('The picks in that link are already saved.');
   });
 
   it('waits while an ATS week has no final spreads, then fills', async () => {

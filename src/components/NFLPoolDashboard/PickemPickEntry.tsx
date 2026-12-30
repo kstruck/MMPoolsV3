@@ -166,13 +166,18 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     sheetRef.current = { picks, confidence, tiebreakerPrediction };
   }, [picks, confidence, tiebreakerPrediction]);
 
+  const loadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    // The entry can refresh within half a second of an edit, before that edit is
+    // stored. The sheet itself is then the newest draft, not the stored one.
+    const unsaved = dirtyRef.current && loadedKeyRef.current === draftKey ? sheetRef.current : null;
+    loadedKeyRef.current = draftKey;
     dirtyRef.current = false;
     const base: PickemDraft = entry
       ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
       : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
 
-    const draft = loadDraft<PickemDraft>(draftKey);
+    const draft = unsaved ?? loadDraft<PickemDraft>(draftKey);
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
       setPicks(draft.picks);
       setConfidence(draft.confidence);
@@ -480,6 +485,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
+      return;
+    }
+    // Nothing new: do not store a draft. It would win over a newer entry later.
+    if (!dirtyRef.current
+      && JSON.stringify([result.picks, result.confidence]) === JSON.stringify([base.picks, base.confidence])) {
+      toast.info('The picks in that link are already saved.');
       return;
     }
     dirtyRef.current = true;
