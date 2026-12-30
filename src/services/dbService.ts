@@ -16,6 +16,7 @@ import {
     limit,
     addDoc,
     writeBatch,
+    getDocFromServer,
     getDocsFromServer
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -2725,7 +2726,13 @@ export const dbService = {
      */
     fetchMyNFLEntriesFromServer: async (poolId: string, uid: string): Promise<Array<Record<string, unknown> & { id: string }>> => {
         const snap = await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
-        return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        const rows = snap.docs.map(d => ({ ...d.data(), id: d.id }) as Record<string, unknown> & { id: string });
+        if (rows.some(r => r.id === uid)) return rows;
+        // Entry #1 with no `ownerUid`: see the same probe in the subscription above.
+        // A refused read is the normal answer for a member who has no entry.
+        const legacy = await getDocFromServer(doc(db, 'pools', poolId, 'entries', uid)).catch(() => null);
+        const data = legacy?.exists() ? (legacy.data() as Record<string, unknown>) : null;
+        return data && data.ownerUid === undefined ? [{ ...data, id: uid }, ...rows] : rows;
     },
 
     // `onError` (optional) — same reason as subscribeToPayoutRecords above.
