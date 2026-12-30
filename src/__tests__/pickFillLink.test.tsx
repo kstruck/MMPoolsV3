@@ -7,7 +7,7 @@
  * edits the draft, and it can touch nothing but open games of the week on screen.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { applyPickFill, parsePickFill } from '../utils/pickFill';
 import { flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
 import type { NFLGame, Pool, User } from '../types';
@@ -133,6 +133,14 @@ describe('the Pick\'em sheet', () => {
       confidence: { [games[0].id]: 14, [games[1].id]: 15 },
       tiebreakerPrediction: 51,
     });
+  });
+
+  it('keeps a pick tapped just before the link is applied, before the draft is stored', async () => {
+    const { rerender } = await sheet(null, null);
+    fireEvent.click(screen.getAllByRole('button').find(b => b.hasAttribute('aria-pressed') && b.textContent?.includes('SEA'))!);
+    expect(loadDraft(KEY)).toBeNull(); // still inside the half-second save delay
+    rerender(null, '401873121.SF');
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
   });
 
   it('waits while an ATS week has no final spreads, then fills', async () => {

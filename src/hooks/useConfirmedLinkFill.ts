@@ -9,8 +9,8 @@ import { useEffect, useState } from 'react';
  * arrives next, and the member would then submit old picks over newer ones they
  * saved on another device.
  *
- * `confirmEntries` must resolve only after the server has answered. When it
- * fails, for example offline, the link stays unused and `onFailed` tells them.
+ * `confirmEntries` must put the server's entry on the page and only then
+ * resolve. When it fails, for example offline, the link stays unused and `onFailed` tells them.
  */
 export function useConfirmedLinkFill(
   fill: string | null,

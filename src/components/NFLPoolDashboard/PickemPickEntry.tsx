@@ -157,6 +157,15 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     // post-submit entry refresh the comment above is about.
   }, [week, entryIndex]);
 
+  // What the sheet holds RIGHT NOW, for the pick link below. State is one render
+  // behind when the load effect restores a draft, and stored drafts are up to
+  // half a second behind an edit. This effect must stay above the load effect,
+  // which then overrides it with what it put on the sheet.
+  const sheetRef = useRef<PickemDraft>({ picks: {}, confidence: {}, tiebreakerPrediction: 40 });
+  useEffect(() => {
+    sheetRef.current = { picks, confidence, tiebreakerPrediction };
+  }, [picks, confidence, tiebreakerPrediction]);
+
   useEffect(() => {
     dirtyRef.current = false;
     const base: PickemDraft = entry
@@ -168,6 +177,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       setPicks(draft.picks);
       setConfidence(draft.confidence);
       setTiebreakerPrediction(draft.tiebreakerPrediction);
+      sheetRef.current = draft;
       dirtyRef.current = true;
       toast.info('Restored your unsubmitted picks from last time — submit to lock them in.');
     } else {
@@ -175,6 +185,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       setPicks(base.picks);
       setConfidence(base.confidence);
       setTiebreakerPrediction(base.tiebreakerPrediction);
+      sheetRef.current = base;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry, week, draftKey]);
@@ -465,14 +476,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('That pick link could not be read. Make your picks below.');
       return;
     }
-    // Do not flush before this read. On the render that restores a stored draft,
-    // the persist effect above has just queued the sheet as it was BEFORE the
-    // restore (empty); a flush would write that over the member's unsubmitted picks.
-    const base: PickemDraft = loadDraft<PickemDraft>(draftKey) ?? {
-      picks: entry?.picks ?? {},
-      confidence: entry?.confidence ?? {},
-      tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
-    };
+    const base = sheetRef.current;
     const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
@@ -482,7 +486,8 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     setPicks(result.picks);
     setConfidence(result.confidence);
     setTiebreakerPrediction(base.tiebreakerPrediction);
-    saveDraft<PickemDraft>(draftKey, { picks: result.picks, confidence: result.confidence, tiebreakerPrediction: base.tiebreakerPrediction });
+    sheetRef.current = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction: base.tiebreakerPrediction };
+    saveDraft<PickemDraft>(draftKey, sheetRef.current);
     flushDrafts();
     toast.info(
       `Filled ${result.filled} ${result.filled === 1 ? 'pick' : 'picks'} from your link.`

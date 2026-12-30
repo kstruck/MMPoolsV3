@@ -2720,13 +2720,12 @@ export const dbService = {
     },
 
     /**
-     * Resolves once the SERVER has answered `subscribeToMyNFLEntries`' query;
-     * rejects when it cannot be reached. It returns nothing on purpose: the live
-     * subscription is the one source of the entries. Same query, so Firestore
-     * serves both from one view and the earlier listener hears the result first.
+     * `subscribeToMyNFLEntries`' rows, read once and from the SERVER, never from
+     * this device's cache. Rejects when the server cannot be reached.
      */
-    confirmMyNFLEntries: async (poolId: string, uid: string): Promise<void> => {
-        await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
+    fetchMyNFLEntriesFromServer: async (poolId: string, uid: string): Promise<any[]> => {
+        const snap = await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
+        return snap.docs.map(d => ({ ...d.data(), id: d.id }));
     },
 
     // `onError` (optional) — same reason as subscribeToPayoutRecords above.
