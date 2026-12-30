@@ -186,6 +186,27 @@ export async function patchDoc(path: string, fields: Record<string, FsValue>, ma
   if (!res.ok) throw new Error(`patchDoc ${path}: ${res.status}`);
 }
 
+/** The ids of the documents in one collection on the emulator. */
+export async function listDocs(path: string): Promise<string[]> {
+  const res = await fetch(`${FIRESTORE}/${path}`, { headers: { Authorization: 'Bearer owner' } });
+  if (!res.ok) throw new Error(`listDocs ${path}: ${res.status}`);
+  const body = (await res.json()) as { documents?: Array<{ name: string }> };
+  return (body.documents ?? []).map((d) => d.name.split('/').pop()!);
+}
+
+/** Delete one document on the emulator. A document that is not there is not an error. */
+export async function deleteDoc(path: string): Promise<void> {
+  const res = await fetch(`${FIRESTORE}/${path}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+  if (!res.ok && res.status !== 404) throw new Error(`deleteDoc ${path}: ${res.status}`);
+}
+
+/** Set a user's stored role on the emulator, for example to put a promoted test user back to MEMBER. */
+export async function setUserRole(email: string, role: string): Promise<void> {
+  const uid = await findUserDocByEmail(email);
+  if (!uid) throw new Error(`setUserRole: no users/{uid} doc found for ${email}`);
+  await patchDoc(`users/${uid}`, { role: { stringValue: role } }, ['role']);
+}
+
 /** Polls until `read` returns something `ok` accepts; returns it. For writes that land a beat after a click. */
 export async function eventually<T>(read: () => Promise<T>, ok: (v: T) => boolean, what: string, timeoutMs = 15_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;

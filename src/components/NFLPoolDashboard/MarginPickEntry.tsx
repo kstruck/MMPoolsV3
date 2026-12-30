@@ -76,15 +76,20 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     setSubmittedAt(null);
   }, [week, entryIndex]);
 
-  // Load existing selection for this week when entry or week changes
+  // The pick the SERVER already holds for this week — the source of truth the
+  // submit path compares against. `selectedTeam` alone cannot distinguish "I
+  // just clicked this" from "this was loaded from my saved entry".
+  const savedPick: string | null = entry?.picks?.[week] || null;
+
+  // Load the saved pick when it, the week, the entry or the pool changes
+  // — NOT on every new `entry` object. Live scoring rewrites every entry on each
+  // pass, and reloading then threw away a team the member had tapped but not
+  // saved yet. The saved pick itself changing (this submit, or another tab) does
+  // reload the sheet.
   useEffect(() => {
-    if (entry && entry.picks && entry.picks[week]) {
-      setSelectedTeam(entry.picks[week]);
-    } else {
-      setSelectedTeam(null);
-    }
+    setSelectedTeam(savedPick);
     setError(null);
-  }, [entry, week]);
+  }, [savedPick, week, entryIndex, pool.id]);
 
   // Extract previously used teams (excluding the pick for the current week if already set)
   const usedTeams = useMemo(() => {
@@ -152,11 +157,6 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
 
     setSelectedTeam(teamAbbreviation);
   };
-
-  // The pick the SERVER already holds for this week — the source of truth the
-  // submit path compares against. `selectedTeam` alone cannot distinguish "I
-  // just clicked this" from "this was loaded from my saved entry".
-  const savedPick: string | null = entry?.picks?.[week] ?? null;
 
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;

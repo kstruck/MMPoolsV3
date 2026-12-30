@@ -44,5 +44,3 @@ export const bracketCreateInputSchema = z.object({
   tournamentType: z.enum(['ncaa', 'bigeast', 'big12']).optional(),
   settings: bracketSettingsSchema.optional(),
 });
-
-export type BracketCreateInput = z.infer<typeof bracketCreateInputSchema>;

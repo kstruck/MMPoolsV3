@@ -214,36 +214,6 @@ describe('the commissioner triggers leave room to write a failure', () => {
     });
 });
 
-describe('the admin test callables stay inside the browser wait', () => {
-    // The browser callers set no callable timeout, so they wait the Firebase
-    // default of 70 s. A server deadline past that finishes a paid request
-    // nobody is waiting for (codex r3).
-    const src = readFileSync(join(__dirname, '..', 'aiTesting.ts'), 'utf8');
-
-    it('the whole-call deadline is under 70 s, and the per-try timeout is under the deadline', () => {
-        const m = src.match(/const AI_TESTING_OPTIONS = \{ timeoutMs: ([\d_]+), deadlineMs: ([\d_]+) \};/);
-        expect(m).not.toBeNull();
-        const [timeoutMs, deadlineMs] = [m![1], m![2]].map((n) => Number(n.replace(/_/g, '')));
-        expect(deadlineMs).toBeLessThan(70_000);
-        expect(timeoutMs).toBeLessThan(deadlineMs);
-    });
-
-    it('every callable gives a schema: none asks for JSON in words only', () => {
-        // Prose from a schema-less call came back as `{ raw_response }` and the
-        // callable reported success without the fields the browser reads (codex r5).
-        expect(src).not.toMatch(/generateAIResponse\([^;]*\bnull\b/);
-        for (const name of ['SCENARIO_GENERATION_SCHEMA', 'VALIDATION_SCHEMA', 'REPORT_SCHEMA']) {
-            expect(src, name).toMatch(new RegExp(`facts,\\s*${name},\\s*AI_TESTING_OPTIONS`));
-        }
-        // Structured outputs refuse an open object: one closing line per `required`.
-        expect(src.match(/additionalProperties: false/g) ?? []).toHaveLength((src.match(/\brequired: \[/g) ?? []).length);
-    });
-
-    it('all three callables pass those options', () => {
-        expect(src.match(/AI_TESTING_OPTIONS\n\s*\);/g) ?? []).toHaveLength(3);
-    });
-});
-
 describe('the Gemini code is gone (Kevin, 2026-12-06)', () => {
     // `@google/generative-ai` stayed in the dependencies after the switch to
     // Claude (#842), with no importer. A dead SDK is still installed, audited

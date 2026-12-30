@@ -44,6 +44,3 @@ export const adminRevokeEntitlementSchema = z.discriminatedUnion("scope", [
     z.strictObject({ scope: z.literal("credit"), bundleId, creditId: z.string().trim().min(1).max(200), reason }),
     z.strictObject({ scope: z.literal("pass"), bundleId, reason }),
 ]);
-
-export type AdminGrantEntitlementInput = z.infer<typeof adminGrantEntitlementSchema>;
-export type AdminRevokeEntitlementInput = z.infer<typeof adminRevokeEntitlementSchema>;

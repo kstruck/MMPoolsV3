@@ -118,34 +118,34 @@ export function comparisons(n){
    OP:['OfficePools','https://www.officepools.com/fantasy-hockey-plan?type=Box']
  }
  const cite=k=>'<a href="'+sources[k][1]+'" rel="noreferrer">'+sources[k][0]+'</a>'
- const disclosure=note('Prepared by March Melee Pools. Public pages checked December 13, 2026. Dollar signs follow the provider, without currency conversion. Confirm season, region and final charges before buying. The RunYourPool page describes a unified brand with Splash Sports and OfficeFootballPool.')
- if(n===17)return {answer:'For a 50-person bracket, Simply Sportsware lists $29.95 under its member schedule and OfficeFootballPool lists $62.50 at one entry per person. Start by checking whether your host charges by member, board or entry.',content:disclosure+
+ const disclosure=note('Prepared by March Melee Pools. Check linked schedules before budgeting. Dollar signs follow the provider, without currency conversion. Confirm season, region and final charges before buying. ')
+ if(n===17)return {answer:'For a 50-person bracket, Simply Sportsware lists $29.95 under its member schedule. Start by checking whether your host charges by member, board or entry.',content:disclosure+
  section('College basketball · one entry each',table(['Source','Billing basis','50','100'],[
- [cite('MMP'),'Live quote required. Check the live quote.','Check','Check'],
+ [cite('MMP'),'Check the current hosting quote.','Check','Check'],
  [cite('SSW'),'$9.95 for ten, then $0.50 each','$29.95','$54.95'],
- [cite('OFP'),'$1.25 per entry','$62.50','$125'],
- [cite('RYP'),'No upfront fee. Final rate unverified.','Unknown','Unknown']
+ [cite('OFP'),'Confirm the billing unit','Ask for 50 entries','Ask for 100 entries'],
+ [cite('RYP'),'Check the current fee and terms.','Unknown','Unknown']
  ])+note('At 50 members, $9.95 + 40 × $0.50 = $29.95. Excludes buy-ins and extras.'))+
  section('Different services and costs',table(['Provider','What to compare'],[
- [cite('PH'),'Free hosting with optional donations. Check format and ad preferences.'],
- [cite('OPJ'),'Choose a contribution, including zero.'],
- [cite('OPS'),'Premium Survivor example at $1.10 each for the first 100 with $25 minimum. $55 at 50 or $110 at 100.'],
+ [cite('PH'),'Check donation options, format and ad preferences.'],
+ [cite('OPJ'),'Confirm whether contributions affect features.'],
+ [cite('OPS'),'Check the Survivor plan, player tiers and any minimum.'],
  [cite('SS'),'Contest Vault lists 3% processing. That adds $0.60 to $20 paid online, separate from hosting.'],
- [cite('OP'),'Hockey Box has team caps. A different sport and an older season page, excluded from bracket totals.']
+ [cite('OP'),'Compare hockey team limits separately from basketball brackets.']
  ]))+text('Choose by task','Compare a sample entry and the organizer’s report before deciding. Confirm advertising, guest access, exports, reminders, multiple entries and which extras cost more. Test the next season with a small group first.')}
  if(n===18)return {answer:'You can prepare a separate bracket for next season. Leave the current pool and its history in place. Recreate rules manually after reviewing the new organizer settings.',content:disclosure+
  section('Test a department bracket',table(['Task',cite('RYP'),cite('MMP')],[
- ['Groups','Department divisions described','Division support unverified'],
- ['Before tipoff','Inspect the published sample reports','Try the two-round bracket example'],
+ ['Groups','Check division reports','Division support unverified'],
+ ['Before tipoff','Ask for a sample report','Check the round scoring settings'],
  ['During play','Review scenarios','Check access to What If and Who To Root For'],
- ['Fees','No upfront fee. Confirm the final price.','Confirm the quote and add-ons before launch.']
+ ['Fees','Check final pricing and timing.','Confirm the quote and add-ons before launch.']
  ]))+text('When to stay','If department standings or historical reports are essential, retain the familiar setup until a replacement demonstrates them. Compare two sample submissions, including an incomplete entry, before switching.')+
  text('A clean start','Write down scoring, play-in treatment, deadline, tiebreaker and entry limits. Recreate those settings in a new draft, review the fee and invite only people who agree. No automatic transfer is assumed.')}
- return {answer:'At $3.75 per Pick’em entry, 50 players with a second entry each cost $375 instead of $187.50 on OfficeFootballPool. Check how the alternative counts entries before comparing.',content:disclosure+
+ return {answer:'When each sheet is billable, two entries per player can double the fee. At a hypothetical $2 per entry, 50 people would pay $100 for one sheet each or $200 for two. These are examples, not provider quotes.',content:disclosure+
  section('A weekly office pool',table(['Test',cite('OFP'),cite('MMP')],[
- ['50 single entries','50 × $3.75 = $187.50','Check the confirmed quote'],
- ['50 double entries','100 × $3.75 = $375','Verify multi-entry terms before budgeting'],
- ['Squares','Separate $12.95 board fee','Check the current promotion'],
+ ['50 single entries','Ask for the 50-entry quote','Check the confirmed quote'],
+ ['50 double entries','Check the price for 100 entries','Verify multi-entry terms before budgeting'],
+ ['Squares','Ask about a separate board fee','Check the current promotion'],
  ['Rules check','Confirm deadlines and best-week settings','Compare weekly or per-game locks and confidence rules']
  ]))+text('Try one Thursday and Sunday slate','Ask whether weights freeze, how many weeks count, and whether reminders and exports are included. Stay with the existing provider if an essential setting is missing. Recreate rules for next season only, without importing active entries or changing payouts.')}
 }

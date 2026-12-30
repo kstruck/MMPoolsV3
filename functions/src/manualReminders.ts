@@ -11,8 +11,6 @@ import { resolveReminderTargets, outstandingDuesByUid, rebuyPortionByUid } from 
 import { confirmedAdminClaim } from "./lib/confirmedRole";
 import { poolIsOver } from "./lib/settlement";
 
-type ReminderKind = "PICKS" | "PAYMENT";
-
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
 
 /**
@@ -60,7 +58,7 @@ export const sendManualReminder = validated(
     if (!poolSnap.exists) {
         throw new HttpsError("not-found", "Pool not found.");
     }
-    const pool = { id: poolSnap.id, ...poolSnap.data() } as any;
+    const pool = { ...poolSnap.data(), id: poolSnap.id } as any;
     // Unconfirmed SUPER_ADMIN claims are stripped (Phase 3, PLAN-API-TRUST-BOUNDARY).
     assertPoolOwnerOrSuperAdmin(pool, uid, await confirmedAdminClaim(request));
 

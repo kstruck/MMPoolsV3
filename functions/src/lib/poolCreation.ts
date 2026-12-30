@@ -8,6 +8,7 @@
 import * as admin from 'firebase-admin';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { getCreateInputSchema } from '../shared/schemas';
+import { poolFieldProblem } from '../shared/poolFields';
 import type { PoolType } from '../shared/poolTypes';
 import { isNflSeasonType } from '../shared/poolTypes';
 import { isPickDistributionVisibility, PICK_DISTRIBUTION_VALUES } from '../shared/pickDistribution';
@@ -68,6 +69,11 @@ export function validateCreateInput(type: PoolType, data: unknown): void {
       `Invalid pool configuration: settings.pickDistribution — must be ${PICK_DISTRIBUTION_VALUES.join(', ')}`,
     );
   }
+  // The payload is persisted as given, so the text in it is bounded here: the
+  // create schemas check the shape of the game, not the length of its name.
+  const problem = poolFieldProblem(data);
+  if (problem) throw new HttpsError('invalid-argument', `Invalid pool configuration: ${problem}`);
+
   const schema = getCreateInputSchema(type);
   if (!schema) return;
   const result = schema.safeParse(data);

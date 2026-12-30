@@ -133,7 +133,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         const duePools: GameState[] = [];
 
         for (const doc of squaresSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const raw = pool.reminders?.lock?.lockAt;
             if (!raw) continue;
             const lockAtNum = toMillis(raw);
@@ -146,7 +146,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         }
 
         for (const doc of bracketSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const raw = (pool as any).lockAt;
             if (!raw) continue;
             const lockAtNum = toMillis(raw);
@@ -159,7 +159,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         }
 
         for (const doc of playoffSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const lockDate: unknown = doc.get('lockDate');
             const verdict = playoffLockDue(lockDate, now);
             if (verdict === 'invalid') {
@@ -171,7 +171,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         }
 
         for (const doc of propsSnapshot.docs) {
-            const pool = { id: doc.id, ...doc.data() } as GameState;
+            const pool = { ...doc.data(), id: doc.id } as GameState;
             const lockDate: unknown = doc.get('lockDate');
             const verdict = propLockDue(lockDate, now);
             if (verdict === 'invalid') {

@@ -14,8 +14,8 @@ interface WizardStepBrandingAdminProps {
 /*
  * The "Pool Theme" picker that used to sit at the top of this step is REMOVED
  * (Kevin, 2026-12-11). It saved `themeId` on the pool, and nothing ever read
- * that field to draw a page: `themeToStyleVars` in `utils/themeUtils.ts` has
- * no caller and no stylesheet uses a `--theme-*` variable. A commissioner
+ * that field to draw a page: `themeToStyleVars` in `utils/themeUtils.ts` had
+ * no caller (the file was deleted 2026-12-25) and no stylesheet uses a `--theme-*` variable. A commissioner
  * could pick any theme and the pool looked the same.
  *
  * Do not put the picker back on its own. It belongs with the code that applies

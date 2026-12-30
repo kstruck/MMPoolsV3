@@ -9,7 +9,7 @@ vi.mock('firebase-admin', () => {
     return { firestore, __esModule: true, default: { firestore } };
 });
 
-import { assertNFLPickMembership, assertJoinCapacity } from '../nflPools';
+import { assertNFLPickMembership, assertJoinCapacity, assertNFLSeasonPool } from '../nflPools';
 import { FREE_PLAN_PARTICIPANT_CAP } from '../shared/freePlanCap';
 
 // PLAN-TEST-SUITE item 11: submitNFLPicks previously accepted picks from ANY
@@ -95,5 +95,38 @@ describe('assertNFLPickMembership — host precedence', () => {
 
     it('managerUid is a separate principal, not dropped by an owner being present', () => {
         expect(() => assertNFLPickMembership({ participantIds: [], ownerId: 'owner-2', createdByUid: 'creator', managerUid: 'mgr' }, 'mgr', undefined)).not.toThrow();
+    });
+});
+
+// PLAN-NFL-JOIN-TYPE-GUARD: the NFL join is the join of the three NFL season
+// formats only. Fail-closed on a missing or unknown type.
+describe('assertNFLSeasonPool', () => {
+    it.each(['NFL_PICKEM', 'NFL_SURVIVOR', 'NFL_MARGIN'])('admits %s', (type) => {
+        expect(() => assertNFLSeasonPool({ type })).not.toThrow();
+    });
+
+    it.each([
+        ['SQUARES', { type: 'SQUARES' }],
+        ['BRACKET', { type: 'BRACKET' }],
+        ['PROPS', { type: 'PROPS' }],
+        ['NFL_PLAYOFFS', { type: 'NFL_PLAYOFFS' }],
+        ['an unknown type', { type: 'NFL_SOMETHING_NEW' }],
+        ['a lower-case type', { type: 'nfl_pickem' }],
+        ['no type', {}],
+        ['a null type', { type: null }],
+        ['a non-string type', { type: ['NFL_PICKEM'] }],
+        ['an undefined pool', undefined],
+        ['a null pool', null],
+    ])('refuses %s', (_label, pool) => {
+        expect(() => assertNFLSeasonPool(pool as never)).toThrow(/NOT_AN_NFL_POOL/);
+    });
+
+    it('refuses with failed-precondition', () => {
+        try {
+            assertNFLSeasonPool({ type: 'SQUARES' });
+            throw new Error('expected a refusal');
+        } catch (e) {
+            expect((e as { code?: string }).code).toBe('failed-precondition');
+        }
     });
 });

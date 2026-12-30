@@ -299,3 +299,16 @@ describe("cspReport — the write budget is the cost bound", () => {
         expect(MAX_REPORTS_PER_REQUEST).toBeLessThanOrEqual(20);
     });
 });
+
+describe("the report-only policy is counted apart from the enforced one", () => {
+    it.each([
+        ["report-uri", (d: string) => ({ "csp-report": { "effective-directive": "script-src-elem", "blocked-uri": "inline", disposition: d } })],
+        ["report-to", (d: string) => [{ type: "csp-violation", body: { effectiveDirective: "script-src-elem", blockedURL: "inline", disposition: d } }]],
+    ])("%s", (_wire, body) => {
+        const [trial] = parseReports(JSON.stringify(body("report")));
+        const [live] = parseReports(JSON.stringify(body("enforce")));
+        expect(trial.reportOnly).toBe(true);
+        expect(live.reportOnly).toBeUndefined();
+        expect(signatureFor(trial)).toBe(`trial_${signatureFor(live)}`);
+    });
+});

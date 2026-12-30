@@ -1,11 +1,10 @@
 /**
  * The marketing blurb at the bottom of every member-facing email.
  *
- * ONE definition for both senders: the Cloud Functions template
- * (`functions/src/emailStyles.ts` → `renderEmailHtml`, every server email) and
- * the browser sender (`src/services/emailService.ts`, squares confirmations,
- * welcome mail, contact replies). They used to carry two copies of the same
- * sentence (Kevin, 2026-09-16: "Add a blurb at the bottom of each email").
+ * ONE definition, used by the Cloud Functions template
+ * (`functions/src/emailStyles.ts` → `renderEmailHtml`), which every email goes
+ * through (Kevin, 2026-09-16: "Add a blurb at the bottom of each email"). The
+ * browser had a second sender until 2026-12-20; the rules refused its writes.
  *
  * SEASONAL SPECIALS ARE THE PLANNED NEXT STEP (Kevin, 2026-09-16 — e.g. "Save
  * 20% — Thanksgiving Special, limited time"). This module is shaped for it and
@@ -76,16 +75,16 @@ function endsLabel(endsAt: number | undefined): string {
 export function renderEmailPromoHtml(promo: EmailPromo = DEFAULT_EMAIL_PROMO, opts: { ctaUrl?: string } = {}): string {
     const url = esc(safeUrl(opts.ctaUrl ?? promo.ctaUrl));
     const code = promo.couponCode
-        ? `<p style="margin: 10px 0 0 0; font-size: 14px; color: #0f172a;">Use code <strong style="font-size: 16px; letter-spacing: 1px; color: #4f46e5;">${esc(promo.couponCode)}</strong></p>`
+        ? `<p style="margin: 10px 0 0 0; font-size: 14px; color: #0f172a;">Use code <strong style="font-size: 16px; letter-spacing: 1px; color: #c24208;">${esc(promo.couponCode)}</strong></p>`
         : '';
     const ends = endsLabel(promo.endsAt);
     const endsHtml = ends ? `<p style="margin: 6px 0 0 0; font-size: 12px; color: #64748b;">${esc(ends)}</p>` : '';
     return `
-<div style="margin: 30px 0 10px 0; padding: 20px; background-color: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; text-align: center;">
+<div style="margin: 30px 0 10px 0; padding: 20px; background-color: #faf5e9; border: 1px solid #d6d1c2; border-radius: 10px; text-align: center;">
     <p style="margin: 0; font-size: 18px; font-weight: bold; color: #0f172a;">${esc(promo.headline)}</p>
     <p style="margin: 8px 0 0 0; font-size: 14px; color: #475569;">${esc(promo.body)}</p>
     ${code}
-    <p style="margin: 14px 0 0 0;"><a href="${url}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 10px 22px; border-radius: 6px; font-weight: bold; font-size: 14px; text-decoration: none;">${esc(promo.ctaText)}</a></p>
+    <p style="margin: 14px 0 0 0;"><a href="${url}" style="display: inline-block; background-color: #ff510e; color: #191915; padding: 10px 22px; border-radius: 6px; font-weight: bold; font-size: 14px; text-decoration: none;">${esc(promo.ctaText)}</a></p>
     ${endsHtml}
 </div>`.trim();
 }

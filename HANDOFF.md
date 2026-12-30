@@ -1,5 +1,196 @@
 # HANDOFF — Session entry point
 
+> ## 🟢 2026-12-25 — **#930 IS DEPLOYED: THE SQUARES PAYMENT REMINDER WAITS FOR THE POOL'S GRACE PERIOD.** 🛑 **A FULL FUNCTIONS DEPLOY NOW HITS GOOGLE'S CPU LIMIT — DEPLOY BY NAME UNTIL THE QUOTA REQUEST IS APPROVED.**
+>
+> **#930** (commit `90b55122`, merged 2026-12-25T19:59:50Z).
+> `reminders.payment.graceMinutes` was stored and shown in the wizard but never
+> read, so a payment reminder went out on the first 15-minute run after a
+> claim. Measured on pool `yRAHrupRzCGK9B5FQMnM`: six squares claimed at 16:13
+> and 16:15 UTC, "6 Unpaid Squares" queued to the host and "Pending Payment" to
+> the player at 16:21; the host marked them paid by 16:59, and the email read
+> as a false alarm. Fix: `unpaidSquaresPastGrace` in
+> `functions/src/reminders.ts`; the clock is `claimedAt`. Auto-release is not
+> changed. Kevin's ruling, 2026-12-25: "Merge and deploy now", although
+> reminders code was to stay untouched during the playoffs.
+>
+> **The deploy, measured by the session that ran it** (functions only, built
+> from `90b55122`; no rules deploy, no `www` redeploy):
+>
+> - Try 1, `npx firebase deploy --only functions`: 191 functions updated, 18
+>   failed with `Quota exceeded for total allowable CPU per project per region`.
+>   `runReminders` was one of the 18.
+> - Three more tries, in smaller and smaller groups, updated the other 18. The
+>   last four (`runReminders`, `lockNFLSpreadsJob`, `nflLockWatchJob`,
+>   `reconcilePaymentTruth`) each ended with `Deploy complete!` only when
+>   deployed one at a time.
+> - A function that failed kept its old code and kept running. Nothing was down.
+> - After: `functions:list` shows `runReminders` (v2, scheduled). Its new
+>   revision started at 20:37:47 UTC. The 20:51:01 UTC pass logged `Found 11
+>   pools to check (types:4 payment:6 lock:7)` and `Completed reminder check`,
+>   with no error line.
+> - **Not verified:** the grace period on a real new claim in production. The
+>   next claim on a pool with payment reminders on must draw no email for
+>   `graceMinutes`.
+>
+> 🛑 **Why the full deploy failed, and the rule until it is fixed.** Each 2nd-gen
+> function is its own Cloud Run service, and a deploy starts one new instance
+> of each for its health check. The project has about 209 functions and sets no
+> CPU value (only `maxInstances: 10`). The quota `Total CPU allocation, in
+> milli vCPU, per project per region` for `us-central1` is 200,000 — 200 CPUs
+> (the figure is from Google's confirmation, pasted by Kevin). That one
+> instance is 1 vCPU is the Firebase default as the session knew it, not a
+> value it read from the console.
+>
+> - **Until the quota is raised, deploy by name:**
+>   `npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo`.
+>   Name the changed functions in each PR body. A deploy by name ships only
+>   those functions, so say which other merged PRs still wait for a deploy.
+>   🛑 The list is every function that RUNS the changed code: a change to
+>   `shared/**` or a `lib/` module needs every function that imports it
+>   (AGENTS.md §3). #930 needed one, because only `runReminders` runs it.
+> - **If a wider deploy is needed and it fails,** deploy the functions it lists
+>   under `Failed to update function` again by name, a few at a time. A partial
+>   failure leaves the old code running; it is not an outage.
+> - **The quota request is in** (pasted by Kevin, 2026-12-27): case
+>   `ecb38a00-cf93-4e63-b715-fd520994f738`, from 200,000 to 400,000. **Not
+>   approved as far as this file knows.** Status page:
+>   `https://console.cloud.google.com/iam-admin/quotas/qirs?project=gridiron-gamble-uzuqo`.
+>   ACP to-do #603 (Kevin). When Google answers, change this box.
+> - **After the Super Bowl (Kevin, 2026-12-26):** remove the one-off functions
+>   that nothing calls. 37 of the 208 listed on 2026-12-25 look like one-off,
+>   simulator, test or setup tools (`sim*`, `backfill*`, `import*`, `fix*`,
+>   `migrate*`, `repair*`, `test*`). **Their callers are not checked, and some
+>   are in use.** That clean-up deletes live functions, so it waits.
+>
+> **Greptile reviews again** (Kevin, 2026-12-25; few credits). The rule is
+> AGENTS.md §2b: close every finding of a report that is on the PR, and never
+> hold a small PR for one.
+
+> ## 🟢 2026-12-18 — **FUNCTIONS, `www` AND RULES ARE DEPLOYED FOR #886, #888, #889, #897 AND #900. 🟢 THE #902 FUNCTIONS DEPLOY IS DONE TOO (KEVIN, LATER THE SAME DAY) AND A LIVE CHECKOUT TEST PASSED.**
+>
+> `firebase deploy` ships every functions file on `main`, not one pull request.
+> On 2026-12-18 a session handed Kevin functions-deploy steps for #900 (email
+> colours only) and stopped them when it saw what else would go out with it.
+> Kevin's ruling: deploy #888, #889, #897 and #900 together. #886 went with
+> them, because nobody could show it was already live. ACP to-do #196.
+>
+> **What shipped in that deploy** (functions built from `4b56f48a`):
+>
+> | PR | What | Commit | Blast radius |
+> |---|---|---|---|
+> | #886 | Only paid bracket entries can be awarded prize money | `bf2a7942` | scoring, money |
+> | #888 | Server-side write validation, abuse paths closed, strict CSP trial | `8bb11da5` | authorization; **changes `firestore.rules`** |
+> | #889 | A saved bracket winner is corrected only through a confirmed preview | `3c1f2364` | scoring, money; adds callable `correctBracketAwards` |
+> | #897 | A live Unlimited Pass activates a pool | `07fa457e` | billing |
+> | #900 | Email HTML uses the Melee Kit colours | `4856596f` | none (inline colour strings) |
+>
+> **The order that was used FOR THIS DEPLOY: functions, then `www`, wait one
+> hour, then rules.** 🛑 **It is not a general order. #902, recorded below,
+> needed the opposite: `www` BEFORE functions.** Each PR's own body sets its
+> order. This one is #888's order
+> (`docs/security/SECURITY-HARDENING.md` §9): the new rules refuse some values
+> that an old open browser tab sends, so the new site must be out first.
+> ⚠️ **The first version of this box listed rules before `www`. That was
+> wrong** — written before #888's body was read. AGENTS.md §3 says only
+> "functions before rules"; it does not place `www`, so a PR's own order wins.
+> The steps below are the record of what was run, not a runbook to reuse.
+>
+> 1. `git -C D:\march-melee-pools pull --ff-only origin main`
+> 2. `npm --prefix functions ci`
+> 3. `npx firebase deploy --only functions --project gridiron-gamble-uzuqo`
+> 4. Verify by name: `npx firebase functions:list | Select-String "correctBracketAwards"`
+> 5. `www` redeploy in Coolify; sign in and save a profile.
+> 6. Wait one hour.
+> 7. `npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo`
+> 8. Register an account, sign in, save a profile, change a pool name, post a message.
+>
+> **Evidence.**
+> - Before the deploy, `npx firebase functions:list --project gridiron-gamble-uzuqo`
+>   did not list `correctBracketAwards`, and the deploy checkout
+>   `D:\march-melee-pools` was at `f3e815fd`, eight commits behind.
+> - Kevin's pasted output after step 3: `Deploy complete!`, then
+>   `correctBracketAwards ... v2 ... callable ... us-central1`. The checkout was
+>   at `4b56f48a`. Re-measured later the same day: the function is still listed.
+> - **Reported by Kevin, not measured by a session:** the `www` redeploy, a
+>   profile save that worked after it, the rules deploy, and that the live
+>   checks in step 8 pass.
+>
+> **What was NOT checked.**
+> - No rendered email was viewed, so the #900 colours are unconfirmed in an
+>   inbox. Emails already sent load `email-logo.png` from the site and are
+>   not affected.
+> - #897 was not exercised: no account with a live Unlimited Pass was tested.
+> - `finalizeTournamentPayouts` and `correctBracketAwards` were not called, on
+>   purpose. They write prize records, and #889 warns that one more run on an
+>   old pool can send its "Final results" email once more. No screen or
+>   schedule calls either one.
+> - #888's optional console steps (web key restriction, `call_quotas` TTL, the
+>   seven-day CSP review) were not done. App Check enforcement stays off.
+>
+> **🟢 The functions deploy for #902 is done** (`8b210bca`, "the invoice
+> shows the amount checkout charges"; **billing**). It merged at 17:19 UTC,
+> after the functions deploy above, and changes `functions/src/stripe.ts`,
+> `poolOps.ts`, `entitlements.ts` and `lib/checkoutAmount.ts`. Its order was
+> `www` first, then functions.
+>
+> - **Measured before the deploy:** the live site already served #902's
+>   frontend (three chunks contain `expectedTotal`: `BillingInvoiceCard`,
+>   `quote`, `launchFields`), and `origin/main` had no functions, shared or
+>   rules commit after #902, so the deploy shipped #902 only.
+> - **Pasted by Kevin:** the deploy checkout at `4adcfcc3` and a clean
+>   `npm --prefix functions ci`.
+> - **Reported by Kevin, not seen by a session:** the functions deploy itself.
+>   No `Deploy complete!` line was pasted.
+> - **Measured after:** `functions:list --json` shows `createCheckoutSession`
+>   and `redeemPoolCredit` `ACTIVE`, `nodejs22`. The list carries no deploy
+>   time or code version, and `functions:log` failed, so the list alone does
+>   not prove which code runs.
+> - **Live test, 2026-12-18, passed** (ACP #251). Signed in by Kevin in the
+>   app's Browser pane. A session created an unpaid Pick'em pool
+>   `ZZ TEST 902 - DELETE ME` (30 players, 14-day trial). Wizard quote `$59`;
+>   invoice `Base Hosting fee $59.00`, total `$59.00`; the live Stripe page
+>   showed `Standard Hosting $59.00`. No "price is out of date" refusal. No
+>   card data was entered and nothing was paid. The pool was then deleted in
+>   Super Admin and its URL shows `POOL NOT FOUND`.
+> - ⚠️ **What that test does not prove.** A matching total with no refusal is
+>   also what the old server code would give, so it shows the flow works, not
+>   which version answered. Not tested: a real payment, a coupon, the AI
+>   Commissioner add-on, the Redeem rows, and the stale-tab refusal (the one
+>   path only the new code has).
+> - Left behind: one unpaid Stripe checkout session, which expires by itself.
+>   Seen and not looked into: the test pool showed "List pool publicly" as
+>   on, and the session did not tick that box.
+>
+> #899 (GA4 measurement, `c8039f39`) touches no functions file.
+>
+> **Shipped after that, `www` only (nginx). No functions or rules deploy.**
+>
+> | PR | What | Commit | Live check, measured by a session after Kevin's `www` redeploy |
+> |---|---|---|---|
+> | #906 | CSP allows the Cloudflare Web Analytics beacon: `https://static.cloudflareinsights.com` in `script-src`, `https://cloudflareinsights.com` in `connect-src`, in all 8 policy copies | `424163fd` | 2026-12-19 about 01:30 UTC, homepage, signed out: both hosts in the enforced and the report-only header; `beacon.min.js` loaded `200`; `POST /cdn-cgi/rum` answered `204`; no console error. Kevin later reported the Cloudflare view "looks like it is working"; no session saw that dashboard. |
+> | #909 | nginx answers `404` for dot-file paths (not `/.well-known/`) and `.php` paths | `637dd42c` | 2026-12-20, one US connection, signed out: `/.env`, `/.env.local`, `/.git/config`, `/wp-login.php`, `/xmlrpc.php`, `/index.php/x` answer `404` with a 548-byte nginx page and with CSP, HSTS and `nosniff`; `/`, `/pricing`, `/pool/abc`, `/sitemap.xml` and `/.well-known/api-catalog` still load. |
+>
+> Notes on those two, so nobody re-derives them:
+> - Before #909 those paths answered `200` with the app shell. No secret was
+>   ever served. `/config.json` and `*.js.map` paths still answer `200` with
+>   the shell; they were out of scope. `/.well-known` with no trailing slash
+>   is `404` now.
+> - #909 only affects requests that reach nginx. Kevin's Cloudflare blocks
+>   non-US traffic with `403` first (Kevin, 2026-12-19).
+> - Still in the console after #906, at info level: four report-only notices
+>   for inline scripts that Cloudflare adds (Rocket Loader, JavaScript
+>   Detections). Nothing is blocked. This is the open item in
+>   `docs/security/SECURITY-HARDENING.md` §8.
+>
+> **Also shipped 2026-12-18, frontend only.**
+>
+> | PR | What | Commit | Live check |
+> |---|---|---|---|
+> | #898 | Super Admin Pools: the `CLOSED` badge is readable in the light theme | `3abdb8bf` | `www` redeployed by Kevin; the badge was not viewed live by a session and Kevin did not report on it |
+> | #904 | Profile page: the save result shows beside the Save button | `aed49469` | Kevin, on the live site: the profile saved and the message showed at the bottom |
+>
+> Greptile reviewed none of these; it is paused with no credits.
+
 > ## 🟢 2026-12-13 — **FIVE OPEN PRs MERGED, `www` REDEPLOYED. #856 IS PARKED UNTIL AFTER THE SUPER BOWL. NO FUNCTIONS OR RULES DEPLOY.**
 >
 > Six pull requests were open and behind `main`. Kevin merged five of them on
@@ -171,39 +362,39 @@
 > - Another session's emulator can hold port 8080. Check who owns a process
 >   before stopping it.
 
-> ## 🟢 2026-12-10 — **AGENT DOCS RESTRUCTURED: `AGENTS.md` IS THE ENTRY FILE, `CLAUDE.md` POINTS AT IT. NO CODE, NO DEPLOY, NO PROD DATA TOUCHED.**
+> ## 📌 2026-12-21 — **TWO OLDER BOXES ARCHIVED. THEIR OPEN ITEMS ARE CARRIED HERE.**
 >
-> - **`AGENTS.md`** now holds the routing and the hard rules, with the same
->   section numbers `CLAUDE.md` had, so "CLAUDE.md §2c" still resolves.
->   `CLAUDE.md` is one line, `@AGENTS.md`. Codex reads `AGENTS.md` by name, so
->   the required reviewer now gets the repo's rules.
-> - **`docs/agent/`** holds the reasoning that used to sit in `CLAUDE.md`
->   §2b, §2c, §2e and §3, moved verbatim: `second-reviewer.md`,
->   `codex-review.md`, `gates.md`, `deploy.md`.
-> - **This file was cut.** The boxes from 2026-08-27 through 2026-10-10 are in
->   [docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md](docs/archive/HANDOFF-HISTORY-2026-08-27-to-2026-10-10.md),
->   text unchanged. Every pull request those boxes name is merged (read from
->   GitHub, 2026-12-10).
-> - **The 2026-08-26 box stays at the bottom of the boxes, out of date order.**
->   It carries the one tagged deploy claim that
+> The 2026-12-10 box (agent docs restructured) and the 2026-11-24 box (loop 2,
+> the stale-PR pruner) moved verbatim to
+> [docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md](docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md).
+> What they still held that no later box records:
+>
+> - **The 2026-08-26 box stays at the bottom, out of date order. The
+>   "(latest)" in its heading is not current; later boxes record later
+>   deploys.** It carries the one tagged deploy claim that
 >   `tests/docs-state-invariants.test.ts` requires this file to hold and to
->   agree with `docs/runbooks/PICKUP-PRESEASON-PILOT.md`. That tagged SHA has
->   not been updated since 2026-08-26; later boxes record later deploys. This
->   PR does not change it.
-> - **Two follow-ups in the archived boxes have no later record, and were not
->   checked against production.** Neither is known to be owed; neither is
->   known to be done.
->   1. The 2026-09-10 "New User" box called for
->      `npx firebase deploy --only functions,firestore:indexes`. The
->      2026-11-17 deploy below names functions, `www` and rules; it does not
->      name indexes.
->   2. The 2026-09-10 #687 box called for the **Backfill Confidence Lock
->      Mode** operation and for "Donkeys 2026" to be set to Per-Game. No box
->      records either.
+>   agree with `docs/runbooks/PICKUP-PRESEASON-PILOT.md`; that tagged SHA has
+>   not been updated since 2026-08-26.
+> - **Two follow-ups from 2026-09-10 have no later record; neither is known to
+>   be owed or done:** (1) `npx firebase deploy --only functions,firestore:indexes`
+>   from the "New User" box — the 2026-11-17 deploy names functions, `www` and
+>   rules, not indexes; (2) the **Backfill Confidence Lock Mode** operation and
+>   setting "Donkeys 2026" to Per-Game, from the #687 box.
 > - **Not confirmed:** whether anything outside this repo (the global
 >   `~/.claude/CLAUDE.md` on the Windows box, auto-memory, scheduled prompts)
 >   quotes `CLAUDE.md` text or `HANDOFF.md` line numbers. Kevin is to check on
 >   that box.
+> - **Loop 2 (stale-PR pruner) runs on schedule.** Measured 2026-12-21: the
+>   scheduled runs of `loop-pr-pruner.yml` on 2026-12-18, 12-19 and 12-20 all
+>   ended `success`. Its rows are comments on kstruck/MMPoolsV3#806. As of
+>   2026-11-24, loops 3–5 were parked and loop 1 had not been run against
+>   production; no later box records either changing. Loop 1 runs on the
+>   Windows box, read-only, no API key:
+>   `node scripts/agent/run-loop.mjs audit-sweep --mode offline`.
+> - **Still not measured: whether loop 2's nightly GitHub Actions runs are
+>   billed to the Claude plan's promotional credit or to the purchased
+>   balance** (`docs/plans/PLAN-LOOPS.md`, "Not yet measured"). It now runs
+>   every night, so read the Console billing page across one run.
 
 > ## 🟢 2026-12-08 — **AI GRADING HELP FOR SIDE HUSTLE IS LIVE. THE AI COMMISSIONER ASKS CLAUDE.**
 >
@@ -334,7 +525,9 @@
 > **Open, named in the PR bodies:** no game link field in the Side Hustle
 > create wizard; reminders are not sent for a PROPS pool; the Side Hustle Lock
 > button reloads the page; deleting a pool does not delete its `playoffPicks`
-> or `propCards` documents; `tests/e2e` has no playoff picks flow.
+> or `propCards` documents; ~~`tests/e2e` has no playoff picks flow.~~ (Closed
+> 2026-12-30 by `tests/e2e/playoff-pool.spec.ts`; `docs/user-flows.md` has the
+> flows that are still open.)
 >
 > **codex:** from 2026-12-03 the Windows box is logged in with an API key and
 > reviews run on `-m gpt-6.2-sol` (CLAUDE.md §2c). Rounds are API-billed.
@@ -343,36 +536,6 @@
 > has both error messages). Rounds are not API-billed.
 > **qodo is cancelled** (Kevin, 2026-12-02): §2b and the qodo parts of §2c in
 > CLAUDE.md are stale and still owe a docs PR.
-
-> ## 🟡 2026-11-24 — **LOOP 2 (STALE-PR PRUNER) IS BUILT AND APPROVED. IT IS NOT RUNNING YET.**
->
-> `scripts/agent/run-loop.mjs` runs it through the Claude Agent SDK on a
-> nightly GitHub Actions timer (`.github/workflows/loop-pr-pruner.yml`), paid by
-> the Claude plan's API credit. The charter is `docs/plans/PLAN-LOOPS.md`.
->
-> **It does nothing until Kevin does two things:** add the repository secret
-> `MMP_AGENT_API_KEY`, and set the repository variable `MMP_LOOP_PR_PRUNER` to
-> `on`. Before the first scheduled run: one manual dry run, with a read of the
-> Console billing page before and after. That a run inside GitHub Actions
-> spends the promotional credit is **not yet measured**.
->
-> Rows of GitHub Actions runs, scheduled and manual, are comments on
-> kstruck/MMPoolsV3#806, not lines in `LOOP-LOG.tsv`. The older box that says "loops 2–5 stay parked" (2026-09-19, now in the archive) is
-> superseded for loop 2 only; loops 3–5 are still parked. Loop 1 is ACTIVE and
-> has logged no run.
->
-> **2026-11-25:** loop 2 is switched on. Each part of that was read from
-> GitHub on that day, not assumed: the secret `MMP_AGENT_API_KEY` exists (Kevin's
-> `gh secret list` output, pasted in chat); the variable `MMP_LOOP_PR_PRUNER`
-> is `on` (`gh variable list`, set 05:05 UTC); one manual dry run finished
-> `success` with a `CLEAN` row (run `45550884517`, row on #806). **No scheduled
-> run had happened when this was written**, so "it runs every night" is still
-> unproven. Re-measure with
-> `gh run list --workflow loop-pr-pruner.yml --repo kstruck/MMPoolsV3 --event schedule --limit 3`.
-> Loop 1 can now run through the runner, by hand, on the Windows box:
-> `node scripts/agent/run-loop.mjs audit-sweep --mode offline` reads the last 30
-> days of `admin_audit` read-only and needs no API key. **It has not been run
-> against production**: the session that built it had no credential.
 
 > ## 🟢 2026-11-17 — **SQUARES IS REOPENED AND DEPLOYED. EVERY OPEN ITEM IS RULED.**
 >
@@ -680,6 +843,12 @@ Boxes from 2026-08-27 through 2026-10-10 are in
 moved verbatim on 2026-12-10, with the same kind of Box index. **Nothing there
 is current state either.**
 
+The 2026-12-10 box (agent docs restructured) and the 2026-11-24 box (loop 2)
+are in
+[docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md](docs/archive/HANDOFF-HISTORY-2026-11-24-and-2026-12-10.md),
+moved verbatim on 2026-12-21. Their open items are carried in the 2026-12-21
+📌 box above. **Nothing there is current state either.**
+
 ## Key documents
 
 `AGENTS.md` is the entry file and routes to everything else. `docs/README.md`
@@ -694,7 +863,7 @@ rather than kept as a second catalog.
   — this is the URL other runbooks mean by "the dashboard URL in HANDOFF's box".
 - Deploy: `npm --prefix functions ci` first (NOT `install` — it rewrites the lockfile and dirties the tree the deploy packages), then `npx firebase deploy --only functions:… --project gridiron-gamble-uzuqo`. Functions before rules. Frontend = Coolify — **manual trigger only**, pushing to `main` does NOT auto-deploy it (corrects a stale claim that lived here; matches CLAUDE.md + the mmp-deploy-and-operate skill).
 - Emulator tests need Java on PATH: `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-21.0.11.10-hotspot`; run `npm --prefix functions run test:emulator`. Unit: `npm --prefix functions test` (410 tests; emulator suite 39).
-- **PR review = two reviewers: codex before the PR opens, and the second reviewer `AGENTS.md` §2b names (Greptile today; qodo was cancelled 2026-12-02).** The commands, the round cap and the stopping rule are in `AGENTS.md` §2b and §2c and are not restated here.
+- **PR review = two reviewers: codex before the PR opens, and the second reviewer `AGENTS.md` §2b names (Greptile, which reviews again since 2026-12-25 with few credits: never hold a small PR for it; qodo was cancelled 2026-12-02).** The commands, the round cap and the stopping rule are in `AGENTS.md` §2b and §2c and are not restated here.
 - Untracked strays at root: `PLAN-SECURITY-OBSERVABILITY*.md` (copies of branch-committed files). Harmless; don't commit blindly. **`PLAN-LOOPS.md` is no longer on this list** — it is tracked at `docs/plans/PLAN-LOOPS.md` as of 2026-09-19. If a copy still sits at the root of `D:\march-melee-pools`, diff it against the tracked one and DELETE it: two copies of a loop activation ledger is the bug that file was written to fix.
 
 ## Do NOT re-do

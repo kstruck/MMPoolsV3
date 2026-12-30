@@ -260,7 +260,7 @@ npm --prefix functions run test:rules       # firestore.rules
 npx tsc -b && npm run build                 # frontend typecheck + build
 npm --prefix functions run typecheck        # functions typecheck
 npm --prefix functions run build            # functions build
-npm run lint:ratchet                        # capped at 993 warnings; what CI's required lint job runs
+npm run lint:ratchet                        # capped at 971 warnings; what CI's required lint job runs
 ```
 
 **Current green baseline** (`main`, 2026-08-31): root **3067** passed across 159
@@ -369,7 +369,11 @@ a Firebase deploy — and a change can easily need both.
 ```bash
 git -C <path-to-main-checkout> pull --ff-only origin main   # STEP ZERO
 npm --prefix functions ci                                   # ci, NOT install
-npx firebase deploy --project gridiron-gamble-uzuqo
+# Functions BY NAME: a full functions deploy fails part-way on the Cloud Run
+# CPU quota (measured 2026-12-25). HANDOFF.md says when that is lifted.
+npx firebase deploy --only functions:<fnA>,functions:<fnB> --project gridiron-gamble-uzuqo
+npx firebase deploy --only firestore:rules --project gridiron-gamble-uzuqo   # only if the rules changed
+npx firebase deploy --only firestore:indexes --project gridiron-gamble-uzuqo # only if firestore.indexes.json changed
 ```
 
 🛑 **Step zero is not optional, and skipping it fails silently.**

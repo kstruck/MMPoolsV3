@@ -94,6 +94,11 @@ export const MarchMadnessLanding: React.FC<MarchMadnessLandingProps> = ({ user, 
                 </div>
             </section>
 
+            <section data-guide="P14" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">Two rounds, 460 points</h2>
+                <p className="mt-3 leading-relaxed">With 10 points per first-round win, 24 correct picks earn 240. Eleven correct second-round picks at 20 each add 220. A correct 40-point pick next round would bring the total to 500.</p>
+                <p className="mt-3 leading-relaxed">Check the scoring system and play-in rules, finish any tiebreaker and confirm your submission before tipoff.</p>
+            </section>
             <Footer />
         </div>
     );

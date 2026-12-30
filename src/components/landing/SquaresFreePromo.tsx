@@ -2,8 +2,8 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 
 /**
- * Homepage call-to-action: squares pools are FREE to host through the end of
- * the year (Kevin, 2026-11-19; extended to 2026-12-31 on 2026-12-02).
+ * Homepage call-to-action: squares pools are FREE to host through 2027-01-31
+ * (Kevin, 2026-11-19; extended on 2026-12-02 and again on 2026-12-22).
  *
  * Shown only while `SQUARES_FREE_PROMO` (src/config/season.ts) is on — that
  * flag documents why it must go off when squares prices return. The caller
@@ -66,7 +66,7 @@ export const SquaresFreePromo: React.FC<{
                     >
                         Free
                     </span>
-                    <span>Holiday special · free through Dec 31</span>
+                    <span>Squares special · free through Jan 31</span>
                 </p>
                 <h2
                     id="squares-free-promo-title"
@@ -76,7 +76,7 @@ export const SquaresFreePromo: React.FC<{
                 </h2>
                 <p className="mt-3 max-w-[620px] font-body text-base leading-[1.5] text-[#c9c4b5] min-[801px]:text-lg">
                     Host a 100-square football grid for your family, office or league.{' '}
-                    <strong className="font-bold text-[#faf5e9]">$0 to host, any number of players, through New Year&rsquo;s Eve.</strong>
+                    <strong className="font-bold text-[#faf5e9]">$0 to host, any number of players, through January 31, 2027.</strong>
                 </p>
             </div>
 

@@ -28,13 +28,11 @@ function imgTag(fileText: string, src: string): string {
 }
 
 describe('image delivery budget (audit item 22)', () => {
-    it('the bracket infographic has a webp twin and it is the one referenced', () => {
+    it('the bracket infographic webp stays small', () => {
         // 691KB original (a JPEG carrying a .png name) -> 100KB webp.
         expect(bytes('images/bracket-pool-features.webp')).toBeLessThan(150_000);
-        const article = read('src/components/articles/BracketPoolGuideArticle.tsx');
-        expect(article).toContain('/images/bracket-pool-features.webp');
-        expect(article, 'the heavyweight original must not be referenced')
-            .not.toContain('/images/bracket-pool-features.png');
+        // The article that showed it was unrouted and was deleted 2026-12-25.
+        // The image is still served from public/.
     });
 
     it('og-image.png keeps its name, path and declared aspect ratio', () => {
@@ -65,7 +63,6 @@ describe('image delivery budget (audit item 22)', () => {
 
     it('both article images are lazy and reserve their space', () => {
         const cases: Array<[string, string]> = [
-            ['src/components/articles/BracketPoolGuideArticle.tsx', '/images/bracket-pool-features.webp'],
             ['src/components/articles/SuperBowlOddsArticle.tsx', '/images/squares-heatmap.jpg'],
             ['src/components/articles/SuperBowlOddsArticle.tsx', '/images/squares-digit-frequency.webp'],
         ];

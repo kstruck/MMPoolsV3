@@ -1,6 +1,6 @@
 /**
  * Input schemas for the bracketScoring.ts SWEEP-LATER callables:
- * scoreBracketEntries, finalizeTournamentPayouts.
+ * scoreBracketEntries, finalizeTournamentPayouts, correctBracketAwards.
  * PURE: zod only, no firebase imports.
  */
 
@@ -27,5 +27,15 @@ export const finalizeTournamentPayoutsSchema = z.strictObject({
     tournamentId,
 });
 
-export type ScoreBracketEntriesInput = z.infer<typeof scoreBracketEntriesSchema>;
-export type FinalizeTournamentPayoutsInput = z.infer<typeof finalizeTournamentPayoutsSchema>;
+/**
+ * correctBracketAwards (SUPER_ADMIN) — `{ poolId }` previews and writes nothing.
+ * Adding the `previewId` it returned, with a reason, applies that exact preview.
+ */
+export const correctBracketAwardsSchema = z.union([
+    z.strictObject({ poolId: z.string().trim().min(1).max(200) }),
+    z.strictObject({
+        poolId: z.string().trim().min(1).max(200),
+        previewId: z.string().regex(/^[0-9a-f]{64}$/),
+        reason: z.string().trim().min(5).max(500),
+    }),
+]);

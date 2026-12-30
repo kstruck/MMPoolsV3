@@ -50,8 +50,3 @@ export const linkSquaresPoolGameSchema = z.strictObject({
     gameId: z.string().trim().regex(/^\d{1,15}$/).nullable(),
     league: z.enum(['nfl', 'college']).optional(),
 });
-
-export type RecomputeSquaresWinnersInput = z.infer<typeof recomputeSquaresWinnersSchema>;
-export type DrawSquaresFinalPrizeInput = z.infer<typeof drawSquaresFinalPrizeSchema>;
-export type UnlockSquaresPoolInput = z.infer<typeof unlockSquaresPoolSchema>;
-export type LinkSquaresPoolGameInput = z.infer<typeof linkSquaresPoolGameSchema>;

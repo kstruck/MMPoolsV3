@@ -96,7 +96,27 @@ export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, is
                 </div>
             </section>
 
+            <section data-guide="P12" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">What is a playoff win worth?</h2>
+                <p className="mt-3 leading-relaxed">Try a team rank from 1 to 14. A rank of 12 earns 12 in a wild card win and another 24 in a divisional win. A conference loss adds nothing, leaving 36 points.</p>
+                <p className="mt-3 leading-relaxed">These are sample multipliers. Check your pool rules before assigning each rank once.</p>
+                <PlayoffExample />
+            </section>
             <Footer />
         </div>
     );
 };
+
+function PlayoffExample() {
+    const [rank, setRank] = React.useState(12);
+    const [factor, setFactor] = React.useState(2);
+    return <div className="flex flex-wrap items-center gap-4 mt-4">
+        <label>Team rank <select className="bg-surface p-2 rounded-lg border border-line" value={rank} onChange={event => setRank(Number(event.target.value))}>
+            {Array.from({ length: 14 }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}
+        </select></label>
+        <label>Round <select className="bg-surface p-2 rounded-lg border border-line" value={factor} onChange={event => setFactor(Number(event.target.value))}>
+            {['Wild card', 'Divisional', 'Conference', 'Final'].map((name, i) => <option key={name} value={i+1}>{name} × {i+1}</option>)}
+        </select></label>
+        <output className="font-bold">{rank * factor} points for a win</output>
+    </div>;
+}

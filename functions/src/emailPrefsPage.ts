@@ -49,7 +49,7 @@ function renderForm(email: string, token: string, prefs: { optedOutAll: boolean;
         // category is subscribed unless explicitly set to false.
         const subscribed = !prefs.optedOutAll && prefs.categories[cat] !== false;
         return `<label style="display:flex; gap:12px; align-items:flex-start; padding:12px; background:#0f172a; border-radius:10px; margin-bottom:10px; cursor:pointer;">
-<input type="checkbox" name="${cat}" value="on"${subscribed ? " checked" : ""} style="margin-top:3px; accent-color:#6366f1; width:16px; height:16px;">
+<input type="checkbox" name="${cat}" value="on"${subscribed ? " checked" : ""} style="margin-top:3px; accent-color:#ff510e; width:16px; height:16px;">
 <span><strong style="font-size:14px; color:#e2e8f0;">${CATEGORY_LABELS[cat].title}</strong><br>
 <span style="font-size:12px; color:#94a3b8; line-height:1.5;">${CATEGORY_LABELS[cat].desc}</span></span>
 </label>`;
@@ -66,7 +66,7 @@ ${rows}
 <span><strong style="font-size:14px; color:#fecaca;">Unsubscribe from all</strong><br>
 <span style="font-size:12px; color:#fca5a5; line-height:1.5;">Stop all non-transactional email. Overrides the choices above.</span></span>
 </label>
-<button type="submit" style="width:100%; background:#6366f1; color:#fff; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:700; cursor:pointer;">Save preferences</button>
+<button type="submit" style="width:100%; background:#ff510e; color:#191915; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:700; cursor:pointer;">Save preferences</button>
 </form>`);
 }
 

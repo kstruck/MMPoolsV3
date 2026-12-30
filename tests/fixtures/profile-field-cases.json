@@ -1,0 +1,432 @@
+[
+ {
+  "field": "name",
+  "value": "José Ñuñez",
+  "ok": true,
+  "why": "accents"
+ },
+ {
+  "field": "name",
+  "value": "山田 太郎",
+  "ok": true,
+  "why": "Japanese"
+ },
+ {
+  "field": "name",
+  "value": "محمد علي",
+  "ok": true,
+  "why": "Arabic"
+ },
+ {
+  "field": "name",
+  "value": "O'Brien-Smith, Jr.",
+  "ok": true,
+  "why": "punctuation"
+ },
+ {
+  "field": "name",
+  "value": "Tom <3 Sports",
+  "ok": true,
+  "why": "angle bracket is text, escaped on output"
+ },
+ {
+  "field": "name",
+  "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "ok": true,
+  "why": "at the limit"
+ },
+ {
+  "field": "name",
+  "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "ok": false,
+  "why": "over the limit"
+ },
+ {
+  "field": "name",
+  "value": "",
+  "ok": false,
+  "why": "empty"
+ },
+ {
+  "field": "name",
+  "value": "   ",
+  "ok": false,
+  "why": "blank"
+ },
+ {
+  "field": "name",
+  "value": "a\nb",
+  "ok": false,
+  "why": "line break"
+ },
+ {
+  "field": "name",
+  "value": 42,
+  "ok": false,
+  "why": "number"
+ },
+ {
+  "field": "name",
+  "value": null,
+  "ok": false,
+  "why": "null"
+ },
+ {
+  "field": "name",
+  "value": {
+   "a": 1
+  },
+  "ok": false,
+  "why": "map"
+ },
+ {
+  "field": "phone",
+  "value": "",
+  "ok": true,
+  "why": "cleared"
+ },
+ {
+  "field": "phone",
+  "value": "+1 (555) 123-4567",
+  "ok": true,
+  "why": "US"
+ },
+ {
+  "field": "phone",
+  "value": "+44 20 7946 0958",
+  "ok": true,
+  "why": "UK"
+ },
+ {
+  "field": "phone",
+  "value": "+81-3-1234-5678",
+  "ok": true,
+  "why": "Japan"
+ },
+ {
+  "field": "phone",
+  "value": "5551234567",
+  "ok": true,
+  "why": "plain digits"
+ },
+ {
+  "field": "phone",
+  "value": "555.123.4567 ext. 12",
+  "ok": true,
+  "why": "extension"
+ },
+ {
+  "field": "phone",
+  "value": "call me",
+  "ok": false,
+  "why": "words"
+ },
+ {
+  "field": "phone",
+  "value": "12",
+  "ok": false,
+  "why": "too short"
+ },
+ {
+  "field": "phone",
+  "value": "------------",
+  "ok": false,
+  "why": "no digits"
+ },
+ {
+  "field": "phone",
+  "value": "111111111111111111111111111111111111111111111111111111111111",
+  "ok": false,
+  "why": "too long"
+ },
+ {
+  "field": "phone",
+  "value": 5551234567,
+  "ok": false,
+  "why": "number"
+ },
+ {
+  "field": "phone",
+  "value": "+1555<script>",
+  "ok": false,
+  "why": "markup"
+ },
+ {
+  "field": "smsOptIn",
+  "value": true,
+  "ok": true,
+  "why": "true"
+ },
+ {
+  "field": "smsOptIn",
+  "value": "yes",
+  "ok": false,
+  "why": "string"
+ },
+ {
+  "field": "picture",
+  "value": null,
+  "ok": true,
+  "why": "none"
+ },
+ {
+  "field": "picture",
+  "value": "https://lh3.googleusercontent.com/a/ABC=s96-c",
+  "ok": true,
+  "why": "Google photo"
+ },
+ {
+  "field": "picture",
+  "value": "https://evil.example/x.png",
+  "ok": false,
+  "why": "other host"
+ },
+ {
+  "field": "picture",
+  "value": "https://googleusercontent.com.evil.example/x.png",
+  "ok": false,
+  "why": "look-alike host"
+ },
+ {
+  "field": "picture",
+  "value": "http://lh3.googleusercontent.com/a",
+  "ok": false,
+  "why": "http"
+ },
+ {
+  "field": "picture",
+  "value": "javascript:alert(1)",
+  "ok": false,
+  "why": "javascript"
+ },
+ {
+  "field": "picture",
+  "value": "https://lh3.googleusercontent.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ok": false,
+  "why": "too long"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "https://x.com/kevin",
+  "ok": true,
+  "why": "x.com"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "https://www.twitter.com/kevin?lang=en",
+  "ok": true,
+  "why": "www and query"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "",
+  "ok": true,
+  "why": "cleared"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "https://evil.example/kevin",
+  "ok": false,
+  "why": "other host"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "https://x.com.evil.example/",
+  "ok": false,
+  "why": "look-alike host"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "https://x.com@evil.example/",
+  "ok": false,
+  "why": "user info"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "https://notx.com/",
+  "ok": false,
+  "why": "suffix look-alike"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": "javascript:alert(1)//x.com",
+  "ok": false,
+  "why": "javascript"
+ },
+ {
+  "field": "socialLinks.twitter",
+  "value": 1,
+  "ok": false,
+  "why": "number"
+ },
+ {
+  "field": "socialLinks.instagram",
+  "value": "https://instagram.com/kevin",
+  "ok": true,
+  "why": "instagram"
+ },
+ {
+  "field": "socialLinks.instagram",
+  "value": "https://x.com/kevin",
+  "ok": false,
+  "why": "wrong site"
+ },
+ {
+  "field": "socialLinks.facebook",
+  "value": "https://m.facebook.com/kevin",
+  "ok": true,
+  "why": "mobile"
+ },
+ {
+  "field": "socialLinks.facebook",
+  "value": "https://fb.me/kevin",
+  "ok": true,
+  "why": "short link"
+ },
+ {
+  "field": "socialLinks.facebook",
+  "value": "https://fb.evil.example/",
+  "ok": false,
+  "why": "other host"
+ },
+ {
+  "field": "socialLinks.linkedin",
+  "value": "https://www.linkedin.com/in/kevin/",
+  "ok": true,
+  "why": "linkedin"
+ },
+ {
+  "field": "socialLinks.linkedin",
+  "value": "https://linkedin.com.evil.example/",
+  "ok": false,
+  "why": "look-alike host"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://example.co.uk/me?x=1#top",
+  "ok": true,
+  "why": "any site"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://xn--bcher-kva.example/",
+  "ok": true,
+  "why": "international domain"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://example.com:8443/",
+  "ok": true,
+  "why": "port"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "data:text/html,<script>1</script>",
+  "ok": false,
+  "why": "data"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "http://example.com/",
+  "ok": false,
+  "why": "http"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://user:pw@example.com/",
+  "ok": false,
+  "why": "user info"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://localhost/",
+  "ok": false,
+  "why": "no domain"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ok": false,
+  "why": "too long"
+ },
+ {
+  "field": "socialLinks.other",
+  "value": "https://example.com/a b",
+  "ok": false,
+  "why": "space"
+ },
+ {
+  "field": "socialLinks.tiktok",
+  "value": "https://tiktok.com/@a",
+  "ok": false,
+  "why": "unknown key"
+ },
+ {
+  "field": "paymentHandles.venmo",
+  "value": "@Kevin-S",
+  "ok": true,
+  "why": "venmo"
+ },
+ {
+  "field": "paymentHandles.cashapp",
+  "value": "$kevin",
+  "ok": true,
+  "why": "cashtag"
+ },
+ {
+  "field": "paymentHandles.zelle",
+  "value": "pay@example.com",
+  "ok": true,
+  "why": "email"
+ },
+ {
+  "field": "paymentHandles.paypal",
+  "value": "paypal.me/kevin",
+  "ok": true,
+  "why": "paypal"
+ },
+ {
+  "field": "paymentHandles.googlePay",
+  "value": "José O'Neil",
+  "ok": true,
+  "why": "name"
+ },
+ {
+  "field": "paymentHandles.venmo",
+  "value": "",
+  "ok": true,
+  "why": "cleared"
+ },
+ {
+  "field": "paymentHandles.venmo",
+  "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "ok": false,
+  "why": "too long"
+ },
+ {
+  "field": "paymentHandles.venmo",
+  "value": "\"><img src=x>",
+  "ok": false,
+  "why": "markup"
+ },
+ {
+  "field": "paymentHandles.venmo",
+  "value": [
+   "a"
+  ],
+  "ok": false,
+  "why": "list"
+ },
+ {
+  "field": "paymentHandles.zelle",
+  "value": "a\r\nb",
+  "ok": false,
+  "why": "line break"
+ },
+ {
+  "field": "paymentHandles.bitcoin",
+  "value": "abc",
+  "ok": false,
+  "why": "unknown key"
+ }
+]

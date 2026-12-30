@@ -40,8 +40,6 @@ import { assertPoolAcceptsPlay, poolIsOver } from "./lib/settlement";
 //
 // All three: onCall + auth + assertPoolOwnerOrSuperAdmin + audit event.
 
-const MAX_EXTRA_MINUTES = 24 * 60; // cap extensions at 24 hours
-
 const loadPoolAndAssertManager = async (
     db: admin.firestore.Firestore,
     poolId: unknown,
@@ -60,7 +58,7 @@ const loadPoolAndAssertManager = async (
     if (!poolSnap.exists) {
         throw new HttpsError("not-found", "Pool not found.");
     }
-    const pool = { id: poolSnap.id, ...poolSnap.data() } as any;
+    const pool = { ...poolSnap.data(), id: poolSnap.id } as any;
     gate(pool, uid, role);
     return { poolRef, pool };
 };

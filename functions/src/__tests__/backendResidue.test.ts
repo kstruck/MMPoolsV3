@@ -178,22 +178,12 @@ describe("17d: every named bypass branch consults the doc", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 17a — the three AI testing callables
+// 17a — the three AI testing callables, deleted 2026-12-27 (no caller)
 // ---------------------------------------------------------------------------
 
-describe("17a: aiTesting.ts has no claim-only SUPER_ADMIN gate left", () => {
-    const src = code("aiTesting.ts");
-
-    it("all three callables go through assertCallerRole", () => {
-        expect(src.match(/await assertCallerRole\(request, "SUPER_ADMIN"\)/g) ?? []).toHaveLength(3);
-    });
-
-    it("the raw claim compare is gone", () => {
-        expect(src).not.toMatch(/token\??\.role !== ['"]SUPER_ADMIN['"]/);
-    });
-
-    it("there are still exactly three callables to gate (the count is not drifting)", () => {
-        expect(src.match(/export const \w+ = onCall\(/g) ?? []).toHaveLength(3);
+describe("17a: the AI testing callables are gone", () => {
+    it("index.ts exports none of them, so a deploy cannot bring them back", () => {
+        expect(code("index.ts")).not.toMatch(/generateTestScenario|validateTestResults|generateTestReport|aiTesting/);
     });
 });
 

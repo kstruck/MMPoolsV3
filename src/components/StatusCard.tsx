@@ -1,3 +1,4 @@
+import { venmoProfileUrl } from '@shared/safeUrl';
 import React, { useState } from 'react';
 import { squareCapSentence } from '@shared/squaresClaim';
 import type { GameState } from '../types';
@@ -190,7 +191,7 @@ export const StatusCard: React.FC<StatusCardProps> = ({ gameState, onOpenRules, 
                                 <h3 className="text-muted font-display font-bold uppercase tracking-[0.08em] text-xs mb-2">Payment Options:</h3>
                                 <div className="flex flex-col gap-2">
                                     {gameState.paymentHandles?.venmo && (
-                                        <a href={`https://venmo.com/u/${gameState.paymentHandles.venmo.replace('@', '')}`} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">
+                                        <a href={venmoProfileUrl(gameState.paymentHandles.venmo)} target="_blank" rel="noreferrer" className="bg-[#008CFF] hover:bg-[#0077D9] text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-2 justify-center transition-colors w-full">
                                             Venmo: {gameState.paymentHandles.venmo} <ExternalLink size={14} />
                                         </a>
                                     )}

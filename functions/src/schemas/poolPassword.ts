@@ -39,7 +39,3 @@ export const migratePoolPasswordsSchema = z.strictObject({
     limit: nullish(z.number().int().min(1).max(500)),
     startAfter: nullish(z.string().max(200)),
 });
-
-export type SetPoolPasswordInput = z.infer<typeof setPoolPasswordSchema>;
-export type VerifyPoolAccessInput = z.infer<typeof verifyPoolAccessSchema>;
-export type MigratePoolPasswordsInput = z.infer<typeof migratePoolPasswordsSchema>;

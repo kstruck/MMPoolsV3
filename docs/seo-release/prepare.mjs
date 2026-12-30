@@ -12,11 +12,14 @@ const shell=template.slice(template.indexOf('  <link rel="icon"'),template.index
 export function selectCandidates(routes){
  const page=process.argv.find(arg=>arg.startsWith('--page='))?.split('=')[1]
  const choices=routes.filter(p=>p.status==='Proposed'&&(page===undefined||p.id===page))
- assert.equal(choices.length,page===undefined?10:1,'Specify one proposed page ID such as --page=P04')
+ assert.equal(choices.length,page===undefined?8:1,'Specify one proposed page ID such as --page=P08')
  return choices
 }
 const choices=selectCandidates(routes)
-const destinations=new Map(routes.map(p=>[p.review,p.status==='Proposed'?null:new URL(p.url).pathname.replace(/\/?$/,'/')]))
+const destinations=new Map(routes.map(p=>{
+ const path=new URL(p.url).pathname
+ return [p.review,p.status==='Proposed'?null:path+(['P03','P04'].includes(p.id)?'/':'')]
+}))
 const asset=(path,prefix,ext)=>{
  const content=read(path)
  return {file:prefix+'-'+createHash('sha256').update(content).digest('hex').slice(0,10)+'.'+ext,content}

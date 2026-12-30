@@ -50,6 +50,8 @@ export const createBracketEntrySchema = z.strictObject({
     poolId,
     name: z.string().trim().min(1).max(200),
     tiebreakerScore: nullish(z.number().finite()),
+    // Only for a password-protected pool the caller has not joined yet.
+    password: nullish(z.string().max(200)),
 });
 
 /**
@@ -112,12 +114,3 @@ export const adminUpdateEntryOverridesSchema = z.strictObject({
 
 /** adminDeleteEntry (SUPER_ADMIN) — { poolId, entryId }. */
 export const adminDeleteEntrySchema = z.strictObject({ poolId, entryId });
-
-export type SendPoolInvitesInput = z.infer<typeof sendPoolInvitesSchema>;
-export type SubmitBracketEntryInput = z.infer<typeof submitBracketEntrySchema>;
-export type CreateBracketEntryInput = z.infer<typeof createBracketEntrySchema>;
-export type UpdateBracketEntryInput = z.infer<typeof updateBracketEntrySchema>;
-export type DeleteBracketEntryInput = z.infer<typeof deleteBracketEntrySchema>;
-export type UpdateEntryPaymentInput = z.infer<typeof updateEntryPaymentSchema>;
-export type AdminUpdateEntryOverridesInput = z.infer<typeof adminUpdateEntryOverridesSchema>;
-export type AdminDeleteEntryInput = z.infer<typeof adminDeleteEntrySchema>;

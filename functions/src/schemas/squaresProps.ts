@@ -79,8 +79,3 @@ export const purchasePropCardSchema = z.strictObject({
     cardName: nullish(z.string().max(200)),
     email: nullish(z.string().max(320)),
 });
-
-export type ReserveSquareInput = z.infer<typeof reserveSquareSchema>;
-export type ReserveSquaresInput = z.infer<typeof reserveSquaresSchema>;
-export type MarkSquaresPaidInput = z.infer<typeof markSquaresPaidSchema>;
-export type PurchasePropCardInput = z.infer<typeof purchasePropCardSchema>;

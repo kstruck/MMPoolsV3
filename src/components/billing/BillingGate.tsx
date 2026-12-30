@@ -114,7 +114,11 @@ export const BillingGate: React.FC<BillingGateProps> = ({
     // deliberately does NOT touch `tier` (functions/src/entitlements.ts:446-453),
     // so a credit-activated pool sits `active` on `free_tier` with a credit
     // genuinely consumed. The tier allow-list alone would deny it the banner.
-    const paidByCredit = billing.paidVia === 'credit';
+    // An Unlimited Pass activation writes `paidVia: 'pass'` and a standard
+    // tier, so the tier test already passes for it. It is named here so that
+    // the banner does not depend on that.
+    const paidByPass = billing.paidVia === 'pass';
+    const paidByCredit = billing.paidVia === 'credit' || paidByPass;
     if (!isCommissioner || !(paidTier || paidByCredit)) {
       return <>{children}</>;
     }
@@ -150,6 +154,8 @@ export const BillingGate: React.FC<BillingGateProps> = ({
     const subline =
       paidAmount !== null && paidAmount > 0
         ? `This pool is fully activated — $${paidAmount.toFixed(2)} paid. Nothing further is due.`
+        : paidByPass
+          ? 'This pool is fully activated with your Unlimited Pass. Nothing further is due.'
         : paidAmount === 0
           ? 'This pool is fully activated with a pool credit or promotion. Nothing further is due.'
           : 'This pool is fully activated. Nothing further is due.';

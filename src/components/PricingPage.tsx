@@ -471,6 +471,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                         {/* Interactive Billing Calculator Panel — hidden when a PAYABLE pool is selected (that pool's checkout on the right is authoritative; the estimator is for exploring pricing before you pick a pool). A deep link to a pool the visitor cannot pay for keeps the estimator, since the right column stays estimate-only too. */}
                         {!selectedIsPayable && (
                         <div className={`${contentCard} p-6 md:p-8 rounded-3xl space-y-6 shadow-panel backdrop-blur-md hover:border-gold-500/40 transition-ui duration-300 relative overflow-hidden`}>
+                            <section data-guide="P07" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                                <h2 className="font-display font-bold uppercase text-xl">Compare two group sizes</h2>
+                                <p className="mt-3 leading-relaxed">Planning for 50 players with one more on the fence? Try 50 and 51 with the same format and extras. If the price changes, check the group size tier before you invite anyone.</p>
+                                <p className="mt-3 leading-relaxed">The hosting estimate is separate from player buy-ins. Confirm the final quote and any promotion at checkout.</p>
+                            </section>
                             {/* Inner background blob */}
 
                             <div className="space-y-2 relative z-10">
@@ -706,14 +711,19 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
                                     <BillingInvoiceCard
                                         poolId={selectedPoolId || undefined}
+                                        poolDoc={selectedPoolData}
+                                        pricePaid={selectedPoolData.billing?.pricePaid || 0}
                                         poolName={selectedPoolData.name}
-                                        poolType={calcPoolType}
+                                        // The type checkout PRICES this pool as, not the
+                                        // calculator's format buttons: with a pool picked,
+                                        // a click on another format showed that format's
+                                        // price while the server charged the pool's own.
+                                        poolType={checkoutPricingType((selectedPoolData as { type?: unknown }).type)}
                                         estimatedPlayers={calcPlayers}
                                         hasAiCommissioner={calcAi}
                                         hasSmsNotifications={calcSms}
                                         hasWhatIfSimulator={calcSim}
                                         isWizard={false} // Renders "Complete Payment & Upgrade" button
-                                        pricePaid={selectedPoolData.billing?.pricePaid || 0}
                                         initialCouponCode={selectedPoolData.billing?.couponCode || ''}
                                     />
                                 </>

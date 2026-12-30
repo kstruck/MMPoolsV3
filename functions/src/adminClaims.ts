@@ -120,7 +120,9 @@ export const setSuperAdminClaim = validated(
  *  - legacy values are normalized (PARTICIPANT→MEMBER) before minting.
  */
 export const syncMyClaims = validated(
-  { schema: syncMyClaimsSchema, label: "syncMyClaims", appCheck: "monitor" },
+  // allowBanned: it only copies the stored role into the token, so for a banned
+  // account it makes the ban stick sooner.
+  { schema: syncMyClaimsSchema, label: "syncMyClaims", appCheck: "monitor", allowBanned: true },
   async (_data, request) => {
   const uid = request.auth!.uid;
 

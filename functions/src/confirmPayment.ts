@@ -5,6 +5,8 @@ import { Timestamp } from "firebase-admin/firestore";
 import * as admin from "firebase-admin";
 import { GameState } from "./types";
 import { renderEmailHtml, BASE_URL, escapeHtml } from "./emailStyles";
+import { maskEmail } from "./lib/maskPii";
+import { takeQuota, HOUR_MS } from "./lib/callerQuota";
 import { writeAuditEvent } from "./audit";
 import { SQUARE_PRIVATE, SquarePrivate } from "./squarePrivate";
 import { sendEmail } from "./reminders";
@@ -114,7 +116,11 @@ export const confirmPayment = validated(
     });
 
     // Send email to pool host
-    if (result.hostEmail) {
+    // Three an hour per player and pool. Pressing the button again still records the
+    // confirmation; it does not mail the host again.
+    if (result.hostEmail && await takeQuota(db, [
+        { bucket: "confirm-payment", key: `${poolId}:${userId}`, max: 3, windowMs: HOUR_MS },
+    ])) {
         const squareList = result.squareIds.map(id => `#${id}`).join(", ");
 
         const bodyContent = `
@@ -149,7 +155,7 @@ export const confirmPayment = validated(
         `;
 
         const emailHtml = renderEmailHtml(
-            escapeHtml(`Payment Confirmation from ${result.playerName}`),
+            `Payment Confirmation from ${result.playerName}`,
             bodyContent,
             `${BASE_URL}/#admin/${result.poolId}`,
             "View Pool Admin"
@@ -158,12 +164,12 @@ export const confirmPayment = validated(
         await sendEmail(
             db,
             result.hostEmail,
-            escapeHtml(`[${result.poolName}] Payment Confirmation from ${result.playerName}`),
+            `[${result.poolName}] Payment Confirmation from ${result.playerName}`,
             emailHtml,
             { transactional: true }
         );
 
-        console.log(`Payment confirmation email sent to ${result.hostEmail} for pool ${poolId}`);
+        console.log(`Payment confirmation email sent to ${maskEmail(result.hostEmail)} for pool ${poolId}`);
     }
 
     // Audit log

@@ -82,9 +82,9 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                         </div>
                         <div className="relative">
                             <div className="bg-card border border-line rounded-2xl p-6 shadow-panel rotate-3 hover:rotate-0 transition-transform duration-500">
-                                <div className="flex items-center justify-between mb-6 border-b border-line pb-4">
+                                <div className="flex flex-wrap gap-2 items-center justify-between mb-6 border-b border-line pb-4">
                                     <h3 className="font-mono text-sm text-faint">AUDIT_LOG_VIEWER_V1.0</h3>
-                                    <span className="font-display font-bold uppercase text-xs tracking-[0.08em] bg-gold-500/15 text-gold-600 dark:text-gold-400 border border-gold-500/25 px-2 py-0.5 rounded">VIFIED_SECURE</span>
+                                    <span className="font-display font-bold uppercase text-xs tracking-[0.08em] bg-gold-500/15 text-gold-600 dark:text-gold-400 border border-gold-500/25 px-2 py-0.5 rounded">EXAMPLE</span>
                                 </div>
                                 <div className="space-y-3 font-mono text-xs num">
                                     <div className="flex gap-3 text-muted"><span className="text-faint">14:02:01</span> <span>POOL_CREATED: ID_99281</span></div>
@@ -337,6 +337,11 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ user, onOpenAuth, on
                 </section>
 
             </main>
+            <section data-guide="P21" className="mx-auto my-6 w-full max-w-4xl rounded-2xl border border-line bg-surface p-5 text-[color:var(--text)]">
+                <h2 className="font-display font-bold uppercase text-xl">A commissioner’s game-day checklist</h2>
+                <p className="mt-3 leading-relaxed">Before lock, follow up on missing picks and check payments separately. A payment record alone cannot confirm a pick.</p>
+                <p className="mt-3 leading-relaxed">After the game, use the saved entry, scoring rule and official result to explain the winner. Check which reports and extra tools your format and plan include.</p>
+            </section>
             <Footer />
         </div>
     );

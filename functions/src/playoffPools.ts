@@ -327,7 +327,7 @@ export const submitPlayoffPicks = validated(
                 <p>Your picks for <strong>${escapeHtml(String(pool.name))}</strong> have been saved.</p>
 
                 <div style="background-color: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0; color: #1f2937;">
-                    <p style="margin: 0; font-weight: bold;">Entry: <span style="color: #4f46e5;">${escapeHtml(savedName)}</span></p>
+                    <p style="margin: 0; font-weight: bold;">Entry: <span style="color: #c24208;">${escapeHtml(savedName)}</span></p>
                     <p style="margin: 5px 0 0 0;">Tiebreaker: <strong>${tiebreakerValue}</strong> (Total Points)</p>
                 </div>
 
