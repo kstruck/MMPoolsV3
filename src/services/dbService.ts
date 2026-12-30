@@ -2723,7 +2723,7 @@ export const dbService = {
      * `subscribeToMyNFLEntries`' rows, read once and from the SERVER, never from
      * this device's cache. Rejects when the server cannot be reached.
      */
-    fetchMyNFLEntriesFromServer: async (poolId: string, uid: string): Promise<any[]> => {
+    fetchMyNFLEntriesFromServer: async (poolId: string, uid: string): Promise<Array<Record<string, unknown> & { id: string }>> => {
         const snap = await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
         return snap.docs.map(d => ({ ...d.data(), id: d.id }));
     },

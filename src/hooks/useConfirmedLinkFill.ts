@@ -9,31 +9,39 @@ import { useEffect, useState } from 'react';
  * arrives next, and the member would then submit old picks over newer ones they
  * saved on another device.
  *
+ * The caller keeps the pick sheet off the page while this says `checking`, so
+ * nobody can edit a sheet that is about to be replaced.
+ *
  * `confirmEntries` must put the server's entry on the page and only then
- * resolve. When it fails, for example offline, the link stays unused and `onFailed` tells them.
+ * resolve. When it fails, for example offline, the link stays unused, the sheet
+ * comes back without it, and `onFailed` tells the member.
  */
+export type LinkFillState = { status: 'none' | 'checking' | 'ready'; fill: string | null };
+
 export function useConfirmedLinkFill(
   fill: string | null,
   poolId: string,
   uid: string | undefined,
   confirmEntries: (poolId: string, uid: string) => Promise<unknown>,
   onFailed: () => void,
-): string | null {
+): LinkFillState {
   const key = fill && uid ? `${poolId}|${uid}|${fill}` : null;
-  const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; ok: boolean } | null>(null);
 
   useEffect(() => {
     if (!key || !uid) return;
     let live = true;
     confirmEntries(poolId, uid).then(
-      () => { if (live) setConfirmedKey(key); },
-      () => { if (live) onFailed(); },
+      () => { if (live) setAnswer({ key, ok: true }); },
+      () => { if (live) { setAnswer({ key, ok: false }); onFailed(); } },
     );
     // Forgotten with the link: opening the same link again must ask again.
-    return () => { live = false; setConfirmedKey(null); };
+    return () => { live = false; setAnswer(null); };
     // The callbacks are not dependencies: a new function on every render is not a new link.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return key !== null && confirmedKey === key ? fill : null;
+  if (key === null) return { status: 'none', fill: null };
+  if (answer?.key !== key) return { status: 'checking', fill: null };
+  return answer.ok ? { status: 'ready', fill } : { status: 'none', fill: null };
 }

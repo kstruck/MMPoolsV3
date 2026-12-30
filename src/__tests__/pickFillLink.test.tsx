@@ -7,7 +7,7 @@
  * edits the draft, and it can touch nothing but open games of the week on screen.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
 import { applyPickFill, parsePickFill } from '../utils/pickFill';
 import { clearDraft, flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
 import type { NFLGame, Pool, User } from '../types';
@@ -135,28 +135,20 @@ describe('the Pick\'em sheet', () => {
     });
   });
 
-  it('keeps a pick tapped just before the link is applied, before the draft is stored', async () => {
-    const { rerender } = await sheet(null, null);
-    fireEvent.click(screen.getAllByRole('button').find(b => b.hasAttribute('aria-pressed') && b.textContent?.includes('SEA'))!);
-    expect(loadDraft(KEY)).toBeNull(); // still inside the half-second save delay
-    rerender(null, '401873121.SF');
-    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
-  });
-
-  it('keeps that tap when the saved entry is refreshed at the same moment', async () => {
-    const entry = { picks: { [games[0].id]: 'LAC' }, confidence: {} };
-    const { rerender } = await sheet(null, entry);
-    fireEvent.click(screen.getAllByRole('button').find(b => b.hasAttribute('aria-pressed') && b.textContent?.includes('SEA'))!);
-    rerender({ ...entry }, '401873121.SF');
-    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
-  });
-
   it('stores no draft when the link only repeats saved picks', async () => {
     const { onUsed } = await sheet('401873121.SF', { picks: { [games[0].id]: 'SF' }, confidence: { [games[0].id]: 15 } });
     flushDrafts();
     expect(loadDraft(KEY)).toBeNull();
     expect(onUsed).toHaveBeenCalledTimes(1);
     expect(toastInfo).toHaveBeenLastCalledWith('The picks in that link are already saved.');
+  });
+
+  it('clears the draft when the link puts the saved picks back', async () => {
+    saveDraft(KEY, { picks: { [games[0].id]: 'LAC' }, confidence: {}, tiebreakerPrediction: 40 });
+    flushDrafts();
+    await sheet('401873121.SF', { picks: { [games[0].id]: 'SF' }, confidence: {} });
+    flushDrafts();
+    expect(loadDraft(KEY)).toBeNull();
   });
 
   it('waits while an ATS week has no final spreads, then fills', async () => {

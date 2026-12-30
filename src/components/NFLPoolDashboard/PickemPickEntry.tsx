@@ -34,6 +34,12 @@ interface PickemDraft {
   tiebreakerPrediction: number;
 }
 
+/** Same picks, weights and tiebreaker, whatever order the keys came in. */
+const sameSheet = (a: PickemDraft, b: PickemDraft): boolean => {
+  const flat = (d: PickemDraft) => JSON.stringify([Object.entries(d.picks).sort(), Object.entries(d.confidence).sort(), d.tiebreakerPrediction]);
+  return flat(a) === flat(b);
+};
+
 interface PickemPickEntryProps {
   pool: Pool;
   user: User;
@@ -64,9 +70,9 @@ interface PickemPickEntryProps {
   isWeekLocked: boolean;
   /**
    * The `?fill=` value of a pick link (`utils/pickFill`), or null. Pass it only
-   * once the SERVER has answered for the viewer's entry (`useConfirmedLinkFill`):
-   * filling over a missing or cached entry would draft a sheet without the picks
-   * they already saved.
+   * once the SERVER has answered for the viewer's entry, on a sheet nobody could
+   * edit meanwhile (`useConfirmedLinkFill`): filling over a missing or cached
+   * entry would draft a sheet without the picks they already saved.
    */
   linkFill?: string | null;
   /** Called once the link has been used, so a refresh does not apply it again. */
@@ -157,32 +163,17 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     // post-submit entry refresh the comment above is about.
   }, [week, entryIndex]);
 
-  // What the sheet holds RIGHT NOW, for the pick link below. State is one render
-  // behind when the load effect restores a draft, and stored drafts are up to
-  // half a second behind an edit. This effect must stay above the load effect,
-  // which then overrides it with what it put on the sheet.
-  const sheetRef = useRef<PickemDraft>({ picks: {}, confidence: {}, tiebreakerPrediction: 40 });
   useEffect(() => {
-    sheetRef.current = { picks, confidence, tiebreakerPrediction };
-  }, [picks, confidence, tiebreakerPrediction]);
-
-  const loadedKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    // The entry can refresh within half a second of an edit, before that edit is
-    // stored. The sheet itself is then the newest draft, not the stored one.
-    const unsaved = dirtyRef.current && loadedKeyRef.current === draftKey ? sheetRef.current : null;
-    loadedKeyRef.current = draftKey;
     dirtyRef.current = false;
     const base: PickemDraft = entry
       ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
       : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
 
-    const draft = unsaved ?? loadDraft<PickemDraft>(draftKey);
+    const draft = loadDraft<PickemDraft>(draftKey);
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
       setPicks(draft.picks);
       setConfidence(draft.confidence);
       setTiebreakerPrediction(draft.tiebreakerPrediction);
-      sheetRef.current = draft;
       dirtyRef.current = true;
       toast.info('Restored your unsubmitted picks from last time — submit to lock them in.');
     } else {
@@ -190,7 +181,6 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       setPicks(base.picks);
       setConfidence(base.confidence);
       setTiebreakerPrediction(base.tiebreakerPrediction);
-      sheetRef.current = base;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry, week, draftKey]);
@@ -481,24 +471,33 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('That pick link could not be read. Make your picks below.');
       return;
     }
-    const base = sheetRef.current;
+    // Do not flush before this read. On the render that restores a stored draft,
+    // the persist effect above has just queued the sheet as it was BEFORE the
+    // restore (empty); a flush would write that over the member's unsubmitted picks.
+    const saved: PickemDraft = {
+      picks: entry?.picks ?? {},
+      confidence: entry?.confidence ?? {},
+      tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
+    };
+    const base = loadDraft<PickemDraft>(draftKey) ?? saved;
     const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
       return;
     }
-    // Nothing new: do not store a draft. It would win over a newer entry later.
-    if (!dirtyRef.current
-      && JSON.stringify([result.picks, result.confidence]) === JSON.stringify([base.picks, base.confidence])) {
+    setPicks(result.picks);
+    setConfidence(result.confidence);
+    setTiebreakerPrediction(base.tiebreakerPrediction);
+    const filled: PickemDraft = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction: base.tiebreakerPrediction };
+    if (sameSheet(filled, saved)) {
+      // Nothing left to submit. A stored draft would win over a newer entry later.
+      dirtyRef.current = false;
+      clearDraft(draftKey);
       toast.info('The picks in that link are already saved.');
       return;
     }
     dirtyRef.current = true;
-    setPicks(result.picks);
-    setConfidence(result.confidence);
-    setTiebreakerPrediction(base.tiebreakerPrediction);
-    sheetRef.current = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction: base.tiebreakerPrediction };
-    saveDraft<PickemDraft>(draftKey, sheetRef.current);
+    saveDraft<PickemDraft>(draftKey, filled);
     flushDrafts();
     toast.info(
       `Filled ${result.filled} ${result.filled === 1 ? 'pick' : 'picks'} from your link.`

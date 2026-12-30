@@ -13,10 +13,10 @@ describe('useConfirmedLinkFill', () => {
   it('gives the link out only after the server has answered', async () => {
     const d = deferred(); const failed = vi.fn(); const confirm = vi.fn(() => d.promise);
     const { result } = renderHook(() => useConfirmedLinkFill('401873121.SF', 'p1', 'u1', confirm, failed));
-    expect(result.current).toBeNull();
+    expect(result.current).toEqual({ status: 'checking', fill: null });
     expect(confirm).toHaveBeenCalledWith('p1', 'u1');
     await act(async () => { d.resolve(); });
-    expect(result.current).toBe('401873121.SF');
+    expect(result.current).toEqual({ status: 'ready', fill: '401873121.SF' });
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(failed).not.toHaveBeenCalled();
   });
@@ -25,7 +25,7 @@ describe('useConfirmedLinkFill', () => {
     const d = deferred(); const failed = vi.fn();
     const { result } = renderHook(() => useConfirmedLinkFill('401873121.SF', 'p1', 'u1', () => d.promise, failed));
     await act(async () => { d.reject(); });
-    expect(result.current).toBeNull();
+    expect(result.current).toEqual({ status: 'none', fill: null });
     expect(failed).toHaveBeenCalledTimes(1);
   });
 
@@ -35,9 +35,9 @@ describe('useConfirmedLinkFill', () => {
     const { result, rerender } = renderHook(({ uid }) => useConfirmedLinkFill('401873121.SF', 'p1', uid, confirm, vi.fn()), { initialProps: { uid: 'u1' } });
     rerender({ uid: 'u2' });
     await act(async () => { first.resolve(); });
-    expect(result.current).toBeNull();
+    expect(result.current).toEqual({ status: 'checking', fill: null });
     await act(async () => { second.resolve(); });
-    expect(result.current).toBe('401873121.SF');
+    expect(result.current).toEqual({ status: 'ready', fill: '401873121.SF' });
   });
 
   it('asks nothing without a link or without a signed-in viewer', () => {
