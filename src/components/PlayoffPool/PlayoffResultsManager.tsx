@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import type { PlayoffTeam } from '../../types';
 import { httpsCallable } from 'firebase/functions';
 import { functions, db } from '../../firebase'; // Adjust import if needed
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDocFromServer } from 'firebase/firestore';
 import { Save, Trophy } from 'lucide-react';
 import { useToast } from '../ui/Toast';
 import { Button } from '../ui';
@@ -68,7 +68,9 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
         const fetchResults = async () => {
             try {
                 const docRef = doc(db, 'system', 'playoff_results');
-                const docSnap = await getDoc(docRef);
+                // From the server, never the browser's cache: a save from an old
+                // copy would put old winners back.
+                const docSnap = await getDocFromServer(docRef);
                 if (docSnap.exists()) {
                     const data = docSnap.data();
                     // Only THIS season's results are loaded. The stored document

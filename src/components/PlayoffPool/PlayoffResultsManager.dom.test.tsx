@@ -9,7 +9,7 @@ const getDoc = vi.fn();
 const onClose = vi.fn();
 vi.mock('../../firebase', () => ({ functions: {}, db: {} }));
 vi.mock('firebase/functions', () => ({ httpsCallable: () => save }));
-vi.mock('firebase/firestore', () => ({ doc: () => ({}), getDoc: () => getDoc() }));
+vi.mock('firebase/firestore', () => ({ doc: () => ({}), getDocFromServer: () => getDoc() }));
 vi.mock('../ui/Toast', () => ({ useToast: () => ({ confirm: async () => true, success: vi.fn() }) }));
 vi.mock('../../utils/logger', () => ({ logger: { error: vi.fn() } }));
 

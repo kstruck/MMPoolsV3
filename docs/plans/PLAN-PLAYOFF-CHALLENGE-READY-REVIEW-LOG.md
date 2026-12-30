@@ -164,3 +164,9 @@ named in the PR body.
 |---|---|---|---|
 | 1 | P2 | With the round 1 fix, a retry of a save that never touched the total could put the loaded total back over a newer one from the feed. | ACCEPTED. The retry logic is removed. A failed save replaces the form with a message; opening it again reads what is stored. |
 | 2 | P2 | After a good save the form stayed usable for 1.5 seconds with the old total as its baseline. | ACCEPTED. It closes at once, with a toast. |
+
+### Code round 3
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | `getDoc` can answer from the browser's cache while offline, so opening the form again could show old results. | ACCEPTED. `getDocFromServer`: no server, no form. |
