@@ -211,6 +211,7 @@
 > | #874 | Squares create wizard counts the charity share in the payout total | `www` | **deployed — Kevin's report** |
 > | #851, #853 | Aikido first-scan findings (dependencies, `joinPreview` SSRF, gitleaks pin); the `www` container runs as the non-root nginx user | functions and the `www` image | not recorded |
 > | #876 | P03: a preview page for the custom football squares generator (`/football-squares-generator/preview/`) | `www` | **not confirmed** — it merged 2026-12-14T05:55Z, after Kevin's deploy report |
+> | #830, #789, #854 | qodo is cancelled and Greptile is the trial second reviewer (§2b); the docs skill's status-marker roster and its test; the dead qodo procedure removed from `mmp-qodo-cycle`. All three merged 2026-12-10 UTC | docs, skills and tests | nothing to deploy |
 > | #749, #870, #875, #857 | The `mmp-pool-admin` skill; private P03–P26 reviews; codex on the Windows box runs `gpt-5.6-terra`; the `AGENTS.md` restructure (box below) | docs only | nothing to deploy |
 >
 > **To re-measure `www` instead of relying on the report:** the live site
@@ -219,6 +220,13 @@
 > merged later, or about #879, which published the generator at
 > `/football-squares-generator/` after this table ends. Check that second
 > address for those two.
+>
+> ⚠️ **HTTP 200 proves nothing at either address.** `nginx.conf` sends an
+> unknown path to `/index.html` (`try_files $uri $uri/ /index.html`), so a
+> build from before these pages still answers 200 with the app shell. Read the
+> page instead: `/printable-football-squares/` must show the heading "Print a
+> blank 100-square football sheet", and `/football-squares-generator/` must
+> show "Make a custom football squares grid".
 >
 > **No second reviewer saw any pull request in this table.** Greptile was
 > paused with no credits at the time; it reviews again since 2026-12-25
