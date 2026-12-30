@@ -280,7 +280,7 @@ const POOL_ENTRY_PAGES: readonly HelpPage[] = [
     href: null,
     title: 'Choose your game',
     summary:
-      'The pool picker, and the first screen of hosting one. Five formats start now — Weekly Pick’em, Survivor Pool, Margin Pool, Gameday Squares and the Playoff Challenge — with Side Hustle props below them. Brackets are shown out of season.',
+      'The pool picker, and the first screen of hosting one. Three formats start now: Gameday Squares, the Playoff Challenge and Side Hustle props. Weekly Pick’em, Survivor Pool, Margin Pool and brackets are shown out of season.',
   }),
   page({
     id: 'site.join',

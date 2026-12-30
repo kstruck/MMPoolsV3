@@ -50,6 +50,8 @@ export const SQUARES_CREATION_OPEN = true;
  * Playoff Challenge Configuration gets no teams and takes no picks; its page
  * says so. Saving the configuration sends the teams to every pool of the
  * season (`onPlayoffConfigUpdate`; `tests/e2e/playoff-pool.spec.ts`).
+ * A pool created in the same seconds as that save can miss it, so press
+ * "Force Sync" in Super-Admin after saving (codex, PR #832).
  *
  * While `false`, a SUPER_ADMIN can still create one (`canAccessPlayoffCreation`
  * in `utils/auth.ts`), so the whole flow can be tested before it is sold.
