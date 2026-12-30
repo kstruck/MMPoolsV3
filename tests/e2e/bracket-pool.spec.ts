@@ -74,7 +74,7 @@ function newTournament() {
   add('R5-FF-2', 5, 'Final Four', 'R6-CHAMP-1');
   add('R6-CHAMP-1', 6, 'Final Four', null);
   return {
-    id: `mens-${SEASON}`, seasonYear: SEASON, gender: 'mens', isFinalized: false, status: 'ACTIVE',
+    id: `mens-${SEASON}`, seasonYear: SEASON, gender: 'mens', isFinalized: false, status: 'ACTIVE', madeBy: MADE_BY,
     lockAt: Date.now() + 9 * DAY, games, slots, importedTeams,
   };
 }
@@ -88,6 +88,18 @@ function wire(v: unknown): Record<string, unknown> {
   return { mapValue: { fields: wireFields(v as Record<string, unknown>) } };
 }
 const wireFields = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, wire(v)]));
+
+const MADE_BY = 'bracket-pool.spec.ts';
+
+/**
+ * Remove this file's tournament. A local run can reuse an emulator that somebody
+ * else is using, so a tournament this file did not make is never touched.
+ */
+async function clearTournament(): Promise<void> {
+  const old = await readDoc(TOURNAMENT);
+  if (old && old.madeBy !== MADE_BY) throw new Error(`${TOURNAMENT} exists and this test did not make it. Use a clean emulator.`);
+  await deleteDoc(TOURNAMENT);
+}
 
 const saveTournament = (doc: Record<string, unknown>) => patchDoc(TOURNAMENT, wireFields(doc), Object.keys(doc));
 
@@ -281,8 +293,8 @@ const scoresOf = async (poolId: string) => {
 };
 
 test.describe('a March Madness pool', () => {
-  test.beforeEach(async () => { await deleteDoc(TOURNAMENT); });
-  test.afterAll(async () => { await deleteDoc(TOURNAMENT); });
+  test.beforeEach(async () => { await clearTournament(); });
+  test.afterAll(async () => { await clearTournament(); });
 
   test('from the wizard to the last game', async ({ browser }) => {
     test.setTimeout(900_000);
@@ -434,7 +446,7 @@ test.describe('known bugs in the bracket pool', () => {
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(480_000);
-    await deleteDoc(TOURNAMENT);
+    await clearTournament();
     await saveTournament(newTournament());
     owner = await newVisitor(browser);
     await registerFreshUser(owner, `e2e-mm-bugs-owner-${RUN_ID}@example.com`);
@@ -445,7 +457,7 @@ test.describe('known bugs in the bracket pool', () => {
     alice = await newVisitor(browser);
     await registerFreshUser(alice, `e2e-mm-bugs-alice-${RUN_ID}@example.com`);
   });
-  test.afterAll(async () => { await deleteDoc(TOURNAMENT); });
+  test.afterAll(async () => { await clearTournament(); });
 
   /** What a fix for the entry limit would allow. The other tests need a player who can get in. */
   const letPlayersIn = () => patchDoc(`pools/${poolId}`,
