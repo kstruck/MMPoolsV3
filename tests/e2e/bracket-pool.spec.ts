@@ -507,10 +507,12 @@ test.describe('known bugs in the bracket pool', () => {
   });
 
   test('a commissioner who is not a super admin sees who has to pay', async () => {
-    expect(await listDocs(`pools/${poolId}/entries`)).not.toHaveLength(0);
+    await letPlayersIn();
+    await startBracket(alice, poolId, 'Owes Money');
+    await expect(button(alice, 'Save Draft')).toBeVisible();
     await owner.goto(`/pool/${poolId}?tab=ledger`);
     await expect(owner.getByRole('columnheader', { name: 'Entry Name' })).toBeVisible();
     test.fail(true, 'the entry rules do not let a commissioner read entries, so the ledger is empty');
-    await expect(owner.getByRole('row').filter({ hasText: 'Second Look' })).toBeVisible({ timeout: 8_000 });
+    await expect(owner.getByRole('row').filter({ hasText: 'Owes Money' })).toBeVisible({ timeout: 8_000 });
   });
 });

@@ -483,7 +483,7 @@ describe('source invariants', () => {
 
         expect(body).toMatch(/args\.push\("gridPassword", FieldValue\.delete\(\)\)/);
         expect(body).toMatch(/args\.push\(DOTTED_ACCESS_PASSWORD_FIELD, FieldValue\.delete\(\)\)/);
-        expect(body).toMatch(/new admin\.firestore\.FieldPath\(DOTTED_ACCESS_PASSWORD_FIELD\)/);
+        expect(body).toMatch(/new FieldPath\(DOTTED_ACCESS_PASSWORD_FIELD\)/);
         expect(body).toMatch(/args\.push\(LEGACY_HASH_FIELD, FieldValue\.delete\(\)\)/);
         // The marker is a BOOLEAN. If it ever carried the value instead, the
         // whole phase would be undone in one line.
