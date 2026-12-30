@@ -45,24 +45,41 @@ siblings and provenance/re-verify commands — trust the commands over the
 prose if they disagree; skills are point-in-time snapshots.
 
 
-## 2b. The second reviewer — qodo is CANCELLED; Greptile is PAUSED, no credits (Kevin, 2026-12-16)
+## 2b. The second reviewer — qodo is CANCELLED; Greptile REVIEWS AGAIN, few credits (Kevin, 2026-12-25)
 
 Detail, measurements and the qodo history: [docs/agent/second-reviewer.md](docs/agent/second-reviewer.md).
 
 - 🛑 **qodo is cancelled and can never report again.** Do not wait for it, do
   not arm its watcher, do not open `mmp-qodo-cycle`.
-- 🛑 **Greptile is PAUSED: it has no credits and cannot report** (Kevin,
-  2026-12-16; out of credits since 2026-12-03). Do not wait for it. Do not
-  toggle draft to trigger it. Do not list it as pending. Do not tell Kevin to
-  hold a merge for it. He has had to repeat this, and he merges without it.
+- 🟢 **Greptile reviews again** (Kevin, 2026-12-25: the credits on the free
+  account renewed for one month). Measured: `Greptile Security` and
+  `Greptile Review` both `success` on #930, #936, #938 and #941. The credits
+  are few, and Kevin wants them kept for larger work.
+- **When a Greptile report is on the PR, it is part of the gate:** absorb or
+  reject every finding with written evidence, reply in its thread, and resolve
+  the thread.
+- 🛑 **Never hold a small PR for it.** Do not toggle draft to get a second
+  review, do not list it as pending, and do not tell Kevin to hold a merge for
+  it. A re-review costs a credit: trigger one only on a change that touches
+  money, authorization, production data or scoring, or when Kevin asks.
 - **Stopping rule today:** stop when a codex round comes back clean AND your
-  own read of the diff agrees (§2c). **No second reviewer is working.** Write
-  one line in the PR body: "No second reviewer: Greptile is paused (no
-  credits)." Never report a second review as done.
-- **The rest of this section applies only when a second reviewer is working
-  again:** when Kevin says Greptile has credits, or names another reviewer.
-  Then that reviewer must have reported, with every finding absorbed or
-  rejected with written evidence.
+  own read of the diff agrees (§2c), AND every finding of a Greptile report
+  that is on the PR is closed. Write one line in the PR body: what Greptile
+  reported and how each finding was closed, or "No second reviewer: Greptile
+  did not report." Never report a second review as done when none ran.
+- 🛑 **A change that touches money, authorization, production data or scoring
+  is NOT a small PR: it waits for Greptile's first report.** Both checks must
+  have completed on the current head before you stop or hand Kevin a merge
+  command. The only way out is the completed pause signal in the next line. On
+  #930 the report came within minutes of the PR opening.
+- 🛑 **When the credits run out, the pause is back at once**, with no word
+  from Kevin needed. The signal is a check that has COMPLETED: `Greptile
+  Security` finished as `neutral` or `skipping`. Then do not wait for it, and
+  write "No second reviewer: Greptile is paused (no credits)." A check that
+  is absent or still `pending` is NOT that signal: `Greptile Review` is absent
+  on a draft, and for the first minutes after a PR is marked ready. It was
+  paused from 2026-12-03 to 2026-12-25, and Kevin had to repeat that rule many
+  times.
 - **Greptile skips drafts.** A PR opened as a draft gets no review until it is
   marked ready.
 - 🛑 **Verify the check runs, never the badge.** `Greptile Security` must be
@@ -250,10 +267,32 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   npx firebase functions:list | Select-String "<newCallableName>"
   ```
 
-- Functions + rules: `npx firebase deploy`, project `gridiron-gamble-uzuqo`.
+- Functions + rules: `npx firebase deploy --only <targets>`, project
+  `gridiron-gamble-uzuqo`; never the bare command (see the quota line below).
   Run `npm --prefix functions ci` first — **`ci`, not `install`**, which
   rewrites the lockfile and dirties the tree `firebase deploy` packages.
   Deploy functions BEFORE rules.
+- 🛑 **Deploy functions BY NAME until Google raises the CPU quota (measured
+  2026-12-25).** A full `--only functions` deploy starts about 209 services at
+  once and fails part-way with `Quota exceeded for total allowable CPU per
+  project per region`: 18 of 209 failed on #930. Name the functions the change
+  touches, and say in the PR body which they are:
+
+  ```
+  npx firebase deploy --only functions:<name>,functions:<name> --project gridiron-gamble-uzuqo
+  ```
+
+  🛑 **"The functions the change touches" means every function that RUNS the
+  changed code, not the files in the diff.** A change to `shared/**`,
+  `functions/src/lib/**`, another module that several functions import, or
+  `functions/package.json` reaches many functions. If you cannot list the
+  ones that import it, deploy ALL of them, by name, in groups of a few, and
+  check after each group. Leaving some on the old revision gives production
+  two versions of the same rule.
+
+  A function that fails keeps its old code and keeps running: deploy the
+  listed ones again by name, a few at a time. HANDOFF.md says whether the
+  quota request is approved; remove this line when a full deploy passes.
 - Frontend (`www`): manual trigger in the Coolify dashboard — pushing to
   `main` does **not** auto-deploy the frontend.
 - This is a Firestore + Firebase Functions app (no Supabase, no Postgres, no
