@@ -182,13 +182,19 @@ const saveDraft = (page: Page) => button(page, 'Save Draft').click();
 const submit = (page: Page) => button(page, 'Submit Bracket').click();
 const tiebreaker = (page: Page) => page.getByPlaceholder('e.g. 145');
 
-/** Name a new bracket and open the editor. */
-async function startBracket(page: Page, poolId: string, name: string, password?: string): Promise<void> {
+/** Name a new bracket and press Continue. The button has a second label for a player who already has one. */
+async function nameBracket(page: Page, poolId: string, name: string, password?: string): Promise<void> {
   await page.goto(`/pool/${poolId}`);
-  await button(page, 'Create Your Bracket').click();
+  await button(page, /^(Create Your Bracket|Add Another Entry)$/).click();
   await page.getByPlaceholder('Enter a bracket name...').fill(name);
   if (password) await page.getByPlaceholder('Ask the pool manager').fill(password);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+}
+
+/** The same, and wait for the editor. A click waits 15 seconds at most, which a cold start can pass. */
+async function startBracket(page: Page, poolId: string, name: string, password?: string): Promise<void> {
+  await nameBracket(page, poolId, name, password);
+  await expect(button(page, 'Save Draft')).toBeVisible();
 }
 
 /** Create a pool in the wizard. */
@@ -298,7 +304,7 @@ test.describe('a March Madness pool', () => {
     // ---- Alice: the wrong password is refused, the right one lets her in.
     const alice = await newVisitor(browser);
     await registerFreshUser(alice, `e2e-mm-alice-${RUN_ID}@example.com`);
-    await startBracket(alice, poolId, 'Alice Bracket', 'wrong');
+    await nameBracket(alice, poolId, 'Alice Bracket', 'wrong');
     await expect(alice.getByText(/password/i).first()).toBeVisible();
     await expect(button(alice, 'Submit Bracket')).toHaveCount(0);
     expect(await listDocs(`pools/${poolId}/entries`)).toHaveLength(0);
@@ -369,7 +375,6 @@ test.describe('a March Madness pool', () => {
     const dave = await newVisitor(browser);
     await registerFreshUser(dave, `e2e-mm-dave-${RUN_ID}@example.com`);
     await startBracket(dave, poolId, 'Dave Bracket', 'hoops');
-    await expect(button(dave, 'Save Draft')).toBeVisible();
     await lockPool(owner, poolId);
     await clickTeam(dave, team('East', 1));
     await saveDraft(dave);
@@ -499,7 +504,6 @@ test.describe('known bugs in the bracket pool', () => {
   test('a player comes back and sees the bracket they made', async () => {
     await letPlayersIn();
     await startBracket(alice, poolId, 'Second Look');
-    await expect(button(alice, 'Save Draft')).toBeVisible();
     await alice.goto(`/pool/${poolId}`);
     await expect(button(alice, 'Standings')).toBeVisible();
     test.fail(true, 'the page asks for ALL entries; the rules refuse that before the lock, so it shows none');
@@ -509,7 +513,6 @@ test.describe('known bugs in the bracket pool', () => {
   test('a commissioner who is not a super admin sees who has to pay', async () => {
     await letPlayersIn();
     await startBracket(alice, poolId, 'Owes Money');
-    await expect(button(alice, 'Save Draft')).toBeVisible();
     await owner.goto(`/pool/${poolId}?tab=ledger`);
     await expect(owner.getByRole('columnheader', { name: 'Entry Name' })).toBeVisible();
     test.fail(true, 'the entry rules do not let a commissioner read entries, so the ledger is empty');
