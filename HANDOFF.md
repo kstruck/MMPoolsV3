@@ -217,13 +217,9 @@
 > serves `/printable-football-squares/` (added by #869, the last frontend
 > merge in this table) only after a Coolify rebuild that includes it.
 >
-> **No second reviewer saw any pull request in this table.** Greptile has been
-> out of review credits since 2026-12-10 (`Greptile Security` returns
-> `neutral`; `Greptile Review` does not appear).
->
-> **Open pull requests, 2026-12-14:** #856 (cost-controls Phase 1, ready),
-> #832 (open Playoff Challenge creation, draft), #635 and #521 (older
-> drafts), and ten dependabot PRs from #751 through #825.
+> **No second reviewer saw any pull request in this table.** Greptile was
+> paused with no credits at the time; it reviews again since 2026-12-25
+> (`AGENTS.md` §2b).
 
 > ## 🟢 2026-12-13 — **FIVE OPEN PRs MERGED, `www` REDEPLOYED. #856 IS PARKED UNTIL AFTER THE SUPER BOWL. NO FUNCTIONS OR RULES DEPLOY.**
 >
