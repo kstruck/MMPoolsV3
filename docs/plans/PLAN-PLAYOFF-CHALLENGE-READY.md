@@ -177,3 +177,42 @@ Not done here: a picks document is not removed when a pool document is deleted
 
 Billing and checkout for this pool type. Moving entries to a subcollection.
 Co-commissioner support for playoff pools. Any change to last season's pools.
+
+## Addendum 2026-12-30: P12b, type the Super Bowl total by hand
+
+**Goal.** A tie on points is broken by the actual Super Bowl total. The server
+accepts that total from Super Admin (P12), but the Manage Results screen has no
+box for it, so only the ESPN feed can set it. If the feed is late or wrong, a
+tie stays open and the prize with it. Kevin asked for the box on 2026-12-30.
+
+**Trigger.** Scoring: the number decides who wins a tie.
+
+**Change.** Client only, `PlayoffResultsManager.tsx`. No schema, function or
+rules change, so no functions deploy; `www` is rebuilt.
+
+1. A box "Super Bowl total points", under the Super Bowl winners. It starts
+   with the stored total of THIS season, or empty.
+2. It is off until a Super Bowl winner is picked. The server drops a total with
+   no winner (`manualPlayoffResults`), and a box that is ignored is a lie.
+3. A whole number from 0 to 500, the server's own limits. Anything else stops
+   the save with a message.
+4. The total is sent ONLY when the admin changed it. Otherwise the screen could
+   put back the value it loaded over one the feed stored since.
+5. Empty with nothing stored: allowed, the winners are saved and the total
+   waits. Empty after a stored total: refused with a message, because the
+   server keeps the stored total and the admin would believe it was removed.
+   Rules 3 to 5 apply only while a Super Bowl winner is picked. With none, no
+   total is checked or sent, and the server clears the stored one.
+6. A save that fails shows a message. Today it is only logged, so a total that
+   was not saved would look saved.
+7. A read of the stored results that fails shows a message in place of the
+   form. Before, the form opened empty, and a save then removed every stored
+   winner and the total.
+
+**Tradeoff.** The score job overwrites a hand-typed total with the feed's total
+once ESPN reports the game final (`found.superBowlTotal ?? previous`). Kept: the
+feed is the normal source, and a hand entry covers its absence. The screen says
+so. A lasting override of a WRONG feed would need a server change; not built.
+
+**Out of scope.** Validation of the saved field; the race between a hand save
+and the score job (both write the whole results document, as before this).

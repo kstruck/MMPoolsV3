@@ -141,3 +141,13 @@ two rejected with the reasons above. No round came back with nothing. The
 code did not change after round 4, so a fifth round would read the same diff.
 Own read of the diff agrees with the verdicts. The two rejected findings are
 named in the PR body.
+
+## P12b, type the Super Bowl total by hand (2026-12-30)
+
+### Plan round 1 (`gpt-6.3-astra`): REVISE
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | HIGH | A failed first read opens the form empty. A save then overwrites the stored winners and removes the total. | ACCEPTED. The form is not shown after a failed read (rule 7). The fault is older than this plan. |
+| 2 | MEDIUM | Empty the box, then remove the Super Bowl winner: the box is off and still blocks the save. | ACCEPTED. The total is checked and sent only while a winner is picked. |
+| 3 | LOW | The sweep left out `poolOps.ts`, which removes a client-sent total at creation. | ACCEPTED. Row added; no code change. |

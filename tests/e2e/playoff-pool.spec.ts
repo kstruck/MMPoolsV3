@@ -200,11 +200,21 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     await bob.locator('input[placeholder="e.g. 45"]').fill('51');
     await savePicks(bob);
 
+    // ---- Player C makes the same picks as Bob with another tiebreaker, so the
+    //      two finish level and only the Super Bowl total can part them.
+    const carol = await newVisitor(browser);
+    await registerFreshUser(carol, `e2e-po-carol-${RUN_ID}@example.com`);
+    await carol.goto(`/pool/${poolId}`);
+    await carol.getByLabel('Entry Name').fill('Carol Entry');
+    await carol.locator('input[placeholder="e.g. 45"]').fill('40');
+    await savePicks(carol);
+
     // ---- What was written: names on the public pool document, NO picks.
-    pool = await eventually(() => readPool(poolId), (p) => Object.keys(p.entries).length === 2, 'both entries');
+    pool = await eventually(() => readPool(poolId), (p) => Object.keys(p.entries).length === 3, 'all three entries');
     const idOf = (name: string) => Object.entries(pool.entries).find(([, e]) => e.entryName === name)![0];
     const aliceId = idOf('Alice Entry');
     const bobId = idOf('Bob Entry');
+    const carolId = idOf('Carol Entry');
     for (const entry of Object.values(pool.entries)) {
       expect(entry.rankings).toBeUndefined();
       expect(entry.tiebreaker).toBeUndefined();
@@ -219,7 +229,7 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     };
     expect(await readDoc(`pools/${poolId}/playoffPicks/${aliceId}`)).toMatchObject({ rankings: alicePicks, tiebreaker: 45 });
     expect(await readDoc(`pools/${poolId}/playoffPicks/${bobId}`)).toMatchObject({ rankings: bobPicks, tiebreaker: 51 });
-    expect(await listDocs(`pools/${poolId}/playoffPicks`)).toHaveLength(2);
+    expect(await listDocs(`pools/${poolId}/playoffPicks`)).toHaveLength(3);
 
     // ---- An edit opens on the saved order, and replaces the entry.
     await alice.reload();
@@ -229,7 +239,7 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     await alice.locator('input[placeholder="e.g. 45"]').fill('47');
     await savePicks(alice);
     expect(await readDoc(`pools/${poolId}/playoffPicks/${aliceId}`)).toMatchObject({ rankings: alicePicks, tiebreaker: 47 });
-    expect(Object.keys((await readPool(poolId)).entries)).toHaveLength(2);
+    expect(Object.keys((await readPool(poolId)).entries)).toHaveLength(3);
 
     // ---- Before the lock nobody can open another player's picks: not a
     //      player, not the commissioner.
@@ -269,8 +279,9 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
 
     // ---- Wild Card, x1. Alice 12+11+10+6+5+4 = 48. Bob 13+12+11+6+5+4 = 51.
     await enterWinners(admin, 'Wild Card', ['Chiefs', 'Ravens', 'Texans', 'Eagles', 'Buccaneers', 'Rams']);
-    await expectScores(poolId, { [aliceId]: 48, [bobId]: 51 });
-    await expectBoard(bob, [['Bob Entry', '51'], ['Alice Entry', '48']]);
+    await expectScores(poolId, { [aliceId]: 48, [bobId]: 51, [carolId]: 51 });
+    await expect(bob.locator('tbody tr').last()).toContainText('Alice Entry', { timeout: 20_000 });
+    await expect(bob.locator('tbody tr').last().locator('td').last()).toHaveText('48');
     pool = await readPool(poolId);
     // The six Wild Card losers are out. The two top seeds did not play.
     expect(pool.teams.filter((t) => t.eliminated).map((t) => t.id).sort())
@@ -286,8 +297,23 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
 
     // ---- Super Bowl, x4. Alice 14*4 = 56. Bob 7*4 = 28.
     await enterWinners(admin, 'Super Bowl', ['Lions']);
-    await expectScores(poolId, { [aliceId]: 275, [bobId]: 222 });
-    await expectBoard(bob, [['Alice Entry', '275'], ['Bob Entry', '222']]);
+    await expectScores(poolId, { [aliceId]: 275, [bobId]: 222, [carolId]: 222 });
+    await expect(bob.locator('tbody tr').first()).toContainText('Alice Entry', { timeout: 20_000 });
+    // No total yet, so nothing has parted Bob and Carol.
+    expect((await readPool(poolId)).superBowlTotal ?? null).toBeNull();
+    await expect(bob.getByText(/off by/)).toHaveCount(0);
+
+    // ---- The super admin types the total by hand: 44. Carol said 40 (off by
+    //      4) and Bob said 51 (off by 7), so Carol takes second place.
+    await admin.getByRole('button', { name: /Manage Results/ }).click();
+    const results = admin.getByRole('dialog', { name: 'Manage global playoff results' });
+    await results.getByLabel('Super Bowl total points').fill('44');
+    await results.getByRole('button', { name: 'Update All Pools' }).click();
+    await expect(results).toHaveCount(0, { timeout: 30_000 });
+    await eventually(() => readPool(poolId), (p) => p.superBowlTotal === 44, 'the total to reach the pool', 30_000);
+    await expectBoard(bob, [['Alice Entry', '275'], ['Carol Entry', '222'], ['Bob Entry', '222']]);
+    await expect(bob.getByRole('row').filter({ hasText: 'Carol Entry' })).toContainText('off by 4');
+    await expectScores(poolId, { [aliceId]: 275, [bobId]: 222, [carolId]: 222 });
 
     // Nothing on the way lost the payment mark.
     pool = await readPool(poolId);

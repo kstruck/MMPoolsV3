@@ -8,11 +8,32 @@ import { functions, db } from '../../firebase'; // Adjust import if needed
 import { doc, getDoc } from 'firebase/firestore';
 import { Save, Trophy } from 'lucide-react';
 import { useToast } from '../ui/Toast';
+import { getUserMessage } from '../../utils/errorMessages';
 import { Button } from '../ui';
 
 interface PlayoffResultsManagerProps {
     teams: PlayoffTeam[];
     onClose: () => void;
+}
+
+/** The server's own limits (`updateGlobalPlayoffResultsSchema`). */
+const MAX_TOTAL = 500;
+
+/**
+ * What the total box says, checked before a save. `send` is the total to send,
+ * or undefined to send none: the server then keeps the stored one, which the
+ * score feed may have changed since this screen loaded.
+ */
+function readTotal(text: string, stored: number | null): { send?: number; error?: string } {
+    const typed = text.trim();
+    if (typed === '') {
+        return stored === null ? {} : { error: `Type the Super Bowl total points. The saved total is ${stored}, and an empty box does not remove it.` };
+    }
+    if (!/^\d{1,3}$/.test(typed) || Number(typed) > MAX_TOTAL) {
+        return { error: `The Super Bowl total points must be a whole number from 0 to ${MAX_TOTAL}.` };
+    }
+    const total = Number(typed);
+    return total === stored ? {} : { send: total };
 }
 
 export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ teams, onClose }) => {
@@ -30,7 +51,13 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
         SUPER_BOWL: [],
     });
 
+    // Both Super Bowl scores added together: the answer to the tiebreaker.
+    const [storedTotal, setStoredTotal] = useState<number | null>(null);
+    const [totalText, setTotalText] = useState('');
+    const [error, setError] = useState<string | null>(null);
+
     const [isLoading, setIsLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
     // Fetch Global Results on Mount
@@ -50,10 +77,17 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
                             ...prev,
                             ...data.results
                         }));
+                        if (typeof data.superBowlTotal === 'number') {
+                            setStoredTotal(data.superBowlTotal);
+                            setTotalText(String(data.superBowlTotal));
+                        }
                     }
                 }
             } catch (error) {
+                // An empty form here would read as "no results yet", and a
+                // save from it would remove every stored winner.
                 logger.error("Error fetching global results:", error);
+                setLoadFailed(true);
             } finally {
                 setIsLoading(false);
             }
@@ -73,16 +107,26 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
         });
     };
 
+    const superBowlPicked = results.SUPER_BOWL.length > 0;
+
     const handleSave = async () => {
+        // With no Super Bowl winner the server stores no total, so none is checked or sent.
+        const total = superBowlPicked ? readTotal(totalText, storedTotal) : {};
+        if (total.error) {
+            setError(total.error);
+            return;
+        }
+        setError(null);
         setIsSaving(true);
         try {
             // Call Global Update Function
             const updateGlobal = httpsCallable(functions, 'updateGlobalPlayoffResults');
-            await updateGlobal({ results });
+            await updateGlobal(total.send === undefined ? { results } : { results, superBowlTotal: total.send });
 
             setTimeout(onClose, 1500);
         } catch (error) {
             logger.error(error);
+            setError(getUserMessage(error, 'The results were not saved. Try again.'));
         } finally {
             setIsSaving(false);
         }
@@ -110,9 +154,12 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
             await updateGlobal({ results: emptyResults });
 
             setResults(emptyResults);
+            setStoredTotal(null);
+            setTotalText('');
             setTimeout(onClose, 1500);
         } catch (error) {
             logger.error(error);
+            setError(getUserMessage(error, 'The results were not reset. Try again.'));
         } finally {
             setIsSaving(false);
         }
@@ -126,6 +173,15 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
     ];
 
     if (isLoading) return <OverlayRoot id="playoff-results-loading" dialog={false} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 text-white font-display font-bold uppercase">Loading Global Results...</OverlayRoot>;
+
+    if (loadFailed) return (
+        <OverlayRoot id="playoff-results-manager" label="Manage global playoff results" onEscape={onClose} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+            <div className="bg-card rounded-xl border border-line shadow-panel max-w-md w-full p-6 space-y-4">
+                <p role="alert" className="font-body text-[color:var(--text)]">The saved playoff results did not load. Nothing was changed. Close this and open it again.</p>
+                <Button size="sm" onClick={onClose}>Close</Button>
+            </div>
+        </OverlayRoot>
+    );
 
     return (
         <OverlayRoot id="playoff-results-manager" label="Manage global playoff results" onEscape={onClose} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
@@ -163,9 +219,31 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
                             </div>
                         </div>
                     ))}
+
+                    <div className="space-y-2">
+                        <label htmlFor="super-bowl-total" className="block text-lg font-display font-bold uppercase tracking-[0.05em] text-gold-600 dark:text-gold-400">
+                            Super Bowl total points
+                        </label>
+                        <input
+                            id="super-bowl-total"
+                            type="text"
+                            inputMode="numeric"
+                            value={totalText}
+                            onChange={(e) => setTotalText(e.target.value)}
+                            disabled={!superBowlPicked}
+                            aria-describedby="super-bowl-total-help"
+                            className="w-28 p-2 rounded-md bg-surface border border-line text-[color:var(--text)] num disabled:opacity-50"
+                        />
+                        <p id="super-bowl-total-help" className="text-sm font-body text-muted">
+                            {superBowlPicked
+                                ? 'Both final scores added together. It breaks ties. When the score feed has the final score, the feed sets this number.'
+                                : 'Pick the Super Bowl winner first.'}
+                        </p>
+                    </div>
                 </div>
 
-                <div className="p-6 border-t border-line flex justify-between gap-3 sticky bottom-0 bg-card">
+                <div className="p-6 border-t border-line flex flex-wrap justify-between gap-3 sticky bottom-0 bg-card">
+                    {error && <p role="alert" className="w-full text-sm font-body text-brandred-600">{error}</p>}
                     <button
                         onClick={handleReset}
                         disabled={isSaving}
