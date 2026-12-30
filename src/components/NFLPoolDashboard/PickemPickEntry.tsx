@@ -26,7 +26,7 @@ import { planQuickPicks, type QuickPickStrategy } from './pickSheet/quickPicks';
 import type { User, Pool, NFLGame } from '../../types';
 import { effectiveWeeklyTiebreaker, tiebreakTargetSentence, tiebreakerAskedButUnavailable, tiebreakerAsksForPrediction, tiebreakerCopy, weekTiebreakTargetIds } from '@shared/nflTiebreaker';
 import { useTopicShort } from '../../help/scope';
-import { applyPickFill, parsePickFill } from '../../utils/pickFill';
+import { applyPickFill, parsePickFill, type PickFillItem } from '../../utils/pickFill';
 
 interface PickemDraft {
   picks: Record<string, string>;
@@ -100,6 +100,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submittedAt, setSubmittedAt] = useState<number | null>(null);
   const [quickPicksOpen, setQuickPicksOpen] = useState(false);
+  const [pendingFill, setPendingFill] = useState<{ key: string; items: PickFillItem[] } | null>(null);
   const toast = useToast();
   const errorRef = useRef<HTMLDivElement>(null);
   // Only persist drafts after the user actually edits — otherwise entry hydration
@@ -461,7 +462,8 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   };
 
   /**
-   * Apply a pick link (`?fill=`) to the sheet. IT DOES NOT SAVE: like Quick
+   * A pick link (`?fill=`) is OFFERED on arrival and applied by `applyLinkFill`
+   * only when the member accepts it. Even then IT DOES NOT SAVE: like Quick
    * Picks, it only edits the draft, and the member reviews and submits.
    *
    * The draft is written at once instead of through the debounced effect. A
@@ -478,6 +480,27 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('That pick link could not be read. Make your picks below.');
       return;
     }
+    // 🛑 THE LINK IS NOT APPLIED HERE. Anybody can write one (pool, game numbers
+    // and teams are all public), so opening it must change nothing: not the
+    // sheet and not the stored draft, which would win over the saved entry and
+    // come back later as "your unsubmitted picks". The member is shown what the
+    // link holds and applies it with a tap of their own (`applyLinkFill`).
+    setPendingFill({ key: draftKey, items });
+    // Once per link: the parent clears `linkFill` through `onLinkFillUsed`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkFill, linkFillBlocked]);
+
+  /** The link's picks, held until the member accepts them. Never for another week, pool or account. */
+  const offeredFill = pendingFill && pendingFill.key === draftKey ? pendingFill.items : null;
+  /** What the offer says: the teams the link names for games of this week. */
+  const offeredTeams = (offeredFill ?? [])
+    .filter(i => games.some(g => g.id === i.gameId && (g.homeTeam.abbreviation === i.team || g.awayTeam.abbreviation === i.team)))
+    .map(i => i.team);
+
+  const applyLinkFill = () => {
+    const items = offeredFill;
+    setPendingFill(null);
+    if (!items) return;
     // Do not flush before this read. On the render that restores a stored draft,
     // the persist effect above has just queued the sheet as it was BEFORE the
     // restore (empty); a flush would write that over the member's unsubmitted picks.
@@ -511,9 +534,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       + (result.skipped > 0 ? ` ${result.skipped} could not be used.` : '')
       + ' Nothing is saved until you submit.',
     );
-    // Once per link: the parent clears `linkFill` through `onLinkFillUsed`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkFill, linkFillBlocked]);
+  };
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -710,6 +731,33 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       {validationError && (
         <div ref={errorRef} role="alert" className="bg-brandred-600/10 border border-brandred-600/20 text-brandred-600 p-4 rounded-lg text-xs font-body font-bold flex gap-2 items-center">
           <AlertCircle size={18} aria-hidden="true" /> {validationError}
+        </div>
+      )}
+
+      {/* A pick link's offer. Nothing on the sheet changes until the member
+          presses "Use these picks"; "Ignore" drops the link's picks for good. */}
+      {offeredFill && (
+        <div role="region" aria-label="Picks from a link" className="bg-gold-400/10 border border-gold-500/40 p-4 rounded-lg text-xs font-body flex flex-wrap gap-3 items-center">
+          <span className="font-bold text-[color:var(--text)] grow basis-48">
+            {offeredTeams.length > 0
+              ? `A link you opened wants to fill in ${offeredTeams.length} ${offeredTeams.length === 1 ? 'pick' : 'picks'}: ${offeredTeams.join(', ')}.`
+              : 'A link you opened wants to fill in picks.'}
+            {' '}Use them only if you chose them yourself. Nothing is saved until you submit.
+          </span>
+          <button
+            type="button"
+            onClick={applyLinkFill}
+            className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg border border-gold-500/60 bg-card text-[color:var(--text)] font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:shadow-card transition-ui duration-150"
+          >
+            Use these picks
+          </button>
+          <button
+            type="button"
+            onClick={() => setPendingFill(null)}
+            className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg border border-line bg-card text-muted font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:shadow-card transition-ui duration-150"
+          >
+            Ignore
+          </button>
         </div>
       )}
 

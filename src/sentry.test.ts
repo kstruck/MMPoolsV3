@@ -21,6 +21,24 @@ describe('sentry.ts', () => {
         expect(init).not.toHaveBeenCalled();
     });
 
+    it('takes a pick link\'s picks out of every event, trace and breadcrumb', async () => {
+        vi.stubEnv('VITE_SENTRY_DSN', 'https://fake@o0.ingest.sentry.io/0');
+        const { initSentry, scrubPickLink } = await import('./sentry');
+        await initSentry();
+        const opts = init.mock.calls[0][0] as Record<string, (v: unknown) => any>;
+        const page = 'https://www.marchmeleepools.com/pool/p1?tab=picks&week=15&fill=401873124.SF.16_401873125.PHI.15';
+        const clean = 'https://www.marchmeleepools.com/pool/p1?tab=picks&week=15&fill=[redacted]';
+        const event = { request: { url: page, headers: { Referer: page } }, breadcrumbs: [{ data: { from: '/', to: page } }], spans: [{ data: { 'http.url': page } }] };
+        expect(opts.beforeSend(structuredClone(event))).toEqual({
+            request: { url: clean, headers: { Referer: clean } }, breadcrumbs: [{ data: { from: '/', to: clean } }], spans: [{ data: { 'http.url': clean } }],
+        });
+        expect(opts.beforeSendTransaction(structuredClone(event)).request.url).toBe(clean);
+        expect(opts.beforeBreadcrumb({ category: 'navigation', data: { to: page + '#top' } }).data.to).toBe(clean + '#top');
+        // Only the picks go; other addresses and other parameters are untouched.
+        expect(scrubPickLink('/pool/p1?fill=1.SF&tab=picks')).toBe('/pool/p1?fill=[redacted]&tab=picks');
+        expect(scrubPickLink('/pool/p1?refill=1&tab=picks')).toBe('/pool/p1?refill=1&tab=picks');
+    });
+
     it('initSentry() initializes with masked Replay when a DSN is present', async () => {
         vi.stubEnv('VITE_SENTRY_DSN', 'https://fake@o0.ingest.sentry.io/0');
         const { initSentry } = await import('./sentry');

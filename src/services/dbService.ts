@@ -2744,7 +2744,16 @@ export const dbService = {
         const legacy = await getDocFromServer(doc(db, 'pools', poolId, 'entries', uid))
             .catch((error: { code?: string }) => { if (error?.code === 'permission-denied') return null; throw error; });
         const data = legacy?.exists() ? (legacy.data() as Record<string, unknown>) : null;
-        return data && data.ownerUid === undefined ? [{ ...data, id: uid }, ...rows] : rows;
+        if (!data) return rows;
+        if (data.ownerUid === undefined) return [{ ...data, id: uid }, ...rows];
+        // Entry #1 carries `ownerUid`, yet the query above did not return it: it
+        // was submitted (from another device or tab) between the two reads. The
+        // rows above are older than what the subscription may already hold, so
+        // read the query again. If it still lacks entry #1, the document just
+        // read is the newest copy there is.
+        const again = await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
+        const fresh = again.docs.map(d => ({ ...d.data(), id: d.id }) as Record<string, unknown> & { id: string });
+        return fresh.some(r => r.id === uid) || data.ownerUid !== uid ? fresh : [{ ...data, id: uid }, ...fresh];
     },
 
     // `onError` (optional) — same reason as subscribeToPayoutRecords above.

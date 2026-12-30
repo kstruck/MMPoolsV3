@@ -3,11 +3,12 @@
  * PICK LINK (`?fill=`) — fills the Pick'em sheet, never submits it.
  *
  * The link is how the Android Home screen widget hands its taps to the signed-in
- * site. Anybody can write one, so the two rules pinned here are: it only ever
- * edits the draft, and it can touch nothing but open games of the week on screen.
+ * site. Anybody can write one, so the three rules pinned here are: opening it
+ * changes nothing until the member accepts it, it only ever edits the draft, and
+ * it can touch nothing but open games of the week on screen.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { applyPickFill, parsePickFill } from '../utils/pickFill';
 import { clearDraft, flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
 import type { NFLGame, Pool, User } from '../types';
@@ -96,13 +97,17 @@ describe('the Pick\'em sheet', () => {
   beforeEach(() => { clearDraft(KEY); clearDraft(SHARED_KEY); localStorage.clear(); submitNFLPicks.mockClear(); toastInfo.mockClear(); });
   afterEach(cleanup);
 
-  const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn(), sheetPool = pool, sheetGames = games) => {
+  const offer = () => screen.queryByRole('button', { name: 'Use these picks' });
+  const acceptOffer = () => { const b = offer(); if (b) fireEvent.click(b); };
+  const sheet = async (linkFill: string | null, entry: unknown, onUsed = vi.fn(), sheetPool = pool, sheetGames = games, accept = true) => {
     const { PickemPickEntry } = await import('../components/NFLPoolDashboard/PickemPickEntry');
     const el = (e: unknown, fill: string | null, gamesNow = sheetGames) => (
       <PickemPickEntry pool={sheetPool} user={{ id: 'u1' } as User} week={15} games={gamesNow} entry={e}
         isWeekLocked={false} linkFill={fill} onLinkFillUsed={onUsed} />
     );
     const view = render(el(entry, linkFill));
+    // The member's own tap. Without it a link changes nothing (see the offer tests).
+    if (accept) acceptOffer();
     return { onUsed, rerender: (e: unknown, fill: string | null, gamesNow?: NFLGame[]) => view.rerender(el(e, fill, gamesNow)) };
   };
 
@@ -116,6 +121,31 @@ describe('the Pick\'em sheet', () => {
     expect(onUsed).toHaveBeenCalledTimes(1);
     expect(toastInfo).toHaveBeenLastCalledWith('Filled 1 pick from your link. 1 could not be used. Nothing is saved until you submit.');
     expect(submitNFLPicks).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing when the link is opened: the picks wait for the member', async () => {
+    const entry = { picks: { [games[1].id]: 'SEA' }, confidence: { [games[1].id]: 15 } };
+    const { onUsed } = await sheet('401873121.SF.16_401873122.PHI.15', entry, vi.fn(), pool, games, false);
+    flushDrafts();
+    expect(onUsed).toHaveBeenCalledTimes(1); // the picks leave the address at once
+    expect(loadDraft(KEY)).toBeNull();
+    expect(screen.getByRole('region', { name: 'Picks from a link' }).textContent).toContain('2 picks: SF, PHI.');
+    expect(toastInfo).not.toHaveBeenCalledWith(expect.stringContaining('Filled'));
+    acceptOffer();
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'PHI' } });
+    expect(offer()).toBeNull();
+    expect(submitNFLPicks).not.toHaveBeenCalled();
+  });
+
+  it('drops the link for good when the member ignores it', async () => {
+    const entry = { picks: { [games[1].id]: 'SEA' }, confidence: {} };
+    const { rerender } = await sheet('401873121.SF_401873122.PHI', entry, vi.fn(), pool, games, false);
+    fireEvent.click(screen.getByRole('button', { name: 'Ignore' }));
+    rerender(entry, null);
+    flushDrafts();
+    expect(offer()).toBeNull();
+    expect(loadDraft(KEY)).toBeNull();
+    expect(toastInfo).not.toHaveBeenCalled();
   });
 
   it('survives a second entry snapshot that lands straight after the fill', async () => {
@@ -176,6 +206,7 @@ describe('the Pick\'em sheet', () => {
     expect(onUsed).not.toHaveBeenCalled();
     rerender(null, '401873121.SF', spread(true));
     expect(onUsed).toHaveBeenCalledTimes(1);
+    acceptOffer();
     expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF' } });
   });
 

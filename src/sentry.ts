@@ -58,6 +58,31 @@ export const SENTRY_IGNORE_ERRORS: RegExp[] = [
 ];
 
 /**
+ * A pick link (`?fill=`, utils/pickFill) carries a member's unsubmitted picks,
+ * and the browser SDK copies the page address into every event, breadcrumb and
+ * trace. The picks are replaced before anything leaves the browser; the rest of
+ * the address stays, so the report still says which page it was.
+ */
+const PICK_LINK_RE = /([?&]fill=)[^&#\s"']*/g;
+
+export function scrubPickLink(text: string): string {
+    return text.includes('fill=') ? text.replace(PICK_LINK_RE, '$1[redacted]') : text;
+}
+
+/** `scrubPickLink` over every string of a Sentry event or breadcrumb, in place. */
+export function scrubPickLinks<T>(value: T, depth = 0): T {
+    if (typeof value === 'string') return scrubPickLink(value) as unknown as T;
+    if (value === null || typeof value !== 'object' || depth > 8) return value;
+    const bag = value as Record<string, unknown>;
+    for (const key of Object.keys(bag)) {
+        const v = bag[key];
+        if (typeof v === 'string') { if (v.includes('fill=')) bag[key] = scrubPickLink(v); }
+        else if (v && typeof v === 'object') scrubPickLinks(v, depth + 1);
+    }
+    return value;
+}
+
+/**
  * True once Sentry.init() has actually run. NOT the same as "a DSN is set":
  * initSentry() dynamically imports a ~40kb chunk, so there is a real window
  * after page load where the DSN is configured and Sentry's GlobalHandlers
@@ -86,6 +111,9 @@ export async function initSentry(): Promise<void> {
         dsn: import.meta.env.VITE_SENTRY_DSN,
         environment: isDev ? 'development' : 'production',
         ignoreErrors: SENTRY_IGNORE_ERRORS,
+        beforeSend: (event) => scrubPickLinks(event),
+        beforeSendTransaction: (event) => scrubPickLinks(event),
+        beforeBreadcrumb: (breadcrumb) => scrubPickLinks(breadcrumb),
         integrations: [
             Sentry.browserTracingIntegration(),
             Sentry.replayIntegration({
