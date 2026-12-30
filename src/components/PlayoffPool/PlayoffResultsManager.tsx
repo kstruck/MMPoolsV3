@@ -8,7 +8,6 @@ import { functions, db } from '../../firebase'; // Adjust import if needed
 import { doc, getDoc } from 'firebase/firestore';
 import { Save, Trophy } from 'lucide-react';
 import { useToast } from '../ui/Toast';
-import { getUserMessage } from '../../utils/errorMessages';
 import { Button } from '../ui';
 
 interface PlayoffResultsManagerProps {
@@ -23,17 +22,21 @@ const MAX_TOTAL = 500;
  * What the total box says, checked before a save. `send` is the total to send,
  * or undefined to send none: the server then keeps the stored one, which the
  * score feed may have changed since this screen loaded.
+ *
+ * `unsure`: a save on this screen failed. The server stores the results BEFORE
+ * it copies them to the pools, so a failed save may have stored them, and
+ * `stored` can no longer be trusted. What the box says is then always sent.
  */
-function readTotal(text: string, stored: number | null): { send?: number; error?: string } {
+function readTotal(text: string, stored: number | null, unsure: boolean): { send?: number; error?: string } {
     const typed = text.trim();
     if (typed === '') {
-        return stored === null ? {} : { error: `Type the Super Bowl total points. The saved total is ${stored}, and an empty box does not remove it.` };
+        return stored === null ? {} : { error: `Type the Super Bowl total points. A total of ${stored} may already be saved, and an empty box does not remove it.` };
     }
     if (!/^\d{1,3}$/.test(typed) || Number(typed) > MAX_TOTAL) {
         return { error: `The Super Bowl total points must be a whole number from 0 to ${MAX_TOTAL}.` };
     }
     const total = Number(typed);
-    return total === stored ? {} : { send: total };
+    return total === stored && !unsure ? {} : { send: total };
 }
 
 export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ teams, onClose }) => {
@@ -55,6 +58,7 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
     const [storedTotal, setStoredTotal] = useState<number | null>(null);
     const [totalText, setTotalText] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [saveUnsure, setSaveUnsure] = useState(false);
 
     const [isLoading, setIsLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -111,7 +115,7 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
 
     const handleSave = async () => {
         // With no Super Bowl winner the server stores no total, so none is checked or sent.
-        const total = superBowlPicked ? readTotal(totalText, storedTotal) : {};
+        const total = superBowlPicked ? readTotal(totalText, storedTotal, saveUnsure) : {};
         if (total.error) {
             setError(total.error);
             return;
@@ -126,7 +130,9 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
             setTimeout(onClose, 1500);
         } catch (error) {
             logger.error(error);
-            setError(getUserMessage(error, 'The results were not saved. Try again.'));
+            setSaveUnsure(true);
+            if (total.send !== undefined) setStoredTotal(total.send);
+            setError('The save did not finish. Some pools may not have these results yet. Press Update All Pools again.');
         } finally {
             setIsSaving(false);
         }
@@ -159,7 +165,8 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
             setTimeout(onClose, 1500);
         } catch (error) {
             logger.error(error);
-            setError(getUserMessage(error, 'The results were not reset. Try again.'));
+            setSaveUnsure(true);
+            setError('The reset did not finish. Some pools may still have the old results. Press Reset All Results again.');
         } finally {
             setIsSaving(false);
         }
@@ -175,7 +182,7 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
     if (isLoading) return <OverlayRoot id="playoff-results-loading" dialog={false} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 text-white font-display font-bold uppercase">Loading Global Results...</OverlayRoot>;
 
     if (loadFailed) return (
-        <OverlayRoot id="playoff-results-manager" label="Manage global playoff results" onEscape={onClose} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+        <OverlayRoot id="playoff-results-load-failed" label="Manage global playoff results" onEscape={onClose} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
             <div className="bg-card rounded-xl border border-line shadow-panel max-w-md w-full p-6 space-y-4">
                 <p role="alert" className="font-body text-[color:var(--text)]">The saved playoff results did not load. Nothing was changed. Close this and open it again.</p>
                 <Button size="sm" onClick={onClose}>Close</Button>

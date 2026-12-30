@@ -65,7 +65,7 @@ describe('PlayoffResultsManager: the Super Bowl total', () => {
     stored({ superBowlTotal: 42 });
     fireEvent.change(await open(), { target: { value: '' } });
     press();
-    expect((await screen.findByRole('alert')).textContent).toContain('The saved total is 42');
+    expect((await screen.findByRole('alert')).textContent).toContain('A total of 42 may already be saved');
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -90,7 +90,32 @@ describe('PlayoffResultsManager: the Super Bowl total', () => {
     save.mockRejectedValue(new Error('x'));
     await open();
     press();
-    expect((await screen.findByRole('alert')).textContent).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toContain('did not finish');
+  });
+
+  it('after a failed save, sends the total even when it is back at the loaded one: the server may hold the other', async () => {
+    stored({ superBowlTotal: 42 });
+    save.mockRejectedValueOnce(new Error('one pool failed'));
+    const box = await open();
+    fireEvent.change(box, { target: { value: '44' } });
+    press();
+    await screen.findByText(/did not finish/);
+    fireEvent.change(box, { target: { value: '42' } });
+    press();
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ results: RESULTS, superBowlTotal: 42 }));
+  });
+
+  it('after a failed save, an emptied box is refused: that total may be stored', async () => {
+    stored({});
+    save.mockRejectedValueOnce(new Error('one pool failed'));
+    const box = await open();
+    fireEvent.change(box, { target: { value: '44' } });
+    press();
+    await screen.findByText(/did not finish/);
+    fireEvent.change(box, { target: { value: '' } });
+    press();
+    await screen.findByText(/A total of 44 may already be saved/);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('offers no form when the stored results did not load: a save would remove them', async () => {

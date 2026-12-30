@@ -151,3 +151,9 @@ named in the PR body.
 | 1 | HIGH | A failed first read opens the form empty. A save then overwrites the stored winners and removes the total. | ACCEPTED. The form is not shown after a failed read (rule 7). The fault is older than this plan. |
 | 2 | MEDIUM | Empty the box, then remove the Super Bowl winner: the box is off and still blocks the save. | ACCEPTED. The total is checked and sent only while a winner is picked. |
 | 3 | LOW | The sweep left out `poolOps.ts`, which removes a client-sent total at creation. | ACCEPTED. Row added; no code change. |
+
+### Code round 1
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | The server stores the results before it copies them to the pools, so a save that fails can still have stored the total. The screen compared a retry with the old total and could leave the wrong one in place. | ACCEPTED. After a failed save the total in the box is always sent, and the message says that the save did not finish. Two tests. |
