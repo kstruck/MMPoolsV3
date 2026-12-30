@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { applyPickFill, parsePickFill } from '../utils/pickFill';
-import { loadDraft } from '../utils/draftStore';
+import { flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
 import type { NFLGame, Pool, User } from '../types';
 
 const submitNFLPicks = vi.fn();
@@ -122,6 +122,17 @@ describe('the Pick\'em sheet', () => {
     rerender({ picks: {}, confidence: {} }, null);
     expect(toastInfo).toHaveBeenLastCalledWith('Restored your unsubmitted picks from last time — submit to lock them in.');
     expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF' } });
+  });
+
+  it('keeps the unsubmitted picks already on the sheet when another link is opened', async () => {
+    saveDraft(KEY, { picks: { [games[1].id]: 'SEA' }, confidence: { [games[1].id]: 15 }, tiebreakerPrediction: 51 });
+    flushDrafts();
+    await sheet('401873121.SF.14', null);
+    expect(loadDraft(KEY)).toEqual({
+      picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' },
+      confidence: { [games[0].id]: 14, [games[1].id]: 15 },
+      tiebreakerPrediction: 51,
+    });
   });
 
   it('changes nothing for a broken link, and nothing without one', async () => {

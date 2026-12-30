@@ -462,7 +462,9 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('That pick link could not be read. Make your picks below.');
       return;
     }
-    flushDrafts();
+    // Do not flush before this read. On the render that restores a stored draft,
+    // the persist effect above has just queued the sheet as it was BEFORE the
+    // restore (empty); a flush would write that over the member's unsubmitted picks.
     const base: PickemDraft = loadDraft<PickemDraft>(draftKey) ?? {
       picks: entry?.picks ?? {},
       confidence: entry?.confidence ?? {},
