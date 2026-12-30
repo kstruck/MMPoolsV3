@@ -285,7 +285,12 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
     pool.type === 'NFL_PICKEM' ? searchParams.get('fill') : null, pool.id, user?.id,
     async (poolId, uid) => {
       flushDrafts(); // the sheet has just left the page; keep its last half second of edits
-      const rows = await dbService.fetchMyNFLEntriesFromServer(poolId, uid);
+      const [rows] = await Promise.all([
+        dbService.fetchMyNFLEntriesFromServer(poolId, uid),
+        // The games subscription above was opened first, so a link is never
+        // judged against this device's old copy of the week.
+        dbService.confirmNFLGames(castPool.season),
+      ]);
       // Put the server's rows on the sheet BEFORE the link is let through: the
       // subscription may still hold this device's cached copy. Never over
       // another pool or account the viewer has moved to meanwhile.

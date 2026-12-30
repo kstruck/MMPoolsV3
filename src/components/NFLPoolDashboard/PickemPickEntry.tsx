@@ -40,6 +40,19 @@ const sameSheet = (a: PickemDraft, b: PickemDraft): boolean => {
   return flat(a) === flat(b);
 };
 
+/**
+ * Drafts carry the account that made them. The key names only the pool, week and
+ * entry, so on a shared browser one member's unsent picks would otherwise open on
+ * another member's sheet. A draft stored before this had no owner; it is kept.
+ */
+const loadOwnDraft = (key: string, uid: string): PickemDraft | null => {
+  const stored = loadDraft<PickemDraft & { uid?: string }>(key);
+  if (!stored) return null;
+  const { uid: owner, ...draft } = stored;
+  return owner === undefined || owner === uid ? draft : null;
+};
+const saveOwnDraft = (key: string, uid: string, draft: PickemDraft) => saveDraft(key, { ...draft, uid });
+
 interface PickemPickEntryProps {
   pool: Pool;
   user: User;
@@ -81,6 +94,7 @@ interface PickemPickEntryProps {
 
 export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   pool,
+  user,
   week,
   games,
   seasonGames,
@@ -169,7 +183,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
       : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
 
-    const draft = loadDraft<PickemDraft>(draftKey);
+    const draft = loadOwnDraft(draftKey, user.id);
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
       setPicks(draft.picks);
       setConfidence(draft.confidence);
@@ -183,13 +197,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       setTiebreakerPrediction(base.tiebreakerPrediction);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry, week, draftKey]);
+  }, [entry, week, draftKey, user.id]);
 
   // Persist edits so a closed tab never loses work
   useEffect(() => {
     if (!dirtyRef.current || isWeekLocked) return;
-    saveDraft<PickemDraft>(draftKey, { picks, confidence, tiebreakerPrediction });
-  }, [picks, confidence, tiebreakerPrediction, draftKey, isWeekLocked]);
+    saveOwnDraft(draftKey, user.id, { picks, confidence, tiebreakerPrediction });
+  }, [picks, confidence, tiebreakerPrediction, draftKey, isWeekLocked, user.id]);
 
   // The confidence range is computed below `isGameLocked` (it depends on it):
   // `confidenceSlate` / `availableConfidenceValues`.
@@ -479,7 +493,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       confidence: entry?.confidence ?? {},
       tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
     };
-    const base = loadDraft<PickemDraft>(draftKey) ?? saved;
+    const base = loadOwnDraft(draftKey, user.id) ?? saved;
     const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
@@ -497,7 +511,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       return;
     }
     dirtyRef.current = true;
-    saveDraft<PickemDraft>(draftKey, filled);
+    saveOwnDraft(draftKey, user.id, filled);
     flushDrafts();
     toast.info(
       `Filled ${result.filled} ${result.filled === 1 ? 'pick' : 'picks'} from your link.`

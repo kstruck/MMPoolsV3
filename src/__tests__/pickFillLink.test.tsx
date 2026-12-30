@@ -132,7 +132,15 @@ describe('the Pick\'em sheet', () => {
       picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' },
       confidence: { [games[0].id]: 14, [games[1].id]: 15 },
       tiebreakerPrediction: 51,
+      uid: 'u1',
     });
+  });
+
+  it('never opens or fills over a draft that another account left in this browser', async () => {
+    saveDraft(KEY, { picks: { [games[1].id]: 'SEA' }, confidence: {}, tiebreakerPrediction: 51, uid: 'somebody-else' });
+    flushDrafts();
+    await sheet('401873121.SF', { picks: { [games[1].id]: 'PHI' }, confidence: {} });
+    expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'PHI' }, tiebreakerPrediction: 40, uid: 'u1' });
   });
 
   it('stores no draft when the link only repeats saved picks', async () => {

@@ -2721,6 +2721,16 @@ export const dbService = {
     },
 
     /**
+     * Resolves once the SERVER has answered `subscribeToNFLGames`' query. For a
+     * page that already holds that subscription: Firestore serves both from one
+     * view, in the order they were opened, so the subscription has the server's
+     * games by then. Rejects when the server cannot be reached.
+     */
+    confirmNFLGames: async (season: string): Promise<void> => {
+        await getDocsFromServer(query(collection(db, "nfl_games"), where("season", "==", String(season))));
+    },
+
+    /**
      * `subscribeToMyNFLEntries`' rows, read once and from the SERVER, never from
      * this device's cache. Rejects when the server cannot be reached.
      */
@@ -2729,8 +2739,10 @@ export const dbService = {
         const rows = snap.docs.map(d => ({ ...d.data(), id: d.id }) as Record<string, unknown> & { id: string });
         if (rows.some(r => r.id === uid)) return rows;
         // Entry #1 with no `ownerUid`: see the same probe in the subscription above.
-        // A refused read is the normal answer for a member who has no entry.
-        const legacy = await getDocFromServer(doc(db, 'pools', poolId, 'entries', uid)).catch(() => null);
+        // A refused read is the normal answer for a member who has no entry; any
+        // other failure is a failure, not a missing entry.
+        const legacy = await getDocFromServer(doc(db, 'pools', poolId, 'entries', uid))
+            .catch((error: { code?: string }) => { if (error?.code === 'permission-denied') return null; throw error; });
         const data = legacy?.exists() ? (legacy.data() as Record<string, unknown>) : null;
         return data && data.ownerUid === undefined ? [{ ...data, id: uid }, ...rows] : rows;
     },
