@@ -156,4 +156,11 @@ named in the PR body.
 
 | # | Severity | Finding | Verdict |
 |---|---|---|---|
-| 1 | P2 | The server stores the results before it copies them to the pools, so a save that fails can still have stored the total. The screen compared a retry with the old total and could leave the wrong one in place. | ACCEPTED. After a failed save the total in the box is always sent, and the message says that the save did not finish. Two tests. |
+| 1 | P2 | The server stores the results before it copies them to the pools, so a save that fails can still have stored the total. The screen compared a retry with the old total and could leave the wrong one in place. | ACCEPTED. First fix (always send the total after a failed save) was replaced in round 2. |
+
+### Code round 2
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | With the round 1 fix, a retry of a save that never touched the total could put the loaded total back over a newer one from the feed. | ACCEPTED. The retry logic is removed. A failed save replaces the form with a message; opening it again reads what is stored. |
+| 2 | P2 | After a good save the form stayed usable for 1.5 seconds with the old total as its baseline. | ACCEPTED. It closes at once, with a toast. |

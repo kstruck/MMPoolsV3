@@ -6,10 +6,11 @@ import { playoffSeasonFor } from '@shared/playoffRules';
 
 const save = vi.fn();
 const getDoc = vi.fn();
+const onClose = vi.fn();
 vi.mock('../../firebase', () => ({ functions: {}, db: {} }));
 vi.mock('firebase/functions', () => ({ httpsCallable: () => save }));
 vi.mock('firebase/firestore', () => ({ doc: () => ({}), getDoc: () => getDoc() }));
-vi.mock('../ui/Toast', () => ({ useToast: () => ({ confirm: async () => true }) }));
+vi.mock('../ui/Toast', () => ({ useToast: () => ({ confirm: async () => true, success: vi.fn() }) }));
 vi.mock('../../utils/logger', () => ({ logger: { error: vi.fn() } }));
 
 import { PlayoffResultsManager } from './PlayoffResultsManager';
@@ -21,13 +22,13 @@ const stored = (extra: object) => {
   getDoc.mockResolvedValue({ exists: () => true, data: () => data });
 };
 const open = async () => {
-  render(<PlayoffResultsManager teams={teams} onClose={() => {}} />);
+  render(<PlayoffResultsManager teams={teams} onClose={onClose} />);
   return (await screen.findByLabelText('Super Bowl total points')) as HTMLInputElement;
 };
 const press = () => fireEvent.click(screen.getByRole('button', { name: /Update All Pools/ }));
 
 describe('PlayoffResultsManager: the Super Bowl total', () => {
-  beforeEach(() => { save.mockReset().mockResolvedValue({}); getDoc.mockReset(); });
+  beforeEach(() => { save.mockReset().mockResolvedValue({}); getDoc.mockReset(); onClose.mockReset(); });
   afterEach(cleanup);
 
   it('sends a typed total with the winners', async () => {
@@ -65,7 +66,7 @@ describe('PlayoffResultsManager: the Super Bowl total', () => {
     stored({ superBowlTotal: 42 });
     fireEvent.change(await open(), { target: { value: '' } });
     press();
-    expect((await screen.findByRole('alert')).textContent).toContain('A total of 42 may already be saved');
+    expect((await screen.findByRole('alert')).textContent).toContain('The saved total is 42');
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -85,37 +86,21 @@ describe('PlayoffResultsManager: the Super Bowl total', () => {
     expect((await open()).value).toBe('');
   });
 
-  it('says so when the save fails', async () => {
-    stored({});
-    save.mockRejectedValue(new Error('x'));
-    await open();
+  it('closes at once after a save, so a second save cannot start from the old total', async () => {
+    stored({ superBowlTotal: 42 });
+    fireEvent.change(await open(), { target: { value: '44' } });
+    press();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('a save that fails takes the form away: the server may have stored it, so the results must be read again', async () => {
+    stored({ superBowlTotal: 42 });
+    save.mockRejectedValue(new Error('one pool failed'));
+    fireEvent.change(await open(), { target: { value: '44' } });
     press();
     expect((await screen.findByRole('alert')).textContent).toContain('did not finish');
-  });
-
-  it('after a failed save, sends the total even when it is back at the loaded one: the server may hold the other', async () => {
-    stored({ superBowlTotal: 42 });
-    save.mockRejectedValueOnce(new Error('one pool failed'));
-    const box = await open();
-    fireEvent.change(box, { target: { value: '44' } });
-    press();
-    await screen.findByText(/did not finish/);
-    fireEvent.change(box, { target: { value: '42' } });
-    press();
-    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ results: RESULTS, superBowlTotal: 42 }));
-  });
-
-  it('after a failed save, an emptied box is refused: that total may be stored', async () => {
-    stored({});
-    save.mockRejectedValueOnce(new Error('one pool failed'));
-    const box = await open();
-    fireEvent.change(box, { target: { value: '44' } });
-    press();
-    await screen.findByText(/did not finish/);
-    fireEvent.change(box, { target: { value: '' } });
-    press();
-    await screen.findByText(/A total of 44 may already be saved/);
-    expect(save).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Update All Pools/ })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('offers no form when the stored results did not load: a save would remove them', async () => {

@@ -203,8 +203,9 @@ rules change, so no functions deploy; `www` is rebuilt.
    server keeps the stored total and the admin would believe it was removed.
    Rules 3 to 5 apply only while a Super Bowl winner is picked. With none, no
    total is checked or sent, and the server clears the stored one.
-6. A save that fails shows a message. Today it is only logged, so a total that
-   was not saved would look saved.
+6. A save that fails replaces the form with a message. The server stores the
+   results before it copies them to the pools, so only a fresh read shows what
+   was stored. A save that works closes the screen at once.
 7. A read of the stored results that fails shows a message in place of the
    form. Before, the form opened empty, and a save then removed every stored
    winner and the total.
