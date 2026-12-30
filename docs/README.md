@@ -29,7 +29,7 @@ line means something was dropped at the root instead of filed below.
 | `decisions/` | `DECISION-LOG.md` and the standalone `DECISION-*.md` records. | Append-only. |
 | `adr/` | Architecture decision records, numbered. | Append-only; mark superseded, never delete. |
 | `archive/` | Shipped plans, consumed session docs (`MORNING-*`), audits, checklists. **Nothing here is a source of current state.** `archive/README.md` has the criterion and the guard. | Permanent. Deletions are recorded in `archive/deleted-docs.txt`. |
-| loose files | Evergreen subsystem references (`NFL_POOLS_README.md`, `bracket-pool-architecture.md`, `help-voice.md`, `UI-REVAMP-GUIDE.md`, `annual-bracket-setup-runbook.md`, `nfl-spreads-runbook.md`, `wizard-unification/`). | Living; cited by full path from code and skills, so they stay put. |
+| loose files | Evergreen subsystem references (`NFL_POOLS_README.md`, `bracket-pool-architecture.md`, `help-voice.md`, `UI-REVAMP-GUIDE.md`, `annual-bracket-setup-runbook.md`, `nfl-spreads-runbook.md`, `user-flows.md` (what a person can do in a pool, and which browser test does it), `wizard-unification/`). | Living; cited by full path from code and skills, so they stay put. |
 
 ## Citing a document
 
