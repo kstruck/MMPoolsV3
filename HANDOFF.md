@@ -214,8 +214,11 @@
 > | #749, #870, #875, #857 | The `mmp-pool-admin` skill; private P03–P26 reviews; codex on the Windows box runs `gpt-5.6-terra`; the `AGENTS.md` restructure (box below) | docs only | nothing to deploy |
 >
 > **To re-measure `www` instead of relying on the report:** the live site
-> serves `/printable-football-squares/` (added by #869, the last frontend
-> merge in this table) only after a Coolify rebuild that includes it.
+> serves `/printable-football-squares/` (added by #869) only after a Coolify
+> rebuild that includes #869. That route proves nothing about #876, which
+> merged later, or about #879, which published the generator at
+> `/football-squares-generator/` after this table ends. Check that second
+> address for those two.
 >
 > **No second reviewer saw any pull request in this table.** Greptile was
 > paused with no credits at the time; it reviews again since 2026-12-25
