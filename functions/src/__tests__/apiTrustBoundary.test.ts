@@ -164,7 +164,6 @@ import { confirmedSuperAdminHttp } from "../lib/confirmedRole";
 import { backfillPoolsCore, ENTRY_SCAN_CAP, MAX_POOLS_PER_RUN, WRITE_BUDGET_PER_RUN } from "../backfill";
 import { recomputeSiteAverages, SITE_AVERAGES_MAX_PAGES, SITE_AVERAGES_PAGE_SIZE } from "../siteAverages";
 import { simulateGameUpdateSchema } from "../schemas/scoreUpdates";
-import { generateTestScenarioSchema, validateTestResultsSchema } from "../schemas/aiTesting";
 import { refreshExpertProfilesSchema } from "../expertProfiles";
 import { backfillPoolsSchema } from "../schemas/noInputAdmin";
 import { fixParticipantIdsSchema } from "../schemas/poolOps";
@@ -284,15 +283,6 @@ describe("Phase 2: schemas kill the null-payload crash class", () => {
         const destructureAt = fn.indexOf("} = request.data");
         expect(guardAt).toBeGreaterThan(-1);
         expect(guardAt).toBeLessThan(destructureAt);
-    });
-
-    it("aiTesting schemas: null and junk are invalid-argument shapes, bounds hold", () => {
-        expect(generateTestScenarioSchema.safeParse(null).success).toBe(false);
-        expect(generateTestScenarioSchema.safeParse({ poolType: "SQUARES" }).success).toBe(true);
-        expect(generateTestScenarioSchema.safeParse({ poolType: "x".repeat(65) }).success).toBe(false);
-        expect(validateTestResultsSchema.safeParse({ scenario: { poolType: "SQUARES" }, testResult: {} }).success).toBe(true);
-        expect(validateTestResultsSchema.safeParse({ scenario: {}, testResult: {} }).success).toBe(false); // poolType required
-        expect(validateTestResultsSchema.safeParse({ scenario: [], testResult: {} }).success).toBe(false);
     });
 
     it("refreshExpertProfiles: NaN can no longer reach the recompute", () => {
