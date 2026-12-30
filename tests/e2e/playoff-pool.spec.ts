@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
+import { registerFreshUser, promoteToSuperAdmin, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
  * A PLAYOFF CHALLENGE POOL, FROM THE WIZARD TO THE SUPER BOWL — in a real
@@ -98,15 +98,14 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
   test('create before the field is known → field arrives → rank → private → pay → lock → score', async ({ browser }) => {
     test.setTimeout(360_000);
 
-    // ---- The commissioner. Creation is closed to members until
-    //      PLAYOFF_CREATION_OPEN is true, so they create as a super admin and
-    //      are then put back to a plain member: every commissioner step below
-    //      is done with the rights a real commissioner has.
+    // ---- The commissioner is a plain member from the first click: they find
+    //      the format in the pool picker and create it with a member's rights.
     const ownerEmail = `e2e-po-owner-${RUN_ID}@example.com`;
     const owner = await newVisitor(browser);
     await registerFreshUser(owner, ownerEmail);
-    await becomeSuperAdmin(owner, ownerEmail);
-    await owner.goto('/create/playoff');
+    await owner.goto('/create-pool');
+    await owner.getByRole('button', { name: /Setup Playoff Challenge/ }).click();
+    await owner.waitForURL(/\/create\/playoff/);
     await owner.locator('#name').fill('Road to the Super Bowl');
     await next(owner);
 
@@ -136,10 +135,6 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     expect((pool.settings as { scoring: { roundMultipliers: unknown } }).scoring.roundMultipliers)
       .toEqual({ WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 });
     expect(pool.picksRevealed).toBe(false);
-
-    await setUserRole(ownerEmail, 'MEMBER');
-    await owner.goto(`/pool/${poolId}`);
-    await owner.reload();
 
     // ---- A pool sold before the field is known says so, and offers no form.
     await expect(owner.getByText('Picks open when the playoff field is set')).toBeVisible({ timeout: 20_000 });

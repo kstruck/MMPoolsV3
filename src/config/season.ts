@@ -36,17 +36,20 @@ export const SQUARES_CREATION_OPEN = true;
 /**
  * PLAYOFF CHALLENGE POOL CREATION (PLAN-PLAYOFF-CHALLENGE-READY C2).
  *
- * `false` until Kevin opens it. Before this switch the pool picker showed a
+ * `true` opens it to every member who can create a pool. Before this switch
+ * the pool picker showed a
  * card that was a plain `<div>` reading "Opens December 2026", while the
  * `/create/playoff` route behind it was open to anyone who typed the address.
  * Now the card and the route read this one switch.
  *
- * BEFORE SETTING IT TO `true`, all three must be done:
- *   1. The server half (PR #828) is deployed: functions, then rules.
- *   2. Super-Admin has saved the Playoff Challenge Configuration for this
- *      season with the new `www`. Until then a new pool gets no teams, and
- *      picks stay closed.
- *   3. `system/config.poolTypeFlags.NFL_PLAYOFFS` is not `false`.
+ * IT NEEDS, while it is `true`:
+ *   1. The server half (PR #828) deployed: functions, then rules.
+ *   2. `system/config.poolTypeFlags.NFL_PLAYOFFS` not `false`.
+ *
+ * It does NOT need the playoff field. A pool made before Super-Admin saves the
+ * Playoff Challenge Configuration gets no teams and takes no picks; its page
+ * says so. Saving the configuration sends the teams to every pool of the
+ * season (`onPlayoffConfigUpdate`; `tests/e2e/playoff-pool.spec.ts`).
  *
  * While `false`, a SUPER_ADMIN can still create one (`canAccessPlayoffCreation`
  * in `utils/auth.ts`), so the whole flow can be tested before it is sold.

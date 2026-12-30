@@ -14,8 +14,7 @@ Super Bowl.
 
 | Who | Flow | Where | Browser test |
 |---|---|---|---|
-| Commissioner | Create the pool before the field is known | `/create/playoff` | yes, as a super admin: `PLAYOFF_CREATION_OPEN` is `false` |
-| Commissioner | Create the pool as a plain member | `/create/playoff` | **no**, add it when the switch opens |
+| Commissioner | Create the pool as a plain member, before the field is known | `/create-pool`, then `/create/playoff` | yes |
 | Visitor | Is asked to sign in | `/pool/:id` | yes |
 | Player | Sees "Picks open when the playoff field is set" | `/pool/:id` | yes |
 | Super admin | Enters 14 teams; they reach a pool that already exists | Super Admin, Pools, Playoffs | yes |

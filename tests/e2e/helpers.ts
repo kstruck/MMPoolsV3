@@ -200,13 +200,6 @@ export async function deleteDoc(path: string): Promise<void> {
   if (!res.ok && res.status !== 404) throw new Error(`deleteDoc ${path}: ${res.status}`);
 }
 
-/** Set a user's stored role on the emulator, for example to put a promoted test user back to MEMBER. */
-export async function setUserRole(email: string, role: string): Promise<void> {
-  const uid = await findUserDocByEmail(email);
-  if (!uid) throw new Error(`setUserRole: no users/{uid} doc found for ${email}`);
-  await patchDoc(`users/${uid}`, { role: { stringValue: role } }, ['role']);
-}
-
 /** Polls until `read` returns something `ok` accepts; returns it. For writes that land a beat after a click. */
 export async function eventually<T>(read: () => Promise<T>, ok: (v: T) => boolean, what: string, timeoutMs = 15_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;
