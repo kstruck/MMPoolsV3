@@ -191,7 +191,7 @@
 >
 > Greptile reviewed none of these; it is paused with no credits.
 
-> ## 🟢 2026-12-14 — **CATCH-UP: EVERYTHING MERGED 2026-12-09 → 2026-12-14 IS LISTED HERE. FUNCTIONS, RULES AND `www` ARE ALL DEPLOYED, BY KEVIN'S REPORT.**
+> ## 🟢 2026-12-14 — **CATCH-UP: EVERYTHING MERGED 2026-12-09 → 2026-12-14 IS LISTED HERE. FUNCTIONS, RULES AND `www` ARE DEPLOYED BY KEVIN'S REPORT, EXCEPT #851, #853 AND #876: NO DEPLOY OF THOSE THREE IS CONFIRMED HERE.**
 >
 > The next box down (2026-12-13) also records #857, #859, #864, #869, #870 and
 > #875. Merge state is read from `git log origin/main` on 2026-12-14. Deploy
