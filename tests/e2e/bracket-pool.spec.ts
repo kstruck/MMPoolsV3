@@ -121,7 +121,7 @@ function regionRounds(region: Region, nine: boolean): Round[] {
   ];
 }
 const finalRounds = (champion: Region): Round[] => [
-  [{ slot: 'R5-FF-1', winner: team('East', 1) }, { slot: 'R5-FF-2', winner: team('South', 1) }],
+  [{ slot: 'R5-FF-1', winner: team('East', 1) }, { slot: 'R5-FF-2', winner: team(champion === 'Midwest' ? 'Midwest' : 'South', 1) }],
   [{ slot: 'R6-CHAMP-1', winner: team(champion, 1) }],
 ];
 const toPicks = (rounds: Round[]) => Object.fromEntries(rounds.flat().map((g) => [g.slot, g.winner]));
@@ -355,11 +355,11 @@ test.describe('a March Madness pool', () => {
       for (const g of regionRounds(r, true).flat()) await tapTeam(bob, g.winner);
     }
     await button(bob, /^Final Four/).click();
-    for (const g of finalRounds('East').flat()) await tapTeam(bob, g.winner);
+    for (const g of finalRounds('Midwest').flat()) await tapTeam(bob, g.winner);
     await tiebreaker(bob).fill('130');
     await submit(bob);
     const bobIn = await eventually(async () => (await readEntries(poolId))['Bob Bracket'], (e) => e.status === 'SUBMITTED', 'Bob is in');
-    expect(bobIn.picks).toEqual(fullBracket(true, 'East'));
+    expect(bobIn.picks).toEqual(fullBracket(true, 'Midwest'));
 
     // ---- Carol picks the same as Alice, with a closer tiebreaker.
     const carol = await newVisitor(browser);
@@ -407,13 +407,19 @@ test.describe('a March Madness pool', () => {
     await expect(standingsRow(alice, 'Bob Bracket')).toContainText(/320\s*1920/);
     await expect(standingsRow(alice, 'Alice Bracket')).toContainText(/310\s*1910/);
 
-    // ---- The rest. Alice and Carol: 310 + 320 + 320 + 320 + 320 + 320 = 1910.
-    //      Bob had the wrong champion: 320 x 5 = 1600. The final was 70 to 64,
-    //      134 in all: Carol said 135 and Alice said 140, so Carol is first.
+    // ---- Up to the final. Bob's champion, Midwest 1, is out in round 5, so the
+    //      320 points for his last pick are gone too: 320 x 4 + 160 = 1440, and
+    //      no more is possible. Alice and Carol: 310 + 320 x 4 = 1590.
+    await playThrough(owner, 5, tournament);
+    await eventually(() => scoresOf(poolId), (s) => s.Alice[0] === 1590, 'round 5 is scored');
+    expect(await scoresOf(poolId)).toEqual({ Alice: [1590, 1910, 1], Bob: [1440, 1440, 3], Carol: [1590, 1910, 1] });
+
+    // ---- The final: 1590 + 320 = 1910. It was 70 to 64, 134 in all. Carol
+    //      said 135 and Alice said 140, so Carol is first.
     await playThrough(owner, 6, tournament);
     await eventually(() => scoresOf(poolId), (s) => s.Alice[0] === 1910, 'the last game is scored');
     expect(tournament.games['R6-CHAMP-1'].homeScore + tournament.games['R6-CHAMP-1'].awayScore).toBe(FINAL_TOTAL);
-    expect(await scoresOf(poolId)).toEqual({ Alice: [1910, 1910, 2], Bob: [1600, 1600, 3], Carol: [1910, 1910, 1] });
+    expect(await scoresOf(poolId)).toEqual({ Alice: [1910, 1910, 2], Bob: [1440, 1440, 3], Carol: [1910, 1910, 1] });
     await carol.goto(`/pool/${poolId}?tab=standings`);
     await expect(carol.getByText('🏆 Champion', { exact: true })).toBeVisible();
     await expect(carol.getByRole('heading', { name: 'Carol Bracket' })).toBeVisible();
