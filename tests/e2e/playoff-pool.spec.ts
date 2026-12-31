@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
+import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
  * A PLAYOFF CHALLENGE POOL, FROM THE WIZARD TO THE SUPER BOWL — in a real
@@ -110,12 +110,16 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     await owner.locator('#name').fill('Road to the Super Bowl');
     await next(owner);
 
-    const lock = new Date(Date.now() + 7 * 24 * 3600 * 1000);
-    lock.setSeconds(0, 0);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    await owner.locator('#lockDate').fill(
-      `${lock.getFullYear()}-${pad(lock.getMonth() + 1)}-${pad(lock.getDate())}T${pad(lock.getHours())}:${pad(lock.getMinutes())}`,
-    );
+    // Until the first Wild Card kickoff the wizard starts the lock time there
+    // and refuses a later one. After it any future time is taken.
+    const { lock, beforeKickoff } = playoffLock();
+    if (beforeKickoff) {
+      await expect(owner.locator('#lockDate')).toHaveValue(localInputValue(lock));
+      await owner.locator('#lockDate').fill(localInputValue(new Date(lock.getTime() + 60_000)));
+      await next(owner);
+      await expect(owner.getByText('Picks must lock by the first Wild Card kickoff')).toBeVisible();
+    }
+    await owner.locator('#lockDate').fill(localInputValue(lock));
     await next(owner);
     await owner.locator('[id="settings.entryFee"]').fill('20');
     for (let i = 0; i < 4; i++) {

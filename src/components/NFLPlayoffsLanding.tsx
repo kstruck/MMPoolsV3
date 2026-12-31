@@ -5,6 +5,8 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { LandingActions } from './landing/LandingActions';
 import { canAccessPlayoffCreation } from '../utils/auth';
+import { PlayoffCalendar } from './PlayoffPool/PlayoffCalendar';
+import { PLAYOFF_SCHEDULE } from '../config/playoffSchedule';
 
 interface NFLPlayoffsLandingProps {
     user?: User | null;
@@ -102,6 +104,7 @@ export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, is
                 <p className="mt-3 leading-relaxed">These are sample multipliers. Check your pool rules before assigning each rank once.</p>
                 <PlayoffExample />
             </section>
+            <PlayoffCalendar season={PLAYOFF_SCHEDULE.season} className="mx-auto my-6 w-full max-w-4xl" />
             <Footer />
         </div>
     );

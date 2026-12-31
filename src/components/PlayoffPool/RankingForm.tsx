@@ -6,6 +6,7 @@ import { functions } from '../../firebase';
 import { httpsCallable } from 'firebase/functions';
 import { getTeamLogo } from '../../constants';
 import { ScheduleDisplay } from './ScheduleDisplay';
+import { PlayoffCalendar } from './PlayoffCalendar';
 import { AuthModal } from '../modals/AuthModal';
 import { logger } from '../../utils/logger';
 import { Button, Input } from '../ui';
@@ -426,6 +427,7 @@ export const RankingForm: React.FC<RankingFormProps> = ({ pool, user, entryId, o
                 {/* RIGHT COLUMN: Schedule/Info Display (Desktop only mostly) */}
                 <div className="order-first lg:order-last">
                     <ScheduleDisplay teams={pool.teams} />
+                    <PlayoffCalendar season={pool.season} className="mt-6 hidden lg:block" />
                 </div>
             </div>
 

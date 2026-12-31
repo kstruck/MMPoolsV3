@@ -68,8 +68,8 @@ export const WIZARDS: readonly WizardDef[] = [
     id: 'wizard.playoff',
     route: '/create/playoff',
     poolType: 'NFL_PLAYOFFS',
-    // NOT "picks lock at Wild Card kickoff". Nothing sets that — `lockDate` is
-    // optional and the wizard default is empty. (qodo #12 on PR #475.)
+    // The wizard starts `lockDate` at the first Wild Card kickoff
+    // (`config/playoffSchedule.ts`); the commissioner can set it earlier.
     title: 'Create a Playoff Challenge pool',
     shortName: 'Playoff wizard',
     summary:
