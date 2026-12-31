@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+/**
+ * SAVING A PICK SHEET — what the member sees while it runs and when it ends.
+ *
+ * Kevin, 2026-12-31: a save takes 10-15 seconds, and members did not know it was
+ * running. Rendered for all three sheets, because they share one save bar and
+ * each wires it separately.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, cleanup, fireEvent, screen } from '@testing-library/react';
+import type { NFLGame, Pool, User } from '../types';
+
+const submitNFLPicks = vi.fn();
+vi.mock('../services/dbService', () => ({
+  dbService: new Proxy({}, {
+    get: (_t, name) => (name === 'submitNFLPicks' ? submitNFLPicks : () => () => {}),
+  }),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
+vi.mock('../components/ui/Toast', () => ({ useToast: () => toast }));
+vi.mock('../firebase', () => ({ auth: {}, db: {}, functions: {} }));
+vi.mock('../utils/serverClock', () => ({ now: () => Date.now() }));
+vi.mock('../components/NFLPoolDashboard/pickSheet/useSiteConsensus', () => ({ useSiteConsensus: () => ({}) }));
+
+import { PickemPickEntry } from '../components/NFLPoolDashboard/PickemPickEntry';
+import { SurvivorPickEntry } from '../components/NFLPoolDashboard/SurvivorPickEntry';
+import { MarginPickEntry } from '../components/NFLPoolDashboard/MarginPickEntry';
+import { SLOW_SAVE_MS } from '../components/NFLPoolDashboard/pickSheet/StickySaveBar';
+import { holdTab } from '../utils/holdTab';
+
+const team = (t: string) => ({ id: t, name: `Team ${t}`, abbreviation: t });
+const game = (id: string, week: number, away: string, home: string) => ({
+  id, week, season: '2026', seasonType: 2, status: 'SCHEDULED', startTime: Date.now() + 86_400_000,
+  awayTeam: team(away), homeTeam: team(home),
+}) as unknown as NFLGame;
+const GAMES: Record<number, NFLGame[]> = { 5: [game('g1', 5, 'KC', 'BUF')], 6: [game('g2', 6, 'DAL', 'PHI')] };
+
+/** True when the browser would ask "Leave site?". */
+const tabIsHeld = () => {
+  const e = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+
+describe.each([
+  { name: "Pick'em", Sheet: PickemPickEntry, type: 'NFL_PICKEM', save: 'Submit Weekly Picks', done: 'Week 5 picks submitted!', stored: { g1: 'KC' } },
+  { name: 'Survivor', Sheet: SurvivorPickEntry, type: 'NFL_SURVIVOR', save: 'Lock In Pick', done: 'Week 5 pick submitted: KC', stored: { 5: 'KC' } },
+  { name: 'Margin', Sheet: MarginPickEntry, type: 'NFL_MARGIN', save: 'Lock In Pick', done: 'Week 5 pick submitted: KC', stored: { 5: 'KC' } },
+])('$name sheet', ({ Sheet, type, save, done, stored }) => {
+  const pool = { id: 'p1', type, season: '2026', seasonType: 2, settings: { weeklyTiebreaker: 'NONE' } } as unknown as Pool;
+  const el = (week = 5, entry: unknown = undefined) => (
+    <Sheet pool={pool} user={{ id: 'u1' } as User} week={week} games={GAMES[week]} entry={entry} isWeekLocked={false} />
+  );
+  const tap = (abbr: string) => fireEvent.click(
+    [...document.querySelectorAll('button[aria-pressed]')].find(b => b.textContent?.includes(`Team ${abbr}`))!);
+  const button = (label: string) => screen.queryByRole('button', { name: label }) as HTMLButtonElement | null;
+
+  let answer: { ok: () => Promise<void>; fail: () => Promise<void> };
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    submitNFLPicks.mockImplementation(() => new Promise<void>((resolve, reject) => {
+      answer = {
+        ok: () => act(async () => { resolve(); }),
+        fail: () => act(async () => { reject(new Error('boom')); }),
+      };
+    }));
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  const startSave = () => {
+    const view = render(el());
+    tap('KC');
+    expect(tabIsHeld()).toBe(false);
+    fireEvent.click(button(save)!);
+    return view;
+  };
+
+  it('says it is saving, holds the tab, and freezes the sheet until the server answers', async () => {
+    startSave();
+    expect(button('Saving...')!.disabled).toBe(true);
+    expect(screen.getByText(/Keep this tab open until you see the confirmation/)).toBeTruthy();
+    expect(tabIsHeld()).toBe(true);
+    expect(document.querySelector('button[aria-pressed]')!.closest('[inert]')).toBeTruthy();
+    expect(screen.queryByText(done)).toBeNull();
+
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+    expect(document.querySelector('.animate-confirm-pulse')).toBeTruthy();
+    expect(tabIsHeld()).toBe(false);
+    expect(document.querySelector('[inert]')).toBeNull();
+    // The entry snapshot has not arrived yet, and the bar must not doubt the save.
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+    expect(toast.success).not.toHaveBeenCalled(); // it would cover the bar
+  });
+
+  it('says so when the save is slow', async () => {
+    vi.useFakeTimers();
+    startSave();
+    act(() => { vi.advanceTimersByTime(SLOW_SAVE_MS - 1); });
+    expect(screen.queryByText('Still saving...')).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.getByText('Still saving...')).toBeTruthy();
+    await answer.ok(); // an open save would hold the tab for the next test
+  });
+
+  it('does not tell the member to submit when the entry arrives before the answer', async () => {
+    const view = startSave();
+    // A real snapshot arrives after the draft's 500 ms write.
+    window.dispatchEvent(new Event('pagehide'));
+    view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], picks: stored, extra: 1 }));
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(button('Saving...')).toBeTruthy();
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+  });
+
+  it('drops the confirmation as soon as the sheet shows another pick', async () => {
+    startSave();
+    await answer.ok();
+    tap('BUF');
+    expect(screen.queryByText(done)).toBeNull();
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    // The receipt used to say that the new, unsaved team was submitted.
+    expect(screen.queryByText(/pick \(BUF\) submitted/)).toBeNull();
+  });
+
+  it('says a failed save is NOT saved, releases the tab, and offers another try', async () => {
+    startSave();
+    await answer.fail();
+    expect(screen.getByText('Not saved')).toBeTruthy();
+    expect(screen.queryByText(done)).toBeNull();
+    expect(tabIsHeld()).toBe(false);
+    fireEvent.click(button('Try again')!);
+    expect(submitNFLPicks).toHaveBeenCalledTimes(2);
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+  });
+
+  it.each(['ok', 'fail'] as const)('reports a save (%s) by toast, never on another week', async (outcome) => {
+    const view = startSave();
+    view.rerender(el(6));
+    await answer[outcome]();
+    expect(screen.queryByText(/submitted/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    const said = outcome === 'ok' ? toast.success : toast.error;
+    expect(said).toHaveBeenCalledTimes(1);
+    expect(said.mock.calls[0][0]).toContain('Week 5');
+  });
+
+  it('keeps holding the tab, and still reports, after the member leaves the page', async () => {
+    startSave().unmount();
+    expect(tabIsHeld()).toBe(true);
+    await answer.ok();
+    expect(tabIsHeld()).toBe(false);
+    expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('holdTab counts: one finished save does not release another', () => {
+  const a = holdTab();
+  const b = holdTab();
+  a();
+  a();
+  expect(tabIsHeld()).toBe(true);
+  b();
+  expect(tabIsHeld()).toBe(false);
+});

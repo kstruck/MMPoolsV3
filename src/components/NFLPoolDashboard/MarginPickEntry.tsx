@@ -15,6 +15,8 @@ import { GameMeta } from './pickSheet/GameMeta';
 import { TeamPickButton } from './pickSheet/TeamPickButton';
 import { marginOutcome, pickOutcomeCardClass, pickOutcomeLabel } from './pickSheet/pickOutcome';
 import { StickySaveBar } from './pickSheet/StickySaveBar';
+import { useSheetOnScreen } from './pickSheet/useSheetOnScreen';
+import { holdTab } from '../../utils/holdTab';
 import { useSiteConsensus } from './pickSheet/useSiteConsensus';
 
 interface MarginPickEntryProps {
@@ -60,7 +62,11 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedAt, setSubmittedAt] = useState<number | null>(null);
+  // The TEAM is part of the receipt: without it, tapping another team after a save
+  // changed the receipt to say that the new, unsaved team was submitted.
+  const [receipt, setReceipt] = useState<{ team: string; at: number } | null>(null);
+  const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}`;
+  const isOnScreen = useSheetOnScreen(sheetKey);
   const toast = useToast();
 
   const settings = (pool as any).settings || {};
@@ -73,7 +79,7 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     // ⚠️ THE ENTRY IS PART OF THE RECEIPT'S SCOPE (PLAN-MULTI-ENTRY T5). The
     // receipt says "saved just now" about ONE entry's sheet; carrying it across
     // an entry switch would tell a member their brand-new entry #2 is saved.
-    setSubmittedAt(null);
+    setReceipt(null);
   }, [week, entryIndex]);
 
   // The pick the SERVER already holds for this week — the source of truth the
@@ -158,6 +164,9 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     setSelectedTeam(teamAbbreviation);
   };
 
+  /** The receipt, only while the sheet still shows the team it is about. */
+  const confirmedReceipt = receipt && !error && receipt.team === selectedTeam ? receipt : null;
+
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;
 
@@ -168,12 +177,13 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     // Answer the actual question — "is my pick in?" — without a server call.
     if (savedPick && selectedTeam === savedPick) {
       setError(null);
-      setSubmittedAt(entry?.submittedAt ?? serverNow());
+      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow() });
       toast.success(`You're all set — your ${nflWeekLabel(poolSeasonType(pool), week)} pick (${selectedTeam}) is already saved.`);
       return;
     }
 
     setIsSubmitting(true);
+    const releaseTab = holdTab();
     setError(null);
 
     try {
@@ -199,14 +209,17 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
         ...(entryName?.trim() ? { entryName: entryName.trim() } : {}),
         requestId: crypto.randomUUID()
       });
-      setSubmittedAt(serverNow());
-      toast.success(`Margin pick locked in: ${selectedTeam}`);
+      // The save bar and the receipt confirm it on this sheet. A toast would sit
+      // on top of the bar, so it is only for a member who has moved on.
+      if (isOnScreen(sheetKey)) setReceipt({ team: selectedTeam, at: serverNow() });
+      else toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} Margin pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Margin pick:', err);
       const message = getUserMessage(err, 'Your pick was NOT saved. Please try again.');
-      setError(message);
-      toast.error(message);
+      if (isOnScreen(sheetKey)) setError(message);
+      else toast.error(`${nflWeekLabel(poolSeasonType(pool), week)}: ${message}`);
     } finally {
+      releaseTab();
       setIsSubmitting(false);
     }
   };
@@ -295,11 +308,11 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
         </div>
       )}
 
-      {/* Persistent receipt — survives the toast so the user can always verify */}
-      {submittedAt && !error && (
+      {/* Persistent receipt, at the top of the sheet, so the user can always verify */}
+      {confirmedReceipt && (
         <div role="status" className="bg-gold-400/10 border border-gold-500/40 text-gold-700 dark:text-gold-400 p-4 rounded-lg text-xs font-body font-bold num flex gap-2 items-center">
           <CheckCircle2 size={18} aria-hidden="true" />
-          {nflWeekLabel(poolSeasonType(pool), week)} pick ({selectedTeam}) submitted at {formatTimeWithZone(submittedAt)}. You can change it until the game locks.
+          {nflWeekLabel(poolSeasonType(pool), week)} pick ({confirmedReceipt.team}) submitted at {formatTimeWithZone(confirmedReceipt.at)}. You can change it until the game locks.
         </div>
       )}
 
@@ -308,7 +321,7 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
           member who saved yesterday and reloads sees nothing telling them their
           pick is in — which is precisely the doubt that made a real user
           re-submit the same pick and read the rejection as "not saved". */}
-      {savedPick && !submittedAt && !error && (
+      {savedPick && !confirmedReceipt && !error && (
         <div role="status" className="bg-gold-400/10 border border-gold-500/40 text-gold-700 dark:text-gold-400 p-4 rounded-lg text-xs font-body font-bold num flex gap-2 items-center">
           <CheckCircle2 size={18} aria-hidden="true" />
           Your {nflWeekLabel(poolSeasonType(pool), week)} pick is saved: {savedPick}.
@@ -332,7 +345,8 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
 
       {/* 3. The week's slate — one screen, CBS-style rows. Twin of
           SurvivorPickEntry; see that file for the tester complaint this answers. */}
-      <div className="space-y-3">
+      {/* `inert` while a save runs: a team tapped now would not be in that save. */}
+      <div className={`space-y-3 transition-ui duration-150 ${isSubmitting ? 'opacity-60' : ''}`} inert={isSubmitting}>
         {games.length === 0 ? (
           <div className="bg-card p-8 border border-line rounded-xl text-center">
             <p className="text-muted font-body font-bold num">No NFL matchups scheduled for {nflWeekLabel(poolSeasonType(pool), week)}.</p>
@@ -435,6 +449,8 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
               : !selectedTeam ? 'Tap a team to pick'
                 : null
           }
+          confirmedLabel={confirmedReceipt ? `${nflWeekLabel(poolSeasonType(pool), week)} pick submitted: ${confirmedReceipt.team}` : null}
+          failedReason={error}
           onSave={handleSubmit}
         />
       )}
