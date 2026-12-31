@@ -79,3 +79,14 @@ it('a failed create can be tried again, and the kickoff still closes it', async 
   expect(lockOk()).toBe(false);
   expect(await seen.launch.createPool({ ...settings })).toBe('pool-1');
 });
+
+it('a failed second set of settings does not forget the first pool', async () => {
+  seen.create.mockResolvedValueOnce('pool-1').mockRejectedValueOnce(new Error('offline')).mockResolvedValue('pool-3');
+  openLaunchStep();
+  await seen.launch.createPool({ ...settings });
+  await expect(seen.launch.createPool({ ...settings, name: 'Other' })).rejects.toThrow('offline');
+  clock.mockReturnValue(LOCK + 60_000);
+  expect(lockOk()).toBe(true);
+  expect(await seen.launch.createPool({ ...settings })).toBe('pool-1');
+  expect(seen.create).toHaveBeenCalledTimes(2);
+});

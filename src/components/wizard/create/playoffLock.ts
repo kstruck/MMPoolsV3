@@ -16,21 +16,22 @@ export function toLocalInputValue(date: Date): string {
  * commissioner did not review; the time rules apply to it, here or on the server.
  */
 export function oncePerSettings(create: (values: Record<string, unknown>) => Promise<string>) {
-  let last: { settings: string; poolId: Promise<string> } | null = null;
-  let createdLockAt: number | null = null;
+  const pools = new Map<string, Promise<string>>();
+  const createdLocks = new Set<number>();
   return {
     createPool: (values: Record<string, unknown>): Promise<string> => {
       const settings = JSON.stringify(values);
-      if (last?.settings === settings) return last.poolId;
-      const attempt = { settings, poolId: create(values) };
-      last = attempt;
-      attempt.poolId.then(
-        () => { if (last === attempt) createdLockAt = new Date(values.lockDate as string | number).getTime(); },
-        () => { if (last === attempt) last = null; },
+      const known = pools.get(settings);
+      if (known) return known;
+      const poolId = create(values);
+      pools.set(settings, poolId);
+      poolId.then(
+        () => createdLocks.add(new Date(values.lockDate as string | number).getTime()),
+        () => pools.delete(settings),
       );
-      return attempt.poolId;
+      return poolId;
     },
-    isRetry: (lockAt: number) => last !== null && lockAt === createdLockAt,
+    isRetry: (lockAt: number) => createdLocks.has(lockAt),
   };
 }
 
