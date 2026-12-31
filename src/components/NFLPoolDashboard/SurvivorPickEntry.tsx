@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AlertCircle, RotateCcw, Shield, ShieldAlert, Heart, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui';
 import { dbService } from '../../services/dbService';
@@ -16,8 +16,7 @@ import { GameMeta } from './pickSheet/GameMeta';
 import { TeamPickButton } from './pickSheet/TeamPickButton';
 import { survivorOutcome, pickOutcomeCardClass, pickOutcomeLabel } from './pickSheet/pickOutcome';
 import { StickySaveBar } from './pickSheet/StickySaveBar';
-import { useSheetOnScreen } from './pickSheet/useSheetOnScreen';
-import { holdTab } from '../../utils/holdTab';
+import { usePickSave } from './pickSheet/usePickSave';
 import { useSiteConsensus } from './pickSheet/useSiteConsensus';
 import { survivorModeRulesCopy, rebuyDeadlinePassed, rebuyAvailabilityCopy } from '../../utils/survivorRules';
 import {
@@ -70,14 +69,18 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   isWeekLocked
 }) => {
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRebuying, setIsRebuying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The TEAM is part of the receipt: without it, tapping another team after a save
   // changed the receipt to say that the new, unsaved team was submitted.
-  const [receipt, setReceipt] = useState<{ team: string; at: number } | null>(null);
+  const [receipt, setReceipt] = useState<{ team: string; at: number; entry: unknown } | null>(null);
   const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}`;
-  const isOnScreen = useSheetOnScreen(sheetKey);
+  const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey);
+  // The entry on screen when a save ends. Until a NEWER one arrives, the server's
+  // answer is the latest word; after that the entry is (it may have been changed
+  // on another device).
+  const entryRef = useRef(entry);
+  useEffect(() => { entryRef.current = entry; }, [entry]);
   const toast = useToast();
 
   const settings = (pool as any).settings || {};
@@ -225,8 +228,9 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     setSelectedTeam(teamAbbreviation);
   };
 
-  /** The receipt, only while the sheet still shows the team it is about. */
-  const confirmedReceipt = receipt && !error && receipt.team === selectedTeam ? receipt : null;
+  /** The receipt, only while the sheet AND the server still hold the team it is about. */
+  const confirmedReceipt = receipt && !error && receipt.team === selectedTeam
+    && (savedPick === receipt.team || receipt.entry === entry) ? receipt : null;
 
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;
@@ -237,13 +241,12 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     // failed save — about a pick that is safely in. Answer locally instead.
     if (savedPick && selectedTeam === savedPick) {
       setError(null);
-      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow() });
+      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow(), entry });
       toast.success(`You're all set — your ${nflWeekLabel(poolSeasonType(pool), week)} pick (${selectedTeam}) is already saved.`);
       return;
     }
 
-    setIsSubmitting(true);
-    const releaseTab = holdTab();
+    const save = beginSave();
     setError(null);
 
     try {
@@ -273,16 +276,21 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
       });
       // The save bar and the receipt confirm it on this sheet. A toast would sit
       // on top of the bar, so it is only for a member who has moved on.
-      if (isOnScreen(sheetKey)) setReceipt({ team: selectedTeam, at: serverNow() });
-      else toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} Survivor pick locked in: ${selectedTeam}`);
+      if (save.onScreen()) {
+        // The member may have looked at another week and come back, which reloads
+        // the sheet from the entry. Show the team this result is about.
+        setSelectedTeam(selectedTeam);
+        setReceipt({ team: selectedTeam, at: serverNow(), entry: entryRef.current });
+      } else toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} Survivor pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Survivor pick:', err);
       const message = getUserMessage(err, 'Your pick was NOT saved. Please try again.');
-      if (isOnScreen(sheetKey)) setError(message);
-      else toast.error(`${nflWeekLabel(poolSeasonType(pool), week)}: ${message}`);
+      if (save.onScreen()) {
+        setSelectedTeam(selectedTeam);
+        setError(message);
+      } else toast.error(`${nflWeekLabel(poolSeasonType(pool), week)}: ${message}`);
     } finally {
-      releaseTab();
-      setIsSubmitting(false);
+      save.end();
     }
   };
 

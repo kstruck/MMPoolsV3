@@ -148,6 +148,34 @@ describe.each([
     expect(said.mock.calls[0][0]).toContain('Week 5');
   });
 
+  it('lets the server overrule an old confirmation: the pick changed on another device', async () => {
+    const view = startSave();
+    await answer.ok();
+    const has = (t: string) => ({ id: 'u1', status: 'ALIVE', usedTeams: [], picks: { [Object.keys(stored)[0]]: t } });
+    view.rerender(el(5, has('KC')));
+    expect(screen.getByText(done)).toBeTruthy();
+    view.rerender(el(5, has('BUF')));
+    expect(screen.queryByText(done)).toBeNull();
+    tap('KC');
+    // KC was confirmed once, but the server holds BUF now: KC must be savable.
+    expect(screen.queryByText(done)).toBeNull();
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    expect(button('Saved')).toBeNull();
+  });
+
+  it('saves one sheet without freezing another week, and shows the save again on return', async () => {
+    const view = startSave();
+    view.rerender(el(6));
+    expect(button('Saving...')).toBeNull();
+    expect(document.querySelector('[inert]')).toBeNull();
+    expect(tabIsHeld()).toBe(true);
+    window.dispatchEvent(new Event('pagehide')); // the draft's 500 ms write
+    view.rerender(el(5));
+    expect(button('Saving...')).toBeTruthy();
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+  });
+
   it('keeps holding the tab, and still reports, after the member leaves the page', async () => {
     startSave().unmount();
     expect(tabIsHeld()).toBe(true);

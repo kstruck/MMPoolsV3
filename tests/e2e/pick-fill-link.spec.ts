@@ -117,7 +117,8 @@ test('a pick link is offered, fills the sheet on accept, leaves the address, and
   await expect(message('Keep this tab open until you see the confirmation here.')).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath('1-saving.png') });
   await expect(message('Still saving...')).toBeInViewport({ timeout: 10_000 });
-  await expect(message('Week 18 picks submitted!')).toBeInViewport({ timeout: 20_000 });
+  // 60s: the 7 seconds above, plus the emulator's cold start of the function.
+  await expect(message('Week 18 picks submitted!')).toBeInViewport({ timeout: 60_000 });
   // The whole bar turns green (emerald-700), not only its words.
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveCSS('background-color', 'rgb(4, 120, 87)');
   await page.screenshot({ path: test.info().outputPath('2-confirmed.png') });
