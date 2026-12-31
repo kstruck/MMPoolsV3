@@ -42,3 +42,11 @@ code gets its own review rounds.
 | C1.1 P1 | The page copies the tournament's time into the lock box, so publish took it for the commissioner's choice and could save an old time. | **Accepted.** The page remembers what it copied. Only a different time counts as a choice. |
 | C1.2 P2 | Money totals showed only the commissioner's own entries until the list arrived. | **Accepted.** The payment parts wait for the list. |
 | C1.3 P2 | A submitted draft or another manager's payment does not reach an open list. | **Accepted.** A "Refresh list" button, with a line that says the list does not update by itself. |
+
+### Round 2: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C2.1 P1 | "Use tournament lock" lost to a time saved before. | **Accepted.** `chosenLockAt`, with unit tests. |
+| C2.2 P1 | After publish the lock box kept the old time, and Save Settings would write it back. | **Accepted.** The box takes the published time. |
+| C2.3 P2 | Bracket health, Who to Root For, What-If and Analytics used the player's own entries as the whole pool. | **Accepted.** They wait for the lock. Compare and Vs. Chalk stay: they are about the player's own brackets. |

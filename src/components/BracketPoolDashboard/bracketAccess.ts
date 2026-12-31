@@ -31,6 +31,16 @@ export const underEntryLimit = (ownCount: number, limit: number | null | undefin
     !(Number(limit) > 0) || ownCount < Number(limit);
 
 /**
+ * The lock time the commissioner chose, or `undefined` to use the tournament's.
+ * A time in the box that came from the tournament is not a choice: it may be old
+ * by now, and it wins over a time that was saved before.
+ */
+export const chosenLockAt = (
+    inBox: number | undefined, saved: number | undefined, fromTournament: (number | undefined)[],
+): number | undefined =>
+    inBox && fromTournament.includes(inBox) ? undefined : inBox || saved || undefined;
+
+/**
  * What Publish saves. The commissioner's own lock time wins, then the
  * tournament's. `null` means the time has passed: the pool would lock at once.
  */

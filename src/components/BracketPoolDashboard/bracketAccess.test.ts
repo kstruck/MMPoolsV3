@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { User } from '../../types';
-import { entryScope, publishUpdate, underEntryLimit } from './bracketAccess';
+import { chosenLockAt, entryScope, publishUpdate, underEntryLimit } from './bracketAccess';
 import { nextTournamentYear } from '../../config/season';
 
 const user = (id: string, role = 'MEMBER') => ({ id, role } as unknown as User);
@@ -26,6 +26,18 @@ describe('underEntryLimit', () => {
     it('a limit of 2 stops the third bracket', () => {
         expect(underEntryLimit(1, 2)).toBe(true);
         expect(underEntryLimit(2, 2)).toBe(false);
+    });
+});
+
+describe('chosenLockAt', () => {
+    it('a time from the tournament is not a choice, also when another time was saved before', () => {
+        expect(chosenLockAt(500, undefined, [500, 900])).toBeUndefined();
+        expect(chosenLockAt(500, 300, [undefined, 500])).toBeUndefined();
+    });
+    it('a time that the commissioner typed or saved is a choice', () => {
+        expect(chosenLockAt(300, undefined, [500, 500])).toBe(300);
+        expect(chosenLockAt(undefined, 300, [undefined, undefined])).toBe(300);
+        expect(chosenLockAt(undefined, 0, [undefined, undefined])).toBeUndefined();
     });
 });
 

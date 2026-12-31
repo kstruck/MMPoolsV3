@@ -38,7 +38,7 @@ import { AICommissioner } from '../AICommissioner';
 import { AddonUpgradeButton } from '../billing/AddonUpgradeButton';
 import { BanterBoard } from './BanterBoard';
 import { PaymentLedger } from './PaymentLedger';
-import { bracketsRevealed, publishUpdate, underEntryLimit } from './bracketAccess';
+import { bracketsRevealed, chosenLockAt, publishUpdate, underEntryLimit } from './bracketAccess';
 import { useBracketEntries } from './useBracketEntries';
 import { ExportControls } from './ExportControls';
 import { useToast } from '../ui/Toast';
@@ -369,8 +369,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
 
     // Publish, with the lock time in the same write: a pool with no lock time never locks by itself.
     const handlePublish = async () => {
-        const followsTournament = editLockAt === prefilledLockAt.current || editLockAt === tournament?.lockAt;
-        const chosen = (followsTournament ? undefined : editLockAt) || pool.lockAt;
+        const chosen = chosenLockAt(editLockAt, pool.lockAt, [prefilledLockAt.current, tournament?.lockAt]);
         // Not `tournament?.lockAt`: that is also empty while it loads and after a failed read.
         const fromTournament = chosen || !pool.tournamentId ? null : await dbService.getTournamentLockAt(pool.tournamentId);
         const update = publishUpdate(chosen, fromTournament, Date.now());
@@ -379,6 +378,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
             return;
         }
         await dbService.updateBracketPool(pool.id, update);
+        // Save Settings writes this box too, so it must hold the time that was published.
+        if (update.lockAt) setEditLockAt(update.lockAt);
     };
 
     // Pool locking handlers
@@ -1267,7 +1268,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                 {!loading && activeTab === 'brackets' && (
                     <div className="animate-in fade-in space-y-6">
                         {/* Elimination Tracker - Bracket Health */}
-                        {tournament && userEntries.some(e => e.status === 'SUBMITTED') && (
+                        {seesAll && tournament && userEntries.some(e => e.status === 'SUBMITTED') && (
                             <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
                                 {userEntries.filter(e => e.status === 'SUBMITTED').map(entry => (
                                     <div key={entry.id} className="w-[85vw] sm:w-[360px] shrink-0 snap-center first:pl-0">
@@ -1372,7 +1373,10 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                         )}
 
                         {/* Who to Root For */}
-                        {bracketSubTab === 'rootfor' && (
+                        {!seesAll && ['rootfor', 'whatif', 'analytics'].includes(bracketSubTab) && (
+                            <p className="text-center py-12 text-faint">You can see this after the pool locks, when every bracket is open.</p>
+                        )}
+                        {seesAll && bracketSubTab === 'rootfor' && (
                             tournament && userEntries.length > 0 ? (
                                 <WhoToRootFor userEntries={userEntries} allEntries={entries} tournament={tournament} pool={pool} />
                             ) : (
@@ -1383,7 +1387,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                         )}
 
                         {/* What-If Simulator */}
-                        {bracketSubTab === 'whatif' && (
+                        {seesAll && bracketSubTab === 'whatif' && (
                             tournament ? (
                                 <WhatIfSimulator entries={entries} tournament={tournament} pool={pool} currentUserId={user?.id} />
                             ) : (
@@ -1425,12 +1429,12 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                         )}
 
                         {/* Analytics */}
-                        {bracketSubTab === 'analytics' && (
+                        {seesAll && bracketSubTab === 'analytics' && (
                             tournament && entries.length > 0 ? (
                                 <div className="animate-in fade-in">
                                     <PoolAnalytics
                                         tournament={tournament}
-                                        entries={pool.status === 'LOCKED' || pool.status === 'LIVE' || pool.status === 'COMPLETED' ? entries : userEntries}
+                                        entries={entries}
                                         isConference={isConference}
                                     />
                                 </div>
@@ -2008,7 +2012,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                     {/* Quick-fill from tournament */}
                                     {tournament?.lockAt && editLockAt !== tournament.lockAt && (
                                         <button
-                                            onClick={() => setEditLockAt(tournament.lockAt)}
+                                            onClick={() => { prefilledLockAt.current = tournament.lockAt; setEditLockAt(tournament.lockAt); }}
                                             className="mb-3 text-xs text-gold-600 hover:text-gold-500 flex items-center gap-1.5 bg-gold-500/10 border border-gold-500/20 rounded-lg px-3 py-1.5 transition-colors"
                                         >
                                             <Lock size={11} />
