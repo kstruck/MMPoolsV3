@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 vi.mock('../../../services/dbService', () => ({ dbService: {} }));
 vi.mock('../index', () => ({}));
+vi.mock('../../../utils/serverClock', () => ({ now: () => Date.now() }));
 vi.mock('../steps/StepPayouts', () => ({ StepPayouts: () => null }));
 vi.mock('./MultiEntryFields', () => ({ MultiEntryFields: () => null }));
 

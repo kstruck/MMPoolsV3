@@ -1,5 +1,6 @@
 import { playoffCreateInputSchema } from '@shared/schemas';
 import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
+import { now as serverNow } from '../../../utils/serverClock';
 
 /** A Date as the value a `datetime-local` input takes, in the reader's own time zone. */
 export function toLocalInputValue(date: Date): string {
@@ -17,7 +18,8 @@ export function defaultPlayoffLock(nowMs: number): string {
 }
 
 /**
- * The create schema with two more rules for the lock time.
+ * The create schema with two more rules for the lock time. Both read the
+ * server's clock: a fast device clock would end rule 1 before the kickoff.
  *
  * 1. Not after the first kickoff: a player could rank teams while watching them
  *    play. This rule ends at that kickoff, when every future time is later than
@@ -31,10 +33,10 @@ export function defaultPlayoffLock(nowMs: number): string {
  */
 export const playoffWizardSchema = (poolCreated: () => boolean = () => false) => playoffCreateInputSchema.extend({
   lockDate: playoffCreateInputSchema.shape.lockDate.refine(
-    (v) => typeof v !== 'number' || v <= FIRST_PLAYOFF_KICKOFF_MS || Date.now() >= FIRST_PLAYOFF_KICKOFF_MS,
+    (v) => typeof v !== 'number' || v <= FIRST_PLAYOFF_KICKOFF_MS || serverNow() >= FIRST_PLAYOFF_KICKOFF_MS,
     { message: `Picks must lock by the first Wild Card kickoff: ${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}.` },
   ).refine(
-    (v) => typeof v !== 'number' || v > Date.now() || poolCreated(),
+    (v) => typeof v !== 'number' || v > serverNow() || poolCreated(),
     { message: 'The lock time has passed. Choose a time in the future.' },
   ),
 });

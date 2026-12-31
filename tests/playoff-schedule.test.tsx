@@ -11,6 +11,10 @@ import { CURRENT_SEASON } from '../src/components/wizard/create/currentSeason';
 import { defaultPlayoffLock, playoffWizardSchema, toLocalInputValue } from '../src/components/wizard/create/playoffLock';
 import { PlayoffCalendar } from '../src/components/PlayoffPool/PlayoffCalendar';
 
+// The server's clock, as an offset from this machine's.
+const clock = vi.hoisted(() => ({ offsetMs: 0 }));
+vi.mock('../src/utils/serverClock', () => ({ now: () => Date.now() + clock.offsetMs }));
+
 const HOUR = 3_600_000;
 const labels = PLAYOFF_SCHEDULE.rounds.map((r) => r.games.map((g) => `${playoffDayLabel(g.kickoffMs)} ${playoffTimeLabel(g.kickoffMs)}`));
 
@@ -35,7 +39,7 @@ describe('the playoff schedule', () => {
 
 describe('the lock time in the create wizard', () => {
   const lockField = playoffWizardSchema().shape.lockDate;
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => { vi.useRealTimers(); clock.offsetMs = 0; });
 
   it('starts at the first kickoff, and is empty once that has passed', () => {
     const value = defaultPlayoffLock(FIRST_PLAYOFF_KICKOFF_MS - HOUR);
@@ -63,6 +67,15 @@ describe('the lock time in the create wizard', () => {
     vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS });
     expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS).error?.issues[0].message).toBe('The lock time has passed. Choose a time in the future.');
     expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + 60_000).success).toBe(true);
+  });
+
+  it('reads the server clock, so a fast device does not end the limit early', () => {
+    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS + 5 * 60_000 });
+    clock.offsetMs = -10 * 60_000;
+    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + HOUR).success).toBe(false);
+    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
+    const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
+    expect(wizard).not.toContain('Date.now()');
   });
 
   it('does not block a payment retry for a pool that already exists', () => {

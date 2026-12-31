@@ -14,6 +14,7 @@ import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
 import { defaultPlayoffLock, playoffWizardSchema, toLocalInputValue } from './playoffLock';
 import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
+import { now as serverNow } from '../../../utils/serverClock';
 
 // Creates the NFL_PLAYOFFS pool and RESOLVES its poolId (no navigation) for LaunchStep.
 async function createPlayoffPool(values: Record<string, unknown>): Promise<string> {
@@ -32,7 +33,7 @@ export function StepPlayoffDetails() {
   // In the last ten minutes before the first kickoff that is past the latest
   // legal time, so the kickoff itself is the minimum there.
   const [earliest] = useState(() => {
-    const now = Date.now();
+    const now = serverNow();
     const soon = Math.ceil((now + 10 * 60_000) / 60_000) * 60_000;
     return toLocalInputValue(new Date(now < FIRST_PLAYOFF_KICKOFF_MS ? Math.min(soon, FIRST_PLAYOFF_KICKOFF_MS) : soon));
   });
@@ -102,7 +103,7 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // It is also the safe direction — the post-create write-back updates the user
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
-  const [firstLock] = useState(() => defaultPlayoffLock(Date.now()));
+  const [firstLock] = useState(() => defaultPlayoffLock(serverNow()));
   const seededDefaults = useMemo(() => ({ ...defaultValues, lockDate: firstLock, ...prefillFromUser(user) }), [user, firstLock]);
   // One launch: its schema, and a create that tells the schema the pool exists.
   const [launch] = useState(() => {
