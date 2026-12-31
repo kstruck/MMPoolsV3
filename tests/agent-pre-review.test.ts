@@ -623,13 +623,13 @@ describe('repo wiring', () => {
     expect(lock.packages['node_modules/@anthropic-ai/claude-agent-sdk'].version).toBe(pkg.dependencies['@anthropic-ai/claude-agent-sdk']);
   });
 
-  it('the security-audit job installs and audits scripts/agent', () => {
+  // No install step: `npm audit` reads package-lock.json alone. Measured
+  // 2026-12-31 (audit F15): the report was identical with and without
+  // node_modules in all three trees, so the job audits the lockfiles directly.
+  it('the security-audit job audits scripts/agent', () => {
     const wf = read('.github/workflows/security-scan.yml');
     const steps = wf.split(/\n\s+- name: /);
-    const install = steps.find((s) => s.startsWith('Install Dependencies (scripts/agent)'));
     const audit = steps.find((s) => s.startsWith('Run NPM Audit (scripts/agent)'));
-    expect(install, 'install step missing').toBeDefined();
-    expect(install).toMatch(/working-directory: scripts\/agent\s+run: npm ci/);
     expect(audit, 'audit step missing').toBeDefined();
     expect(audit).toMatch(/working-directory: scripts\/agent/);
     expect(audit).toMatch(/node \.\.\/auditGate\.mjs/);
