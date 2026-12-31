@@ -197,7 +197,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     // Bracket Visibility Rules: Show brackets to all once pool is locked
     // A commissioner waits for the lock like everybody else (Kevin, 2026-08-12); only a super admin does not.
     const shouldShowBrackets = isSuperAdmin(user) || bracketsRevealed(pool);
-    const canOpen = (entry: { ownerUid: string }) => shouldShowBrackets || entry.ownerUid === user?.id;
+    // 'system' owns the empty master bracket.
+    const canOpen = (entry: { ownerUid: string }) => shouldShowBrackets || entry.ownerUid === user?.id || entry.ownerUid === 'system';
 
     const championshipGameId = useMemo(() => {
         if (!tournament) return null;
@@ -366,6 +367,11 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
             setSavingMessage(false);
         }
     }, [pool.id, commissionerDraft]);
+
+    // A time saved in another tab replaces the time that this page filled in by itself.
+    useEffect(() => {
+        if (pool.lockAt) setEditLockAt(inBox => (inBox === prefilledLockAt.current ? pool.lockAt : inBox));
+    }, [pool.lockAt]);
 
     // What the two Save buttons write. A draft keeps only a time that the commissioner chose:
     // saving the tournament's time would turn it into a choice, and it could be old at publish.
@@ -759,7 +765,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                     </div>
 
                     <div className="flex gap-2">
-                        {seesAll && <ExportControls pool={pool} entries={entries} tournament={tournament} />}
+                        {/* With no entries the standings export is off. The empty master bracket prints at any time. */}
+                        <ExportControls pool={pool} entries={seesAll ? entries : []} tournament={tournament} />
                         <button onClick={() => setShowShareModal(true)} className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-4 py-2 rounded-lg font-display font-bold uppercase tracking-[0.05em] flex items-center gap-2 text-sm transition-ui duration-150 fine:hover:-translate-y-px shadow-red-cta">
                             <Share2 size={16} /> Share
                         </button>

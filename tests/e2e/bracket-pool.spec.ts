@@ -555,6 +555,16 @@ test.describe('a bracket pool with the standard settings', () => {
     await expect(row.getByRole('button', { name: 'Mark Unpaid', exact: true })).toBeVisible(); // no reload
     expect((await readEntries(poolId))['Owes Money'].paidStatus).toBe('PAID');
 
+    // Before the lock there are no standings to export. The empty master bracket still prints.
+    await owner.evaluate(() => { window.print = () => {}; });
+    await button(owner, 'Export').click();
+    await expect(button(owner, /Export Standings/)).toBeDisabled();
+    await button(owner, /Print Master Bracket/).click();
+    const viewer = owner.getByRole('dialog', { name: 'Entry details' });
+    await expect(viewer.getByText(team('East', 1)).first()).toBeVisible();
+    await owner.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+
     await button(owner, 'All Entries').click();
     const card = owner.getByText('Owes Money', { exact: true });
     await card.click();

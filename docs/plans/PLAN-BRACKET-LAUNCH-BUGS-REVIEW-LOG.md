@@ -66,3 +66,10 @@ code gets its own review rounds.
 | C4.1 P1 | Save Settings on a draft wrote the tournament's time as if the commissioner chose it. | **Accepted.** A draft saves only a chosen time. The browser test saves, reloads, moves the tournament's time and publishes. |
 | C4.2 P2 | The champion banner could crown every player in a pool that never locked. | **Accepted.** It waits for the lock. |
 | C4.3 P2 | An old list could win over the server's entry counter. | **Accepted.** The list is used only when there is no counter. |
+
+### Round 5: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C5.1 P2 | A lock time saved in another tab lost to the time this page filled in by itself. | **Accepted.** The saved time replaces it in the box. |
+| C5.2 P2 | The Export menu, and with it the empty master bracket, was gone before the lock. | **Accepted.** The menu is back. Only the standings export waits for the lock. |
