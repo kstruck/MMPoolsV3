@@ -94,3 +94,10 @@ code gets its own review rounds.
 |---|---|---|
 | C8.1 P2 | A visitor who is not signed in saw the create button, and the server refused them at the end. | **Accepted.** The button says "Sign In to Create Your Bracket" and opens sign-in. Browser test. |
 | C8.2 P2 | A lock time saved in another tab during Publish's one read is overwritten. | **Rejected.** The window is one read, and it needs two people to save the same pool at that moment. Every setting on this page is "last save wins", and the page shows the time that was saved. |
+
+### Round 9: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C9.1 P2 | Payment buttons worked on an old list while the new one loaded; that could delete a payment method. | **Accepted.** The buttons are off until the current list is here, also after a failed read. |
+| C9.2 P2 | Every tab change read every entry again. | **Accepted.** Only the three tabs that show the list read it. |

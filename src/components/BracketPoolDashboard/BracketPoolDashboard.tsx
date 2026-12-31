@@ -185,7 +185,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     const toggleSection = (key: string) => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
 
     const isManager = isPoolManager(user, pool);
-    const { entries, loading, roster, rosterReady, rosterFailed, rosterIsStatic, refreshRoster, seesAll } = useBracketEntries(pool, user, activeTab);
+    const showsRoster = activeTab === 'ledger' || activeTab === 'manager' || activeTab === 'entries';
+    const { entries, loading, roster, rosterReady, rosterCurrent, rosterFailed, rosterIsStatic, refreshRoster, seesAll } = useBracketEntries(pool, user, showsRoster ? activeTab : null);
     // Before the lock this page does not hold every entry, so the pool's own counter gives the total.
     const entryTotal = seesAll ? entries.length : pool.entryCount ?? roster.length;
     // The server asks for the password on a newcomer's first entry only.
@@ -784,7 +785,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                     />
                 )}
 
-                {rosterIsStatic && (activeTab === 'ledger' || activeTab === 'manager' || activeTab === 'entries') && (
+                {rosterIsStatic && showsRoster && (
                     <div
                         role={rosterFailed ? 'alert' : 'status'}
                         className={`mb-4 p-3 rounded-lg border text-sm flex items-center justify-between gap-3 ${rosterFailed ? 'border-brandred-600/30 bg-brandred-600/10 text-brandred-600' : 'border-line bg-surface text-muted'}`}
@@ -792,9 +793,9 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                         <span>
                             {rosterFailed
                                 ? 'The list of entries did not load. What you see here may be out of date.'
-                                : rosterReady ? 'The list of entries does not update by itself.' : 'Loading the list of entries...'}
+                                : rosterCurrent ? 'The list of entries does not update by itself.' : 'Loading the list of entries...'}
                         </span>
-                        {(rosterFailed || rosterReady) && (
+                        {(rosterFailed || rosterCurrent) && (
                             <button onClick={refreshRoster} className="font-bold underline">{rosterFailed ? 'Try again' : 'Refresh list'}</button>
                         )}
                     </div>
@@ -2082,7 +2083,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                             </div>
                         </div>
 
-                        {rosterReady && (<>
+                        {rosterReady && (<fieldset disabled={!rosterCurrent} className="contents">
                         {/* Entry Status Card */}
                         <div className="bg-card border border-line rounded-xl p-6 shadow-card">
                             <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)] mb-4 flex items-center gap-2">
@@ -2173,7 +2174,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                             </div>
                         </div>
 
-                        </>)}
+                        </fieldset>)}
 
                         {/* Send Invitation */}
                         <div className="bg-card border border-line rounded-xl p-6 shadow-card">
@@ -2329,7 +2330,9 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
             {/* Payment Ledger Tab */}
             {!loading && rosterReady && activeTab === 'ledger' && isManager && (
                 <div className="animate-in fade-in">
+                    <fieldset disabled={!rosterCurrent} className="min-w-0">
                     <PaymentLedger pool={pool} entries={roster} userNames={userNames} canReadUsers={isSuperAdmin(user)} onChanged={refreshRoster} />
+                    </fieldset>
                 </div>
             )}
 

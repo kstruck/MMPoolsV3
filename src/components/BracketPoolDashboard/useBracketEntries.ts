@@ -12,12 +12,13 @@ interface Loaded<T> { key: string; rows: T[] }
  *
  * `entries` have picks: the person's own before the lock, everybody's after it.
  * `roster` is for the commissioner's payment and status lists. Before the lock it
- * comes from the server without picks, and nothing pushes a change, so it is read
- * again when `rosterKey` or the entry count changes and after `refreshRoster()`.
- * Until `rosterReady`, `roster` holds only the person's own entries: do not show
- * totals from it.
+ * comes from the server without picks, and nothing pushes a change. Each read costs
+ * one read per entry, so it is read only while a tab that shows it is open
+ * (`rosterTab`): when that tab opens, when the entry count changes, and after
+ * `refreshRoster()`. Until `rosterReady`, `roster` holds only the person's own
+ * entries: do not show totals from it.
  */
-export function useBracketEntries(pool: BracketPool, user: User | null, rosterKey: string) {
+export function useBracketEntries(pool: BracketPool, user: User | null, rosterTab: string | null) {
     const uid = user?.id;
     const scope = entryScope(pool, user);
     const key = `${pool.id}|${scope}|${uid ?? ''}`;
@@ -34,21 +35,23 @@ export function useBracketEntries(pool: BracketPool, user: User | null, rosterKe
     const entries = isLoaded ? loaded.rows : NO_ENTRIES;
 
     const needsRoster = scope === 'own' && isPoolOwner(user, pool);
-    const [roster, setRoster] = useState<Loaded<BracketRosterEntry> | null>(null);
-    const [rosterFailed, setRosterFailed] = useState(false);
     const [refresh, setRefresh] = useState(0);
     const refreshRoster = useCallback(() => setRefresh((n) => n + 1), []);
+    // One request. The list is current only when the answer to THIS request is here.
+    const request = `${key}|${rosterTab ?? ''}|${pool.entryCount ?? ''}|${refresh}`;
+    const [roster, setRoster] = useState<(Loaded<BracketRosterEntry> & { request: string }) | null>(null);
+    const [failedRequest, setFailedRequest] = useState<string | null>(null);
     useEffect(() => {
-        if (!needsRoster) return;
+        if (!needsRoster || !rosterTab) return;
         let cancelled = false;
         dbService.getBracketRoster(pool.id)
-            .then((rows) => { if (!cancelled) { setRoster({ key, rows }); setRosterFailed(false); } })
+            .then((rows) => { if (!cancelled) setRoster({ key, request, rows }); })
             .catch((err) => {
                 logger.error('[useBracketEntries] Could not load the entry list:', err);
-                if (!cancelled) setRosterFailed(true);
+                if (!cancelled) setFailedRequest(request);
             });
         return () => { cancelled = true; };
-    }, [needsRoster, pool.id, pool.entryCount, key, rosterKey, refresh]);
+    }, [needsRoster, rosterTab, pool.id, key, request]);
 
     const rosterLoaded = roster?.key === key;
     return {
@@ -56,7 +59,9 @@ export function useBracketEntries(pool: BracketPool, user: User | null, rosterKe
         loading: scope !== 'none' && !isLoaded,
         roster: needsRoster ? (rosterLoaded ? roster.rows : entries) : entries,
         rosterReady: !needsRoster || rosterLoaded,
-        rosterFailed: needsRoster && rosterFailed,
+        /** False while the list is read again, and after that failed: do not act on its payments. */
+        rosterCurrent: !needsRoster || roster?.request === request,
+        rosterFailed: needsRoster && failedRequest === request,
         /** True when the list comes from the server and does not update by itself. */
         rosterIsStatic: needsRoster,
         refreshRoster,
