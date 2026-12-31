@@ -79,6 +79,10 @@ export default {
         // Holiday promo snowfall: slow, dim, and `motion-safe:` only. Per-flake
         // duration/delay come from inline style so the flakes stay staggered.
         snow: 'snowfall 12s linear infinite',
+        // Pick save bar: runs for as long as the save does.
+        'save-sweep': 'save-sweep 1.4s ease-in-out infinite',
+        // The save is confirmed: three pulses, then still.
+        'confirm-pulse': 'confirm-pulse 0.9s ease-out 3',
       },
       // Bounded replacement for `transition-all`: everything a hover/press/
       // state change legitimately animates, nothing that triggers layout.
@@ -110,6 +114,14 @@ export default {
         'live-pulse': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.35' },
+        },
+        'save-sweep': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(300%)' },
+        },
+        'confirm-pulse': {
+          '0%': { boxShadow: '0 0 0 0 rgba(5, 150, 105, 0.6)' },
+          '100%': { boxShadow: '0 0 0 14px rgba(5, 150, 105, 0)' },
         },
         sheen: {
           '0%': { transform: 'translateX(-120%) skewX(-20deg)' },
