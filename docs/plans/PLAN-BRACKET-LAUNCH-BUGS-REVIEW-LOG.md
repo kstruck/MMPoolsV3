@@ -50,3 +50,11 @@ code gets its own review rounds.
 | C2.1 P1 | "Use tournament lock" lost to a time saved before. | **Accepted.** `chosenLockAt`, with unit tests. |
 | C2.2 P1 | After publish the lock box kept the old time, and Save Settings would write it back. | **Accepted.** The box takes the published time. |
 | C2.3 P2 | Bracket health, Who to Root For, What-If and Analytics used the player's own entries as the whole pool. | **Accepted.** They wait for the lock. Compare and Vs. Chalk stay: they are about the player's own brackets. |
+
+### Round 3: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C3.1 P1 | The page stays mounted from one pool to the next, so one pool's lock time could be published on another. | **Accepted.** The page is keyed by pool id. |
+| C3.2 P2 | Before the lock every player was first in the standings. | **Accepted.** Standings and awards wait for the lock. |
+| C3.3 P2 | With no tournament time any more, publish kept an old saved time. | **Accepted.** Publish always writes `lockAt`; 0 is "no time yet" and shows the warning. |

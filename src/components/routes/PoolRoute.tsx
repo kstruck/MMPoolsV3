@@ -334,6 +334,7 @@ export const PoolRoute: React.FC<PoolRouteProps> = ({
                 />
                 <div className="flex-grow">
                     <BracketPoolDashboard
+                        key={pool.id} // its forms hold one pool's settings
                         pool={pool}
                         user={user}
                         onBack={() => navigate('/')}

@@ -51,8 +51,8 @@ describe('publishUpdate', () => {
     it('refuses a time that has passed', () => {
         expect(publishUpdate(undefined, 100, 100)).toBeNull();
     });
-    it('still publishes when nobody knows the time yet', () => {
-        expect(publishUpdate(undefined, undefined, 100)).toEqual({ status: 'OPEN' });
+    it('still publishes when nobody knows the time yet, and replaces an old time', () => {
+        expect(publishUpdate(undefined, undefined, 100)).toEqual({ status: 'OPEN', lockAt: 0 });
     });
 });
 

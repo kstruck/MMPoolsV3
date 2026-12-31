@@ -379,7 +379,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         }
         await dbService.updateBracketPool(pool.id, update);
         // Save Settings writes this box too, so it must hold the time that was published.
-        if (update.lockAt) setEditLockAt(update.lockAt);
+        setEditLockAt(update.lockAt || undefined);
     };
 
     // Pool locking handlers
@@ -1188,21 +1188,24 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                 {/* Standings Tab */}
                 {!loading && activeTab === 'standings' && (
                     <div className="animate-in fade-in space-y-6">
-                        {!seesAll && <p className="text-xs text-gold-700">You see only your own brackets here until the pool locks.</p>}
-                        {tournament?.isFinalized && entries.length > 0 && (
+                        {seesAll && tournament?.isFinalized && entries.length > 0 && (
                             <BracketAwards tournament={tournament} entries={entries} />
                         )}
                         {tournament ? (
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 <div className="lg:col-span-2">
-                                    <StandingsTable
-                                        entries={entries}
-                                        pool={pool}
-                                        tournament={tournament}
-                                        currentUserId={user?.id}
-                                        userNames={userNames}
-                                        onEntryClick={handleViewEntry}
-                                    />
+                                    {seesAll ? (
+                                        <StandingsTable
+                                            entries={entries}
+                                            pool={pool}
+                                            tournament={tournament}
+                                            currentUserId={user?.id}
+                                            userNames={userNames}
+                                            onEntryClick={handleViewEntry}
+                                        />
+                                    ) : (
+                                        <p className="text-center py-12 text-faint">The standings start when the pool locks. Your own brackets are on the Dashboard tab.</p>
+                                    )}
                                 </div>
                                 <div className="lg:col-span-1 h-[600px] flex flex-col">
                                     <BanterBoard poolId={pool.id} user={user} />

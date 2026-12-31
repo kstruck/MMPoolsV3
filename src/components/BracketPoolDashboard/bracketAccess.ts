@@ -42,12 +42,12 @@ export const chosenLockAt = (
 
 /**
  * What Publish saves. The commissioner's own lock time wins, then the
- * tournament's. `null` means the time has passed: the pool would lock at once.
+ * tournament's. 0 is "no time yet", and it is written, so that it replaces a time
+ * that was saved before. `null` means the time has passed: the pool would lock at once.
  */
 export function publishUpdate(
     chosenLockAt: number | null | undefined, tournamentLockAt: number | null | undefined, now: number,
-): { status: 'OPEN'; lockAt?: number } | null {
-    const lockAt = chosenLockAt || tournamentLockAt;
-    if (!lockAt) return { status: 'OPEN' };
-    return lockAt > now ? { status: 'OPEN', lockAt } : null;
+): { status: 'OPEN'; lockAt: number } | null {
+    const lockAt = chosenLockAt || tournamentLockAt || 0;
+    return lockAt === 0 || lockAt > now ? { status: 'OPEN', lockAt } : null;
 }
