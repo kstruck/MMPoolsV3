@@ -52,8 +52,11 @@
 >   under `Failed to update function` again by name, a few at a time. A partial
 >   failure leaves the old code running; it is not an outage.
 > - **The quota request is in** (pasted by Kevin, 2026-12-27): case
->   `ecb38a00-cf93-4e63-b715-fd520994f738`, from 200,000 to 400,000. **Not
->   approved as far as this file knows.** Status page:
+>   `ecb38a00-cf93-4e63-b715-fd520994f738`, from 200,000 to 400,000. **Approved,
+>   by Kevin's report in chat on 2026-12-31** (no session saw the console
+>   page). **No full `--only functions` deploy has been tried since**, so the
+>   deploy-by-name rule in `AGENTS.md` §3 stays until one full deploy passes.
+>   Status page:
 >   `https://console.cloud.google.com/iam-admin/quotas/qirs?project=gridiron-gamble-uzuqo`.
 >   ACP to-do #603 (Kevin). When Google answers, change this box.
 > - **After the Super Bowl (Kevin, 2026-12-26):** remove the one-off functions
