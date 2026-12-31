@@ -102,7 +102,7 @@ describe('the wizard', () => {
 
   it('says what the lock time does, and asks about more than one entry', () => {
     expect(wizard).toContain('The pool locks itself at this time');
-    expect(wizard).toContain('min={latest && latest < earliest ? latest : earliest}');
+    expect(wizard).toContain('min={earliest}');
     expect(wizard).toContain('<MultiEntryFields />');
     expect(wizard).toContain('multiEntry: false,');
     expect(wizard).toContain('Create a Playoff Challenge pool</h1>');

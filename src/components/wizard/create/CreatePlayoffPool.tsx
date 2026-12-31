@@ -30,9 +30,8 @@ export function StepPlayoffDetails() {
   // (codex, PR 2 r3). A form left open past this is still caught by the
   // server, and its message is shown.
   const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
-  // In the last ten minutes before the kickoff `earliest` is past it, and the
-  // picker would have no legal time; the kickoff itself is then the minimum.
-  const [latest] = useState(() => defaultPlayoffLock(Date.now()) || undefined);
+  // No `max`: `playoffWizardSchema` refuses a time after the first kickoff and
+  // says why. A `max` read at mount goes stale on a form left open past it.
   const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
   return (
     <div>
@@ -40,12 +39,12 @@ export function StepPlayoffDetails() {
       <p className="mb-5 text-sm text-muted">Season, lock time, and how each round scores.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
       <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate" error={errors.lockDate?.message as string | undefined}>
-        <input id="lockDate" type="datetime-local" min={latest && latest < earliest ? latest : earliest} max={latest} className={inputCls} {...register('lockDate')} />
+        <input id="lockDate" type="datetime-local" min={earliest} className={inputCls} {...register('lockDate')} />
       </Field>
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
       <p className="-mt-2 mb-4 text-xs text-muted">
-        Required, and in your own time zone. {latest && <>It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. You can set it earlier, not later. </>}The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
+        Required, and in your own time zone. Until the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}, it starts at that time, and you can set it earlier, not later. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
       </p>
       <MultiEntryFields />
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Round multipliers</p>
