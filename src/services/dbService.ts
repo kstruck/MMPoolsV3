@@ -782,7 +782,14 @@ export const dbService = {
     subscribeToBracketEntries: (poolId: string, callback: (entries: BracketEntry[]) => void, ownerUid?: string) => {
         const all = collection(db, 'pools', poolId, 'entries');
         const q = ownerUid ? query(all, where('ownerUid', '==', ownerUid)) : query(all, orderBy('score', 'desc'));
-        return onSnapshot(q, (snapshot) => {
+        // The browser's cache may hold only this person's entries. For the whole pool, the first
+        // answer must come from the server, or one player looks like the only one.
+        let complete = !!ownerUid;
+        return onSnapshot(q, { includeMetadataChanges: !complete }, (snapshot) => {
+            if (!complete && snapshot.metadata.fromCache) return;
+            const first = !complete;
+            complete = true;
+            if (!first && !ownerUid && snapshot.docChanges().length === 0) return; // metadata only
             const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as BracketEntry))
                 .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
             callback(entries);

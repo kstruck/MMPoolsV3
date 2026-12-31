@@ -80,3 +80,10 @@ code gets its own review rounds.
 |---|---|---|
 | C6.1 P1 | A saved time that changed in another tab was overwritten with the old one. | **Accepted, and the cause removed.** Six findings (C1.1, C2.1, C2.2, C3.1, C4.1, C5.1) came from one fault: the lock box mixed what it shows with what the commissioner chose. The page now stores only the choice (`lockEdit`) and works out the rest. |
 | C6.2 P2 | "Mark All Paid" read the list again before every write had finished, when one write failed. | **Accepted.** It waits for all of them. "Delete user" had the same fault. |
+
+### Round 7: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C7.1 P2 | At the lock the browser's cache can hold only the player's own entries, and the page took them for the whole pool. | **Accepted.** The first answer for the whole pool must come from the server. Unit test. |
+| C7.2 P2 | A saved lock time could not be cleared. | **Accepted.** Clear means "use the tournament's time", and a draft may save it. |

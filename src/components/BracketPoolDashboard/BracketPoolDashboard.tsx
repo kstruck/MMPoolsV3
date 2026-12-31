@@ -365,7 +365,9 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
 
     // What the two Save buttons write. A draft keeps only a time that the commissioner chose:
     // saving the tournament's time would turn it into a choice, and it could be old at publish.
-    const lockAtToSave = (pool.status === 'DRAFT' ? lockChoice : lockBoxValue) ?? 0;
+    const lockAtToSave = (pool.status === 'DRAFT' ? lockChoice : lockBoxValue ?? pool.lockAt) ?? 0;
+    // A cleared box on a draft may be saved: it removes the time that was saved before.
+    const canSaveLock = Boolean(lockBoxValue) || (pool.status === 'DRAFT' && lockEdit === 0);
 
     // Publish, with the lock time in the same write: a pool with no lock time never locks by itself.
     const handlePublish = async () => {
@@ -404,7 +406,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     }, [pool.id, toast]);
 
     const handleSaveLockAt = useCallback(async () => {
-        if (!lockBoxValue) {
+        if (!canSaveLock) {
             setError('Please select a valid lock time.');
             return;
         }
@@ -420,7 +422,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         } finally {
             setSavingSettings(false);
         }
-    }, [pool.id, lockBoxValue, lockAtToSave]);
+    }, [pool.id, canSaveLock, lockAtToSave]);
 
     // Payment toggle
     const handleTogglePayment = useCallback(async (entryId: string, currentStatus: string) => {
@@ -1941,7 +1943,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         </button>
                                         {openSections.dates && (
                                             <div className="p-4 bg-card space-y-3">
-                                                <DateTimePicker label="Lock Date (auto-lock entries)" value={lockBoxValue} onChange={ts => setLockEdit(ts ?? undefined)} />
+                                                <DateTimePicker label="Lock Date (auto-lock entries)" value={lockBoxValue} onChange={ts => setLockEdit(ts ?? 0)} />
                                                 <DateTimePicker label="Registration Deadline (no new members)" value={editRegDeadline} onChange={ts => setEditRegDeadline(ts ?? undefined)} />
                                                 <DateTimePicker label="Submission Deadline (no new/edited brackets)" value={editSubDeadline} onChange={ts => setEditSubDeadline(ts ?? undefined)} />
                                             </div>
@@ -2034,13 +2036,13 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                             <DateTimePicker
                                                 label=""
                                                 value={lockBoxValue}
-                                                onChange={ts => setLockEdit(ts ?? undefined)}
+                                                onChange={ts => setLockEdit(ts ?? 0)}
                                                 placeholder="Pick a lock date & time…"
                                             />
                                         </div>
                                         <button
                                             onClick={handleSaveLockAt}
-                                            disabled={savingSettings || !lockBoxValue}
+                                            disabled={savingSettings || !canSaveLock}
                                             className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 mb-0.5"
                                         >
                                             {savingSettings ? <Loader2 size={14} className="animate-spin" /> : settingsSaved ? <Check size={14} /> : <Save size={14} />}
