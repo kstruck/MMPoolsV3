@@ -6,6 +6,8 @@ import {
   advanceToReview,
   submitAndExpectPoolCreated,
   readDoc,
+  playoffLock,
+  localInputValue,
 } from './helpers';
 
 // Full-stack create-pool E2E: real registration (real onUserCreated trigger),
@@ -113,11 +115,7 @@ test.describe('unified create-pool wizard — all 7 pool types', () => {
     // The lock time is required, and the server refuses one that is not in
     // the future (PLAN-PLAYOFF-CHALLENGE-READY). Without it the wizard stays
     // on this step and the Terms checkbox never shows.
-    const lock = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    await page.locator('#lockDate').fill(
-      `${lock.getFullYear()}-${pad(lock.getMonth() + 1)}-${pad(lock.getDate())}T${pad(lock.getHours())}:${pad(lock.getMinutes())}`,
-    );
+    await page.locator('#lockDate').fill(localInputValue(playoffLock().lock));
     await advanceToReview(page);
     const poolId = await submitAndExpectPoolCreated(page, /Launch free pool|Start \d+-day trial/i);
 

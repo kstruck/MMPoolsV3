@@ -1,6 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { FIRST_PLAYOFF_KICKOFF_MS } from '../../src/config/playoffSchedule';
-import { registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
+import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
  * A PLAYOFF CHALLENGE POOL, FROM THE WIZARD TO THE SUPER BOWL — in a real
@@ -112,20 +111,15 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     await next(owner);
 
     // Until the first Wild Card kickoff the wizard starts the lock time there
-    // and refuses a later one. After it (an hour early here, so the test
-    // cannot run into it) any future time is taken.
-    const beforeKickoff = Date.now() < FIRST_PLAYOFF_KICKOFF_MS - 3600 * 1000;
-    const lock = new Date(beforeKickoff ? FIRST_PLAYOFF_KICKOFF_MS : Date.now() + 7 * 24 * 3600 * 1000);
-    lock.setSeconds(0, 0);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const typed = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    // and refuses a later one. After it any future time is taken.
+    const { lock, beforeKickoff } = playoffLock();
     if (beforeKickoff) {
-      await expect(owner.locator('#lockDate')).toHaveValue(typed(lock));
-      await owner.locator('#lockDate').fill(typed(new Date(lock.getTime() + 60_000)));
+      await expect(owner.locator('#lockDate')).toHaveValue(localInputValue(lock));
+      await owner.locator('#lockDate').fill(localInputValue(new Date(lock.getTime() + 60_000)));
       await next(owner);
       await expect(owner.getByText('Picks must lock by the first Wild Card kickoff')).toBeVisible();
     }
-    await owner.locator('#lockDate').fill(typed(lock));
+    await owner.locator('#lockDate').fill(localInputValue(lock));
     await next(owner);
     await owner.locator('[id="settings.entryFee"]').fill('20');
     for (let i = 0; i < 4; i++) {

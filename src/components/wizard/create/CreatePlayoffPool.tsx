@@ -21,8 +21,8 @@ async function createPlayoffPool(values: Record<string, unknown>): Promise<strin
 }
 
 // Playoff-specific slot: season, lock date, and round scoring.
-function StepPlayoffDetails() {
-  const { register } = useFormContext();
+export function StepPlayoffDetails() {
+  const { register, formState: { errors } } = useFormContext();
   // The server refuses a lock time in the past. Read the clock once, at mount.
   // Ten minutes ahead, on a whole minute. The picker gives whole minutes, and
   // the server refuses a time that is not in the future when the request
@@ -37,7 +37,7 @@ function StepPlayoffDetails() {
       <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Playoff details</h3>
       <p className="mb-5 text-sm text-muted">Season, lock time, and how each round scores.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
-      <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate">
+      <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate" error={errors.lockDate?.message as string | undefined}>
         <input id="lockDate" type="datetime-local" min={earliest} max={latest} className={inputCls} {...register('lockDate')} />
       </Field>
       {/* What the lock time really does. This wizard used to end with a
