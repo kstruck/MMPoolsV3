@@ -208,7 +208,7 @@ This distinction is load-bearing and easy to get wrong:
 2. **Install Dependencies**
 
     ```bash
-    npm install
+    npm ci
     ```
 
 3. **Environment Configuration**
@@ -246,7 +246,7 @@ This distinction is load-bearing and easy to get wrong:
 
 ## 🧪 Testing
 
-⚠️ **`npx vitest run` is one of SEVEN gates, not the suite.** The root
+⚠️ **`npx vitest run` is one of EIGHT gates, not the suite.** The root
 `tsconfig` does not include `functions/`, so `npx tsc -b` can never see a type
 error in Cloud Functions code — a PR touching `functions/src/**` needs the
 functions-scoped commands explicitly. CI runs all of them.
@@ -260,12 +260,19 @@ npm --prefix functions run test:rules       # firestore.rules
 npx tsc -b && npm run build                 # frontend typecheck + build
 npm --prefix functions run typecheck        # functions typecheck
 npm --prefix functions run build            # functions build
-npm run lint:ratchet                        # capped at 971 warnings; what CI's required lint job runs
+npm run lint:ratchet                        # capped at 893 warnings; what CI's required lint job runs
 ```
 
-**Current green baseline** (`main`, 2026-08-31): root **3067** passed across 159
-files · functions **2149** · emulator **606** passed / 2 expected-fail / 10
-skipped · rules **13/13** · lint **1872 warnings, 0 errors**.
+The eight gates are the lines after `copy-shared`, the same list as
+[`docs/agent/gates.md`](docs/agent/gates.md) §2e. The lint cap is
+`--max-warnings 893` in `package.json`, and it is a ceiling that only moves
+down; `tests/skills-drift-invariants.test.ts` fails if this file names a
+different number.
+
+**Last measured test counts** (`main`, 2026-08-31; they have grown since, so
+re-run rather than quote them): root **3067** passed across 159 files ·
+functions **2149** · emulator **606** passed / 2 expected-fail / 10 skipped ·
+rules **13/13**.
 
 Two environment notes that otherwise cost an hour each:
 

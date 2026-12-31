@@ -14,10 +14,12 @@ import {
 // Each uses a unique email so re-runs against a `reuseExistingServer` emulator
 // don't collide on "email already in use".
 //
-// canAccessPoolCreation = POOLS_OPEN || isSuperAdmin(user), and POOLS_OPEN is
-// currently false (pre-season gate) — so every test promotes its fresh user to
-// SUPER_ADMIN (isolated to the demo-mmp emulator project) to reach the create
-// routes at all.
+// canAccessPoolCreation = POOLS_OPEN || isSuperAdmin(user). POOLS_OPEN has been
+// true since 2026-08-25, but Pick'em / Survivor / Margin also need
+// NFL_SEASON_POOLS_OPEN and Playoff needs PLAYOFF_CREATION_OPEN, both false
+// today, and a super admin passes both (src/utils/auth.ts). So every test still
+// promotes its fresh user to SUPER_ADMIN (isolated to the demo-mmp emulator
+// project), which means these tests do not walk the ordinary-user create path.
 const RUN_ID = `${Date.now()}`;
 
 /**
