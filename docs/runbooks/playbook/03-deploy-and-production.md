@@ -718,8 +718,17 @@ The procedure:
    branch, never on `main`, and never with `git stash`:
 
    ```powershell
-   git switch -c wip/incident-(Get-Date -Format yyyyMMdd-HHmm)
+   git switch -c "wip/incident-$(Get-Date -Format yyyyMMdd-HHmm)"
    ```
+
+   You see: `Switched to a new branch 'wip/incident-<date>-<time>'`. If you
+   see anything else, STOP. Do not run the next two commands: they would put
+   the commit on the branch you are on, which can be `main`.
+
+   The quotes and the `$( )` are needed. Without them PowerShell passes the
+   name and the date as two arguments, and git fails (measured 2026-12-31).
+   The source skill, `mmp-deploy-and-operate` line 307, still has the form
+   without quotes (audit finding F36).
 
    ```powershell
    git add -A
@@ -1294,12 +1303,20 @@ was run: the "Findings" line is empty.
 
 3. Confirm that data arrived:
 
-   ```
-   gcloud firestore documents list --database=restore-drill --collection-ids=pools --project gridiron-gamble-uzuqo --limit=5
-   ```
+   Open
+   `https://console.firebase.google.com/project/gridiron-gamble-uzuqo/firestore`.
+   At the top of the page, open the database list and choose `restore-drill`.
+   Click the `pools` collection.
 
    You see: pool documents. If it is empty, the export did not hold what you
-   assumed.
+   assumed. STOP and do not delete the scratch database until you know why.
+
+   ⚠️ The plan (`PLAN-BACKUPS-PHASE3.md` line 1238) gives a command for this
+   step, `gcloud firestore documents list`. A cross-model review of this
+   playbook reported that the Google Cloud CLI has no such command. That was
+   not confirmed on a machine with `gcloud` on 2026-12-31. The console check
+   above replaces it. The exact console labels were not checked either: no
+   drill has been run (audit findings F23 and F36).
 4. Delete the scratch database:
 
    ```
