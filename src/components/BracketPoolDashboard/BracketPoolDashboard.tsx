@@ -180,7 +180,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     const isManager = isPoolManager(user, pool);
     const { entries, loading, roster, rosterReady, rosterFailed, rosterIsStatic, refreshRoster, seesAll } = useBracketEntries(pool, user, activeTab);
     // Before the lock this page does not hold every entry, so the pool's own counter gives the total.
-    const entryTotal = seesAll ? entries.length : Math.max(pool.entryCount ?? 0, roster.length);
+    const entryTotal = seesAll ? entries.length : pool.entryCount ?? roster.length;
     // The server asks for the password on a newcomer's first entry only.
     const needsJoinPassword = poolHasPassword && !isPoolOwner(user, pool) && !(pool.participantIds ?? []).includes(user?.id ?? '');
     /**
@@ -367,6 +367,12 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         }
     }, [pool.id, commissionerDraft]);
 
+    // What the two Save buttons write. A draft keeps only a time that the commissioner chose:
+    // saving the tournament's time would turn it into a choice, and it could be old at publish.
+    const lockAtToSave = useCallback(() => (pool.status === 'DRAFT'
+        ? chosenLockAt(editLockAt, pool.lockAt, [prefilledLockAt.current, tournament?.lockAt])
+        : editLockAt || pool.lockAt) ?? 0, [pool.status, pool.lockAt, editLockAt, tournament?.lockAt]);
+
     // Publish, with the lock time in the same write: a pool with no lock time never locks by itself.
     const handlePublish = async () => {
         const chosen = chosenLockAt(editLockAt, pool.lockAt, [prefilledLockAt.current, tournament?.lockAt]);
@@ -411,7 +417,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         }
         setSavingSettings(true);
         try {
-            await dbService.updateBracketPool(pool.id, { lockAt: editLockAt });
+            await dbService.updateBracketPool(pool.id, { lockAt: lockAtToSave() });
             setSettingsSaved(true);
             setTimeout(() => setSettingsSaved(false), 2000);
         } catch (err) {
@@ -420,7 +426,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         } finally {
             setSavingSettings(false);
         }
-    }, [pool.id, editLockAt]);
+    }, [pool.id, editLockAt, lockAtToSave]);
 
     // Payment toggle
     const handleTogglePayment = useCallback(async (entryId: string, currentStatus: string) => {
@@ -479,7 +485,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                 // Dates
                 registrationDeadline: editRegDeadline || null,
                 submissionDeadline: editSubDeadline || null,
-                lockAt: editLockAt || pool.lockAt,
+                lockAt: lockAtToSave(),
             };
             await dbService.updateBracketPool(pool.id, updates);
             // Password last, and only when the commissioner actually asked for a
@@ -502,7 +508,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         } finally {
             setSavingSettings(false);
         }
-    }, [pool.id, pool.lockAt, editPoolName, editManagerName, editContactEmail, editIsPublic,
+    }, [pool.id, lockAtToSave, editPoolName, editManagerName, editContactEmail, editIsPublic,
         editVenmo, editZelle, editCashapp, editPaypal, editPaymentInstructions,
         editEntryFee, editMaxTotal, editMaxPerUser, editScoring, editCustomScoring, editTiebreaker,
         editPayouts, editBranding, editReminders, editPassword, clearPassword,
@@ -769,7 +775,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
 
                 {/* Champion Banner — the payoff moment. Renders only when the
                     season is decided; visible on every tab. */}
-                {!loading && (
+                {!loading && seesAll && (
                     <ChampionBanner
                         pool={pool}
                         entries={entries}
@@ -1204,7 +1210,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                             onEntryClick={handleViewEntry}
                                         />
                                     ) : (
-                                        <p className="text-center py-12 text-faint">The standings start when the pool locks. Your own brackets are on the Dashboard tab.</p>
+                                        <p className="text-center py-12 text-faint">The standings start when the pool locks. Your own brackets are on the Overview tab.</p>
                                     )}
                                 </div>
                                 <div className="lg:col-span-1 h-[600px] flex flex-col">

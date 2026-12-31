@@ -58,3 +58,11 @@ code gets its own review rounds.
 | C3.1 P1 | The page stays mounted from one pool to the next, so one pool's lock time could be published on another. | **Accepted.** The page is keyed by pool id. |
 | C3.2 P2 | Before the lock every player was first in the standings. | **Accepted.** Standings and awards wait for the lock. |
 | C3.3 P2 | With no tournament time any more, publish kept an old saved time. | **Accepted.** Publish always writes `lockAt`; 0 is "no time yet" and shows the warning. |
+
+### Round 4: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C4.1 P1 | Save Settings on a draft wrote the tournament's time as if the commissioner chose it. | **Accepted.** A draft saves only a chosen time. The browser test saves, reloads, moves the tournament's time and publishes. |
+| C4.2 P2 | The champion banner could crown every player in a pool that never locked. | **Accepted.** It waits for the lock. |
+| C4.3 P2 | An old list could win over the server's entry counter. | **Accepted.** The list is used only when there is no counter. |

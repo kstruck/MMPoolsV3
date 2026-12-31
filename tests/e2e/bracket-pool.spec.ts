@@ -460,6 +460,13 @@ test.describe('a bracket pool with the standard settings', () => {
     poolId = await createPool(owner, 'Known Bugs');
     await owner.goto(`/pool/${poolId}?tab=manager`);
     await expect(button(owner, /Publish Pool/)).toBeVisible();
+    // Save on the lock box while it shows the tournament's time, and open the page again.
+    // That is not a choice of the commissioner, so the draft still follows the tournament.
+    await expect(owner.getByText('Synced with tournament lock date')).toBeVisible();
+    await owner.getByText('Synced with tournament lock date').locator('xpath=..').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(owner.getByText('Saved!').first()).toBeVisible();
+    await owner.reload();
+    await expect(owner.getByText('Synced with tournament lock date')).toBeVisible();
     // The tournament's time moves while the page is open. Publish must save the new time.
     const { lockAt } = (await readDoc(TOURNAMENT)) as { lockAt: number };
     await patchDoc(TOURNAMENT, { lockAt: wire(lockAt + 3_600_000) }, ['lockAt']);
