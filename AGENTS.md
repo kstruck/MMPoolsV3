@@ -125,19 +125,23 @@ codex exec review --uncommitted                   # work not yet committed
 
 - ⚠️ **In the cloud container codex starts logged out. Log it in — do not
   record the round as owed.** The model follows the login, so run
-  `codex login status` first, then probe the model before a paid round.
-- 🛑 **On the Windows box it is `-m gpt-5.6-terra` on the ChatGPT login.
-  `gpt-6.2-sol` cannot run there** (measured 2026-12-13): the ChatGPT login
-  refuses it, and an API key from Kevin's OpenAI organization is refused with
-  `codex_byok_restricted_by_api_credit_promo`. Kevin keeps that credit — do not
-  propose cancelling it. Never `codex logout` the default login to try a key.
-  The cloud container is not measured. Both error messages and the reasoning:
+  `codex login status` first, then probe before a paid round.
+- 🛑 **This file prescribes no codex model. The probe is the rule.** Probe with NO
+  `-m` and review on the login's default model. Pass `-m <model>` only after
+  the probe for that exact model answered `OK` in this session. Write the model
+  name the review run prints into the PR body. Each model this rule named was
+  later refused (`gpt-6.2-sol` 2026-12-13; `gpt-5.6-terra` on the ChatGPT
+  login 2026-12-31), and the rule had changed three times. The dated history:
   [docs/agent/codex-review.md](docs/agent/codex-review.md).
+- Never `codex logout` the default login to try a key. An API key from Kevin's
+  OpenAI organization is refused with `codex_byok_restricted_by_api_credit_promo`;
+  Kevin keeps that credit — do not propose cancelling it.
 
 ```bash
-printenv OPENAI_API_KEY | codex login --with-api-key                              # cloud container only
-codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null   # probe before a paid round
-codex exec review --base origin/main -m gpt-5.6-terra </dev/null                  # Windows box, ChatGPT login
+codex login status                                                     # which login the model follows
+printenv OPENAI_API_KEY | codex login --with-api-key                   # cloud container only
+codex exec --skip-git-repo-check "Reply with exactly: OK" </dev/null   # probe: NO -m; must answer OK
+codex exec review --base origin/main </dev/null                        # review on the login's default
 ```
 
 - **An unavailable reviewer is never a clean reviewer.** If authentication

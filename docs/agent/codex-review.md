@@ -34,27 +34,40 @@ the actual fault:
 
 ```bash
 printenv OPENAI_API_KEY | codex login --with-api-key   # the --api-key FLAG is no longer supported
-codex exec review --base origin/main -m <model>        # PROBE the model first — see below
+codex exec review --base origin/main                   # PROBE first — see below
 ```
 
-**The model follows the LOGIN, so run `codex login status` first, then probe:**
+**The model follows the LOGIN, so run `codex login status` first, then probe
+with NO `-m`:**
 
 ```bash
-codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null
+codex login status
+codex exec --skip-git-repo-check "Reply with exactly: OK" </dev/null
+codex exec review --base origin/main </dev/null
 ```
 
-🛑 **ON THE WINDOWS BOX IT IS `-m gpt-5.6-terra` ON THE ChatGPT LOGIN. `gpt-6.2-sol`
-CANNOT RUN THERE — BOTH ROUTES TO IT ARE CLOSED (measured 2026-12-13, codex-cli
-0.154.0).**
+🛑 **The rule names no model (since 2026-12-31, audit finding F6).** Review on
+the login's default. Pass `-m <model>` only when the probe
+`codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null`
+answered `OK` in the same session. Write the model name the review run prints
+into the PR body. Every model this rule has named was refused later; the dated
+record follows, newest first.
 
-```bash
-codex login status                                        # expect: Logged in using ChatGPT
-codex exec review --base origin/main -m gpt-5.6-terra </dev/null
-```
+**2026-12-31, Windows box, `codex-cli 0.177.4`, `codex login status`: "Logged
+in using ChatGPT".** `codex exec --skip-git-repo-check -m gpt-5.6-terra "Reply
+with exactly: OK"` answered `The 'gpt-5.6-terra' model is not supported when
+using Codex with a ChatGPT account`. The same command with no `-m` answered
+`OK`. Until that day this section and `AGENTS.md` §2c said "on the Windows box
+it is `-m gpt-5.6-terra` on the ChatGPT login"; that was the measurement of
+2026-12-13, below.
+
+**2026-12-13, Windows box, codex-cli 0.154.0: `gpt-6.2-sol` could not run
+there — both routes to it were closed.**
 
 - **ChatGPT login:** `-m gpt-6.2-sol` fails with `400 The 'gpt-6.2-sol' model is
   not supported when using Codex with a ChatGPT account`; `-m gpt-5.6-terra`
-  answers. Rounds run on the ChatGPT plan and are not API-billed.
+  answered that day (refused 2026-12-31, above). Rounds run on the ChatGPT plan
+  and are not API-billed.
 - **API-key login, key from Kevin's OpenAI organization:** the key is accepted
   and every call then fails with `400 This organization cannot be used for Codex
   usage because it is enrolled in the monthly API Credits benefit with ChatGPT
