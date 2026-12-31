@@ -292,8 +292,9 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
       const rows = await dbService.fetchMyNFLEntriesFromServer(poolId, uid);
       // Put the server's rows on the sheet BEFORE the link is let through: the
       // subscription may still hold this device's cached copy. Never over
-      // another pool or account the viewer has moved to meanwhile.
-      setOwnEntryState(prev => prev && (prev.poolId !== poolId || prev.uid !== uid) ? prev : { poolId, uid, entries: rows });
+      // another pool or account the viewer has moved to meanwhile, and not at
+      // all once the link is gone (the hook drops this function then).
+      return () => setOwnEntryState(prev => prev && (prev.poolId !== poolId || prev.uid !== uid) ? prev : { poolId, uid, entries: rows });
     },
     () => toast.error('Your saved picks could not be checked, so the pick link was not used. Refresh the page to try again.'),
   );

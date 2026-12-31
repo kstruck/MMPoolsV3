@@ -5,8 +5,10 @@ import { useConfirmedLinkFill } from './useConfirmedLinkFill';
 
 const deferred = () => {
   let resolve!: () => void; let reject!: () => void;
-  const promise = new Promise<void>((res, rej) => { resolve = res; reject = () => rej(new Error('offline')); });
-  return { promise, resolve, reject };
+  /** Puts the server's entry on the page. */
+  const show = vi.fn();
+  const promise = new Promise<() => void>((res, rej) => { resolve = () => res(show); reject = () => rej(new Error('offline')); });
+  return { promise, resolve, reject, show };
 };
 
 describe('useConfirmedLinkFill', () => {
@@ -15,8 +17,10 @@ describe('useConfirmedLinkFill', () => {
     const { result } = renderHook(() => useConfirmedLinkFill('401873121.SF', 'p1', 'u1', confirm, failed));
     expect(result.current).toEqual({ status: 'checking', fill: null });
     expect(confirm).toHaveBeenCalledWith('p1', 'u1');
+    expect(d.show).not.toHaveBeenCalled();
     await act(async () => { d.resolve(); });
     expect(result.current).toEqual({ status: 'ready', fill: '401873121.SF' });
+    expect(d.show).toHaveBeenCalledTimes(1);
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(failed).not.toHaveBeenCalled();
   });
@@ -36,12 +40,25 @@ describe('useConfirmedLinkFill', () => {
     rerender({ uid: 'u2' });
     await act(async () => { first.resolve(); });
     expect(result.current).toEqual({ status: 'checking', fill: null });
+    expect(first.show).not.toHaveBeenCalled();
     await act(async () => { second.resolve(); });
+    expect(second.show).toHaveBeenCalledTimes(1);
     expect(result.current).toEqual({ status: 'ready', fill: '401873121.SF' });
   });
 
+  it('leaves the sheet alone when the answer comes after the link has left the page', async () => {
+    const late = deferred();
+    const { result, rerender } = renderHook(({ fill }: { fill: string | null }) => useConfirmedLinkFill(fill, 'p1', 'u1', () => late.promise, vi.fn()),
+      { initialProps: { fill: '401873121.SF' as string | null } });
+    // The member goes Back, and may save newer picks before the check ends.
+    rerender({ fill: null });
+    await act(async () => { late.resolve(); });
+    expect(late.show).not.toHaveBeenCalled();
+    expect(result.current).toEqual({ status: 'none', fill: null });
+  });
+
   it('asks nothing without a link or without a signed-in viewer', () => {
-    const confirm = vi.fn(() => Promise.resolve());
+    const confirm = vi.fn(() => Promise.resolve(() => {}));
     renderHook(() => useConfirmedLinkFill(null, 'p1', 'u1', confirm, vi.fn()));
     renderHook(() => useConfirmedLinkFill('401873121.SF', 'p1', undefined, confirm, vi.fn()));
     expect(confirm).not.toHaveBeenCalled();

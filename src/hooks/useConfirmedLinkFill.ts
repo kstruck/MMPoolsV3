@@ -12,8 +12,11 @@ import { useEffect, useState } from 'react';
  * The caller keeps the pick sheet off the page while this says `checking`, so
  * nobody can edit a sheet that is about to be replaced.
  *
- * `confirmEntries` must put the server's entry on the page and only then
- * resolve. When it fails, for example offline, the link stays unused, the sheet
+ * `confirmEntries` only READS. It resolves to a function that puts the server's
+ * entry on the page, and that function runs just before the link is let through.
+ * It never runs for a link that has left the page meanwhile: the member may have
+ * saved newer picks since, and a late answer would put the old ones back on the
+ * sheet. When the read fails, for example offline, the link stays unused, the sheet
  * comes back without it, and `onFailed` tells the member.
  */
 export type LinkFillState = { status: 'none' | 'checking' | 'ready'; fill: string | null };
@@ -22,7 +25,7 @@ export function useConfirmedLinkFill(
   fill: string | null,
   poolId: string,
   uid: string | undefined,
-  confirmEntries: (poolId: string, uid: string) => Promise<unknown>,
+  confirmEntries: (poolId: string, uid: string) => Promise<() => void>,
   onFailed: () => void,
 ): LinkFillState {
   const key = fill && uid ? `${poolId}|${uid}|${fill}` : null;
@@ -32,7 +35,7 @@ export function useConfirmedLinkFill(
     if (!key || !uid) return;
     let live = true;
     confirmEntries(poolId, uid).then(
-      () => { if (live) setAnswer({ key, ok: true }); },
+      (showEntries) => { if (live) { showEntries(); setAnswer({ key, ok: true }); } },
       () => { if (live) { setAnswer({ key, ok: false }); onFailed(); } },
     );
     // Forgotten with the link: opening the same link again must ask again.
