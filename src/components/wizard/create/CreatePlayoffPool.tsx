@@ -14,7 +14,7 @@ import { isSuperAdmin } from '../../../utils/auth';
 import { PoolTypeGate } from '../../PoolTypeGate';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
-import { playoffWizardSchema, toLocalInputValue } from './playoffLock';
+import { oncePerSettings, playoffWizardSchema, toLocalInputValue } from './playoffLock';
 import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
 
 // Creates the NFL_PLAYOFFS pool and RESOLVES its poolId (no navigation) for LaunchStep.
@@ -94,15 +94,9 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
-  // One launch makes ONE pool. LaunchStep forgets the pool it made when the
-  // commissioner goes Back and returns to it, so the id is kept here: a retry
-  // gets the same pool, and only that retry skips the schema's time rules.
   const [launch] = useState(() => {
-    let poolId: string | null = null;
-    return {
-      schema: playoffWizardSchema({ poolCreated: () => poolId !== null, mayCreateAfterKickoff: isSuperAdmin(user) }),
-      createPool: async (values: Record<string, unknown>) => (poolId ??= await createPlayoffPool(values)),
-    };
+    const { createPool, isRetry } = oncePerSettings(createPlayoffPool);
+    return { createPool, schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff: isSuperAdmin(user) }) };
   });
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },

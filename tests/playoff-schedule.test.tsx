@@ -85,13 +85,13 @@ describe('the lock time in the create wizard', () => {
 
   it('does not block a payment retry for a pool that already exists', () => {
     vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS + HOUR });
-    let created = false;
-    const field = playoffWizardSchema({ poolCreated: () => created }).shape.lockDate;
+    let created: number | null = null;
+    const field = playoffWizardSchema({ isRetry: (lockAt) => lockAt === created }).shape.lockDate;
     expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(false);
-    created = true;
+    created = FIRST_PLAYOFF_KICKOFF_MS;
     expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
     const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
-    expect(wizard).toContain('schema: playoffWizardSchema({ poolCreated: () => poolId !== null, mayCreateAfterKickoff: isSuperAdmin(user) })');
+    expect(wizard).toContain('schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff: isSuperAdmin(user) })');
     expect(wizard).toContain('createPool={launch.createPool}');
   });
 
