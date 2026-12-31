@@ -198,6 +198,19 @@ describe.each([
     expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team BUF');
   });
 
+  it('does not confirm a pick after the saved entry is removed', async () => {
+    const view = startSave();
+    window.dispatchEvent(new Event('pagehide'));
+    const mine = submitNFLPicks.mock.calls[0][0].requestId;
+    view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], lastRequestId: mine, picks: stored }));
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+    view.rerender(el(5, null)); // the dashboard passes null for "no entry"
+    tap('KC');
+    expect(screen.queryByText(done)).toBeNull();
+    expect(button('Saved')).toBeNull();
+  });
+
   it('is still saving when the member leaves the page and comes back', async () => {
     startSave().unmount();
     render(el());
@@ -264,6 +277,7 @@ it("does not confirm a Pick'em sheet whose tiebreaker another device replaced", 
   view.rerender(el({ picks: sent.picks, weeklyTiebreakers: { 5: 51 }, lastRequestId: 'other-device' }));
   await act(async () => { resolve(); });
   expect(screen.queryByText('Week 5 picks submitted!')).toBeNull();
+  expect(screen.queryByText(/picks submitted at/)).toBeNull(); // the banner agrees with the bar
   expect(screen.getByDisplayValue('51')).toBeTruthy();
   cleanup();
 });

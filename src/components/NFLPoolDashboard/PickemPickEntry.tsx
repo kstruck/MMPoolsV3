@@ -94,8 +94,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   const [tiebreakerPrediction, setTiebreakerPrediction] = useState<number>(40);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submittedAt, setSubmittedAt] = useState<number | null>(null);
-  /** The sheet as it was when the server confirmed it. See `sheetSignature`. */
-  const [confirmedSheet, setConfirmedSheet] = useState<{ signature: string; notCounted: number; entry: unknown } | null>(null);
+  /**
+   * The sheet as it was when the server confirmed it. See `sheetSignature`.
+   * `waitingOn` is the entry on screen at that moment, if it did not hold the save
+   * yet. The confirmation stands alone only until a newer entry arrives.
+   */
+  const [confirmedSheet, setConfirmedSheet] = useState<{ signature: string; notCounted: number; waitingOn: { entry: unknown } | null } | null>(null);
   const [quickPicksOpen, setQuickPicksOpen] = useState(false);
   const [pendingFill, setPendingFill] = useState<{ key: string; items: PickFillItem[] } | null>(null);
   const toast = useToast();
@@ -419,7 +423,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   ]);
   const sheetSignature = signatureOf({ picks, confidence, tiebreakerPrediction });
   const isConfirmed = !validationError && confirmedSheet?.signature === sheetSignature
-    && (matchesSaved || confirmedSheet.entry === entry);
+    && (matchesSaved || (!!confirmedSheet.waitingOn && confirmedSheet.waitingOn.entry === entry));
 
   const handlePickSelect = (gameId: string, teamAbbreviation: string) => {
     const game = games.find(g => g.id === gameId);
@@ -690,7 +694,6 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         // The save bar and the receipt confirm it. A toast would sit on top of
         // the bar, so it is only for a member who has moved on.
         dirtyRef.current = false;
-        setSubmittedAt(serverNow());
         const notCounted = droppedGameIds.length;
         const current = save.entryNow();
         // Landed: the sheet shows the entry, and confirms only what is still in it.
@@ -704,9 +707,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
           const stillThere = Object.entries(weekPicks).every(([id, team]) => saved.picks[id] === team)
             && (!confidenceMode || Object.entries(weekWeights).every(([id, w]) => saved.confidence[id] === w))
             && (payload.tiebreakerPrediction === undefined || payload.tiebreakerPrediction === saved.tiebreakerPrediction);
-          if (stillThere) setConfirmedSheet({ signature: signatureOf(saved), notCounted, entry: null });
+          // Not there: the banner built from the entry says what is saved instead.
+          setSubmittedAt(stillThere ? serverNow() : null);
+          if (stillThere) setConfirmedSheet({ signature: signatureOf(saved), notCounted, waitingOn: null });
         } else {
-          setConfirmedSheet({ signature: sheetSignature, notCounted, entry: current });
+          setSubmittedAt(serverNow());
+          setConfirmedSheet({ signature: sheetSignature, notCounted, waitingOn: { entry: current } });
         }
       } else {
         toast.success(`${savedSheetLabel(pool, week, entryIndex)} picks submitted!`);

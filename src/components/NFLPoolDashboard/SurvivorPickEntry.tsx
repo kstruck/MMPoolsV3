@@ -61,6 +61,7 @@ interface SurvivorPickEntryProps {
 
 export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   pool,
+  user,
   week,
   games,
   seasonGames,
@@ -74,7 +75,9 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   const [error, setError] = useState<string | null>(null);
   // The TEAM is part of the receipt: without it, tapping another team after a save
   // changed the receipt to say that the new, unsaved team was submitted.
-  const [receipt, setReceipt] = useState<{ team: string; at: number; entry: unknown } | null>(null);
+  // `waitingOn` is the entry that was on screen when the answer came, if it did not
+  // hold the save yet. The receipt stands alone only until a newer entry arrives.
+  const [receipt, setReceipt] = useState<{ team: string; at: number; waitingOn: { entry: unknown } | null } | null>(null);
   const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}:${user.id}`;
   const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey, entry);
   const toast = useToast();
@@ -226,7 +229,7 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
 
   /** The receipt, only while the sheet AND the server still hold the team it is about. */
   const confirmedReceipt = receipt && !error && receipt.team === selectedTeam
-    && (savedPick === receipt.team || receipt.entry === entry) ? receipt : null;
+    && (savedPick === receipt.team || (receipt.waitingOn && receipt.waitingOn.entry === entry)) ? receipt : null;
 
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;
@@ -237,16 +240,18 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     // failed save — about a pick that is safely in. Answer locally instead.
     if (savedPick && selectedTeam === savedPick) {
       setError(null);
-      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow(), entry });
+      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow(), waitingOn: null });
       toast.success(`You're all set — your ${nflWeekLabel(poolSeasonType(pool), week)} pick (${selectedTeam}) is already saved.`);
       return;
     }
 
-    const requestId = crypto.randomUUID();
-    const save = beginSave(requestId);
     setError(null);
 
+    let save: ReturnType<typeof beginSave> | null = null;
     try {
+      // Inside the `try`: a browser without `randomUUID` must get the error, not silence.
+      const requestId = crypto.randomUUID();
+      save = beginSave(requestId);
       await dbService.submitNFLPicks({
         poolId: pool.id,
         week,
@@ -281,17 +286,17 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
         // Not landed: the member may have looked at another week and come back,
         // which reloads the sheet from the old entry. Show the team just saved.
         if (!landed) setSelectedTeam(selectedTeam);
-        setReceipt({ team: selectedTeam, at: serverNow(), entry: landed ? null : save.entryNow() });
+        setReceipt({ team: selectedTeam, at: serverNow(), waitingOn: landed ? null : { entry: save.entryNow() } });
       } else toast.success(`${savedSheetLabel(pool, week, entryIndex)} Survivor pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Survivor pick:', err);
       const message = getUserMessage(err, 'Your pick was NOT saved. Please try again.');
-      if (save.onScreen()) {
+      if (!save || save.onScreen()) {
         setSelectedTeam(selectedTeam);
         setError(message);
       } else toast.error(`${savedSheetLabel(pool, week, entryIndex)}: ${message}`);
     } finally {
-      save.end();
+      save?.end();
     }
   };
 
