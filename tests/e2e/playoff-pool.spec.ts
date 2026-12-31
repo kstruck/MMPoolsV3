@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { PLAYOFF_CREATION_OPEN } from '../../src/config/season';
 import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
@@ -103,10 +104,12 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     const ownerEmail = `e2e-po-owner-${RUN_ID}@example.com`;
     const owner = await newVisitor(browser);
     await registerFreshUser(owner, ownerEmail);
-    // After the first kickoff the site refuses members, so from that day this
-    // test creates as a super admin and puts the owner back to a member below.
+    // The site refuses members after the first kickoff, or with the switch off.
+    // Then this test creates as a super admin and puts the owner back to a
+    // member below.
     const { lock, beforeKickoff } = playoffLock();
-    if (!beforeKickoff) await becomeSuperAdmin(owner, ownerEmail);
+    const asMember = beforeKickoff && PLAYOFF_CREATION_OPEN;
+    if (!asMember) await becomeSuperAdmin(owner, ownerEmail);
     await owner.goto('/create-pool');
     await owner.getByRole('button', { name: /Setup Playoff Challenge/ }).click();
     await owner.waitForURL(/\/create\/playoff/);
@@ -142,7 +145,7 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
       .toEqual({ WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 });
     expect(pool.picksRevealed).toBe(false);
 
-    if (!beforeKickoff) {
+    if (!asMember) {
       await setUserRole(ownerEmail, 'MEMBER');
       await owner.reload();
     }
