@@ -12,7 +12,7 @@
  */
 
 import * as admin from "firebase-admin";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import {
     HAS_POOL_PASSWORD_FIELD,
     LEGACY_HASH_FIELD,
@@ -165,7 +165,7 @@ export function publishPasswordPlan(
 export function scrubUpdateArgs(
     hasPassword: boolean,
     extra: Record<string, unknown> = {},
-): [string | admin.firestore.FieldPath, unknown, ...unknown[]] {
+): [string | FieldPath, unknown, ...unknown[]] {
     const args: unknown[] = [];
     for (const [k, v] of Object.entries(extra)) {
         if (k.includes(".")) {
@@ -179,8 +179,8 @@ export function scrubUpdateArgs(
     args.push(LEGACY_HASH_FIELD, FieldValue.delete());
     args.push(HAS_POOL_PASSWORD_FIELD, hasPassword);
     // The LITERAL top-level field of the same name. A different target.
-    args.push(new admin.firestore.FieldPath(DOTTED_ACCESS_PASSWORD_FIELD), FieldValue.delete());
-    return args as [string | admin.firestore.FieldPath, unknown, ...unknown[]];
+    args.push(new FieldPath(DOTTED_ACCESS_PASSWORD_FIELD), FieldValue.delete());
+    return args as [string | FieldPath, unknown, ...unknown[]];
 }
 
 /**
