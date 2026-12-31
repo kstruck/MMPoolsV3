@@ -1,6 +1,6 @@
 # PLAN-BRACKET-LAUNCH-BUGS: sweeps
 
-Run on `main` @ `b94741c6`, 2026-12-30.
+Run on commit `b94741c6`, 2026-12-30.
 
 ## S1. Every client read of a bracket pool's entries
 `grep -rnE "getBracketEntries|subscribeToBracketEntries" src`

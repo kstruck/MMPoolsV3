@@ -181,9 +181,9 @@ describe('T12 — the defaults named in the copy are the defaults the code appli
   });
 
   it('the tournament-year copy names the year the wizard pre-fills', () => {
-    const year = sourceOf(CREATE_BRACKET).match(/seasonYear:\s*(\d{4})/)?.[1];
-    expect(year, 'CreateBracketPool.tsx no longer pre-fills a seasonYear').toBeDefined();
-    expect(allCopy(topic('seasonYear'))).toContain(year!);
+    // The rule itself is tested in bracketAccess.test.ts.
+    expect(sourceOf(CREATE_BRACKET)).toMatch(/seasonYear:\s*nextTournamentYear\(/);
+    expect(allCopy(topic('seasonYear'))).toContain('this year until the end of April, then next year');
   });
 
   it("the bracket copy says men's is the default, and both the wizard and the server agree", () => {

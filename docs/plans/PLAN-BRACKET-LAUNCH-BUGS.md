@@ -9,7 +9,7 @@
 **Classification (`mmp-change-control` §1): PLAN-GATED, authorization.** It
 changes who can read a bracket entry. It writes no production data.
 
-## 1. What is wrong (each has a browser test on `main` @ `b94741c6`)
+## 1. What is wrong (each has a browser test on commit `b94741c6`)
 
 1. A player cannot see their own bracket before the lock. The page asks for ALL
    entries. The rules refuse the whole query, and the page shows none.

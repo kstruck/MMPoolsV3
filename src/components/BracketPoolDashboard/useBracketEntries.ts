@@ -14,6 +14,8 @@ interface Loaded<T> { key: string; rows: T[] }
  * `roster` is for the commissioner's payment and status lists. Before the lock it
  * comes from the server without picks, and nothing pushes a change, so it is read
  * again when `rosterKey` or the entry count changes and after `refreshRoster()`.
+ * Until `rosterReady`, `roster` holds only the person's own entries: do not show
+ * totals from it.
  */
 export function useBracketEntries(pool: BracketPool, user: User | null, rosterKey: string) {
     const uid = user?.id;
@@ -48,11 +50,15 @@ export function useBracketEntries(pool: BracketPool, user: User | null, rosterKe
         return () => { cancelled = true; };
     }, [needsRoster, pool.id, pool.entryCount, key, rosterKey, refresh]);
 
+    const rosterLoaded = roster?.key === key;
     return {
         entries,
         loading: scope !== 'none' && !isLoaded,
-        roster: needsRoster ? (roster?.key === key ? roster.rows : entries) : entries,
+        roster: needsRoster ? (rosterLoaded ? roster.rows : entries) : entries,
+        rosterReady: !needsRoster || rosterLoaded,
         rosterFailed: needsRoster && rosterFailed,
+        /** True when the list comes from the server and does not update by itself. */
+        rosterIsStatic: needsRoster,
         refreshRoster,
         seesAll: scope === 'all',
     };

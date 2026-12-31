@@ -32,3 +32,13 @@ VERDICT: REVISE, four findings.
 
 The loop stops here: both High findings are closed in code with tests, and the
 code gets its own review rounds.
+
+## Code rounds
+
+### Round 1: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C1.1 P1 | The page copies the tournament's time into the lock box, so publish took it for the commissioner's choice and could save an old time. | **Accepted.** The page remembers what it copied. Only a different time counts as a choice. |
+| C1.2 P2 | Money totals showed only the commissioner's own entries until the list arrived. | **Accepted.** The payment parts wait for the list. |
+| C1.3 P2 | A submitted draft or another manager's payment does not reach an open list. | **Accepted.** A "Refresh list" button, with a line that says the list does not update by itself. |

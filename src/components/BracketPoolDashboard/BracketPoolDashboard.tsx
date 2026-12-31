@@ -1,7 +1,7 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
 import { logger } from '../../utils/logger';
 import { BillingGate } from '../billing';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { HelpRoutePublisher } from '../../help/publish';
 // PLAN-HELP-SYSTEM T6. Direct, not through the `ui` barrel — the barrel does
@@ -178,7 +178,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     const toggleSection = (key: string) => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
 
     const isManager = isPoolManager(user, pool);
-    const { entries, loading, roster, rosterFailed, refreshRoster, seesAll } = useBracketEntries(pool, user, activeTab);
+    const { entries, loading, roster, rosterReady, rosterFailed, rosterIsStatic, refreshRoster, seesAll } = useBracketEntries(pool, user, activeTab);
     // Before the lock this page does not hold every entry, so the pool's own counter gives the total.
     const entryTotal = seesAll ? entries.length : Math.max(pool.entryCount ?? 0, roster.length);
     // The server asks for the password on a newcomer's first entry only.
@@ -213,14 +213,14 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     }, [tournament]);
 
     // Only an entry of `entries` has picks to show; a roster row never does.
-    const handleViewEntry = useCallback((row: { id: string; ownerUid: string }) => {
+    const handleViewEntry = (row: { id: string; ownerUid: string }) => {
         const entry = entries.find(e => e.id === row.id);
         if (!entry || (entry.ownerUid !== user?.id && !shouldShowBrackets)) {
             toast.info("This bracket is hidden until the pool is locked.");
             return;
         }
         setViewingEntry(entry);
-    }, [entries, user?.id, shouldShowBrackets, toast]);
+    };
 
     // Build uid -> display name map whenever entries change.
     //
@@ -335,9 +335,12 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         }
     }, [pool.tournamentId]);
 
+    // The value this page put in the box. It is the tournament's time, not a choice of the commissioner.
+    const prefilledLockAt = useRef<number | undefined>(undefined);
     // Auto-default editLockAt from tournament when pool has no override
     useEffect(() => {
         if (!pool.lockAt && tournament?.lockAt && !editLockAt) {
+            prefilledLockAt.current = tournament.lockAt;
             setEditLockAt(tournament.lockAt);
         }
     }, [tournament?.lockAt, pool.lockAt, editLockAt]);
@@ -366,7 +369,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
 
     // Publish, with the lock time in the same write: a pool with no lock time never locks by itself.
     const handlePublish = async () => {
-        const chosen = editLockAt || pool.lockAt;
+        const followsTournament = editLockAt === prefilledLockAt.current || editLockAt === tournament?.lockAt;
+        const chosen = (followsTournament ? undefined : editLockAt) || pool.lockAt;
         // Not `tournament?.lockAt`: that is also empty while it loads and after a failed read.
         const fromTournament = chosen || !pool.tournamentId ? null : await dbService.getTournamentLockAt(pool.tournamentId);
         const update = publishUpdate(chosen, fromTournament, Date.now());
@@ -773,10 +777,19 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                     />
                 )}
 
-                {rosterFailed && (activeTab === 'ledger' || activeTab === 'manager' || activeTab === 'entries') && (
-                    <div role="alert" className="mb-4 p-3 rounded-lg border border-brandred-600/30 bg-brandred-600/10 text-brandred-600 text-sm flex items-center justify-between gap-3">
-                        <span>The list of entries did not load. What you see here may be incomplete.</span>
-                        <button onClick={refreshRoster} className="font-bold underline">Try again</button>
+                {rosterIsStatic && (activeTab === 'ledger' || activeTab === 'manager' || activeTab === 'entries') && (
+                    <div
+                        role={rosterFailed ? 'alert' : 'status'}
+                        className={`mb-4 p-3 rounded-lg border text-sm flex items-center justify-between gap-3 ${rosterFailed ? 'border-brandred-600/30 bg-brandred-600/10 text-brandred-600' : 'border-line bg-surface text-muted'}`}
+                    >
+                        <span>
+                            {rosterFailed
+                                ? 'The list of entries did not load. What you see here may be out of date.'
+                                : rosterReady ? 'The list of entries does not update by itself.' : 'Loading the list of entries...'}
+                        </span>
+                        {(rosterFailed || rosterReady) && (
+                            <button onClick={refreshRoster} className="font-bold underline">{rosterFailed ? 'Try again' : 'Refresh list'}</button>
+                        )}
                     </div>
                 )}
 
@@ -1203,7 +1216,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                     </div>
                 )}
 
-                {!loading && activeTab === 'entries' && (
+                {!loading && rosterReady && activeTab === 'entries' && (
                     <div className="animate-in fade-in">
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-[color:var(--text)] font-display font-bold uppercase">All Entries ({entryTotal})</h3>
@@ -2055,6 +2068,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                             </div>
                         </div>
 
+                        {rosterReady && (<>
                         {/* Entry Status Card */}
                         <div className="bg-card border border-line rounded-xl p-6 shadow-card">
                             <h3 className="text-xl font-display font-bold uppercase text-[color:var(--text)] mb-4 flex items-center gap-2">
@@ -2144,6 +2158,8 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                 )}
                             </div>
                         </div>
+
+                        </>)}
 
                         {/* Send Invitation */}
                         <div className="bg-card border border-line rounded-xl p-6 shadow-card">
@@ -2297,7 +2313,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
             )}
 
             {/* Payment Ledger Tab */}
-            {!loading && activeTab === 'ledger' && isManager && (
+            {!loading && rosterReady && activeTab === 'ledger' && isManager && (
                 <div className="animate-in fade-in">
                     <PaymentLedger pool={pool} entries={roster} userNames={userNames} canReadUsers={isSuperAdmin(user)} onChanged={refreshRoster} />
                 </div>

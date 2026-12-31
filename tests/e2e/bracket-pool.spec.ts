@@ -459,6 +459,10 @@ test.describe('a bracket pool with the standard settings', () => {
     await registerFreshUser(owner, `e2e-mm-bugs-owner-${RUN_ID}@example.com`);
     poolId = await createPool(owner, 'Known Bugs');
     await owner.goto(`/pool/${poolId}?tab=manager`);
+    await expect(button(owner, /Publish Pool/)).toBeVisible();
+    // The tournament's time moves while the page is open. Publish must save the new time.
+    const { lockAt } = (await readDoc(TOURNAMENT)) as { lockAt: number };
+    await patchDoc(TOURNAMENT, { lockAt: wire(lockAt + 3_600_000) }, ['lockAt']);
     await button(owner, /Publish Pool/).click();
     await eventually(() => readDoc(`pools/${poolId}`), (p) => p?.status === 'OPEN', 'the pool is published');
     alice = await newVisitor(browser);
@@ -535,6 +539,11 @@ test.describe('a bracket pool with the standard settings', () => {
     const row = owner.getByRole('row').filter({ hasText: 'Owes Money' });
     await expect(row).toBeVisible();
     await expect(owner.getByText('Unknown User')).toHaveCount(0);
+    // Somebody else marks it paid. That does not push to this page: Refresh list gets it.
+    const entryPath = `pools/${poolId}/entries/${(await readEntries(poolId))['Owes Money'].id}`;
+    await patchDoc(entryPath, { paidStatus: wire('PAID') }, ['paidStatus']);
+    await button(owner, 'Refresh list').click();
+    await row.getByRole('button', { name: 'Mark Unpaid', exact: true }).click();
     await row.getByRole('button', { name: 'Mark Paid', exact: true }).click();
     await expect(row.getByRole('button', { name: 'Mark Unpaid', exact: true })).toBeVisible(); // no reload
     expect((await readEntries(poolId))['Owes Money'].paidStatus).toBe('PAID');
