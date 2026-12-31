@@ -4,7 +4,6 @@ import {
     doc,
     setDoc,
     getDoc,
-    getDocFromServer,
     getDocs,
     updateDoc,
     deleteDoc,
