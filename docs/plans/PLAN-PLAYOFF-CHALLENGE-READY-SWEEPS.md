@@ -75,3 +75,18 @@ No client code writes `entries`, `results`, `teams`, `superBowlTotal` or
 
 No other server code reads an entry's rankings: `reminders.ts`, `userProfile.ts`
 and `simHarness.ts` do not.
+
+## Sweep for P12b (2026-12-30): every read and write of the total
+
+`grep -rn "superBowlTotal" functions/src src shared --include=*.ts --include=*.tsx` (tests left out)
+
+| Site | Reads or writes | After P12b |
+|---|---|---|
+| `functions/src/schemas/tournamentAdmin.ts` | input: whole number, 0 to 500, optional | unchanged |
+| `functions/src/lib/playoffSeason.ts` `manualPlayoffResults` | the sent total, else the stored one; none without a winner | unchanged |
+| `functions/src/lib/playoffSeason.ts` `readStoredPlayoffResults`, `playoffPoolUpdate` | read; copy to each pool | unchanged |
+| `functions/src/lib/playoffEspn.ts`, `playoffPools.ts` `checkPlayoffScores` | the feed's total wins when it has one | unchanged |
+| `functions/src/playoffPools.ts` `saveAndPropagateResults` | the one writer of the results document | unchanged |
+| `functions/src/poolOps.ts` create | removes a total sent by a client | unchanged |
+| `src/components/PlayoffPool/PlayoffDashboard.tsx`, `playoffBoard.ts` | read from the pool, rank ties | unchanged |
+| `src/components/PlayoffPool/PlayoffResultsManager.tsx` | nothing | reads the stored total, sends a changed one |
