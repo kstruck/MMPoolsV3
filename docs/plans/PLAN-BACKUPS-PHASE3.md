@@ -1232,11 +1232,16 @@ must **not** target the production database.
    gcloud firestore import gs://$BACKUP_BUCKET/manual-first --database=restore-drill --project gridiron-gamble-uzuqo
    ```
 
-3. Confirm real data landed — check that the `pools` collection is populated:
+3. Confirm real data landed — check that the `pools` collection is populated.
+   Open
+   `https://console.firebase.google.com/project/gridiron-gamble-uzuqo/firestore`,
+   choose `restore-drill` in the database list at the top of the page, and
+   click the `pools` collection.
 
-   ```
-   gcloud firestore documents list --database=restore-drill --collection-ids=pools --project gridiron-gamble-uzuqo --limit=5
-   ```
+   (This step used to give `gcloud firestore documents list`. The Google Cloud
+   CLI's `firestore` group has no `documents` commands, so that line could not
+   run; audit finding F36, 2026-12-31. The console is read-only here and names
+   the scratch database, never `(default)`.)
 
    **Expect:** several pool documents.
    **If instead** it is empty, the export in step 4 did not contain what you
