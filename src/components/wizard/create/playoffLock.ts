@@ -8,26 +8,36 @@ export function toLocalInputValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** What one launch tells the schema. */
+interface PlayoffLaunch {
+  /** The pool exists: LaunchStep validates again before it retries a failed payment for it. */
+  poolCreated?: () => boolean;
+  /** Super admins only. The server still refuses once the season has a result. */
+  mayCreateAfterKickoff?: boolean;
+}
+
+const KICKOFF_LABEL = `${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}`;
+
 /**
- * The create schema with two more rules for the lock time. Both read the
- * server's clock: a fast device clock would end rule 1 before the kickoff.
+ * The create schema with the time rules. All read the server's clock, when the
+ * commissioner moves on and again at launch.
  *
- * 1. Not after the first kickoff: a player could rank teams while watching them
- *    play. This rule ends at that kickoff, when every future time is later than
- *    it, and whether a pool can still be made is the server's decision. The
- *    server does not check this rule; it closes picks at the first result
- *    whatever the lock time says.
- * 2. In the future. The server refuses a past time too, but only at the last
- *    step, and a form left open past the kickoff still holds it as its value.
- *    Not asked once the pool exists (`poolCreated`): LaunchStep validates the
- *    form again before it retries a failed payment for that same pool.
+ * 1. No new pool after the first kickoff: a player could rank teams while
+ *    watching them play.
+ * 2. Before it, no lock time later than it, for the same reason.
+ * 3. The lock time is in the future.
+ *
+ * The server checks rule 3 only, and refuses a new pool at the first result.
+ * None is asked once the pool exists.
  */
-export const playoffWizardSchema = (poolCreated: () => boolean = () => false) => playoffCreateInputSchema.extend({
-  lockDate: playoffCreateInputSchema.shape.lockDate.refine(
-    (v) => typeof v !== 'number' || v <= FIRST_PLAYOFF_KICKOFF_MS || serverNow() >= FIRST_PLAYOFF_KICKOFF_MS,
-    { message: `Picks must lock by the first Wild Card kickoff: ${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}.` },
-  ).refine(
-    (v) => typeof v !== 'number' || v > serverNow() || poolCreated(),
-    { message: 'The lock time has passed. Choose a time in the future.' },
-  ),
+export const playoffWizardSchema = ({ poolCreated, mayCreateAfterKickoff = false }: PlayoffLaunch = {}) => playoffCreateInputSchema.extend({
+  lockDate: playoffCreateInputSchema.shape.lockDate.superRefine((lockAt, ctx) => {
+    if (typeof lockAt !== 'number' || poolCreated?.()) return;
+    const now = serverNow();
+    const started = now >= FIRST_PLAYOFF_KICKOFF_MS;
+    const refuse = (message: string) => ctx.addIssue({ code: 'custom', message });
+    if (started && !mayCreateAfterKickoff) refuse(`The playoffs started on ${KICKOFF_LABEL}. A new Playoff Challenge can no longer be created this season.`);
+    else if (!started && lockAt > FIRST_PLAYOFF_KICKOFF_MS) refuse(`Picks must lock by the first Wild Card kickoff: ${KICKOFF_LABEL}.`);
+    else if (lockAt <= now) refuse('The lock time has passed. Choose a time in the future.');
+  }),
 });

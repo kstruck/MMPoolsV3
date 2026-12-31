@@ -46,6 +46,9 @@ export const SQUARES_CREATION_OPEN = true;
  *   1. The server half (PR #828) deployed: functions, then rules.
  *   2. `system/config.poolTypeFlags.NFL_PLAYOFFS` not `false`.
  *
+ * It closes for members by itself at the first Wild Card kickoff
+ * (`usePlayoffsStarted`, `playoffWizardSchema`).
+ *
  * It does NOT need the playoff field. A pool made before Super-Admin saves the
  * Playoff Challenge Configuration gets no teams and takes no picks; its page
  * says so. Saving the configuration sends the teams to every pool of the

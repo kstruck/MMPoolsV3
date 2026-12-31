@@ -8,6 +8,7 @@ import { FormatExamples, type FormatId } from './landing/FormatExamples';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { useSquaresFreeOffer } from '../hooks/useSquaresFreeOffer';
 import { canAccessPoolCreation, canAccessSquaresCreation, POOL_CREATION_ENABLED } from '../utils/auth';
+import { usePlayoffsStarted } from '../hooks/usePlayoffsStarted';
 import { SQUARES_FREE_PROMO, SQUARES_CREATION_OPEN, PLAYOFF_CREATION_OPEN } from '../config/season';
 
 interface LandingPageProps {
@@ -81,9 +82,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
   // Product status for the card tags: a statement about the product, not about
   // the visitor (a super admin must read the same status as everyone).
   const { poolTypeFlags } = useFeatureFlags();
+  const playoffsStarted = usePlayoffsStarted();
   const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;
   const propsOpen = POOL_CREATION_ENABLED && poolTypeFlags.PROPS !== false;
-  const playoffOpen = POOL_CREATION_ENABLED && PLAYOFF_CREATION_OPEN && poolTypeFlags.NFL_PLAYOFFS !== false;
+  const playoffOpen = POOL_CREATION_ENABLED && PLAYOFF_CREATION_OPEN && poolTypeFlags.NFL_PLAYOFFS !== false && !playoffsStarted;
 
   return (
     <>

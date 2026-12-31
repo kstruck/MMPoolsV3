@@ -4,7 +4,8 @@ import { Trophy, Shield, CheckCircle2, Heart } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { LandingActions } from './landing/LandingActions';
-import { canAccessPlayoffCreation } from '../utils/auth';
+import { canAccessPlayoffCreation, isSuperAdmin } from '../utils/auth';
+import { usePlayoffsStarted } from '../hooks/usePlayoffsStarted';
 import { PlayoffCalendar } from './PlayoffPool/PlayoffCalendar';
 import { PLAYOFF_SCHEDULE } from '../config/playoffSchedule';
 
@@ -30,9 +31,11 @@ interface NFLPlayoffsLandingProps {
 
    The create button reads `canAccessPlayoffCreation`, the same function the
    `/create-pool` card and the `/create/playoff` route read, so it opens and
-   closes with `PLAYOFF_CREATION_OPEN` and never offers a closed format. */
+   closes with `PLAYOFF_CREATION_OPEN` and never offers a closed format. Both
+   also close for members at the first kickoff (`usePlayoffsStarted`). */
 
 export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, isManager = false, onLogin, onSignup, onLogout, onCreatePool }) => {
+    const playoffsStarted = usePlayoffsStarted() && !isSuperAdmin(user);
     return (
         <div className="min-h-screen bg-page text-[color:var(--text)] font-body">
             <Header
@@ -65,8 +68,8 @@ export const NFLPlayoffsLanding: React.FC<NFLPlayoffsLandingProps> = ({ user, is
 
                     <LandingActions
                         createLabel="Create a Playoff Challenge"
-                        closedLabel="Playoff Challenge: Coming Soon"
-                        canCreate={canAccessPlayoffCreation(user)}
+                        closedLabel={playoffsStarted ? 'The playoffs have started' : 'Playoff Challenge: Coming Soon'}
+                        canCreate={canAccessPlayoffCreation(user) && !playoffsStarted}
                         onCreate={onCreatePool}
                     />
                 </div>

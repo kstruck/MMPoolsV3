@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, readDoc, listDocs, deleteDoc, eventually } from './helpers';
+import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
  * A PLAYOFF CHALLENGE POOL, FROM THE WIZARD TO THE SUPER BOWL — in a real
@@ -103,15 +103,17 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     const ownerEmail = `e2e-po-owner-${RUN_ID}@example.com`;
     const owner = await newVisitor(browser);
     await registerFreshUser(owner, ownerEmail);
+    // After the first kickoff the site refuses members, so from that day this
+    // test creates as a super admin and puts the owner back to a member below.
+    const { lock, beforeKickoff } = playoffLock();
+    if (!beforeKickoff) await becomeSuperAdmin(owner, ownerEmail);
     await owner.goto('/create-pool');
     await owner.getByRole('button', { name: /Setup Playoff Challenge/ }).click();
     await owner.waitForURL(/\/create\/playoff/);
     await owner.locator('#name').fill('Road to the Super Bowl');
     await next(owner);
 
-    // Until the first Wild Card kickoff the wizard starts the lock time there
-    // and refuses a later one. After it any future time is taken.
-    const { lock, beforeKickoff } = playoffLock();
+    // The wizard starts the lock time at the first kickoff and refuses a later one.
     if (beforeKickoff) {
       await expect(owner.locator('#lockDate')).toHaveValue(localInputValue(lock));
       await owner.locator('#lockDate').fill(localInputValue(new Date(lock.getTime() + 60_000)));
@@ -139,6 +141,11 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     expect((pool.settings as { scoring: { roundMultipliers: unknown } }).scoring.roundMultipliers)
       .toEqual({ WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 });
     expect(pool.picksRevealed).toBe(false);
+
+    if (!beforeKickoff) {
+      await setUserRole(ownerEmail, 'MEMBER');
+      await owner.reload();
+    }
 
     // ---- A pool sold before the field is known says so, and offers no form.
     await expect(owner.getByText('Picks open when the playoff field is set')).toBeVisible({ timeout: 20_000 });

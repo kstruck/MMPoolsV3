@@ -10,6 +10,7 @@ import { ReadOnlyField, NumberField, Field } from '../fields';
 import { CURRENT_SEASON } from './currentSeason';
 import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
+import { isSuperAdmin } from '../../../utils/auth';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
 import { playoffWizardSchema, toLocalInputValue } from './playoffLock';
@@ -38,7 +39,7 @@ export function StepPlayoffDetails() {
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
       <p className="-mt-2 mb-4 text-xs text-muted">
-        Required, and in your own time zone. It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. Until then you can set it earlier, not later. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
+        Required, and in your own time zone. It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. You can set it earlier, not later. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
       </p>
       <MultiEntryFields />
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Round multipliers</p>
@@ -96,7 +97,7 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   const [launch] = useState(() => {
     let created = false;
     return {
-      schema: playoffWizardSchema(() => created),
+      schema: playoffWizardSchema({ poolCreated: () => created, mayCreateAfterKickoff: isSuperAdmin(user) }),
       createPool: async (values: Record<string, unknown>) => {
         const poolId = await createPlayoffPool(values);
         created = true;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -30,7 +30,7 @@ describe('the lock box on the Playoff details step', () => {
     expect(await screen.findByText('Picks must lock by the first Wild Card kickoff: Sat, Jan 16 at 4:30 PM ET.')).toBeTruthy();
   });
 
-  it('takes a later time on a form left open past the kickoff', async () => {
+  it('says the playoffs have started on a form left open past the kickoff', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(FIRST_PLAYOFF_KICKOFF_MS - 60_000);
     render(<Harness lockDate={toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS + 3_600_000))} />);
     const box = document.getElementById('lockDate') as HTMLInputElement;
@@ -39,6 +39,7 @@ describe('the lock box on the Playoff details step', () => {
     await screen.findByText(/^Picks must lock by/);
     clock.mockReturnValue(FIRST_PLAYOFF_KICKOFF_MS);
     fireEvent.click(screen.getByText('Check'));
-    await waitFor(() => expect(screen.queryByText(/^Picks must lock by/)).toBeNull());
+    expect(await screen.findByText(/^The playoffs started on Sat, Jan 16/)).toBeTruthy();
+    expect(screen.queryByText(/^Picks must lock by/)).toBeNull();
   });
 });

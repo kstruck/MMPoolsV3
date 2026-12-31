@@ -27,6 +27,9 @@ vi.mock('../services/authService', () => ({
   authService: { resendVerification: vi.fn().mockResolvedValue(undefined) },
 }));
 
+const playoffs = vi.hoisted(() => ({ started: false }));
+vi.mock('../hooks/usePlayoffsStarted', () => ({ usePlayoffsStarted: () => playoffs.started }));
+
 const EXPECTED = [
   'March Madness Bracket', 'Playoff Challenge', 'Gameday Squares',
   'Side Hustle (Props Only)',
@@ -67,7 +70,7 @@ beforeAll(() => {
   });
 });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); playoffs.started = false; });
 afterEach(cleanup);
 
 describe('CreatePoolSelection — card order and locks', () => {
@@ -90,6 +93,15 @@ describe('CreatePoolSelection — card order and locks', () => {
 
   const playoffCard = (container: HTMLElement) =>
     Array.from(container.querySelectorAll('h3')).find((h) => (h.textContent ?? '').trim() === 'Playoff Challenge')?.closest('button') ?? null;
+
+  it('the Playoff Challenge card closes for a member at the first kickoff, not for a super admin', () => {
+    playoffs.started = true;
+    const card = playoffCard(renderSelection({ id: 'u1', name: 'Pat Doe', email: 'pat@example.com', role: 'MEMBER' }).container);
+    expect(card?.disabled).toBe(true);
+    expect(card?.textContent).toContain('Closed: the playoffs have started');
+    cleanup();
+    expect(playoffCard(renderSelection({ id: 'u2', name: 'Pat Doe', email: 'pat@example.com', role: 'SUPER_ADMIN' }).container)?.disabled).toBe(false);
+  });
 
   // Follows the switch, so that flipping `PLAYOFF_CREATION_OPEN` is a one-line
   // change: closed = disabled and "Coming Soon"; open = the setup button.

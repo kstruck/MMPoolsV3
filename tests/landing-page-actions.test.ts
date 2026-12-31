@@ -74,7 +74,7 @@ describe('/nfl-playoffs describes the Playoff Challenge', () => {
 
   it('the create button opens and closes with the same switch as the create flow', () => {
     expect(body).toContain('<LandingActions');
-    expect(body).toContain('canCreate={canAccessPlayoffCreation(user)}');
+    expect(body).toContain('canCreate={canAccessPlayoffCreation(user) && !playoffsStarted}');
     expect(body).toContain('onCreate={onCreatePool}');
     // The create flow's own card reads the same function.
     expect(selector).toContain('canAccessPlayoffCreation(user)');

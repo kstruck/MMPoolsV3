@@ -57,15 +57,20 @@ describe('the lock time in the create wizard', () => {
     expect(lockField.safeParse('').error?.issues[0].message).toBe('Lock date and time is required.');
   });
 
-  it('stops refusing at the kickoff: then the server decides', () => {
+  it('refuses a member any new pool from the kickoff on, and says why', () => {
     vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS });
-    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + HOUR).success).toBe(true);
+    for (const lockAt of [FIRST_PLAYOFF_KICKOFF_MS, FIRST_PLAYOFF_KICKOFF_MS + HOUR]) {
+      expect(lockField.safeParse(lockAt).error?.issues.map((i) => i.message)).toEqual([
+        'The playoffs started on Sat, Jan 16 at 4:30 PM ET. A new Playoff Challenge can no longer be created this season.',
+      ]);
+    }
   });
 
-  it('refuses a past time, so a form left open past the kickoff does not run to the end first', () => {
+  it('still lets a super admin through after the kickoff, with a future lock', () => {
     vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS });
-    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS).error?.issues[0].message).toBe('The lock time has passed. Choose a time in the future.');
-    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + 60_000).success).toBe(true);
+    const field = playoffWizardSchema({ mayCreateAfterKickoff: true }).shape.lockDate;
+    expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS + HOUR).success).toBe(true);
+    expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).error?.issues[0].message).toBe('The lock time has passed. Choose a time in the future.');
   });
 
   it('reads the server clock, so a fast device does not end the limit early', () => {
@@ -81,12 +86,12 @@ describe('the lock time in the create wizard', () => {
   it('does not block a payment retry for a pool that already exists', () => {
     vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS + HOUR });
     let created = false;
-    const field = playoffWizardSchema(() => created).shape.lockDate;
+    const field = playoffWizardSchema({ poolCreated: () => created }).shape.lockDate;
     expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(false);
     created = true;
     expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
     const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
-    expect(wizard).toContain('schema: playoffWizardSchema(() => created)');
+    expect(wizard).toContain('schema: playoffWizardSchema({ poolCreated: () => created, mayCreateAfterKickoff: isSuperAdmin(user) })');
     expect(wizard).toContain('createPool={launch.createPool}');
   });
 
