@@ -1,5 +1,7 @@
 # Step 1: Build the app
-FROM node:20-alpine as build
+# Node 22, the same major as every CI job and root `engines` (audit F11,
+# 2026-12-31): Node 20 reached end of life on 2026-04-30.
+FROM node:22-alpine as build
 WORKDIR /app
 
 # Copy package files and install dependencies

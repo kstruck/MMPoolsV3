@@ -92,32 +92,29 @@ describe('audit gate', () => {
   });
 });
 
-// The committed allow-list itself, not a fixture: Kevin approved the picomatch
-// waiver on 2026-11-17 (GHSA-fc5q-39xc-vjpf, no patched release past 4.0.7,
-// dev/build tooling only). Pin that it is accepted now, covers picomatch only,
-// and lapses on its own date.
-describe('committed allow-list — picomatch GHSA-fc5q-39xc-vjpf', () => {
+// The committed allow-list itself, not a fixture. The picomatch waiver
+// (GHSA-fc5q-39xc-vjpf, approved 2026-11-17) expired 2026-12-17 and was removed
+// 2026-12-31 (audit F16): on that date `npm audit` no longer reported picomatch
+// in any of the three trees. The list must stay well-formed so the gate can read
+// it, and the old waiver must not come back by accident.
+describe('committed allow-list', () => {
   const allowlist = JSON.parse(readFileSync(resolve(__dirname, '../.github/audit-allowlist.json'), 'utf8'));
-  const PICO = 'GHSA-fc5q-39xc-vjpf';
 
-  it('waives the picomatch advisory on the day it was added', () => {
-    const r = evaluateAudit(report(adv('picomatch', PICO)), allowlist, new Date('2026-11-17T23:00:00Z'));
-    expect(r.failures).toEqual([]);
+  it('parses, and holds an entries array the gate can read', () => {
+    expect(Array.isArray(allowlist.entries)).toBe(true);
   });
 
-  it('covers picomatch only: the same advisory on another package still fails', () => {
-    const r = evaluateAudit(report(adv('other-glob', PICO)), allowlist, new Date('2026-11-17T23:00:00Z'));
-    expect(r.failures.map((f: { name: string }) => f.name)).toEqual(['other-glob']);
+  it('every entry names one package, gives a reason and a valid expiry date', () => {
+    for (const e of allowlist.entries) {
+      expect(e.ghsa).toMatch(/^GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/i);
+      expect(typeof e.package).toBe('string');
+      expect(e.reason).toBeTruthy();
+      expect(Number.isNaN(Date.parse(e.expires))).toBe(false);
+    }
   });
 
-  // A date-only expiry is read as 00:00 UTC on that day (the gate's rule for every
-  // entry; its 45-day edge test above depends on it). So this waiver lapses at the
-  // START of 2026-12-17, one second in (codex round 1 on this PR).
-  it('holds on 2026-12-16 and fails from the start of 2026-12-17, so it cannot quietly become permanent', () => {
-    const before = evaluateAudit(report(adv('picomatch', PICO)), allowlist, new Date('2026-12-16T23:59:59Z'));
-    expect(before.failures).toEqual([]);
-    const r = evaluateAudit(report(adv('picomatch', PICO)), allowlist, new Date('2026-12-17T00:00:01Z'));
-    expect(r.failures).toHaveLength(1);
-    expect(r.failures[0].reason).toMatch(/expired 2026-12-17/);
+  it('no longer waives the expired picomatch advisory', () => {
+    const r = evaluateAudit(report(adv('picomatch', 'GHSA-fc5q-39xc-vjpf')), allowlist, new Date('2026-12-16T00:00:00Z'));
+    expect(r.failures.map((f: { name: string }) => f.name)).toEqual(['picomatch']);
   });
 });

@@ -14,8 +14,9 @@ import { resolve } from 'node:path';
  * the failure named a symbol, not a version, and nothing in the repo said which
  * Node the tests are expected to run on.
  *
- * `engines` in `package.json` says `>=20` and CI's lowest job says 20, so 20 is
- * the contract. This asserts the DOM dependencies honour it.
+ * The contract is the lowest Node major any CI job runs. That was 20 when this
+ * was written; since 2026-12-31 (audit F11) every job and root `engines` say 22.
+ * This asserts the DOM dependencies honour whatever the lowest job is.
  *
  * SCOPED TO THE DOM TEST DEPENDENCIES on purpose. A guard over every direct
  * dependency would be a different, larger claim about the whole tree, and this
@@ -77,11 +78,13 @@ describe('the DOM test dependencies run on the Node version CI uses', () => {
   });
 
   it('the parser discriminates — it would catch the version that actually broke CI', () => {
-    // The fixture the guard needs. jsdom 30's real range, against CI's real
-    // lowest job, is the failure this file was written after.
+    // The fixture the guard needs. jsdom 30's real range, against CI's lowest
+    // job AT THE TIME (Node 20), is the failure this file was written after.
+    // Fixed numbers, not ciNodeMajors(): CI has since moved to 22, which jsdom
+    // 30 accepts, and the parser still has to be shown to catch the old case.
     expect(lowestMajor('^22.22.2 || ^24.15.0 || >=26.0.0')).toBe(22);
     expect(lowestMajor('>=18')).toBe(18);
     expect(lowestMajor('^20.19.0 || ^22.12.0 || >=24.0.0')).toBe(20);
-    expect(22).toBeGreaterThan(Math.min(...ciNodeMajors()));
+    expect(lowestMajor('^22.22.2 || ^24.15.0 || >=26.0.0')).toBeGreaterThan(20);
   });
 });

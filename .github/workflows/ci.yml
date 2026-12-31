@@ -19,13 +19,15 @@ jobs:
       # deploy-state SHA the operator docs claim against real commit objects.
       # A shallow clone has none of them, and that check fails loudly rather
       # than skipping, so this is load-bearing rather than incidental.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          # 22 in every job (audit F11, 2026-12-31): Node 20 reached end of
+          # life on 2026-04-30, and functions/ already runs on 22.
+          node-version: 22
           cache: npm
 
       - name: Install root deps
@@ -81,18 +83,18 @@ jobs:
   emulator-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # node 22 to match functions/package.json engines — this job is the only
       # place the emulator (and therefore the deployed runtime's semantics) is
-      # exercised, so it runs on the declared runtime, not the repo-wide 20.
-      - uses: actions/setup-node@v4
+      # exercised, so it runs on the declared runtime.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
 
       # The Firestore emulator is a Java process.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
@@ -127,7 +129,7 @@ jobs:
   nginx-validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: nginx -t
         run: docker run --rm -v "${{ github.workspace }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t
       # 2026-12-03 outage: Cloudflare cached 404s for new bundles. A missing
@@ -212,7 +214,7 @@ jobs:
   www-image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Build the www image for production
         run: docker build --build-arg VITE_FIREBASE_PROJECT_ID=gridiron-gamble-uzuqo -t mmp-www:ci-production .
       # A second build, because a staging image differs at BUILD time: only an
@@ -227,10 +229,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       # RATCHET, not a plain lint run. `npm run lint` is `eslint .`, which exits 0
@@ -252,7 +254,7 @@ jobs:
       docs_only: ${{ steps.docs.outputs.docs_only }}
     steps:
       # fetch-depth: 2 = the pull request's merge commit plus its base parent.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
       - name: Detect a docs-only pull request
@@ -296,12 +298,12 @@ jobs:
     # holding a runner for the 6h default.
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # node 22 for the same reason emulator-tests uses it: functions/package.json
       # declares engines.node "22", and this job boots the FUNCTIONS emulator,
       # which runs the deployed runtime's code.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -312,7 +314,7 @@ jobs:
             functions/package-lock.json
 
       # The Firestore/Auth emulators are Java processes.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
@@ -338,7 +340,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -367,7 +369,7 @@ jobs:
       # directory empty, and a missing-artifact error would bury the real cause.
       - name: Upload Playwright traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-traces-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/

@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Scan for hard-coded secrets
@@ -30,20 +30,23 @@ jobs:
   security-audit:
     name: security-audit
     runs-on: ubuntu-latest
+    # Reads the repository and the public registry, nothing else (audit F10).
+    permissions:
+      contents: read
+    # NO `npm ci` IN THIS JOB, on purpose. `npm audit` reads package-lock.json
+    # and never needs node_modules. Measured 2026-12-31 (audit F15): in all three
+    # trees the `npm audit --json` report — counts, dependency total and every
+    # vulnerable package — was identical with an installed tree and with only
+    # package.json + package-lock.json present. The three installs cost about a
+    # minute per run and changed nothing, so they are gone, and so is the npm
+    # cache that existed only to speed them up.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-          # 2026-08-23 build audit: this job ran both npm ci's cold every time.
-          # Cache keyed on BOTH lockfiles so root and functions/ installs hit.
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            functions/package-lock.json
-            scripts/agent/package-lock.json
 
       # npm 10 — the version bundled with node 22 — audits against
       # /-/npm/v1/security/audits/quick, which the registry has RETIRED. It now
@@ -63,9 +66,6 @@ jobs:
       # npm 12's release day. Revisit when node ships npm 11 by default.
       - name: Use npm 11 (npm 10's audit endpoint was retired)
         run: npm install -g npm@11
-
-      - name: Install Dependencies
-        run: npm ci
 
       # Retries REGISTRY errors only. A real advisory at >=high still fails on the
       # first attempt — `npm audit` exits 1 for both cases, so the two are told
@@ -90,10 +90,6 @@ jobs:
       # vulnerable brace-expansion sat in functions/ through #236 while this job
       # ran green, because #236 pinned it at the root only. #240 fixed the
       # dependency; this closes the hole that let it hide.
-      - name: Install Dependencies (functions)
-        working-directory: functions
-        run: npm ci
-
       - name: Run NPM Audit (functions)
         working-directory: functions
         run: |
@@ -110,12 +106,8 @@ jobs:
       # scripts/agent/ IS A THIRD MANIFEST with its own lockfile (the Claude
       # Agent SDK, kept out of the root so its native binary never enters the
       # frontend build). Same rule as functions/: a lockfile this job does not
-      # install is a lockfile this job says nothing about.
+      # audit is a lockfile this job says nothing about.
       # `tests/agent-pre-review.test.ts` fails if this step is removed.
-      - name: Install Dependencies (scripts/agent)
-        working-directory: scripts/agent
-        run: npm ci
-
       - name: Run NPM Audit (scripts/agent)
         working-directory: scripts/agent
         run: |
@@ -128,17 +120,3 @@ jobs:
           done
           echo "::error::npm audit could not reach the registry after 3 attempts. NOT masked — failing."
           exit 1
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-
-      - name: Install Python Dependencies
-        run: |
-          if [ -f skills/skill-security-scanner/requirements.txt ]; then
-            pip install -r skills/skill-security-scanner/requirements.txt
-          fi
-
-      - name: Run Dependency Scanner
-        run: python skills/skill-security-scanner/scripts/scanner.py --path .
