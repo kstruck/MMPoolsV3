@@ -48,6 +48,8 @@ import { isPinnableMessageId } from '@shared/pinnedMessage';
 import { poolTypeLabel, poolOptionLabels } from '../../utils/poolTypeLabel';
 import { weekValueFor, seasonCompare } from '../../utils/nflResults';
 import { NFL_KICKOFF_MS } from '../../config/season';
+import { useConfirmedLinkFill } from '../../hooks/useConfirmedLinkFill';
+import { flushDrafts } from '../../utils/draftStore';
 
 interface NFLPoolDashboardProps {
   pool: Pool;
@@ -196,6 +198,14 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
   const weekParam = searchParams.get('week');
   const parsedWeek = weekParam ? Number(weekParam) : NaN;
   const selectedWeek: number = Number.isFinite(parsedWeek) && parsedWeek >= 1 && parsedWeek <= 18 ? parsedWeek : currentEstWeek;
+  // A pick link (`?fill=`, utils/pickFill) is used once, then leaves the URL.
+  const clearLinkFill = () => {
+    setSearchParams(prev => {
+      const p = new URLSearchParams(prev);
+      p.delete('fill');
+      return p;
+    }, { replace: true });
+  };
   const setSelectedWeek = (week: number) => {
     setSearchParams(prev => {
       const p = new URLSearchParams(prev);
@@ -271,6 +281,24 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
     && ownEntryState !== null
     && ownEntryState.poolId === pool.id
     && ownEntryState.uid === user.id;
+  const linkFill = useConfirmedLinkFill(
+    pool.type === 'NFL_PICKEM' ? searchParams.get('fill') : null, pool.id, user?.id,
+    async (poolId, uid) => {
+      flushDrafts(); // the sheet has just left the page; keep its last half second of edits
+      // The games subscription above was opened first, so a link is never judged
+      // against this device's old copy of the week.
+      await dbService.confirmNFLGames(castPool.season);
+      // Read LAST, and used at once: nothing newer can arrive in between.
+      const rows = await dbService.fetchMyNFLEntriesFromServer(poolId, uid);
+      // Put the server's rows on the sheet BEFORE the link is let through: the
+      // subscription may still hold this device's cached copy. Never over
+      // another pool or account the viewer has moved to meanwhile, and not at
+      // all once the link is gone (the hook drops this function then).
+      return () => setOwnEntryState(prev => prev && (prev.poolId !== poolId || prev.uid !== uid) ? prev : { poolId, uid, entries: rows });
+    },
+    () => toast.error('Your saved picks could not be checked, so the pick link was not used. Refresh the page to try again.'),
+  );
+  const checkingLinkFill = linkFill.status === 'checking' || (linkFill.status === 'ready' && !ownEntryKnown);
   const ownEntries = ownEntryKnown ? ownEntryState!.entries : [];
   const maxEntriesPerUser = effectiveMaxEntriesPerUser(castPool.settings);
 
@@ -1257,7 +1285,13 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                             dbService.renameNFLEntry(pool.id, entryIndex, entryName)}
                         />
 
-                        {pool.type === 'NFL_PICKEM' && (
+                        {pool.type === 'NFL_PICKEM' && checkingLinkFill && (
+                          <p role="status" className="bg-card border border-line rounded-xl p-8 text-center font-body text-muted text-sm">
+                            Checking your saved picks…
+                          </p>
+                        )}
+
+                        {pool.type === 'NFL_PICKEM' && !checkingLinkFill && (
                           <PickemPickEntry
                             pool={pool}
                             user={user}
@@ -1268,6 +1302,8 @@ export const NFLPoolDashboard: React.FC<NFLPoolDashboardProps> = ({
                             entryIndex={activeEntryIndex}
                             entryName={draft?.entryName}
                             isWeekLocked={isWeekLocked}
+                            linkFill={linkFill.fill}
+                            onLinkFillUsed={clearLinkFill}
                           />
                         )}
 

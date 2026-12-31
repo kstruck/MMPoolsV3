@@ -30,6 +30,10 @@ export function startAnalytics(): void {
         // Never put a checkout session into the page_view URL.
         if (url.searchParams.has('session_id')) {
             tag('config', GA_ID, { page_location: url.origin + '/checkout-return', page_title: 'Checkout return', ignore_referrer: true });
+        } else if (url.searchParams.has('fill')) {
+            // Nor the unsubmitted picks a pick link carries (utils/pickFill).
+            url.searchParams.delete('fill');
+            tag('config', GA_ID, { page_location: url.href });
         } else {
             tag('config', GA_ID);
         }
