@@ -83,6 +83,7 @@
     "@grpc/grpc-js": ">=1.14.6",
     "basic-ftp": ">=6.2.8",
     "cross-spawn": "^7.1.0",
+    "js-yaml": "^4.3.3",
     "ws": "^8.23.2",
     "tar": "^8.2.3",
     "jsdom": {
