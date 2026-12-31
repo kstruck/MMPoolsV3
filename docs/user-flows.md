@@ -29,7 +29,7 @@ Super Bowl.
 | Commissioner | Locks the pool; every pick is shown | Commissioner | yes |
 | Everyone | The pool locks by itself at the lock time | none | **no** (emulator suite only) |
 | Super admin | Enters winners, round by round; scores and ranks change | Super Admin, Manage Results | yes |
-| Everyone | A tie is broken by the Super Bowl total | Leaderboard | **no**; the results screen has no box for the total, only the score feed sets it |
+| Super admin | Types the Super Bowl total points; a tie is broken by the closest guess | Super Admin, Manage Results; Leaderboard | yes |
 
 ## March Madness bracket (`BRACKET`)
 
