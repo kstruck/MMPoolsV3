@@ -226,6 +226,27 @@ describe.each([
     expect(button('Saved')).toBeNull();
   });
 
+  it.each(['ok', 'fail'] as const)('shows the submitted pick after a quick look at another week (%s)', async (outcome) => {
+    const view = startSave();
+    // Before the draft's 500 ms write, so nothing on this device holds the pick.
+    view.rerender(el(6));
+    localStorage.clear();
+    view.rerender(el(5));
+    await answer[outcome]();
+    expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team KC');
+    expect(screen.getByText(outcome === 'ok' ? done : 'Not saved')).toBeTruthy();
+  });
+
+  it('does not blame a new pick for the refusal of the old one', async () => {
+    startSave();
+    await answer.fail();
+    tap('BUF');
+    expect(screen.queryByText('Not saved')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    expect(button(save)).toBeTruthy();
+  });
+
   it('is still saving when the member leaves the page and comes back', async () => {
     startSave().unmount();
     render(el());

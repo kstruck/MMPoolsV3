@@ -172,6 +172,7 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     if (usedTeams.has(teamAbbreviation)) return;
 
     setSelectedTeam(teamAbbreviation);
+    setError(null); // a refusal was about the team they tried, not this one
   };
 
   /** The receipt, only while the sheet AND the server still hold the team it is about. */

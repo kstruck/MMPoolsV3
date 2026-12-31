@@ -426,11 +426,17 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   const isConfirmed = !validationError && confirmedSheet?.signature === sheetSignature
     && (matchesSaved || confirmedSheet.waiting);
 
+  /** The member changed the sheet: keep a draft, and drop a refusal of the OLD picks. */
+  const markEdited = () => {
+    dirtyRef.current = true;
+    setValidationError(null);
+  };
+
   const handlePickSelect = (gameId: string, teamAbbreviation: string) => {
     const game = games.find(g => g.id === gameId);
     if (!game || isGameLocked(game)) return;
 
-    dirtyRef.current = true;
+    markEdited();
     setPicks(prev => ({
       ...prev,
       [gameId]: teamAbbreviation
@@ -441,7 +447,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const game = games.find(g => g.id === gameId);
     if (!game || isGameLocked(game)) return;
 
-    dirtyRef.current = true;
+    markEdited();
     setConfidence(prev => ({
       ...prev,
       [gameId]: val
@@ -483,7 +489,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('Nothing left to fill — those games have locked.');
       return;
     }
-    dirtyRef.current = true;
+    markEdited();
     setPicks(prev => ({ ...prev, ...plan.picks }));
     toast.info(
       `Filled ${plan.pickCount} ${plan.pickCount === 1 ? 'game' : 'games'}. Adjust anything you like, then save.`,
@@ -571,7 +577,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('The picks in that link are already saved.');
       return;
     }
-    dirtyRef.current = true;
+    markEdited();
     saveDraft<PickemDraft>(draftKey, filled);
     flushDrafts();
     toast.info(
@@ -678,6 +684,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const earliestKickoff = games.length ? Math.min(...games.map(g => g.startTime)) : Infinity;
     const nearLock = earliestKickoff - serverNow() < 10 * 60 * 1000;
 
+    const showSubmitted = () => {
+      setPicks(picks);
+      setConfidence(confidence);
+      setTiebreakerPrediction(tiebreakerPrediction);
+    };
+
     // Right before the `try`, so nothing can throw between this and `save.end()`.
     const save = beginSave(payload.requestId);
     try {
@@ -710,6 +722,9 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
             && (payload.tiebreakerPrediction === undefined || payload.tiebreakerPrediction === saved.tiebreakerPrediction);
           if (stillThere) setConfirmedSheet({ signature: signatureOf(saved), at: serverNow(), notCounted, waiting: false });
         } else {
+          // The member may have looked at another week and come back, which reloads
+          // the sheet from an older entry or draft. Show the picks just saved.
+          showSubmitted();
           setConfirmedSheet({ signature: sheetSignature, at: serverNow(), notCounted, waiting: true });
         }
       } else {
@@ -719,6 +734,8 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       logger.error('Failed to submit pick sheet:', err);
       const message = getUserMessage(err, 'Your picks were NOT saved. Please try again.');
       if (save.onScreen()) {
+        showSubmitted();
+        dirtyRef.current = true;
         setValidationError(message);
         // Make sure a failed save is impossible to miss — the banner may be scrolled away
         setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
@@ -1136,7 +1153,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
             <input
               type="number"
               value={tiebreakerPrediction}
-              onChange={e => { dirtyRef.current = true; setTiebreakerPrediction(Math.max(1, parseInt(e.target.value) || 0)); }}
+              onChange={e => { markEdited(); setTiebreakerPrediction(Math.max(1, parseInt(e.target.value) || 0)); }}
               className="w-full bg-page border border-line rounded-xl px-4 py-3 text-[color:var(--text)] text-center num font-bold focus:outline-none focus:ring-2 focus:ring-navy-600 dark:focus:ring-gold-500"
             />
             <p className="text-[10px] font-body text-muted leading-normal text-center">

@@ -233,6 +233,7 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     if (blockedTeams.has(teamAbbreviation)) return;
 
     setSelectedTeam(teamAbbreviation);
+    setError(null); // a refusal was about the team they tried, not this one
   };
 
   /** The receipt, only while the sheet AND the server still hold the team it is about. */
