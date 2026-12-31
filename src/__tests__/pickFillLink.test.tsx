@@ -129,7 +129,7 @@ describe('the Pick\'em sheet', () => {
     flushDrafts();
     expect(onUsed).toHaveBeenCalledTimes(1); // the picks leave the address at once
     expect(loadDraft(KEY)).toBeNull();
-    expect(screen.getByRole('region', { name: 'Picks from a link' }).textContent).toContain('2 picks: SF, PHI.');
+    expect(screen.getByRole('region', { name: 'Picks from a link' }).textContent).toContain('2 games: SF, SEA (15) → PHI (15).');
     expect(toastInfo).not.toHaveBeenCalledWith(expect.stringContaining('Filled'));
     acceptOffer();
     expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'PHI' } });
@@ -145,6 +145,19 @@ describe('the Pick\'em sheet', () => {
     expect(loadDraft(KEY)).toBeNull();
     acceptOffer();
     expect(loadDraft(KEY)).toMatchObject({ picks: { [games[0].id]: 'SF', [games[1].id]: 'SEA' } });
+  });
+
+  it('names every change before the member accepts, old to new, with a weight taken from another game', async () => {
+    const entry = { picks: { [games[0].id]: 'LAC', [games[1].id]: 'SEA' }, confidence: { [games[0].id]: 14, [games[1].id]: 15 } };
+    await sheet('401873121.SF.15_401873123.CHI.14', entry, vi.fn(), pool, games, false);
+    // The third game has locked, so the link cannot change it and the offer does not claim it will.
+    expect(screen.getByRole('region', { name: 'Picks from a link' }).textContent)
+      .toContain('wants to change 2 games: LAC (14) → SF (15), SEA (15) → SEA.');
+  });
+
+  it('says so when the link would change nothing', async () => {
+    await sheet('401873121.SF', { picks: { [games[0].id]: 'SF' }, confidence: {} }, vi.fn(), pool, games, false);
+    expect(screen.getByRole('region', { name: 'Picks from a link' }).textContent).toContain('they would change nothing on this sheet');
   });
 
   it('drops the link for good when the member ignores it', async () => {

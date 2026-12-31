@@ -492,33 +492,37 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
 
   /** The link's picks, held until the member accepts them. Never for another week, pool or account. */
   const offeredFill = pendingFill && pendingFill.key === draftKey ? pendingFill.items : null;
-  /** What the offer says: the teams the link names for games of this week. */
-  const offeredTeams = (offeredFill ?? [])
-    .filter(i => games.some(g => g.id === i.gameId && (g.homeTeam.abbreviation === i.team || g.awayTeam.abbreviation === i.team)))
-    .map(i => i.team);
+  // Over THE SHEET ON SCREEN, never over stored copies. The member may have
+  // edited a game between opening the link and accepting it; the stored draft is
+  // up to half a second behind those edits, and absent when storage is blocked.
+  const offeredResult = offeredFill
+    ? applyPickFill(games, offeredFill, { picks, confidence }, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : [])
+    : null;
+  /** What the offer says: EVERY game that accepting would change, as "SF → LAC". A weight the link takes from another game is a change too. */
+  const offeredChanges = offeredResult ? games.flatMap(g => {
+    const side = (team?: string, weight?: number) => (team ?? 'no pick') + (confidenceMode && weight ? ` (${weight})` : '');
+    const before = side(picks[g.id], confidence[g.id]);
+    const after = side(offeredResult.picks[g.id], offeredResult.confidence[g.id]);
+    if (before === after) return [];
+    return [before === 'no pick' ? after : `${before} → ${after}`];
+  }) : [];
 
   const applyLinkFill = () => {
-    const items = offeredFill;
+    const result = offeredResult;
     setPendingFill(null);
-    if (!items) return;
+    if (!result) return;
     const saved: PickemDraft = {
       picks: entry?.picks ?? {},
       confidence: entry?.confidence ?? {},
       tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
     };
-    // Over THE SHEET ON SCREEN, never over stored copies. The member may have
-    // edited a game between opening the link and this tap; the stored draft is
-    // up to half a second behind those edits, and absent when storage is blocked.
-    const base: PickemDraft = { picks, confidence, tiebreakerPrediction };
-    const result = applyPickFill(games, items, base, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : []);
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
       return;
     }
     setPicks(result.picks);
     setConfidence(result.confidence);
-    setTiebreakerPrediction(base.tiebreakerPrediction);
-    const filled: PickemDraft = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction: base.tiebreakerPrediction };
+    const filled: PickemDraft = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction };
     if (sameSheet(filled, saved)) {
       // Nothing left to submit. A stored draft would win over a newer entry later.
       dirtyRef.current = false;
@@ -739,9 +743,9 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       {offeredFill && (
         <div role="region" aria-label="Picks from a link" className="bg-gold-400/10 border border-gold-500/40 p-4 rounded-lg text-xs font-body flex flex-wrap gap-3 items-center">
           <span className="font-bold text-[color:var(--text)] grow basis-48">
-            {offeredTeams.length > 0
-              ? `A link you opened wants to fill in ${offeredTeams.length} ${offeredTeams.length === 1 ? 'pick' : 'picks'}: ${offeredTeams.join(', ')}.`
-              : 'A link you opened wants to fill in picks.'}
+            {offeredChanges.length > 0
+              ? `A link you opened wants to change ${offeredChanges.length} ${offeredChanges.length === 1 ? 'game' : 'games'}: ${offeredChanges.join(', ')}.`
+              : 'A link you opened holds picks, but they would change nothing on this sheet.'}
             {' '}Use them only if you chose them yourself. Nothing is saved until you submit.
           </span>
           <button

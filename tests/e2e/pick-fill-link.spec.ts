@@ -75,7 +75,7 @@ test('a pick link is offered, fills the sheet on accept, leaves the address, and
   // One usable pick, and one game that is not on the slate.
   await openLink(`${GAMES[0].n}.SF_999999999.NE`);
   // Opening the link changes nothing: it is offered, and the sheet stays empty.
-  await expect(offer).toContainText('wants to fill in 1 pick: SF.', { timeout: 20_000 });
+  await expect(offer).toContainText('wants to change 1 game: SF.', { timeout: 20_000 });
   await expect(pick('SF')).toHaveCount(0);
   await accept();
   await expect(offer).toHaveCount(0);
@@ -94,7 +94,7 @@ test('a pick link is offered, fills the sheet on accept, leaves the address, and
 
   // A second link adds to the unsubmitted picks. It does not replace them.
   await openLink(`${GAMES[1].n}.PHI`);
-  await expect(offer).toContainText('1 pick: PHI.', { timeout: 20_000 });
+  await expect(offer).toContainText('1 game: PHI.', { timeout: 20_000 });
   await expect(pick('SF')).toBeVisible();
   await expect(pick('PHI')).toHaveCount(0);
   await accept();
@@ -114,7 +114,7 @@ test('a pick link is offered, fills the sheet on accept, leaves the address, and
   // Over a saved entry, a link that names one game keeps the other pick on the
   // sheet, and the saved entry does not change.
   await openLink(`${GAMES[0].n}.LAC`);
-  await expect(offer).toContainText('1 pick: LAC.', { timeout: 20_000 });
+  await expect(offer).toContainText('1 game: SF → LAC.', { timeout: 20_000 });
   await expect(pick('SF')).toBeVisible();
   await accept();
   await expect(message('Filled 1 pick from your link. Nothing is saved until you submit.')).toBeVisible({ timeout: 20_000 });
