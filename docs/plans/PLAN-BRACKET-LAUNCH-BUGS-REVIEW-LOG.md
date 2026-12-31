@@ -87,3 +87,10 @@ code gets its own review rounds.
 |---|---|---|
 | C7.1 P2 | At the lock the browser's cache can hold only the player's own entries, and the page took them for the whole pool. | **Accepted.** The first answer for the whole pool must come from the server. Unit test. |
 | C7.2 P2 | A saved lock time could not be cleared. | **Accepted.** Clear means "use the tournament's time", and a draft may save it. |
+
+### Round 8: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C8.1 P2 | A visitor who is not signed in saw the create button, and the server refused them at the end. | **Accepted.** The button says "Sign In to Create Your Bracket" and opens sign-in. Browser test. |
+| C8.2 P2 | A lock time saved in another tab during Publish's one read is overwritten. | **Rejected.** The window is one read, and it needs two people to save the same pool at that moment. Every setting on this page is "last save wins", and the page shows the time that was saved. |

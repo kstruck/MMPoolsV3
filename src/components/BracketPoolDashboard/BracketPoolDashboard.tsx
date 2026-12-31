@@ -52,9 +52,11 @@ interface BracketPoolDashboardProps {
     user: User | null;
     onBack: () => void;
     onShare?: () => void; // temporarily unused - share feature disabled
+    /** Opens sign-in for a visitor. */
+    onOpenAuth?: () => void;
 }
 
-export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool, user, onBack }) => {
+export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool, user, onBack, onOpenAuth }) => {
     const [searchParams, setSearchParams] = useSearchParams();
     const toast = useToast();
 
@@ -877,6 +879,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                     <div className="flex justify-end">
                                         <button
                                             onClick={() => {
+                                                if (!user) { onOpenAuth?.(); return; }
                                                 setNewNameInput(`Bracket ${userEntries.length + 1}`);
                                                 setShowNameModal(true);
                                             }}
@@ -885,7 +888,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                             className="bg-gold-foil hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 font-display font-bold uppercase tracking-[0.05em] px-4 py-2 rounded-lg flex items-center gap-2 transition-ui duration-150 fine:hover:-translate-y-px"
                                         >
                                             {submitting ? <Loader2 size={18} className="animate-spin" /> : <PlusCircle size={18} />}
-                                            {userEntries.length === 0 ? 'Create Your Bracket' : 'Add Another Entry'}
+                                            {!user ? 'Sign In to Create Your Bracket' : userEntries.length === 0 ? 'Create Your Bracket' : 'Add Another Entry'}
                                         </button>
                                     </div>
                                 )}

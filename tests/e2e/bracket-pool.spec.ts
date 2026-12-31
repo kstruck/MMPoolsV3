@@ -500,6 +500,14 @@ test.describe('a bracket pool with the standard settings', () => {
     await expect(button(alice, 'Create Your Bracket')).toBeVisible();
   });
 
+  test('a visitor who is not signed in is asked to sign in first', async ({ browser }) => {
+    const visitor = await newVisitor(browser);
+    await visitor.goto(`/pool/${poolId}`);
+    await button(visitor, 'Sign In to Create Your Bracket').click();
+    await expect(visitor.locator('input[type="password"]').first()).toBeVisible();
+    await visitor.context().close();
+  });
+
   test('"Favorites" picks the better seed in every round', async () => {
     await startBracket(alice, poolId, 'Favorites Bracket');
     await alice.getByTitle('Fill bracket with top seeds').click();
