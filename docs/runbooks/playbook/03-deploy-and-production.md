@@ -132,6 +132,38 @@ showed as a Super Admin Operations button that gave an error because the
 callable did not exist. On 2026-12-18 the checkout was eight commits behind
 before the deploy.
 
+**Step 1b. Prove the checkout is exactly `origin/main`, with nothing extra.**
+
+A pull can print `Already up to date.` while the checkout holds a commit that
+was never pushed, or a changed file. `firebase deploy` would ship both. Run
+the three commands below. Do this before a functions, a rules and an index
+deploy alike.
+
+```powershell
+git -C D:\march-melee-pools rev-parse --abbrev-ref HEAD
+```
+
+You see: `main`. If you see another name, STOP: you are on the wrong branch.
+
+```powershell
+git -C D:\march-melee-pools rev-list --count origin/main..HEAD
+```
+
+You see: `0`. Any other number is the count of local commits that GitHub does
+not have. STOP and ask the owner of those commits. Do not deploy them.
+
+```powershell
+git -C D:\march-melee-pools status --porcelain -- functions shared firestore.rules firestore.indexes.json firebase.json
+```
+
+You see: no output. A line of output is a changed or new file that would be
+deployed. STOP and ask the owner of the change. Never `git reset --hard`,
+`git clean` or `git stash` there.
+
+(Added 2026-12-31 after a cross-model review of this playbook. `AGENTS.md` §3
+states the pull; it does not yet state this check. Audit finding F19 proposes
+a script that does it.)
+
 **Step 2. Go to the deploy checkout.**
 
 ```powershell
@@ -372,7 +404,19 @@ not deploy them.
 4. You see: `Deploy complete!`. If the prompt offers a deletion that you do
    not understand, answer no and add the index to the file first.
 
-The order is free: an index deploy does not depend on functions or rules.
+The order matters in one case. Firestore builds a new composite index in the
+background, and that can take minutes or longer. A query that needs the index
+fails with `FAILED_PRECONDITION` until the build ends. So:
+
+- When a release adds a query that needs a NEW index, deploy the index
+  FIRST. Wait until the Firebase console (Firestore, Indexes) shows the index
+  as `Enabled`. Then deploy the functions or rebuild `www`.
+- Remove an index only after the code that used it is no longer live.
+- When a release changes no query, the index deploy can go at any point.
+
+The repo records no measured build time for an index, and the console label
+was not checked on 2026-12-31. (This paragraph replaced "the order is free"
+after a cross-model review of this playbook.)
 
 Reason this step exists: until 2026-08-04 no documented command deployed
 indexes. `enforceBillingStatus` had two composite queries with no index. It

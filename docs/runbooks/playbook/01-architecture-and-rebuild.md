@@ -712,8 +712,14 @@ npm run lint:ratchet
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"
 ```
 
-- When it works: `& "$env:JAVA_HOME\bin\java.exe" -version` prints version 21.
-- When it does not: install Temurin 21 and set the path to its folder.
+- Then put that JDK first on `PATH` for this window. The emulator scripts in `functions/package.json` start `java` by name; they do not read `JAVA_HOME` (only `playwright.config.ts` does):
+
+```powershell
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+```
+
+- When it works: `java -version` (the bare name) prints version 21.
+- When it does not: `java` is not found, or it prints an older version. Install Temurin 21, set `JAVA_HOME` to its folder, and run the `PATH` line again.
 
 **Step 12. Run the emulator suite and the rules suite.**
 
@@ -968,7 +974,7 @@ The app has no self-service path to Super Admin. `setUserRole` needs a caller wh
 
 1. Open the site and register an account. `onUserCreated` creates `users/{uid}` with the default role.
 2. Find the account's UID in Firebase console -> Authentication.
-3. Create a service account key for the project and save it as `functions/service-account.json`. It is ignored by git. NOT RECORDED IN THE REPO: which role the key needs. Without this file the script falls back to Application Default Credentials with the project id `gridiron-gamble-uzuqo` hardcoded, which is wrong for a new project.
+3. Create a service account key for the project and save it as `functions/service-account.json`. It is ignored by git. 🛑 It is NOT ignored by a deploy: the `functions.ignore` list in `firebase.json` does not name it, so a `firebase deploy` of functions that runs while the file is there can upload this long-lived private key inside the functions source. So: run NO deploy between this step and step 7, do steps 4 to 7 in one sitting, and check afterwards that the file is gone (`Test-Path functions\service-account.json` must print `False`). The script reads the key only from that path. Audit finding F27 asks for the script to take a key from outside the checkout and for the ignore list to name the file. NOT RECORDED IN THE REPO: which role the key needs. Without this file the script falls back to Application Default Credentials with the project id `gridiron-gamble-uzuqo` hardcoded, which is wrong for a new project.
 4. Run:
 
 ```powershell

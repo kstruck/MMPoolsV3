@@ -233,6 +233,7 @@ Set up a new worktree (PowerShell, in the worktree root). Run no gate until step
 
    ```powershell
    $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"
+   $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
    ```
 
    Reason: in Git Bash the PATH entries have the `/c/...` form, Node cannot find `java`, and the emulator fails silently. If the folder does not exist, install a JDK and use its folder.
