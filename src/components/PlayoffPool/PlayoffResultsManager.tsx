@@ -187,14 +187,17 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
     );
 
     return (
-        <OverlayRoot id="playoff-results-manager" label="Manage global playoff results" onEscape={onClose} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+        // It stays open while a save runs. Closed early, a save that fails would
+        // say nothing, and one that works would close the screen if it had been
+        // opened again meanwhile.
+        <OverlayRoot id="playoff-results-manager" label="Manage global playoff results" onEscape={isSaving ? undefined : onClose} className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
             <div className="bg-card rounded-xl border border-line shadow-panel max-w-2xl w-full max-h-[90vh] overflow-y-auto">
                 <div className="p-6 border-b border-line flex justify-between items-center">
                     <h2 className="text-xl font-display font-bold uppercase text-[color:var(--text)] flex items-center gap-2">
                         <Trophy className="w-6 h-6 text-gold-500" />
                         Manage Global Playoff Results
                     </h2>
-                    <button onClick={onClose} className="font-display font-bold uppercase text-[13px] tracking-[0.05em] text-muted hover:text-[color:var(--text)] transition-colors duration-150">Close</button>
+                    <button onClick={onClose} disabled={isSaving} className="font-display font-bold uppercase text-[13px] tracking-[0.05em] text-muted hover:text-[color:var(--text)] transition-colors duration-150 disabled:opacity-50">Close</button>
                 </div>
 
                 <div className="p-6 space-y-8">
@@ -210,6 +213,7 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
                                         <button
                                             key={team.id}
                                             onClick={() => toggleTeam(round.key as any, team.id)}
+                                            disabled={isSaving}
                                             className={`p-2 rounded-md text-sm font-display font-bold uppercase tracking-[0.02em] transition-colors duration-150 ${isSelected
                                                 ? 'bg-navy-800 text-white dark:ring-1 dark:ring-gold-500'
                                                 : 'bg-surface border border-line text-muted hover:border-navy-600 hover:text-[color:var(--text)]'
@@ -256,7 +260,7 @@ export const PlayoffResultsManager: React.FC<PlayoffResultsManagerProps> = ({ te
                     </button>
 
                     <div className="flex gap-3">
-                        <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+                        <Button variant="ghost" size="sm" onClick={onClose} disabled={isSaving}>Cancel</Button>
                         <Button
                             size="sm"
                             onClick={handleSave}

@@ -103,6 +103,25 @@ describe('PlayoffResultsManager: the Super Bowl total', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it.each([/Update All Pools/, /Reset All Results/])('cannot be closed or changed while a save runs (%s), so a failed one is always reported', async (button) => {
+    stored({ superBowlTotal: 42 });
+    let fail!: (e: Error) => void;
+    save.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    for (const name of ['Close', 'Cancel']) fireEvent.click(screen.getByRole('button', { name }));
+    expect(onClose).not.toHaveBeenCalled();
+    for (const team of screen.getAllByRole('button', { name: 'Seahawks' })) expect((team as HTMLButtonElement).disabled).toBe(true);
+
+    fail(new Error('one pool failed'));
+    expect((await screen.findByRole('alert')).textContent).toContain('did not finish');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('offers no form when the stored results did not load: a save would remove them', async () => {
     getDoc.mockRejectedValue(new Error('offline'));
     render(<PlayoffResultsManager teams={teams} onClose={() => {}} />);
