@@ -32,13 +32,11 @@ export const underEntryLimit = (ownCount: number, limit: number | null | undefin
 
 /**
  * The lock time the commissioner chose, or `undefined` to use the tournament's.
- * A time in the box that came from the tournament is not a choice: it may be old
- * by now, and it wins over a time that was saved before.
+ * `edit` is what they did on this page: `undefined` is nothing, 0 is "use the
+ * tournament's time", which also wins over a time that was saved before.
  */
-export const chosenLockAt = (
-    inBox: number | undefined, saved: number | undefined, fromTournament: (number | undefined)[],
-): number | undefined =>
-    inBox && fromTournament.includes(inBox) ? undefined : inBox || saved || undefined;
+export const chosenLockAt = (edit: number | undefined, saved: number | undefined): number | undefined =>
+    (edit === undefined ? saved : edit) || undefined;
 
 /**
  * What Publish saves. The commissioner's own lock time wins, then the

@@ -30,14 +30,16 @@ describe('underEntryLimit', () => {
 });
 
 describe('chosenLockAt', () => {
-    it('a time from the tournament is not a choice, also when another time was saved before', () => {
-        expect(chosenLockAt(500, undefined, [500, 900])).toBeUndefined();
-        expect(chosenLockAt(500, 300, [undefined, 500])).toBeUndefined();
+    it('an untouched box follows what is saved now', () => {
+        expect(chosenLockAt(undefined, 300)).toBe(300);
+        expect(chosenLockAt(undefined, 0)).toBeUndefined();
+        expect(chosenLockAt(undefined, undefined)).toBeUndefined();
     });
-    it('a time that the commissioner typed or saved is a choice', () => {
-        expect(chosenLockAt(300, undefined, [500, 500])).toBe(300);
-        expect(chosenLockAt(undefined, 300, [undefined, undefined])).toBe(300);
-        expect(chosenLockAt(undefined, 0, [undefined, undefined])).toBeUndefined();
+    it("\"use the tournament's time\" wins over a saved time", () => {
+        expect(chosenLockAt(0, 300)).toBeUndefined();
+    });
+    it('a typed time wins', () => {
+        expect(chosenLockAt(500, 300)).toBe(500);
     });
 });
 

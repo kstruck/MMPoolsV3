@@ -1,7 +1,7 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
 import { logger } from '../../utils/logger';
 import { BillingGate } from '../billing';
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { HelpRoutePublisher } from '../../help/publish';
 // PLAN-HELP-SYSTEM T6. Direct, not through the `ui` barrel — the barrel does
@@ -119,7 +119,12 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     const [editCustomScoring, setEditCustomScoring] = useState<number[]>(pool.settings.customScoring || [1, 2, 4, 8, 16, 32]);
     const [editRegDeadline, setEditRegDeadline] = useState<number | undefined>(pool.registrationDeadline);
     const [editSubDeadline, setEditSubDeadline] = useState<number | undefined>(pool.submissionDeadline);
-    const [editLockAt, setEditLockAt] = useState<number | undefined>(pool.lockAt);
+    // Only what the commissioner did to the lock box: `undefined` is untouched, 0 is "use the
+    // tournament's time". What it shows and what is saved are worked out from this, so a time
+    // that changes on the server, or in another tab, is never overwritten with an old one.
+    const [lockEdit, setLockEdit] = useState<number | undefined>(undefined);
+    const lockChoice = chosenLockAt(lockEdit, pool.lockAt);
+    const lockBoxValue = lockChoice || tournament?.lockAt || undefined;
     const [savingSettings, setSavingSettings] = useState(false);
     const [settingsSaved, setSettingsSaved] = useState(false);
     const [editingSettings, setEditingSettings] = useState(false);
@@ -336,16 +341,6 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         }
     }, [pool.tournamentId]);
 
-    // The value this page put in the box. It is the tournament's time, not a choice of the commissioner.
-    const prefilledLockAt = useRef<number | undefined>(undefined);
-    // Auto-default editLockAt from tournament when pool has no override
-    useEffect(() => {
-        if (!pool.lockAt && tournament?.lockAt && !editLockAt) {
-            prefilledLockAt.current = tournament.lockAt;
-            setEditLockAt(tournament.lockAt);
-        }
-    }, [tournament?.lockAt, pool.lockAt, editLockAt]);
-
     // Load share analytics for managers
     useEffect(() => {
         if (isManager && activeTab === 'manager') {
@@ -368,20 +363,13 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         }
     }, [pool.id, commissionerDraft]);
 
-    // A time saved in another tab replaces the time that this page filled in by itself.
-    useEffect(() => {
-        if (pool.lockAt) setEditLockAt(inBox => (inBox === prefilledLockAt.current ? pool.lockAt : inBox));
-    }, [pool.lockAt]);
-
     // What the two Save buttons write. A draft keeps only a time that the commissioner chose:
     // saving the tournament's time would turn it into a choice, and it could be old at publish.
-    const lockAtToSave = useCallback(() => (pool.status === 'DRAFT'
-        ? chosenLockAt(editLockAt, pool.lockAt, [prefilledLockAt.current, tournament?.lockAt])
-        : editLockAt || pool.lockAt) ?? 0, [pool.status, pool.lockAt, editLockAt, tournament?.lockAt]);
+    const lockAtToSave = (pool.status === 'DRAFT' ? lockChoice : lockBoxValue) ?? 0;
 
     // Publish, with the lock time in the same write: a pool with no lock time never locks by itself.
     const handlePublish = async () => {
-        const chosen = chosenLockAt(editLockAt, pool.lockAt, [prefilledLockAt.current, tournament?.lockAt]);
+        const chosen = lockChoice;
         // Not `tournament?.lockAt`: that is also empty while it loads and after a failed read.
         const fromTournament = chosen || !pool.tournamentId ? null : await dbService.getTournamentLockAt(pool.tournamentId);
         const update = publishUpdate(chosen, fromTournament, Date.now());
@@ -390,8 +378,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
             return;
         }
         await dbService.updateBracketPool(pool.id, update);
-        // Save Settings writes this box too, so it must hold the time that was published.
-        setEditLockAt(update.lockAt || undefined);
+        setLockEdit(undefined);
     };
 
     // Pool locking handlers
@@ -417,13 +404,14 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
     }, [pool.id, toast]);
 
     const handleSaveLockAt = useCallback(async () => {
-        if (!editLockAt) {
+        if (!lockBoxValue) {
             setError('Please select a valid lock time.');
             return;
         }
         setSavingSettings(true);
         try {
-            await dbService.updateBracketPool(pool.id, { lockAt: lockAtToSave() });
+            await dbService.updateBracketPool(pool.id, { lockAt: lockAtToSave });
+            setLockEdit(undefined);
             setSettingsSaved(true);
             setTimeout(() => setSettingsSaved(false), 2000);
         } catch (err) {
@@ -432,7 +420,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         } finally {
             setSavingSettings(false);
         }
-    }, [pool.id, editLockAt, lockAtToSave]);
+    }, [pool.id, lockBoxValue, lockAtToSave]);
 
     // Payment toggle
     const handleTogglePayment = useCallback(async (entryId: string, currentStatus: string) => {
@@ -491,9 +479,10 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                 // Dates
                 registrationDeadline: editRegDeadline || null,
                 submissionDeadline: editSubDeadline || null,
-                lockAt: lockAtToSave(),
+                lockAt: lockAtToSave,
             };
             await dbService.updateBracketPool(pool.id, updates);
+            setLockEdit(undefined);
             // Password last, and only when the commissioner actually asked for a
             // change: a set (non-empty box) or an explicit removal. An untouched
             // box leaves the stored value alone — the field cannot be read back,
@@ -518,7 +507,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
         editVenmo, editZelle, editCashapp, editPaypal, editPaymentInstructions,
         editEntryFee, editMaxTotal, editMaxPerUser, editScoring, editCustomScoring, editTiebreaker,
         editPayouts, editBranding, editReminders, editPassword, clearPassword,
-        editRegDeadline, editSubDeadline, editLockAt, editUpsetBonusEnabled, editUpsetMultiplier]);
+        editRegDeadline, editSubDeadline, editUpsetBonusEnabled, editUpsetMultiplier]);
 
     // CSV Export
     const handleExportCSV = useCallback(() => {
@@ -1952,7 +1941,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         </button>
                                         {openSections.dates && (
                                             <div className="p-4 bg-card space-y-3">
-                                                <DateTimePicker label="Lock Date (auto-lock entries)" value={editLockAt} onChange={ts => setEditLockAt(ts ?? undefined)} />
+                                                <DateTimePicker label="Lock Date (auto-lock entries)" value={lockBoxValue} onChange={ts => setLockEdit(ts ?? undefined)} />
                                                 <DateTimePicker label="Registration Deadline (no new members)" value={editRegDeadline} onChange={ts => setEditRegDeadline(ts ?? undefined)} />
                                                 <DateTimePicker label="Submission Deadline (no new/edited brackets)" value={editSubDeadline} onChange={ts => setEditSubDeadline(ts ?? undefined)} />
                                             </div>
@@ -2026,16 +2015,16 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         Pool will automatically lock at this time (typically tournament start).
                                     </p>
                                     {/* Quick-fill from tournament */}
-                                    {tournament?.lockAt && editLockAt !== tournament.lockAt && (
+                                    {tournament?.lockAt && lockBoxValue !== tournament.lockAt && (
                                         <button
-                                            onClick={() => { prefilledLockAt.current = tournament.lockAt; setEditLockAt(tournament.lockAt); }}
+                                            onClick={() => setLockEdit(0)}
                                             className="mb-3 text-xs text-gold-600 hover:text-gold-500 flex items-center gap-1.5 bg-gold-500/10 border border-gold-500/20 rounded-lg px-3 py-1.5 transition-colors"
                                         >
                                             <Lock size={11} />
                                             Use tournament lock: {new Date(tournament.lockAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}
                                         </button>
                                     )}
-                                    {tournament?.lockAt && editLockAt === tournament.lockAt && (
+                                    {tournament?.lockAt && lockBoxValue === tournament.lockAt && (
                                         <p className="mb-3 text-xs text-[#0F7B4A] flex items-center gap-1.5">
                                             <Check size={11} /> Synced with tournament lock date
                                         </p>
@@ -2044,14 +2033,14 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
                                         <div className="flex-1">
                                             <DateTimePicker
                                                 label=""
-                                                value={editLockAt}
-                                                onChange={ts => setEditLockAt(ts ?? undefined)}
+                                                value={lockBoxValue}
+                                                onChange={ts => setLockEdit(ts ?? undefined)}
                                                 placeholder="Pick a lock date & time…"
                                             />
                                         </div>
                                         <button
                                             onClick={handleSaveLockAt}
-                                            disabled={savingSettings || !editLockAt}
+                                            disabled={savingSettings || !lockBoxValue}
                                             className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-navy-900 px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 mb-0.5"
                                         >
                                             {savingSettings ? <Loader2 size={14} className="animate-spin" /> : settingsSaved ? <Check size={14} /> : <Save size={14} />}

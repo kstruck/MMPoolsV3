@@ -73,3 +73,10 @@ code gets its own review rounds.
 |---|---|---|
 | C5.1 P2 | A lock time saved in another tab lost to the time this page filled in by itself. | **Accepted.** The saved time replaces it in the box. |
 | C5.2 P2 | The Export menu, and with it the empty master bracket, was gone before the lock. | **Accepted.** The menu is back. Only the standings export waits for the lock. |
+
+### Round 6: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C6.1 P1 | A saved time that changed in another tab was overwritten with the old one. | **Accepted, and the cause removed.** Six findings (C1.1, C2.1, C2.2, C3.1, C4.1, C5.1) came from one fault: the lock box mixed what it shows with what the commissioner chose. The page now stores only the choice (`lockEdit`) and works out the rest. |
+| C6.2 P2 | "Mark All Paid" read the list again before every write had finished, when one write failed. | **Accepted.** It waits for all of them. "Delete user" had the same fault. |

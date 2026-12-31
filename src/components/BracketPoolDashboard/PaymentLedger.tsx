@@ -16,6 +16,12 @@ interface PaymentLedgerProps {
     onChanged: () => void;
 }
 
+/** Waits for every write, then fails if one failed. `Promise.all` stops at the first failure, before the list is read again. */
+async function allDone(writes: Promise<unknown>[]): Promise<void> {
+    const failed = (await Promise.allSettled(writes)).find(r => r.status === 'rejected');
+    if (failed) throw failed.reason;
+}
+
 export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, userNames, canReadUsers, onChanged }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState<'ALL' | 'PAID' | 'UNPAID'>('ALL');
@@ -113,7 +119,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, use
                 setUpdatingId(null);
                 return;
             }
-            await Promise.all(userEntries.map(e => dbService.updateBracketEntryPayment(pool.id, e.id, 'PAID')));
+            await allDone(userEntries.map(e => dbService.updateBracketEntryPayment(pool.id, e.id, 'PAID')));
             setMessage({ text: `Successfully marked ${userEntries.length} entries as PAID.`, type: 'success' });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
@@ -156,7 +162,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, use
         setUpdatingId(uid);
         try {
             const userEntries = entries.filter(e => e.ownerUid === uid);
-            await Promise.all(userEntries.map(e => dbService.deleteBracketEntry(pool.id, e.id)));
+            await allDone(userEntries.map(e => dbService.deleteBracketEntry(pool.id, e.id)));
             setMessage({ text: `Successfully deleted user and ${userEntries.length} entries.`, type: 'success' });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
