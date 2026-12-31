@@ -28,4 +28,12 @@ describe('the lock box on the Playoff details step', () => {
     fireEvent.click(screen.getByText('Check'));
     expect(await screen.findByText('Picks must lock by the first Wild Card kickoff: Sat, Jan 16 at 4:30 PM ET.')).toBeTruthy();
   });
+
+  it('keeps the kickoff a legal choice in the last ten minutes before it', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(FIRST_PLAYOFF_KICKOFF_MS - 5 * 60_000);
+    const kickoff = toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS));
+    render(<Harness lockDate={kickoff} />);
+    const box = document.getElementById('lockDate') as HTMLInputElement;
+    expect([box.min, box.max]).toEqual([kickoff, kickoff]);
+  });
 });

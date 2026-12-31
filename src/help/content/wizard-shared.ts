@@ -499,7 +499,7 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
       // True since 2026-12-31: `defaultPlayoffLock` sets it, and
       // `playoffWizardSchema` refuses a later time. Before that the wizard
       // default was empty and this topic had to say so (voice rule 5).
-      'It starts at the first Wild Card kickoff, so everyone plays on the same information. You can set an earlier time. You cannot set a later one.',
+      'It starts at the first Wild Card kickoff, so everyone plays on the same information. You can set an earlier time, but not a later one. Once that game has kicked off, the box starts empty and any future time is accepted.',
       'Picks also close when the first playoff game has a result, even if that is before the time you set.',
       'Members see the deadline on the pool page. A player whose entry is still unpaid gets one email in the 2 hours before it.',
     ].join('\n\n'),

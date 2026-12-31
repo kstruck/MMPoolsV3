@@ -30,6 +30,8 @@ export function StepPlayoffDetails() {
   // (codex, PR 2 r3). A form left open past this is still caught by the
   // server, and its message is shown.
   const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
+  // In the last ten minutes before the kickoff `earliest` is past it, and the
+  // picker would have no legal time; the kickoff itself is then the minimum.
   const [latest] = useState(() => defaultPlayoffLock(Date.now()) || undefined);
   const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
   return (
@@ -38,7 +40,7 @@ export function StepPlayoffDetails() {
       <p className="mb-5 text-sm text-muted">Season, lock time, and how each round scores.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
       <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate" error={errors.lockDate?.message as string | undefined}>
-        <input id="lockDate" type="datetime-local" min={earliest} max={latest} className={inputCls} {...register('lockDate')} />
+        <input id="lockDate" type="datetime-local" min={latest && latest < earliest ? latest : earliest} max={latest} className={inputCls} {...register('lockDate')} />
       </Field>
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
