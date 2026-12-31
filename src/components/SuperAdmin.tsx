@@ -2301,19 +2301,9 @@ export const SuperAdmin: React.FC = () => {
                         </div>
 
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between p-4 bg-surface rounded-lg border border-line">
-                                <div>
-                                    <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)]">Enable Bracket Pools</h4>
-                                    <p className="text-sm text-muted">Allow managers to create bracket pools.</p>
-                                </div>
-                                <button
-                                    onClick={() => settingsService.update({ enableBracketPools: !settings?.enableBracketPools })}
-                                    className={`transition-colors ${settings?.enableBracketPools ? 'text-[#0F7B4A]' : 'text-faint'} `}
-                                >
-                                    {settings?.enableBracketPools ? <ToggleRight size={40} className="fill-[#0F7B4A]/20" /> : <ToggleLeft size={40} />}
-                                </button>
-                            </div>
-
+                            {/* No "Enable Bracket Pools" switch: `enableBracketPools` is a dead
+                                flag nothing reads (F29, AUDIT-2026-12-31). Bracket creation opens
+                                and closes with BRACKET under Pool Type Availability below. */}
                             <div className="flex items-center justify-between p-4 bg-surface rounded-lg border border-line">
                                 <div>
                                     <h4 className="font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)]">Maintenance Mode</h4>

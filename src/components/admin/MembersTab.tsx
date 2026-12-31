@@ -636,7 +636,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                             <Users className="text-gold-500" /> Targeted Marketing Hub
                         </h3>
                         <p className="text-muted text-xs mt-0.5">
-                            Filter and search users by tier, copy bulk emails, export CSV data, or send mock promos.
+                            Filter and search users by tier, copy bulk emails, or export CSV data. The promo creator is not connected and sends nothing.
                         </p>
                     </div>
 
@@ -703,7 +703,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                             }}
                             className="text-xs bg-gold-foil text-navy-900 hover:brightness-105 font-display font-bold uppercase tracking-[0.05em] px-4 py-2.5 rounded-xl transition-ui shadow-card flex items-center gap-1.5"
                         >
-                            <Plus size={13} /> Bulk Mock Promo
+                            <Plus size={13} /> Bulk Promo (not connected)
                         </button>
                     </div>
                 </div>
@@ -814,7 +814,7 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                                                     }}
                                                     className="text-xs bg-navy-600/10 hover:bg-navy-600/20 text-navy-700 dark:text-gold-400 border border-navy-600/30 px-2.5 py-1 rounded-lg transition-ui font-display font-black uppercase tracking-[0.05em]"
                                                 >
-                                                    Direct Mock Promo
+                                                    Promo (not connected)
                                                 </button>
                                             </td>
                                         </tr>
@@ -826,9 +826,11 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                 </div>
             </div>
 
-            {/* MOCK PROMO SENDER MODAL */}
+            {/* PROMO CREATOR — NOT CONNECTED (F29, AUDIT-2026-12-31). No backend: it
+                sends no email and creates no coupon. Every label says so, and the button
+                no longer waits on a fake delay and reports a "successful" campaign. */}
             {(promoUser || promoBulkTier) && (
-                <OverlayRoot id="sa-promo-campaign" label="Mock promo campaign creator" onEscape={() => { setPromoUser(null); setPromoBulkTier(null); }} className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
+                <OverlayRoot id="sa-promo-campaign" label="Promo creator (not connected)" onEscape={() => { setPromoUser(null); setPromoBulkTier(null); }} className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
                     <div className="bg-card border border-line rounded-3xl p-6 w-full max-w-lg shadow-panel flex flex-col justify-between relative">
                         <button
                             onClick={() => { setPromoUser(null); setPromoBulkTier(null); }}
@@ -839,12 +841,15 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
 
                         <div>
                             <h3 className="text-lg font-display font-bold uppercase tracking-[0.05em] text-[color:var(--text)] flex items-center gap-2 mb-1">
-                                <Bot className="text-gold-500 animate-pulse" /> Mock Promo Campaign Creator
+                                <Bot className="text-gold-500" /> Promo Creator (not connected)
                             </h3>
-                            <p className="text-muted text-xs font-body font-semibold">
+                            <p role="note" className="mt-2 text-xs font-body font-bold text-brandred-500 bg-brandred-600/10 border border-brandred-600/25 rounded-xl px-3 py-2">
+                                Not connected. This sends nothing to anyone: no email, no coupon. To reach these members, use Copy Group Emails or Export CSV.
+                            </p>
+                            <p className="text-muted text-xs font-body font-semibold mt-2">
                                 {promoBulkTier
-                                  ? `Broadcasting simulated campaign to all members of the ${activeTiers.find((t: LoyaltyTier) => t.id === promoBulkTier)?.name} loyalty tier.`
-                                  : `Configuring mock coupon code/marketing email directly to ${promoUser?.name}.`
+                                  ? `Draft for the ${activeTiers.find((t: LoyaltyTier) => t.id === promoBulkTier)?.name} loyalty tier.`
+                                  : `Draft for ${promoUser?.name}.`
                                 }
                             </p>
                         </div>
@@ -912,23 +917,15 @@ export const MembersLoyaltyPanel: React.FC<MembersLoyaltyPanelProps> = ({
                                 Cancel
                             </button>
                             <button
-                                onClick={async () => {
-                                    if (!promoSubject || !promoMessage || (promoType === 'coupon' && !promoCoupon)) {
-                                        toast.info('Please fill out all promo fields.');
-                                        return;
-                                    }
-                                    setIsSendingPromo(true);
-                                    // Simulate API delay
-                                    await new Promise(r => setTimeout(r, 1200));
-                                    setIsSendingPromo(false);
-                                    toast.success(`Campaign successfully simulated! Target: ${promoBulkTier ? activeTiers.find((t: LoyaltyTier) => t.id === promoBulkTier)?.name + ' Tier' : promoUser?.name} - Type: ${promoType.toUpperCase()} - Code: ${promoType === 'coupon' ? promoCoupon : 'N/A'} - Message: ${promoMessage}`);
+                                onClick={() => {
+                                    toast.info('Nothing was sent. The promo creator is not connected to email or coupons.');
                                     setPromoUser(null);
                                     setPromoBulkTier(null);
                                 }}
                                 disabled={isSendingPromo}
-                                className="bg-gold-500 hover:bg-gold-400 text-navy-900 px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto shadow-red-cta disabled:opacity-50"
+                                className="bg-surface hover:bg-card text-[color:var(--text)] border border-line px-5 py-2 rounded-xl text-xs font-display font-bold uppercase tracking-[0.05em] transition-ui ml-auto disabled:opacity-50"
                             >
-                                {isSendingPromo ? 'Sending Simulation...' : 'Execute Mock Campaign'}
+                                Close (nothing is sent)
                             </button>
                         </div>
                     </div>

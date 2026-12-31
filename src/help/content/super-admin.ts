@@ -82,7 +82,7 @@ const SUPER_ADMIN_TABS: readonly AdminTabSpec[] = [
     tab: 'playoffs',
     title: 'Pools: Playoffs',
     summary:
-      'The global NFL playoff field every playoff pool reads: which teams are in, their seeds, and which are eliminated. Reset Default Teams fills the form with a fixed 2024-25 field, and nothing is stored until you press Save Global Config.',
+      'The global NFL playoff field every playoff pool reads: which teams are in, their seeds, and which are eliminated. There is no built-in field: enter all 14 teams with the add and trash controls, and nothing is stored until you press Save Global Config.',
   },
   {
     tab: 'props',
@@ -112,7 +112,7 @@ const SUPER_ADMIN_TABS: readonly AdminTabSpec[] = [
     tab: 'loyalty',
     title: 'Members: Loyalty Tiers',
     summary:
-      'Define the loyalty tiers and the pool counts that earn them; saving stores them for the platform. The promo campaign creator beside them is a mock — pressing Execute shows a confirmation and sends nothing to anyone.',
+      'Define the loyalty tiers and the pool counts that earn them; saving stores them for the platform. The promo campaign creator beside them is not connected: it sends no email and creates no coupon, and its button says so.',
   },
   {
     tab: 'operations',
@@ -148,7 +148,7 @@ const SUPER_ADMIN_TABS: readonly AdminTabSpec[] = [
     tab: 'settings',
     title: 'System: Settings',
     summary:
-      'The platform switches: whether bracket pools can be created, maintenance mode, the live-score ticker speed (60 seconds by default), the daily auto-close sweep and whether it is still in dry-run, and which pool types can be created. Maintenance mode stops every member write.',
+      'The platform switches: maintenance mode, the live-score ticker speed (60 seconds by default), the daily auto-close sweep and whether it is still in dry-run, and which pool types can be created. Bracket pools open and close with BRACKET under Pool Type Availability. Maintenance mode stops every member write.',
   },
 ];
 
