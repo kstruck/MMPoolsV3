@@ -18,8 +18,8 @@ Run on `main` @ `b94741c6`, 2026-12-30.
 | pot, payouts, entry count | `pool.entryCount` |
 | My Brackets, Pick History, Who to Root For, What-If, Compare, Vs Chalk, Analytics | own entries |
 | Standings, All Entries | own entries, with a note |
-| Poolwide Picks | message until the lock |
-| Payment Ledger, Entry Status, Accounting, CSV, Settings summary, All Entries for a commissioner | roster, no picks |
+| Poolwide Picks, Reports, Export | message until the lock |
+| Payment Ledger, Entry Status, Accounting and its CSV, Settings summary, All Entries for a commissioner | roster, no picks |
 | "name is taken" check | own entries, plus the roster for a commissioner |
 
 ## S3. Every place that decides a commissioner may open a bracket
@@ -36,6 +36,8 @@ admin, or own bracket, or locked".
 | `poolParams.ts` `lockPool` | yes, LOCKED |
 | `lib/lifecycle.ts` `adminCloseUpdate` | yes, COMPLETED |
 | `BracketPoolDashboard.tsx` "Lock Pool Now" | yes, LOCKED |
-| `SuperAdmin.tsx:835` | checked in the implementation, see the review log |
+| `SuperAdmin.tsx:835` | no, but it is the score simulator for games with quarters; it reads `pool.scores`, which a BRACKET pool does not have |
 
 So no BRACKET pool that is really locked depends on `isLocked` alone.
+
+`status: 'FINAL'` on a BRACKET pool: no writer (`grep -rnE "status: *['\"]FINAL" functions/src src`).
