@@ -94,8 +94,13 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
+  const [hasPool, setHasPool] = useState(false);
   const [launch] = useState(() => {
-    const { createPool, isRetry } = oncePerSettings(createPlayoffPool);
+    const { createPool, isRetry } = oncePerSettings(async (values) => {
+      const poolId = await createPlayoffPool(values);
+      setHasPool(true);
+      return poolId;
+    });
     return { createPool, schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff: isSuperAdmin(user) }) };
   });
   const steps: WizardStepDef[] = useMemo(() => [
@@ -121,8 +126,10 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
 
   // The off switch that needs no deploy (`system/config.poolTypeFlags`), as in
   // CreateSquaresPool: without it the server refuses only at the last step.
+  // It stops NEW pools, so it lets go once this wizard has made one: the
+  // commissioner may still be paying for it.
   return (
-    <PoolTypeGate type="NFL_PLAYOFFS">
+    <PoolTypeGate type={hasPool ? undefined : 'NFL_PLAYOFFS'}>
     <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
         <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Playoff Challenge pool</h1>

@@ -72,7 +72,7 @@ describe('every playoff creation entry point consults the playoff gate', () => {
 
   it('the wizard stops at the no-deploy switch before its first step', () => {
     const wizard = read('src/components/wizard/create/CreatePlayoffPool.tsx');
-    expect(wizard).toContain('<PoolTypeGate type="NFL_PLAYOFFS">');
+    expect(wizard).toContain("<PoolTypeGate type={hasPool ? undefined : 'NFL_PLAYOFFS'}>");
     expect(wizard).toContain('</PoolTypeGate>');
   });
 

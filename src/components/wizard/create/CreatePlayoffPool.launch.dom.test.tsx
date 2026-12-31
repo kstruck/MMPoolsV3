@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 
 // What the page hands to the shell and to the launch step, caught here so the
 // test can leave the launch step and come back, as a commissioner does.
-const seen = vi.hoisted(() => ({ shell: null as any, launch: null as any, create: vi.fn() }));
+const seen = vi.hoisted(() => ({ shell: null as any, launch: null as any, create: vi.fn(), flags: {} as Record<string, boolean> }));
 vi.mock('../../../services/dbService', () => ({ dbService: { createPool: seen.create } }));
 vi.mock('../../../utils/serverClock', () => ({ now: () => Date.now() }));
-vi.mock('../../PoolTypeGate', () => ({ PoolTypeGate: (p: { children: unknown }) => p.children }));
+vi.mock('../../../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => ({ poolTypeFlags: seen.flags, loading: false }) }));
 vi.mock('./buildPlayoffPayload', () => ({ buildPlayoffPayload: (v: unknown) => v }));
 vi.mock('../index', () => ({
   WizardShell: (p: unknown) => { seen.shell = p; return null; },
@@ -32,11 +33,16 @@ const LOCK = FIRST_PLAYOFF_KICKOFF_MS;
 const settings = { name: 'Road', lockDate: toLocalInputValue(new Date(LOCK)), settings: { entryFee: 20 } };
 const lockOk = (lockAt = LOCK) => seen.shell.schema.shape.lockDate.safeParse(lockAt).success;
 let clock: MockInstance;
+let page: ReturnType<typeof render>;
+const owner = { id: 'u1', role: 'MEMBER' } as never;
+const wizard = () => <MemoryRouter><CreatePlayoffPool user={owner} onComplete={() => {}} onCancel={() => {}} /></MemoryRouter>;
+const paused = () => screen.queryByText('This pool type is temporarily unavailable');
 
 beforeEach(() => {
   seen.create.mockReset();
   clock = vi.spyOn(Date, 'now').mockReturnValue(LOCK - 60_000);
-  render(<CreatePlayoffPool user={{ id: 'u1', role: 'MEMBER' } as never} onComplete={() => {}} onCancel={() => {}} />);
+  seen.flags = {};
+  page = render(wizard());
 });
 
 it('leaving the launch step and returning retries the same pool, also after the kickoff', async () => {
@@ -89,4 +95,18 @@ it('a failed second set of settings does not forget the first pool', async () =>
   expect(lockOk()).toBe(true);
   expect(await seen.launch.createPool({ ...settings })).toBe('pool-1');
   expect(seen.create).toHaveBeenCalledTimes(2);
+});
+
+it('pausing new playoff pools closes the wizard, but not on a commissioner whose pool exists', async () => {
+  seen.flags = { NFL_PLAYOFFS: false };
+  page.rerender(wizard());
+  expect(paused()).toBeTruthy();
+  seen.flags = {};
+  page.rerender(wizard());
+  seen.create.mockResolvedValue('pool-1');
+  openLaunchStep();
+  await act(async () => { await seen.launch.createPool({ ...settings }); });
+  seen.flags = { NFL_PLAYOFFS: false };
+  page.rerender(wizard());
+  expect(paused()).toBeNull();
 });
