@@ -26,13 +26,15 @@ export function defaultPlayoffLock(nowMs: number): string {
  *    whatever the lock time says.
  * 2. In the future. The server refuses a past time too, but only at the last
  *    step, and a form left open past the kickoff still holds it as its value.
+ *    Not asked once the pool exists (`poolCreated`): LaunchStep validates the
+ *    form again before it retries a failed payment for that same pool.
  */
-export const playoffWizardSchema = playoffCreateInputSchema.extend({
+export const playoffWizardSchema = (poolCreated: () => boolean = () => false) => playoffCreateInputSchema.extend({
   lockDate: playoffCreateInputSchema.shape.lockDate.refine(
     (v) => typeof v !== 'number' || v <= FIRST_PLAYOFF_KICKOFF_MS || Date.now() >= FIRST_PLAYOFF_KICKOFF_MS,
     { message: `Picks must lock by the first Wild Card kickoff: ${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}.` },
   ).refine(
-    (v) => typeof v !== 'number' || v > Date.now(),
+    (v) => typeof v !== 'number' || v > Date.now() || poolCreated(),
     { message: 'The lock time has passed. Choose a time in the future.' },
   ),
 });

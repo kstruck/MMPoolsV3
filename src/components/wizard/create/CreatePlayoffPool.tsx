@@ -104,6 +104,18 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // moment that landed. The useMemo is for referential stability, nothing more.
   const [firstLock] = useState(() => defaultPlayoffLock(Date.now()));
   const seededDefaults = useMemo(() => ({ ...defaultValues, lockDate: firstLock, ...prefillFromUser(user) }), [user, firstLock]);
+  // One launch: its schema, and a create that tells the schema the pool exists.
+  const [launch] = useState(() => {
+    let created = false;
+    return {
+      schema: playoffWizardSchema(() => created),
+      createPool: async (values: Record<string, unknown>) => {
+        const poolId = await createPlayoffPool(values);
+        created = true;
+        return poolId;
+      },
+    };
+  });
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
     { id: 'details', title: 'Playoff details', fields: ['lockDate', 'settings.scoring.roundMultipliers'], Component: StepPlayoffDetails },
@@ -118,12 +130,12 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
           user={user}
           poolType="NFL_PLAYOFFS"
           feeField="settings.entryFee"
-          createPool={createPlayoffPool}
+          createPool={launch.createPool}
           onCreated={onComplete}
         />
       ),
     },
-  ], [user, onComplete]);
+  ], [user, onComplete, launch]);
 
   return (
     <div className="min-h-screen bg-page px-4 py-10">
@@ -133,7 +145,7 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
       <WizardShell
         poolType="NFL_PLAYOFFS"
         steps={steps}
-        schema={playoffWizardSchema}
+        schema={launch.schema}
         defaultValues={seededDefaults}
         userId={user.id}
         submitLabel="Launch pool"

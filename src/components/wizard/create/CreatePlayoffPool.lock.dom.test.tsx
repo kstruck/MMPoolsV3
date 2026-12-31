@@ -14,7 +14,7 @@ import { playoffWizardSchema, toLocalInputValue } from './playoffLock';
 import { FIRST_PLAYOFF_KICKOFF_MS } from '../../../config/playoffSchedule';
 
 function Harness({ lockDate }: { lockDate: string }) {
-  const methods = useForm({ resolver: zodResolver(playoffWizardSchema as any), defaultValues: { lockDate } });
+  const methods = useForm({ resolver: zodResolver(playoffWizardSchema() as any), defaultValues: { lockDate } });
   return <FormProvider {...methods}><StepPlayoffDetails /><button onClick={() => void methods.trigger('lockDate')}>Check</button></FormProvider>;
 }
 

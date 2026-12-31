@@ -34,7 +34,7 @@ describe('the playoff schedule', () => {
 });
 
 describe('the lock time in the create wizard', () => {
-  const lockField = playoffWizardSchema.shape.lockDate;
+  const lockField = playoffWizardSchema().shape.lockDate;
   afterEach(() => { vi.useRealTimers(); });
 
   it('starts at the first kickoff, and is empty once that has passed', () => {
@@ -65,10 +65,22 @@ describe('the lock time in the create wizard', () => {
     expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + 60_000).success).toBe(true);
   });
 
+  it('does not block a payment retry for a pool that already exists', () => {
+    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS + HOUR });
+    let created = false;
+    const field = playoffWizardSchema(() => created).shape.lockDate;
+    expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(false);
+    created = true;
+    expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
+    const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
+    expect(wizard).toContain('schema: playoffWizardSchema(() => created)');
+    expect(wizard).toContain('createPool={launch.createPool}');
+  });
+
   it('the wizard uses both', () => {
     const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
     expect(wizard).toContain('lockDate: firstLock');
-    expect(wizard).toContain('schema={playoffWizardSchema}');
+    expect(wizard).toContain('schema={launch.schema}');
   });
 });
 
