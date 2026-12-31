@@ -15,7 +15,9 @@ import {
     orderBy,
     limit,
     addDoc,
-    writeBatch
+    writeBatch,
+    getDocFromServer,
+    getDocsFromServer
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions } from "../firebase";
@@ -59,6 +61,7 @@ import { stripEmptyCallableFields } from "./callableParams";
 import { splitPoolPassword } from "./poolPasswordPayload";
 import { prepareUpdatePayload } from "./firestoreUpdatePayload";
 export { db };
+import type { BracketRosterEntry } from '../components/BracketPoolDashboard/bracketAccess';
 import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap, WaitlistEntry } from "../types";
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
@@ -639,8 +642,10 @@ export const dbService = {
         return snap.docs.map(d => d.data());
     },
 
-    getBracketEntries: async (poolId: string) => {
-        const q = collection(db, 'pools', poolId, 'entries');
+    /** Give `ownerUid` for anybody but a super admin: before the lock the rules refuse a query for all entries. */
+    getBracketEntries: async (poolId: string, ownerUid?: string) => {
+        const all = collection(db, 'pools', poolId, 'entries');
+        const q = ownerUid ? query(all, where('ownerUid', '==', ownerUid)) : all;
         const snap = await getDocs(q);
         return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     },
@@ -774,15 +779,37 @@ export const dbService = {
         });
     },
 
-    subscribeToBracketEntries: (poolId: string, callback: (entries: BracketEntry[]) => void) => {
-        const q = query(collection(db, 'pools', poolId, 'entries'), orderBy('score', 'desc'));
-        return onSnapshot(q, (snapshot) => {
-            const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as BracketEntry));
+    /** With `ownerUid`: that person's entries only. Sorted here, because owner + score would need its own index. */
+    subscribeToBracketEntries: (poolId: string, callback: (entries: BracketEntry[]) => void, ownerUid?: string) => {
+        const all = collection(db, 'pools', poolId, 'entries');
+        const q = ownerUid ? query(all, where('ownerUid', '==', ownerUid)) : query(all, orderBy('score', 'desc'));
+        // The browser's cache may hold only this person's entries. For the whole pool, the first
+        // answer must come from the server, or one player looks like the only one.
+        let complete = !!ownerUid;
+        return onSnapshot(q, { includeMetadataChanges: !complete }, (snapshot) => {
+            if (!complete && snapshot.metadata.fromCache) return;
+            const first = !complete;
+            complete = true;
+            if (!first && !ownerUid && snapshot.docChanges().length === 0) return; // metadata only
+            const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as BracketEntry))
+                .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
             callback(entries);
         }, (error) => {
             logger.error('[dbService] subscribeToBracketEntries error:', error);
             callback([]);
         });
+    },
+
+    /** The commissioner's entry list before the lock: names and payments, no picks. */
+    getBracketRoster: async (poolId: string): Promise<BracketRosterEntry[]> => {
+        const fn = httpsCallable<object, { entries: BracketRosterEntry[] }>(functions, 'getBracketRoster');
+        return (await fn(withCorrelationId({ poolId }))).data.entries;
+    },
+
+    /** The tournament's lock time, `null` when there is none yet. Throws when it cannot be read: "unknown" is not "none". */
+    getTournamentLockAt: async (tournamentId: string): Promise<number | null> => {
+        const snap = await getDocFromServer(doc(db, 'tournaments', tournamentId));
+        return (snap.data() as Tournament | undefined)?.lockAt || null;
     },
 
     getTournament: async (tournamentId: string): Promise<Tournament | null> => {
@@ -2716,6 +2743,42 @@ export const dbService = {
             logger.error("Error subscribing to own NFL entries:", error);
         });
         return () => { seq += 1; unsub(); };
+    },
+
+    /**
+     * Resolves once the SERVER has answered `subscribeToNFLGames`' query. For a
+     * page that already holds that subscription: Firestore serves both from one
+     * view, in the order they were opened, so the subscription has the server's
+     * games by then. Rejects when the server cannot be reached.
+     */
+    confirmNFLGames: async (season: string): Promise<void> => {
+        await getDocsFromServer(query(collection(db, "nfl_games"), where("season", "==", String(season))));
+    },
+
+    /**
+     * `subscribeToMyNFLEntries`' rows, read once and from the SERVER, never from
+     * this device's cache. Rejects when the server cannot be reached.
+     */
+    fetchMyNFLEntriesFromServer: async (poolId: string, uid: string): Promise<Array<Record<string, unknown> & { id: string }>> => {
+        const snap = await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
+        const rows = snap.docs.map(d => ({ ...d.data(), id: d.id }) as Record<string, unknown> & { id: string });
+        if (rows.some(r => r.id === uid)) return rows;
+        // Entry #1 with no `ownerUid`: see the same probe in the subscription above.
+        // A refused read is the normal answer for a member who has no entry; any
+        // other failure is a failure, not a missing entry.
+        const legacy = await getDocFromServer(doc(db, 'pools', poolId, 'entries', uid))
+            .catch((error: { code?: string }) => { if (error?.code === 'permission-denied') return null; throw error; });
+        const data = legacy?.exists() ? (legacy.data() as Record<string, unknown>) : null;
+        if (!data) return rows;
+        if (data.ownerUid === undefined) return [{ ...data, id: uid }, ...rows];
+        // Entry #1 carries `ownerUid`, yet the query above did not return it: it
+        // was submitted (from another device or tab) between the two reads. The
+        // rows above are older than what the subscription may already hold, so
+        // read the query again. If it still lacks entry #1, the document just
+        // read is the newest copy there is.
+        const again = await getDocsFromServer(query(collection(db, 'pools', poolId, 'entries'), where('ownerUid', '==', uid)));
+        const fresh = again.docs.map(d => ({ ...d.data(), id: d.id }) as Record<string, unknown> & { id: string });
+        return fresh.some(r => r.id === uid) || data.ownerUid !== uid ? fresh : [{ ...data, id: uid }, ...fresh];
     },
 
     // `onError` (optional) — same reason as subscribeToPayoutRecords above.

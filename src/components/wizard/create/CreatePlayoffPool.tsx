@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { User } from '../../../types';
 import { dbService } from '../../../services/dbService';
-import { playoffCreateInputSchema } from '@shared/schemas';
 import {
   WizardShell, StepBasics, StepFeeAndPayment, StepBrandingThemed, LaunchStep,
 } from '../index';
@@ -13,12 +12,8 @@ import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
-
-/** A Date as the value a `datetime-local` input takes, in the reader's own time zone. */
-function toLocalInputValue(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+import { playoffWizardSchema, toLocalInputValue } from './playoffLock';
+import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
 
 // Creates the NFL_PLAYOFFS pool and RESOLVES its poolId (no navigation) for LaunchStep.
 async function createPlayoffPool(values: Record<string, unknown>): Promise<string> {
@@ -26,28 +21,24 @@ async function createPlayoffPool(values: Record<string, unknown>): Promise<strin
 }
 
 // Playoff-specific slot: season, lock date, and round scoring.
-function StepPlayoffDetails() {
-  const { register } = useFormContext();
-  // The server refuses a lock time in the past. Read the clock once, at mount.
-  // Ten minutes ahead, on a whole minute. The picker gives whole minutes, and
-  // the server refuses a time that is not in the future when the request
-  // arrives: "now" as the minimum offered a minute that had already begun
-  // (codex, PR 2 r3). A form left open past this is still caught by the
-  // server, and its message is shown.
-  const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
+export function StepPlayoffDetails() {
+  const { register, formState: { errors } } = useFormContext();
+  // No `min` or `max` on the box: they would be read once, from a clock not yet
+  // synced, and go stale on an open form. `playoffWizardSchema` checks the time
+  // when it matters, by the server's clock, and its message shows here.
   const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
   return (
     <div>
       <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Playoff details</h3>
       <p className="mb-5 text-sm text-muted">Season, lock time, and how each round scores.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
-      <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate">
-        <input id="lockDate" type="datetime-local" min={earliest} className={inputCls} {...register('lockDate')} />
+      <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate" error={errors.lockDate?.message as string | undefined}>
+        <input id="lockDate" type="datetime-local" className={inputCls} {...register('lockDate')} />
       </Field>
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
       <p className="-mt-2 mb-4 text-xs text-muted">
-        Required, and in your own time zone. Set it to the first Wild Card kickoff. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
+        Required, and in your own time zone. It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. Until then you can set it earlier, not later. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
       </p>
       <MultiEntryFields />
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Round multipliers</p>
@@ -68,7 +59,8 @@ function StepPlayoffDetails() {
 const defaultValues: Record<string, unknown> = {
   type: 'NFL_PLAYOFFS',
   name: '', managerName: '', contactEmail: '', isPublic: true,
-  season: CURRENT_SEASON, slug: '', lockDate: '',
+  season: CURRENT_SEASON, slug: '',
+  lockDate: toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS)),
   // Wizard-only toggle; `buildPlayoffPayload` folds it into settings.maxEntriesPerUser.
   multiEntry: false,
   paymentInstructions: '',
@@ -100,6 +92,18 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
+  // One launch: its schema, and a create that tells the schema the pool exists.
+  const [launch] = useState(() => {
+    let created = false;
+    return {
+      schema: playoffWizardSchema(() => created),
+      createPool: async (values: Record<string, unknown>) => {
+        const poolId = await createPlayoffPool(values);
+        created = true;
+        return poolId;
+      },
+    };
+  });
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
     { id: 'details', title: 'Playoff details', fields: ['lockDate', 'settings.scoring.roundMultipliers'], Component: StepPlayoffDetails },
@@ -114,12 +118,12 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
           user={user}
           poolType="NFL_PLAYOFFS"
           feeField="settings.entryFee"
-          createPool={createPlayoffPool}
+          createPool={launch.createPool}
           onCreated={onComplete}
         />
       ),
     },
-  ], [user, onComplete]);
+  ], [user, onComplete, launch]);
 
   return (
     <div className="min-h-screen bg-page px-4 py-10">
@@ -129,7 +133,7 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
       <WizardShell
         poolType="NFL_PLAYOFFS"
         steps={steps}
-        schema={playoffCreateInputSchema}
+        schema={launch.schema}
         defaultValues={seededDefaults}
         userId={user.id}
         submitLabel="Launch pool"

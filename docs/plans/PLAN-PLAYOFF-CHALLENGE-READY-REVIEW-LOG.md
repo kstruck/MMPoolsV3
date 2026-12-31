@@ -141,3 +141,32 @@ two rejected with the reasons above. No round came back with nothing. The
 code did not change after round 4, so a fifth round would read the same diff.
 Own read of the diff agrees with the verdicts. The two rejected findings are
 named in the PR body.
+
+## P12b, type the Super Bowl total by hand (2026-12-30)
+
+### Plan round 1 (`gpt-6.3-astra`): REVISE
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | HIGH | A failed first read opens the form empty. A save then overwrites the stored winners and removes the total. | ACCEPTED. The form is not shown after a failed read (rule 7). The fault is older than this plan. |
+| 2 | MEDIUM | Empty the box, then remove the Super Bowl winner: the box is off and still blocks the save. | ACCEPTED. The total is checked and sent only while a winner is picked. |
+| 3 | LOW | The sweep left out `poolOps.ts`, which removes a client-sent total at creation. | ACCEPTED. Row added; no code change. |
+
+### Code round 1
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | The server stores the results before it copies them to the pools, so a save that fails can still have stored the total. The screen compared a retry with the old total and could leave the wrong one in place. | ACCEPTED. First fix (always send the total after a failed save) was replaced in round 2. |
+
+### Code round 2
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | With the round 1 fix, a retry of a save that never touched the total could put the loaded total back over a newer one from the feed. | ACCEPTED. The retry logic is removed. A failed save replaces the form with a message; opening it again reads what is stored. |
+| 2 | P2 | After a good save the form stayed usable for 1.5 seconds with the old total as its baseline. | ACCEPTED. It closes at once, with a toast. |
+
+### Code round 3
+
+| # | Severity | Finding | Verdict |
+|---|---|---|---|
+| 1 | P2 | `getDoc` can answer from the browser's cache while offline, so opening the form again could show old results. | ACCEPTED. `getDocFromServer`: no server, no form. |

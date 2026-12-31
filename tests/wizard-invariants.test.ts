@@ -178,7 +178,7 @@ describe('every wizard prefills from the profile and remembers what it learns', 
     // against a stale snapshot. (codex, on this PR. The dot-path write makes
     // that harmless, but the two fixes are independent and both are kept.)
     expect(src).not.toMatch(/\], \[user\.id, onComplete\]\)/);
-    expect(src).toMatch(/\], \[user, onComplete\]\)/);
+    expect(src).toMatch(/\], \[user, onComplete(?:, \w+)*\]\)/);
   });
 
   it('the write-back runs AFTER the pool is created, never before', () => {

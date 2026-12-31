@@ -1,15 +1,30 @@
 import { OverlayRoot } from '../ui/OverlayRoot';
 import React, { useState, useEffect, useMemo } from 'react';
-import type { BracketPool, BracketEntry, User } from '../../types';
+import type { BracketPool, User } from '../../types';
+import type { BracketRosterEntry } from './bracketAccess';
 import { dbService } from '../../services/dbService';
 import { Search, Check, X, AlertCircle, DollarSign, Download, CreditCard, Mail, Trash2, Save } from 'lucide-react';
 
 interface PaymentLedgerProps {
     pool: BracketPool;
-    entries: BracketEntry[];
+    entries: BracketRosterEntry[];
+    /** uid -> display name. A commissioner may not read `users`, so this is where their names come from. */
+    userNames: Record<string, string>;
+    /** Only a super admin may read `users`, which has the email addresses. */
+    canReadUsers: boolean;
+    /** Called after every payment change or delete: the list may not update by itself. */
+    onChanged: () => void;
+    /** False while the list is old. Nothing here may then change a payment or delete an entry. */
+    isCurrent: boolean;
 }
 
-export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) => {
+/** Waits for every write, then fails if one failed. `Promise.all` stops at the first failure, before the list is read again. */
+async function allDone(writes: Promise<unknown>[]): Promise<void> {
+    const failed = (await Promise.allSettled(writes)).find(r => r.status === 'rejected');
+    if (failed) throw failed.reason;
+}
+
+export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, userNames, canReadUsers, onChanged, isCurrent }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState<'ALL' | 'PAID' | 'UNPAID'>('ALL');
     const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -20,6 +35,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
     const [message, setMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
 
     useEffect(() => {
+        if (!canReadUsers) return;
         const fetchUsers = async () => {
             try {
                 const allUsers = await dbService.getAllUsers();
@@ -33,7 +49,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             }
         };
         fetchUsers();
-    }, []);
+    }, [canReadUsers]);
 
     const costPerEntry = pool.settings?.entryFee ?? 0;
 
@@ -57,13 +73,14 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             }
             acc[uid].entries.push(entry);
             return acc;
-        }, {} as Record<string, { user?: User; entries: BracketEntry[] }>);
+        }, {} as Record<string, { user?: User; entries: BracketRosterEntry[] }>);
         return Object.values(grouped).sort((a, b) => {
-            const nameA = a.user?.name || a.entries[0].ownerUid;
-            const nameB = b.user?.name || b.entries[0].ownerUid;
+            const nameOf = (g: typeof a) => g.user?.name || userNames[g.entries[0].ownerUid] || g.entries[0].ownerUid;
+            const nameA = nameOf(a);
+            const nameB = nameOf(b);
             return nameA.localeCompare(nameB);
         });
-    }, [filteredEntries, users]);
+    }, [filteredEntries, users, userNames]);
 
     const totalPaid = entries.filter(e => e.paidStatus === 'PAID').length * costPerEntry;
     const totalExpected = entries.length * costPerEntry;
@@ -90,6 +107,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             console.error(error);
         } finally {
             setUpdatingId(null);
+            onChanged();
         }
     };
 
@@ -103,7 +121,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                 setUpdatingId(null);
                 return;
             }
-            await Promise.all(userEntries.map(e => dbService.updateBracketEntryPayment(pool.id, e.id, 'PAID')));
+            await allDone(userEntries.map(e => dbService.updateBracketEntryPayment(pool.id, e.id, 'PAID')));
             setMessage({ text: `Successfully marked ${userEntries.length} entries as PAID.`, type: 'success' });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
@@ -112,6 +130,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             console.error(error);
         } finally {
             setUpdatingId(null);
+            onChanged();
         }
     };
 
@@ -132,6 +151,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             console.error(error);
         } finally {
             setUpdatingId(null);
+            onChanged();
         }
     };
 
@@ -144,7 +164,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
         setUpdatingId(uid);
         try {
             const userEntries = entries.filter(e => e.ownerUid === uid);
-            await Promise.all(userEntries.map(e => dbService.deleteBracketEntry(pool.id, e.id)));
+            await allDone(userEntries.map(e => dbService.deleteBracketEntry(pool.id, e.id)));
             setMessage({ text: `Successfully deleted user and ${userEntries.length} entries.`, type: 'success' });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
@@ -155,6 +175,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             setUpdatingId(null);
             setDeletingId(null);
             setDeletingType(null);
+            onChanged();
         }
     };
 
@@ -177,6 +198,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             setUpdatingId(null);
             setDeletingId(null);
             setDeletingType(null);
+            onChanged();
         }
     };
 
@@ -187,7 +209,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
             ...filteredEntries.map(e => [
                 `"${e.name.replace(/"/g, '""')}"`,
                 users[e.ownerUid]?.email || 'N/A',
-                `"${(users[e.ownerUid]?.name || 'N/A').replace(/"/g, '""')}"`,
+                `"${(users[e.ownerUid]?.name || userNames[e.ownerUid] || 'N/A').replace(/"/g, '""')}"`,
                 e.status,
                 e.paidStatus,
                 e.paymentMethod || 'N/A',
@@ -238,7 +260,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                                         confirmDeleteEntry(deletingId);
                                     }
                                 }}
-                                disabled={updatingId !== null}
+                                disabled={updatingId !== null || !isCurrent}
                                 className="px-5 py-2.5 rounded-xl font-display font-bold uppercase tracking-[0.05em] bg-brandred-600 hover:bg-brandred-500 text-white transition-colors flex items-center gap-2"
                             >
                                 <Trash2 size={18} />
@@ -248,6 +270,8 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                     </div>
                 </OverlayRoot>
             )}
+            {/* The dialog is outside, so that Cancel always works. */}
+            <fieldset disabled={!isCurrent} className="min-w-0 space-y-6">
             {message && (
                 <div className={`px-4 py-3 rounded-xl mb-4 text-sm flex items-center justify-between border animate-in fade-in ${message.type === 'success' ? 'bg-[#E4F5EC] border-[#BEE7D0] text-[#0F7B4A]' : 'bg-brandred-600/10 border-brandred-600/30 text-brandred-600'}`}>
                     <span>{message.text}</span>
@@ -411,11 +435,11 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-8 h-8 rounded-full bg-navy-800 flex items-center justify-center text-white font-display font-bold">
-                                                        {group.user?.name?.charAt(0)?.toUpperCase() || '?'}
+                                                        {(group.user?.name || userNames[group.entries[0].ownerUid])?.charAt(0)?.toUpperCase() || '?'}
                                                     </div>
                                                     <div>
                                                         <p className="font-bold text-[color:var(--text)] text-sm">
-                                                            {group.user?.name || 'Unknown User'}
+                                                            {group.user?.name || userNames[group.entries[0].ownerUid] || 'Unknown User'}
                                                         </p>
                                                         <div className="flex items-center gap-3 text-xs text-muted">
                                                             <span className="flex items-center gap-1">
@@ -555,6 +579,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries }) =
                     </table>
                 </div>
             </div>
+            </fieldset>
         </div>
     );
 };

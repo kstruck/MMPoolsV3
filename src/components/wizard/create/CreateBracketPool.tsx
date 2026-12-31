@@ -9,6 +9,7 @@ import { NumberField, SelectField, CheckboxField } from '../fields';
 import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
 import { buildBracketPayload } from './buildBracketPayload';
+import { nextTournamentYear } from '../../../config/season';
 
 // Creates the bracket DRAFT and RESOLVES the new poolId (no navigation) so the
 // LaunchStep can then run checkout/redeem on it. createBracketPool returns
@@ -28,7 +29,7 @@ function StepBracketDetails() {
     <div>
       <h3 className="mb-1 text-lg font-bold text-[color:var(--text)]">Tournament</h3>
       <p className="mb-5 text-sm text-muted">Which bracket and how it scores.</p>
-      <NumberField name="seasonYear" label="Season year" min={2000} placeholder="2026" />
+      <NumberField name="seasonYear" label="Season year" min={2000} placeholder={String(nextTournamentYear(new Date()))} />
       <div className="grid grid-cols-2 gap-x-4">
         <SelectField name="gender" label="Bracket" options={[
           { value: 'mens', label: "Men's" },
@@ -58,7 +59,7 @@ function StepBracketDetails() {
 const defaultValues: Record<string, unknown> = {
   type: 'BRACKET',
   name: '', managerName: '', contactEmail: '', isPublic: true,
-  seasonYear: 2026, gender: 'mens', tournamentType: 'ncaa',
+  seasonYear: nextTournamentYear(new Date()), gender: 'mens', tournamentType: 'ncaa',
   paymentInstructions: '',
   paymentHandles: { venmo: '', zelle: '', cashapp: '', paypal: '', googlePay: '' },
   branding: { logoUrl: '', primaryColor: '', secondaryColor: '' },

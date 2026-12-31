@@ -8,7 +8,7 @@ import { now as serverNow } from '../../utils/serverClock';
 import { formatTimeWithZone } from '../../utils/formatTime';
 import { poolSeasonType } from '../../utils/nflPending';
 import { nflWeekLabel } from '../../utils/nflWeekLabel';
-import { loadDraft, saveDraft, clearDraft, isDraftStorageAvailable } from '../../utils/draftStore';
+import { loadDraft, saveDraft, clearDraft, flushDrafts, isDraftStorageAvailable } from '../../utils/draftStore';
 import { pickHighlightLabel } from '../../utils/pickHighlight';
 import { spreadsBlockWeek } from '../../utils/poolUsesSpreads';
 import { nflLockMode, weekLockOverrideFor, isGameLockedFor, confidenceSlateFor, dropStaleLockedPicks, dropStaleLockedWeights } from '@shared/nflLockMode';
@@ -26,6 +26,7 @@ import { planQuickPicks, type QuickPickStrategy } from './pickSheet/quickPicks';
 import type { User, Pool, NFLGame } from '../../types';
 import { effectiveWeeklyTiebreaker, tiebreakTargetSentence, tiebreakerAskedButUnavailable, tiebreakerAsksForPrediction, tiebreakerCopy, weekTiebreakTargetIds } from '@shared/nflTiebreaker';
 import { useTopicShort } from '../../help/scope';
+import { applyPickFill, parsePickFill, type PickFillItem } from '../../utils/pickFill';
 
 interface PickemDraft {
   picks: Record<string, string>;
@@ -61,17 +62,29 @@ interface PickemPickEntryProps {
   entryName?: string;
   entry: any; // NFLPickemEntry or null
   isWeekLocked: boolean;
+  /**
+   * The `?fill=` value of a pick link (`utils/pickFill`), or null. Pass it only
+   * once the SERVER has answered for the viewer's entry, on a sheet nobody could
+   * edit meanwhile (`useConfirmedLinkFill`): filling over a missing or cached
+   * entry would draft a sheet without the picks they already saved.
+   */
+  linkFill?: string | null;
+  /** Called once the link has been used, so a refresh does not apply it again. */
+  onLinkFillUsed?: () => void;
 }
 
 export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   pool,
+  user,
   week,
   games,
   seasonGames,
   entryIndex,
   entryName,
   entry,
-  isWeekLocked
+  isWeekLocked,
+  linkFill,
+  onLinkFillUsed
 }) => {
   const castPool = pool as any;
   const [picks, setPicks] = useState<Record<string, string>>({});
@@ -81,6 +94,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submittedAt, setSubmittedAt] = useState<number | null>(null);
   const [quickPicksOpen, setQuickPicksOpen] = useState(false);
+  const [pendingFill, setPendingFill] = useState<{ key: string; items: PickFillItem[] } | null>(null);
   const toast = useToast();
   const errorRef = useRef<HTMLDivElement>(null);
   // Only persist drafts after the user actually edits — otherwise entry hydration
@@ -109,7 +123,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   //
   // Entry #1 keeps the ORIGINAL key, so a draft saved before this shipped is
   // still restored for the entry it was made on.
-  const draftKey = `pickem:${pool.id}:${week}${entryIndex && entryIndex > 1 ? `:e${entryIndex}` : ''}`;
+  const sharedDraftKey = `pickem:${pool.id}:${week}${entryIndex && entryIndex > 1 ? `:e${entryIndex}` : ''}`;
+  // AND SO IS THE ACCOUNT. On a shared browser one member's unsent picks would
+  // otherwise open on another member's sheet, or be overwritten by it. A draft
+  // stored before this names no account; it is read until it is submitted.
+  const draftKey = `${sharedDraftKey}:u:${user.id}`;
+  const loadOwnDraft = () => loadDraft<PickemDraft>(draftKey) ?? loadDraft<PickemDraft>(sharedDraftKey);
+  const clearOwnDraft = () => { clearDraft(draftKey); clearDraft(sharedDraftKey); };
 
   // Re-evaluate lock state every 30s so the UI flips to locked in place at T-0
   // instead of accepting taps the server will reject
@@ -151,7 +171,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
       : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
 
-    const draft = loadDraft<PickemDraft>(draftKey);
+    const draft = loadOwnDraft();
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
       setPicks(draft.picks);
       setConfidence(draft.confidence);
@@ -159,7 +179,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       dirtyRef.current = true;
       toast.info('Restored your unsubmitted picks from last time — submit to lock them in.');
     } else {
-      if (draft) clearDraft(draftKey);
+      if (draft) clearOwnDraft();
       setPicks(base.picks);
       setConfidence(base.confidence);
       setTiebreakerPrediction(base.tiebreakerPrediction);
@@ -202,13 +222,14 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // member never picked forfeits the top value (PLAN-CONFIDENCE-PER-GAME-LOCK
   // D2; `confidenceSlateFor` is shared with the server's validator). On a
   // weekly pool, or before anything locks, this is the old `[17 − N .. 16]`.
+  const slateWith = (locked: (g: NFLGame) => boolean) => confidenceSlateFor(
+    games,
+    (entry?.picks ?? {}) as Record<string, string>,
+    locked,
+    (entry?.confidence ?? {}) as Record<string, number>,
+  );
   const confidenceSlate = useMemo(
-    () => confidenceSlateFor(
-      games,
-      (entry?.picks ?? {}) as Record<string, string>,
-      g => isGameLocked(g),
-      (entry?.confidence ?? {}) as Record<string, number>,
-    ),
+    () => slateWith(isGameLocked),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [games, entry, lockMode, isWeekLocked, bufferMinutes, weekLockOverrideMs, lockTick],
   );
@@ -354,15 +375,22 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // first tap and never clears, so it cannot tell "changed my mind back" from
   // a real edit. Compared per-field against the same base the load effect
   // hydrates from, so the two can never disagree about what "unchanged" means.
-  const matchesSaved = useMemo(() => {
+  // THIS WEEK'S GAMES ONLY: a draft holds the whole season's maps, and another
+  // week saved since on another device says nothing about this week's sheet.
+  const sheetMatchesEntry = (sheet: PickemDraft): boolean => {
     if (!entry?.picks) return false;
-    if (!games.every(g => picks[g.id] === entry.picks[g.id])) return false;
-    if (confidenceMode && !games.every(g => (confidence[g.id] ?? null) === (entry.confidence?.[g.id] ?? null))) return false;
+    if (!games.every(g => sheet.picks[g.id] === entry.picks[g.id])) return false;
+    if (confidenceMode && !games.every(g => (sheet.confidence[g.id] ?? null) === (entry.confidence?.[g.id] ?? null))) return false;
     // Unconditional, including on a week with no MNF game: the tiebreaker's
     // base value is loaded FROM the entry either way, so an untouched sheet
     // matches whether or not the input is on screen.
-    return tiebreakerPrediction === (entry.weeklyTiebreakers?.[week] ?? 40);
-  }, [entry, games, picks, confidence, confidenceMode, tiebreakerPrediction, week]);
+    return sheet.tiebreakerPrediction === (entry.weeklyTiebreakers?.[week] ?? 40);
+  };
+  const matchesSaved = useMemo(
+    () => sheetMatchesEntry({ picks, confidence, tiebreakerPrediction }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entry, games, picks, confidence, confidenceMode, tiebreakerPrediction, week],
+  );
 
   // ⛔ `sheetFullySaved` (whole slate in AND untouched) is GONE. The save bar
   // prints "(N of M)" from `savedCount` unconditionally, which carries the same
@@ -432,6 +460,97 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     setPicks(prev => ({ ...prev, ...plan.picks }));
     toast.info(
       `Filled ${plan.pickCount} ${plan.pickCount === 1 ? 'game' : 'games'}. Adjust anything you like, then save.`,
+    );
+  };
+
+  /**
+   * A pick link (`?fill=`) is OFFERED on arrival and applied by `applyLinkFill`
+   * only when the member accepts it. Even then IT DOES NOT SAVE: like Quick
+   * Picks, it only edits the draft, and the member reviews and submits.
+   *
+   * The draft is written at once instead of through the debounced effect. A
+   * second entry snapshot can land right after the first, and the load effect
+   * would then rebuild the sheet from storage that does not hold the fill yet.
+   */
+  // The sheet is hidden while an ATS week waits for its spreads, so the link waits too.
+  const linkFillBlocked = games.length === 0 || spreadsBlockWeek(castPool, games);
+  useEffect(() => {
+    if (!linkFill || linkFillBlocked) return;
+    onLinkFillUsed?.();
+    const items = parsePickFill(linkFill);
+    if (items.length === 0) {
+      toast.info('That pick link could not be read. Make your picks below.');
+      return;
+    }
+    // 🛑 THE LINK IS NOT APPLIED HERE. Anybody can write one (pool, game numbers
+    // and teams are all public), so opening it must change nothing: not the
+    // sheet and not the stored draft, which would win over the saved entry and
+    // come back later as "your unsubmitted picks". The member is shown what the
+    // link holds and applies it with a tap of their own (`applyLinkFill`).
+    setPendingFill({ key: draftKey, items });
+    // Once per link: the parent clears `linkFill` through `onLinkFillUsed`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkFill, linkFillBlocked]);
+
+  /** The link's picks, held until the member accepts them. Never for another week, pool or account. */
+  const offeredFill = pendingFill && pendingFill.key === draftKey ? pendingFill.items : null;
+  // Over THE SHEET ON SCREEN, never over stored copies. The member may have
+  // edited a game between opening the link and accepting it; the stored draft is
+  // up to half a second behind those edits, and absent when storage is blocked.
+  //
+  // The locks are read ONCE, now, and the weights are worked out from that same
+  // reading. `availableConfidenceValues` is up to 30 seconds old, so it can
+  // still hold a weight that a game which just locked has taken away.
+  const locksNow = () => games.filter(g => isGameLocked(g)).map(g => g.id);
+  const offeredLocks = offeredFill ? locksNow() : [];
+  const lockedInOffer = (g: NFLGame) => offeredLocks.includes(g.id);
+  const offeredResult = offeredFill
+    ? applyPickFill(games, offeredFill, { picks, confidence }, g => !lockedInOffer(g), confidenceMode ? slateWith(lockedInOffer).availableValues : [])
+    : null;
+  /** What the offer says: EVERY game that accepting would change, as "SF → LAC". A weight the link takes from another game is a change too. */
+  const offeredChanges = offeredResult ? games.flatMap(g => {
+    const side = (team?: string, weight?: number) => (team ?? 'no pick') + (confidenceMode && weight ? ` (${weight})` : '');
+    const before = side(picks[g.id], confidence[g.id]);
+    const after = side(offeredResult.picks[g.id], offeredResult.confidence[g.id]);
+    if (before === after) return [];
+    return [before === 'no pick' ? after : `${before} → ${after}`];
+  }) : [];
+
+  const applyLinkFill = () => {
+    // A submit in flight clears the draft when it lands, and would take these picks with it.
+    if (isSubmitting) return;
+    // The sheet re-reads the clock every 30s, so a game can lock while the offer
+    // is on screen. Then the offer names changes that can no longer happen:
+    // redraw it and let the member decide again.
+    if (offeredFill && locksNow().join() !== offeredLocks.join()) {
+      setLockTick(t => t + 1);
+      toast.info('A game just locked. Check the list again before you use these picks.');
+      return;
+    }
+    const result = offeredResult;
+    setPendingFill(null);
+    if (!result) return;
+    if (result.filled === 0) {
+      toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
+      return;
+    }
+    setPicks(result.picks);
+    setConfidence(result.confidence);
+    const filled: PickemDraft = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction };
+    if (sheetMatchesEntry(filled)) {
+      // Nothing left to submit. A stored draft would win over a newer entry later.
+      dirtyRef.current = false;
+      clearOwnDraft();
+      toast.info('The picks in that link are already saved.');
+      return;
+    }
+    dirtyRef.current = true;
+    saveDraft<PickemDraft>(draftKey, filled);
+    flushDrafts();
+    toast.info(
+      `Filled ${result.filled} ${result.filled === 1 ? 'pick' : 'picks'} from your link.`
+      + (result.skipped > 0 ? ` ${result.skipped} could not be used.` : '')
+      + ' Nothing is saved until you submit.',
     );
   };
 
@@ -542,7 +661,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         await new Promise(resolve => setTimeout(resolve, 2000));
         await dbService.submitNFLPicks(payload);
       }
-      clearDraft(draftKey);
+      clearOwnDraft();
       dirtyRef.current = false;
       setSubmittedAt(serverNow());
       toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} picks submitted!`);
@@ -630,6 +749,34 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       {validationError && (
         <div ref={errorRef} role="alert" className="bg-brandred-600/10 border border-brandred-600/20 text-brandred-600 p-4 rounded-lg text-xs font-body font-bold flex gap-2 items-center">
           <AlertCircle size={18} aria-hidden="true" /> {validationError}
+        </div>
+      )}
+
+      {/* A pick link's offer. Nothing on the sheet changes until the member
+          presses "Use these picks"; "Ignore" drops the link's picks for good. */}
+      {offeredFill && (
+        <div role="region" aria-label="Picks from a link" className="bg-gold-400/10 border border-gold-500/40 p-4 rounded-lg text-xs font-body flex flex-wrap gap-3 items-center">
+          <span className="font-bold text-[color:var(--text)] grow basis-48">
+            {offeredChanges.length > 0
+              ? `A link you opened wants to change ${offeredChanges.length} ${offeredChanges.length === 1 ? 'game' : 'games'}: ${offeredChanges.join(', ')}.`
+              : 'A link you opened holds picks, but they would change nothing on this sheet.'}
+            {' '}Use them only if you chose them yourself. Nothing is saved until you submit.
+          </span>
+          <button
+            type="button"
+            onClick={applyLinkFill}
+            disabled={isSubmitting}
+            className="disabled:opacity-50 disabled:cursor-not-allowed shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg border border-gold-500/60 bg-card text-[color:var(--text)] font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:shadow-card transition-ui duration-150"
+          >
+            Use these picks
+          </button>
+          <button
+            type="button"
+            onClick={() => setPendingFill(null)}
+            className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg border border-line bg-card text-muted font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:shadow-card transition-ui duration-150"
+          >
+            Ignore
+          </button>
         </div>
       )}
 
