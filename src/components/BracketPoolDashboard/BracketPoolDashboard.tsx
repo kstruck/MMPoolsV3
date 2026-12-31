@@ -2330,9 +2330,7 @@ export const BracketPoolDashboard: React.FC<BracketPoolDashboardProps> = ({ pool
             {/* Payment Ledger Tab */}
             {!loading && rosterReady && activeTab === 'ledger' && isManager && (
                 <div className="animate-in fade-in">
-                    <fieldset disabled={!rosterCurrent} className="min-w-0">
-                    <PaymentLedger pool={pool} entries={roster} userNames={userNames} canReadUsers={isSuperAdmin(user)} onChanged={refreshRoster} />
-                    </fieldset>
+                    <PaymentLedger pool={pool} entries={roster} userNames={userNames} canReadUsers={isSuperAdmin(user)} onChanged={refreshRoster} isCurrent={rosterCurrent} />
                 </div>
             )}
 

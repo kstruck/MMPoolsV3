@@ -14,6 +14,8 @@ interface PaymentLedgerProps {
     canReadUsers: boolean;
     /** Called after every payment change or delete: the list may not update by itself. */
     onChanged: () => void;
+    /** False while the list is old. Nothing here may then change a payment or delete an entry. */
+    isCurrent: boolean;
 }
 
 /** Waits for every write, then fails if one failed. `Promise.all` stops at the first failure, before the list is read again. */
@@ -22,7 +24,7 @@ async function allDone(writes: Promise<unknown>[]): Promise<void> {
     if (failed) throw failed.reason;
 }
 
-export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, userNames, canReadUsers, onChanged }) => {
+export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, userNames, canReadUsers, onChanged, isCurrent }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState<'ALL' | 'PAID' | 'UNPAID'>('ALL');
     const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -258,7 +260,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, use
                                         confirmDeleteEntry(deletingId);
                                     }
                                 }}
-                                disabled={updatingId !== null}
+                                disabled={updatingId !== null || !isCurrent}
                                 className="px-5 py-2.5 rounded-xl font-display font-bold uppercase tracking-[0.05em] bg-brandred-600 hover:bg-brandred-500 text-white transition-colors flex items-center gap-2"
                             >
                                 <Trash2 size={18} />
@@ -268,6 +270,8 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, use
                     </div>
                 </OverlayRoot>
             )}
+            {/* The dialog is outside, so that Cancel always works. */}
+            <fieldset disabled={!isCurrent} className="min-w-0 space-y-6">
             {message && (
                 <div className={`px-4 py-3 rounded-xl mb-4 text-sm flex items-center justify-between border animate-in fade-in ${message.type === 'success' ? 'bg-[#E4F5EC] border-[#BEE7D0] text-[#0F7B4A]' : 'bg-brandred-600/10 border-brandred-600/30 text-brandred-600'}`}>
                     <span>{message.text}</span>
@@ -575,6 +579,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({ pool, entries, use
                     </table>
                 </div>
             </div>
+            </fieldset>
         </div>
     );
 };

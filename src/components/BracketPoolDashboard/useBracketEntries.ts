@@ -50,7 +50,12 @@ export function useBracketEntries(pool: BracketPool, user: User | null, rosterTa
                 logger.error('[useBracketEntries] Could not load the entry list:', err);
                 if (!cancelled) setFailedRequest(request);
             });
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+            // The same request can come again (leave the tab, come back). Its old answer does not count.
+            setRoster((r) => (r ? { ...r, request: '' } : r));
+            setFailedRequest(null);
+        };
     }, [needsRoster, rosterTab, pool.id, key, request]);
 
     const rosterLoaded = roster?.key === key;

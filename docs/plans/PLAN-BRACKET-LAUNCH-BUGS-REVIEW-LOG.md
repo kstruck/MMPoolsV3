@@ -101,3 +101,12 @@ code gets its own review rounds.
 |---|---|---|
 | C9.1 P2 | Payment buttons worked on an old list while the new one loaded; that could delete a payment method. | **Accepted.** The buttons are off until the current list is here, also after a failed read. |
 | C9.2 P2 | Every tab change read every entry again. | **Accepted.** Only the three tabs that show the list read it. |
+
+### Round 10: codex, on the diff, 2026-12-30
+
+| # | Finding | Response |
+|---|---|---|
+| C10.1 P2 | Leave the payment tab and come back: the old list counted as current while the new one loaded. | **Accepted.** Closing a request makes its answer old. Unit test. |
+| C10.2 P2 | A failed read turned off Cancel in an open delete dialog. | **Accepted.** The dialog is outside the part that is turned off. Unit test. |
+
+This is the cap of 10 rounds. The two fixes above have no codex round.
