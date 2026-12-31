@@ -34,8 +34,8 @@ Super Bowl.
 ## March Madness bracket (`BRACKET`)
 
 `tests/e2e/bracket-pool.spec.ts` plays one pool from the wizard to the last
-game. The commissioner in that test is a super admin. An ordinary commissioner
-cannot do it today: see the bugs below the table.
+game. The commissioner in that test is a super admin. A second pool in the
+same file has an ordinary member as its commissioner.
 
 | Who | Flow | Where | Browser test |
 |---|---|---|---|
@@ -45,16 +45,16 @@ cannot do it today: see the bugs below the table.
 | Player | Start an entry, fill all 63 games, save a draft | Bracket builder | yes |
 | Player | Is stopped when a pick or the tiebreaker is missing | Bracket builder | yes |
 | Player | Submits | Bracket builder | yes |
-| Player | Opens it again and changes it | Pool page | **known bug** |
+| Player | Opens it again and changes it | Pool page | yes |
 | Player | Fills and submits on a phone | Bracket builder | yes |
-| Everyone | Cannot see another player's bracket before the lock | Pool page | yes |
-| Commissioner | Marks an entry paid | Payment Ledger tab | super admin: yes; others: **known bug** |
+| Everyone | Cannot see another player's bracket before the lock; the commissioner cannot either | Pool page | yes |
+| Commissioner | Marks an entry paid | Payment Ledger tab | yes, also for a commissioner who is not a super admin |
 | Commissioner | Locks the pool; a late change is refused | Settings tab | yes |
 | Everyone | Results arrive; scores, ranks and "most possible" change | Standings | yes |
 | Everyone | The tiebreaker picks the champion | Standings | yes |
 | Super admin | Prizes go to paid brackets only | No screen has a button for this | the function only |
 | Commissioner | The pool closes when the season ends | Pool page | **no** |
 
-The same file has seven tests for known bugs. Each one says what should happen
+The same file has two tests for known bugs. Each one says what should happen
 and is marked as "expected to fail". When a bug is fixed, its test reports
 "expected to fail, but passed": delete its `test.fail()` line in that PR.

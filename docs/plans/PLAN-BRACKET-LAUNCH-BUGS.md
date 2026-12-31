@@ -42,7 +42,8 @@ time, or a member, owner or manager after the lock. It subscribes again when the
 pool locks, so an open page changes without a reload.
 
 Totals (pot, number of entries) use `pool.entryCount` before the lock, because
-the page no longer holds every entry. "Poolwide Picks", the Reports tab and its
+the page no longer holds every entry. A commissioner could write that counter
+from a browser, so the rules now refuse it on BRACKET pools. "Poolwide Picks", the Reports tab and its
 export show a message until the lock, because one player's picks are not the
 pool's picks.
 
@@ -76,6 +77,8 @@ The page uses the server's rule: a limit counts only when it is above 0.
 - Publish saves `status: OPEN` and `lockAt` together. The time is the one the
   commissioner set, otherwise the tournament's. If that time has passed, publish
   is refused with a clear message, because the pool would lock within a minute.
+- With no time from the commissioner, Publish reads the tournament from the server
+  at that moment. If the read fails, publish fails: "not read" is not "no time".
 - A pool published before the bracket is announced has no tournament time to
   copy. Publish still works, and the commissioner sees a warning with a link to
   the lock time until one is set.
@@ -114,5 +117,9 @@ Undo: redeploy the previous rules and site. No data is migrated.
   check inside the lock transaction, and a dry-run switch. It gets its own plan.
 - The AI Commissioner reads other players' picks (review finding 1.2). Older
   than this work, and it needs its own plan.
+- **`publishBracketPool`**, an older callable that also publishes. No screen calls
+  it (`grep -rn publishBracketPool src` finds nothing). Retire it separately.
+- **The 30-second early lock.** The auto-lock job locks a BRACKET pool up to 30
+  seconds before its time. That is so today for every pool with a lock time.
 - Bugs 5 and 6 of the test file (impossible brackets, "Favorites"), and the
   prize button.

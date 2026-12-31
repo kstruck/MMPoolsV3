@@ -18,3 +18,17 @@ VERDICT: REVISE, ten findings.
 | 1.8 Medium | The ledger cannot show names for a commissioner, and has no refresh after a payment. | **Accepted** (§3, bug 2). |
 | 1.9 Medium | Reports and export read picks; roster rows have none. | **Accepted.** Both wait for the lock. The roster has its own type without `picks`, so the compiler refuses it there. |
 | 1.10 Low | The privacy test used an entry with no picks. | **Accepted** (§4). |
+
+### Round 2: codex, on revision 2 (`fab2c266`), 2026-12-30
+
+VERDICT: REVISE, four findings.
+
+| # | Finding | Response |
+|---|---|---|
+| 2.1 High | Publish before the tournament loads, or after a failed read, leaves a pool with no lock time. | **Accepted.** Publish reads the time from the server at that moment, and stops when the read fails. |
+| 2.2 High | The totals use `entryCount`, which a commissioner can write. | **Accepted.** The rules refuse that write on BRACKET pools. An absent counter reads as 0. |
+| 2.3 Medium | `publishBracketPool` has a different lock-time policy. | **Not changed.** No screen calls it. Listed in section 6 of the plan. |
+| 2.4 Medium | The job locks up to 30 seconds before the time shown. | **Not changed.** It is so today for every pool with a lock time. Reported to Kevin. |
+
+The loop stops here: both High findings are closed in code with tests, and the
+code gets its own review rounds.

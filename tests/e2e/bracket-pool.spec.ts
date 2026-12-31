@@ -437,15 +437,16 @@ test.describe('a March Madness pool', () => {
 });
 
 /**
- * KNOWN BUGS. Each test says what SHOULD happen and is expected to fail.
+ * A pool with the standard settings, run by an ordinary member.
  *
- * `test.fail()` is called just before the last check, never at the top. A
+ * Two of these tests are KNOWN BUGS: they say what SHOULD happen and are
+ * expected to fail. `test.fail()` is called just before the last check, never at the top. A
  * failure in the steps before it is then a real failure, so these tests cannot
  * go green because a button was renamed.
  *
- * One pool serves them all. Its commissioner is an ordinary member.
+ * One pool serves them all. The last test locks it.
  */
-test.describe('known bugs in the bracket pool', () => {
+test.describe('a bracket pool with the standard settings', () => {
   let owner: Page;
   let alice: Page;
   let poolId: string;
@@ -465,25 +466,19 @@ test.describe('known bugs in the bracket pool', () => {
   });
   test.afterAll(async () => { await clearTournament(); });
 
-  /** What a fix for the entry limit would allow. The other tests need a player who can get in. */
-  const letPlayersIn = () => patchDoc(`pools/${poolId}`,
-    { settings: wire({ maxEntriesPerUser: 5 }) }, ['settings.maxEntriesPerUser']);
-
   test('the wizard offers the next tournament, not the last one', async () => {
     await owner.goto('/create/bracket');
     await owner.locator('#name').fill('Season Check');
     await owner.getByRole('button', { name: 'Next', exact: true }).click();
     const year = owner.getByLabel('Season year');
     await expect(year).toBeVisible();
-    test.fail(SEASON !== 2026, 'CreateBracketPool.tsx has a fixed seasonYear of 2026');
-    await expect(year).toHaveValue(String(SEASON), { timeout: 3_000 });
+    await expect(year).toHaveValue(String(SEASON));
   });
 
   test('publishing copies the tournament lock time to the pool', async () => {
     const tournament = await readDoc(TOURNAMENT);
     const pool = await readDoc(`pools/${poolId}`);
     expect(tournament?.lockAt).toBeGreaterThan(Date.now());
-    test.fail(true, 'the Publish button only sets status OPEN, so the pool never locks by itself');
     expect(pool?.lockAt).toBe(tournament?.lockAt);
   });
 
@@ -491,12 +486,10 @@ test.describe('known bugs in the bracket pool', () => {
     await alice.goto(`/pool/${poolId}`);
     await expect(alice.getByRole('heading', { name: 'Known Bugs' }).first()).toBeVisible();
     await expect(button(alice, 'Standings')).toBeVisible();
-    test.fail(true, 'the standard limit is -1 (no limit), and the page reads it as "none left"');
-    await expect(button(alice, 'Create Your Bracket')).toBeVisible({ timeout: 5_000 });
+    await expect(button(alice, 'Create Your Bracket')).toBeVisible();
   });
 
   test('"Favorites" picks the better seed in every round', async () => {
-    await letPlayersIn();
     await startBracket(alice, poolId, 'Favorites Bracket');
     await alice.getByTitle('Fill bracket with top seeds').click();
     await expect(alice.getByText('63/63 picks').first()).toBeVisible();
@@ -508,7 +501,6 @@ test.describe('known bugs in the bracket pool', () => {
   });
 
   test('changing an early pick removes the later picks of the team that is now out', async () => {
-    await letPlayersIn();
     await startBracket(alice, poolId, 'Upset Bracket');
     await fillDesktop(alice, false, 'East');
     await clickTeam(alice, team('East', 16)); // East 1 was her champion
@@ -519,21 +511,44 @@ test.describe('known bugs in the bracket pool', () => {
     expect(entry.picks['R6-CHAMP-1']).toBeUndefined();
   });
 
-  test('a player comes back and sees the bracket they made', async () => {
-    await letPlayersIn();
+  test('a player comes back, sees the bracket they made, and changes it', async () => {
     await startBracket(alice, poolId, 'Second Look');
+    await fillDesktop(alice, false, 'East');
+    await saveDraft(alice);
     await alice.goto(`/pool/${poolId}`);
-    await expect(button(alice, 'Standings')).toBeVisible();
-    test.fail(true, 'the page asks for ALL entries; the rules refuse that before the lock, so it shows none');
-    await expect(alice.getByText('Second Look').first()).toBeVisible({ timeout: 8_000 });
+    const card = alice.getByText('Second Look', { exact: true }).locator('xpath=ancestor::div[.//button][1]');
+    await expect(card).toContainText('Draft — 63/63 picks');
+    await card.getByRole('button', { name: /Edit Picks/ }).click();
+    await expect(alice.getByText('63/63 picks').first()).toBeVisible();
+    await clickTeam(alice, team('East', 16));
+    await saveDraft(alice);
+    await eventually(async () => (await readEntries(poolId))['Second Look'],
+      (e) => e?.picks?.['R1-East-1'] === team('East', 16), 'the change is saved');
   });
 
-  test('a commissioner who is not a super admin sees who has to pay', async () => {
-    await letPlayersIn();
+  test('a commissioner who is not a super admin takes payments, and sees no picks before the lock', async () => {
     await startBracket(alice, poolId, 'Owes Money');
+    await fillDesktop(alice, false, 'South');
+    await saveDraft(alice);
+
     await owner.goto(`/pool/${poolId}?tab=ledger`);
-    await expect(owner.getByRole('columnheader', { name: 'Entry Name' })).toBeVisible();
-    test.fail(true, 'the entry rules do not let a commissioner read entries, so the ledger is empty');
-    await expect(owner.getByRole('row').filter({ hasText: 'Owes Money' })).toBeVisible({ timeout: 8_000 });
+    const row = owner.getByRole('row').filter({ hasText: 'Owes Money' });
+    await expect(row).toBeVisible();
+    await expect(owner.getByText('Unknown User')).toHaveCount(0);
+    await row.getByRole('button', { name: 'Mark Paid', exact: true }).click();
+    await expect(row.getByRole('button', { name: 'Mark Unpaid', exact: true })).toBeVisible(); // no reload
+    expect((await readEntries(poolId))['Owes Money'].paidStatus).toBe('PAID');
+
+    await button(owner, 'All Entries').click();
+    const card = owner.getByText('Owes Money', { exact: true });
+    await card.click();
+    await expect(owner.getByText('This bracket is hidden until the pool is locked.')).toBeVisible();
+    await expect(owner.getByRole('dialog', { name: 'Entry details' })).toHaveCount(0);
+
+    // The page is still open when the pool locks. It must show the bracket without a reload.
+    await patchDoc(`pools/${poolId}`, { status: wire('LOCKED') }, ['status']);
+    await expect(owner.getByText('Click to view →').first()).toBeVisible();
+    await card.click();
+    await expect(owner.getByRole('dialog', { name: 'Entry details' })).toBeVisible();
   });
 });

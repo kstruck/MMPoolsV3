@@ -36,6 +36,7 @@ export { backfillPools } from "./backfill";
 export { createBracketPool, publishBracketPool, joinBracketPool } from "./bracketPools";
 export { setPoolPassword, verifyPoolAccess, migratePoolPasswords } from "./poolPassword";
 export { createBracketEntry, updateBracketEntry, submitBracketEntry, deleteBracketEntry, updateEntryPayment, adminUpdateEntryOverrides, adminDeleteEntry } from "./bracketEntries";
+export { getBracketRoster } from "./bracketRoster";
 export { markEntryPaidStatus, updateTournamentData } from "./bracketOps";
 export { adminInitTournament, syncBracketTournament, scheduledBracketSync, importTournamentFromESPN, importConferenceTournamentFromESPN, syncPlayInPicks } from "./espnBracket";
 export { onGameComplete } from "./postGameEmail";

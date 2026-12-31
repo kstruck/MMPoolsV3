@@ -4,6 +4,7 @@ import {
     doc,
     setDoc,
     getDoc,
+    getDocFromServer,
     getDocs,
     updateDoc,
     deleteDoc,
@@ -59,6 +60,7 @@ import { stripEmptyCallableFields } from "./callableParams";
 import { splitPoolPassword } from "./poolPasswordPayload";
 import { prepareUpdatePayload } from "./firestoreUpdatePayload";
 export { db };
+import type { BracketRosterEntry } from '../components/BracketPoolDashboard/bracketAccess';
 import type { GameState, User, Winner, PoolTheme, PlayerDetails, PropSeed, PropCard, PlayoffTeam, Pool, BracketEntry, Tournament, BanterMessage, NFLGame, WeeklyRecap, WaitlistEntry } from "../types";
 import type { PoolQuoteInput, PoolQuote, AddonSelection } from "@shared/schemas/quote";
 import { FROZEN_SPREADS_COLLECTION, applyFrozenSpreads, type FrozenSpread } from "@shared/frozenSpread";
@@ -639,8 +641,10 @@ export const dbService = {
         return snap.docs.map(d => d.data());
     },
 
-    getBracketEntries: async (poolId: string) => {
-        const q = collection(db, 'pools', poolId, 'entries');
+    /** Give `ownerUid` for anybody but a super admin: before the lock the rules refuse a query for all entries. */
+    getBracketEntries: async (poolId: string, ownerUid?: string) => {
+        const all = collection(db, 'pools', poolId, 'entries');
+        const q = ownerUid ? query(all, where('ownerUid', '==', ownerUid)) : all;
         const snap = await getDocs(q);
         return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     },
@@ -774,15 +778,30 @@ export const dbService = {
         });
     },
 
-    subscribeToBracketEntries: (poolId: string, callback: (entries: BracketEntry[]) => void) => {
-        const q = query(collection(db, 'pools', poolId, 'entries'), orderBy('score', 'desc'));
+    /** With `ownerUid`: that person's entries only. Sorted here, because owner + score would need its own index. */
+    subscribeToBracketEntries: (poolId: string, callback: (entries: BracketEntry[]) => void, ownerUid?: string) => {
+        const all = collection(db, 'pools', poolId, 'entries');
+        const q = ownerUid ? query(all, where('ownerUid', '==', ownerUid)) : query(all, orderBy('score', 'desc'));
         return onSnapshot(q, (snapshot) => {
-            const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as BracketEntry));
+            const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as BracketEntry))
+                .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
             callback(entries);
         }, (error) => {
             logger.error('[dbService] subscribeToBracketEntries error:', error);
             callback([]);
         });
+    },
+
+    /** The commissioner's entry list before the lock: names and payments, no picks. */
+    getBracketRoster: async (poolId: string): Promise<BracketRosterEntry[]> => {
+        const fn = httpsCallable<object, { entries: BracketRosterEntry[] }>(functions, 'getBracketRoster');
+        return (await fn(withCorrelationId({ poolId }))).data.entries;
+    },
+
+    /** The tournament's lock time, `null` when there is none yet. Throws when it cannot be read: "unknown" is not "none". */
+    getTournamentLockAt: async (tournamentId: string): Promise<number | null> => {
+        const snap = await getDocFromServer(doc(db, 'tournaments', tournamentId));
+        return (snap.data() as Tournament | undefined)?.lockAt || null;
     },
 
     getTournament: async (tournamentId: string): Promise<Tournament | null> => {
