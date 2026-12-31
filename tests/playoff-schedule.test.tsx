@@ -8,7 +8,7 @@ import {
 } from '../src/config/playoffSchedule';
 import { PLAYOFF_ROUNDS } from '@shared/playoffRules';
 import { CURRENT_SEASON } from '../src/components/wizard/create/currentSeason';
-import { defaultPlayoffLock, playoffWizardSchema, toLocalInputValue } from '../src/components/wizard/create/playoffLock';
+import { playoffWizardSchema, toLocalInputValue } from '../src/components/wizard/create/playoffLock';
 import { PlayoffCalendar } from '../src/components/PlayoffPool/PlayoffCalendar';
 
 // The server's clock, as an offset from this machine's.
@@ -41,10 +41,9 @@ describe('the lock time in the create wizard', () => {
   const lockField = playoffWizardSchema().shape.lockDate;
   afterEach(() => { vi.useRealTimers(); clock.offsetMs = 0; });
 
-  it('starts at the first kickoff, and is empty once that has passed', () => {
-    const value = defaultPlayoffLock(FIRST_PLAYOFF_KICKOFF_MS - HOUR);
-    expect(new Date(value).getTime()).toBe(FIRST_PLAYOFF_KICKOFF_MS);
-    expect(defaultPlayoffLock(FIRST_PLAYOFF_KICKOFF_MS)).toBe('');
+  it('the box starts at the first kickoff, whatever the device clock says', () => {
+    const typed = toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS));
+    expect(new Date(typed).getTime()).toBe(FIRST_PLAYOFF_KICKOFF_MS);
   });
 
   it('takes the kickoff or earlier, and refuses one minute later', () => {
@@ -75,7 +74,8 @@ describe('the lock time in the create wizard', () => {
     expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + HOUR).success).toBe(false);
     expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
     const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
-    expect(wizard).not.toContain('Date.now()');
+    // The page itself reads no clock: only the schema does.
+    expect(wizard).not.toMatch(/Date\.now\(\)|serverNow/);
   });
 
   it('does not block a payment retry for a pool that already exists', () => {
@@ -92,7 +92,7 @@ describe('the lock time in the create wizard', () => {
 
   it('the wizard uses both', () => {
     const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
-    expect(wizard).toContain('lockDate: firstLock');
+    expect(wizard).toContain('lockDate: toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS))');
     expect(wizard).toContain('schema={launch.schema}');
   });
 });

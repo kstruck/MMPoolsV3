@@ -398,7 +398,7 @@ describe('copy that names a default matches the wizard', () => {
     const copy = [typeof lock.short === 'string' ? lock.short : lock.short.fallback,
       typeof lock.long === 'string' ? lock.long : lock.long.fallback].join('\n');
     expect(copy).toContain('It starts at the first Wild Card kickoff');
-    expect(readFileSync(join(WIZARD_DIR, 'create/CreatePlayoffPool.tsx'), 'utf8')).toContain('lockDate: firstLock');
+    expect(readFileSync(join(WIZARD_DIR, 'create/CreatePlayoffPool.tsx'), 'utf8')).toContain('lockDate: toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS))');
   });
 });
 

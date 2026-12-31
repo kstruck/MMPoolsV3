@@ -30,21 +30,11 @@ describe('the lock box on the Playoff details step', () => {
     expect(await screen.findByText('Picks must lock by the first Wild Card kickoff: Sat, Jan 16 at 4:30 PM ET.')).toBeTruthy();
   });
 
-  it.each([
-    ['five minutes before the kickoff: the kickoff', -5, 0],
-    ['a day before: ten minutes from now', -1440, -1430],
-    ['after it: ten minutes from now', 5, 15],
-  ])('the earliest choice, %s', (_when, nowMin, minMin) => {
-    vi.spyOn(Date, 'now').mockReturnValue(FIRST_PLAYOFF_KICKOFF_MS + nowMin * 60_000);
-    render(<Harness lockDate="" />);
-    expect((document.getElementById('lockDate') as HTMLInputElement).min)
-      .toBe(toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS + minMin * 60_000)));
-  });
-
   it('takes a later time on a form left open past the kickoff', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(FIRST_PLAYOFF_KICKOFF_MS - 60_000);
     render(<Harness lockDate={toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS + 3_600_000))} />);
-    expect((document.getElementById('lockDate') as HTMLInputElement).max).toBe('');
+    const box = document.getElementById('lockDate') as HTMLInputElement;
+    expect([box.min, box.max]).toEqual(['', '']);
     fireEvent.click(screen.getByText('Check'));
     await screen.findByText(/^Picks must lock by/);
     clock.mockReturnValue(FIRST_PLAYOFF_KICKOFF_MS);

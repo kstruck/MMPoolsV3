@@ -9,15 +9,6 @@ export function toLocalInputValue(date: Date): string {
 }
 
 /**
- * The lock time a new pool starts with: the first Wild Card kickoff, in the
- * reader's own time zone. Empty once that has passed, because the server
- * refuses a lock time in the past.
- */
-export function defaultPlayoffLock(nowMs: number): string {
-  return nowMs < FIRST_PLAYOFF_KICKOFF_MS ? toLocalInputValue(new Date(FIRST_PLAYOFF_KICKOFF_MS)) : '';
-}
-
-/**
  * The create schema with two more rules for the lock time. Both read the
  * server's clock: a fast device clock would end rule 1 before the kickoff.
  *
