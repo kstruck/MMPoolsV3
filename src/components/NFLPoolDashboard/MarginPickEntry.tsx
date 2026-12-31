@@ -16,6 +16,7 @@ import { TeamPickButton } from './pickSheet/TeamPickButton';
 import { marginOutcome, pickOutcomeCardClass, pickOutcomeLabel } from './pickSheet/pickOutcome';
 import { StickySaveBar } from './pickSheet/StickySaveBar';
 import { usePickSave } from './pickSheet/usePickSave';
+import { savedSheetLabel } from './pickSheet/savedSheetLabel';
 import { useSiteConsensus } from './pickSheet/useSiteConsensus';
 
 interface MarginPickEntryProps {
@@ -215,18 +216,22 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
       // The save bar and the receipt confirm it on this sheet. A toast would sit
       // on top of the bar, so it is only for a member who has moved on.
       if (save.onScreen()) {
-        // The member may have looked at another week and come back, which reloads
-        // the sheet from the entry. Show the team this result is about.
-        setSelectedTeam(selectedTeam);
-        setReceipt({ team: selectedTeam, at: serverNow(), entry: entryRef.current });
-      } else toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} Margin pick locked in: ${selectedTeam}`);
+        // Every save stamps `submittedAt`, so a new stamp means this save, or a
+        // later one from another device, is already in the entry we hold. Then the
+        // entry alone decides what is saved, and the sheet already shows it.
+        const landed = entryRef.current?.submittedAt !== entry?.submittedAt;
+        // Not landed: the member may have looked at another week and come back,
+        // which reloads the sheet from the old entry. Show the team just saved.
+        if (!landed) setSelectedTeam(selectedTeam);
+        setReceipt({ team: selectedTeam, at: serverNow(), entry: landed ? null : entryRef.current });
+      } else toast.success(`${savedSheetLabel(pool, week, entryIndex)} Margin pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Margin pick:', err);
       const message = getUserMessage(err, 'Your pick was NOT saved. Please try again.');
       if (save.onScreen()) {
         setSelectedTeam(selectedTeam);
         setError(message);
-      } else toast.error(`${nflWeekLabel(poolSeasonType(pool), week)}: ${message}`);
+      } else toast.error(`${savedSheetLabel(pool, week, entryIndex)}: ${message}`);
     } finally {
       save.end();
     }

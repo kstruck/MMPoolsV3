@@ -88,7 +88,7 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
   onSave,
 }) => {
   const confirmed = !submitting && !!confirmedLabel;
-  const showFailed = !submitting && !confirmed && !!failedReason && dirty && !blockedReason;
+  const showFailed = !submitting && !confirmed && !!failedReason && dirty;
   const disabled = submitting || confirmed || !dirty || !!blockedReason;
 
   const panelTone = submitting
@@ -146,12 +146,14 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
           </div>
           {!submitting && !confirmed && (
             <p className={`font-display font-bold uppercase text-[11px] tracking-[0.08em] truncate ${showFailed ? 'text-brandred-600 dark:text-brandred-500' : 'text-muted'}`}>
-              {blockedReason ? blockedReason : showFailed ? 'Not saved' : dirty ? 'Unsaved changes' : savedLabel}
+              {showFailed ? 'Not saved' : blockedReason ? blockedReason : dirty ? 'Unsaved changes' : savedLabel}
             </p>
           )}
           {/* No live region here: the sheet's own `role="alert"` banner says it. */}
           {showFailed && (
-            <p className="font-body text-[12px] text-[color:var(--text)] leading-snug mt-0.5">{failedReason}</p>
+            <p className="font-body text-[12px] text-[color:var(--text)] leading-snug mt-0.5">
+              {failedReason}{blockedReason ? ` ${blockedReason}.` : ''}
+            </p>
           )}
           {summary && (
             <p className="font-body text-[12px] text-[color:var(--text)] truncate num">{summary}</p>
@@ -173,7 +175,7 @@ export const StickySaveBar: React.FC<StickySaveBarProps> = ({
           {submitting
             ? (<><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Saving...</>)
             : dirty && !confirmed
-              ? showFailed
+              ? showFailed && !blockedReason
                 ? (<><RotateCcw size={15} aria-hidden="true" /> Try again</>)
                 : (<><Save size={15} aria-hidden="true" /> {saveLabel}</>)
               : (<><Check size={15} aria-hidden="true" /> Saved</>)}

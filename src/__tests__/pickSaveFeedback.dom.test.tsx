@@ -48,8 +48,8 @@ describe.each([
   { name: 'Margin', Sheet: MarginPickEntry, type: 'NFL_MARGIN', save: 'Lock In Pick', done: 'Week 5 pick submitted: KC', stored: { 5: 'KC' } },
 ])('$name sheet', ({ Sheet, type, save, done, stored }) => {
   const pool = { id: 'p1', type, season: '2026', seasonType: 2, settings: { weeklyTiebreaker: 'NONE' } } as unknown as Pool;
-  const el = (week = 5, entry: unknown = undefined) => (
-    <Sheet pool={pool} user={{ id: 'u1' } as User} week={week} games={GAMES[week]} entry={entry} isWeekLocked={false} />
+  const el = (week = 5, entry: unknown = undefined, locked = false, p = pool, entryIndex = 1) => (
+    <Sheet pool={p} entryIndex={entryIndex} user={{ id: 'u1' } as User} week={week} games={GAMES[week]} entry={entry} isWeekLocked={locked} />
   );
   const tap = (abbr: string) => fireEvent.click(
     [...document.querySelectorAll('button[aria-pressed]')].find(b => b.textContent?.includes(`Team ${abbr}`))!);
@@ -161,6 +161,40 @@ describe.each([
     expect(screen.queryByText(done)).toBeNull();
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
     expect(button('Saved')).toBeNull();
+  });
+
+  it('does not confirm a pick that another device replaced before the answer came', async () => {
+    const view = startSave();
+    const has = (t: string, submittedAt: number) => ({ id: 'u1', status: 'ALIVE', usedTeams: [], submittedAt, picks: { [Object.keys(stored)[0]]: t } });
+    window.dispatchEvent(new Event('pagehide'));
+    view.rerender(el(5, has('KC', 1)));
+    view.rerender(el(5, has('BUF', 2)));
+    await answer.ok();
+    expect(screen.queryByText(done)).toBeNull();
+    // The sheet shows what the server holds, and KC can be saved again.
+    expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team BUF');
+    tap('KC');
+    expect(screen.queryByText(done)).toBeNull();
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  });
+
+  it('still says the save failed when the week locked meanwhile', async () => {
+    const view = startSave();
+    view.rerender(el(5, undefined, true));
+    await answer.fail();
+    expect(screen.getByText('Not saved')).toBeTruthy();
+    expect(screen.getByText(/Picks are locked for this week\./)).toBeTruthy();
+    expect(button('Try again')).toBeNull();
+  });
+
+  it('names the entry when the member switched to another one', async () => {
+    const multi = { ...pool, settings: { weeklyTiebreaker: 'NONE', maxEntriesPerUser: 2 } } as unknown as Pool;
+    const view = render(el(5, undefined, false, multi, 1));
+    tap('KC');
+    fireEvent.click(button(save)!);
+    view.rerender(el(5, undefined, false, multi, 2));
+    await answer.ok();
+    expect(toast.success.mock.calls[0][0]).toContain('Week 5 (entry #1)');
   });
 
   it('saves one sheet without freezing another week, and shows the save again on return', async () => {

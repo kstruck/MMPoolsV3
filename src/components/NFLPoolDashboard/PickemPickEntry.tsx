@@ -20,6 +20,7 @@ import { TeamPickButton } from './pickSheet/TeamPickButton';
 import { pickemOutcome, pickOutcomeCardClass, pickOutcomeLabel } from './pickSheet/pickOutcome';
 import { StickySaveBar } from './pickSheet/StickySaveBar';
 import { usePickSave } from './pickSheet/usePickSave';
+import { savedSheetLabel } from './pickSheet/savedSheetLabel';
 import { useSiteConsensus } from './pickSheet/useSiteConsensus';
 import { pickemDraftHint } from './pickSheet/draftHint';
 import { QuickPicksDialog } from './pickSheet/QuickPicksDialog';
@@ -173,11 +174,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     // post-submit entry refresh the comment above is about.
   }, [week, entryIndex]);
 
+  const sheetFromEntry = (e: typeof entry): PickemDraft => (e
+    ? { picks: e.picks || {}, confidence: e.confidence || {}, tiebreakerPrediction: e.weeklyTiebreakers?.[week] ?? 40 }
+    : { picks: {}, confidence: {}, tiebreakerPrediction: 40 });
+
   useEffect(() => {
     dirtyRef.current = false;
-    const base: PickemDraft = entry
-      ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
-      : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
+    const base = sheetFromEntry(entry);
 
     const draft = loadOwnDraft();
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
@@ -415,9 +418,11 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // Compared with what the server CONFIRMED, not with `entry`: the entry snapshot
   // can arrive after the answer, and for that moment the bar would go back to
   // "Unsaved changes" straight after a good save. Any edit ends the match.
-  const sheetSignature = JSON.stringify([
-    draftKey, tiebreakerPrediction, games.map(g => [g.id, picks[g.id] ?? null, confidenceMode ? confidence[g.id] ?? null : null]),
+  const signatureOf = (sheet: PickemDraft) => JSON.stringify([
+    draftKey, sheet.tiebreakerPrediction,
+    games.map(g => [g.id, sheet.picks[g.id] ?? null, confidenceMode ? sheet.confidence[g.id] ?? null : null]),
   ]);
+  const sheetSignature = signatureOf({ picks, confidence, tiebreakerPrediction });
   const isConfirmed = !validationError && confirmedSheet?.signature === sheetSignature
     && (matchesSaved || confirmedSheet.entry === entry);
 
@@ -691,9 +696,24 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         // the bar, so it is only for a member who has moved on.
         dirtyRef.current = false;
         setSubmittedAt(serverNow());
-        setConfirmedSheet({ signature: sheetSignature, notCounted: droppedGameIds.length, entry: entryRef.current });
+        const notCounted = droppedGameIds.length;
+        const current = entryRef.current;
+        // Every save stamps `submittedAt`, so a new stamp means this save, or a
+        // later one from another device, is already in the entry we hold. Then the
+        // sheet shows that entry, and confirms only if these picks are still in it.
+        if (current?.submittedAt !== entry?.submittedAt) {
+          const saved = sheetFromEntry(current);
+          setPicks(saved.picks);
+          setConfidence(saved.confidence);
+          setTiebreakerPrediction(saved.tiebreakerPrediction);
+          const stillThere = Object.entries(weekPicks).every(([id, team]) => saved.picks[id] === team)
+            && (!confidenceMode || Object.entries(weekWeights).every(([id, w]) => saved.confidence[id] === w));
+          if (stillThere) setConfirmedSheet({ signature: signatureOf(saved), notCounted, entry: null });
+        } else {
+          setConfirmedSheet({ signature: sheetSignature, notCounted, entry: current });
+        }
       } else {
-        toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} picks submitted!`);
+        toast.success(`${savedSheetLabel(pool, week, entryIndex)} picks submitted!`);
       }
     } catch (err: any) {
       logger.error('Failed to submit pick sheet:', err);
@@ -703,7 +723,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         // Make sure a failed save is impossible to miss — the banner may be scrolled away
         setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
       } else {
-        toast.error(`${nflWeekLabel(poolSeasonType(pool), week)}: ${message}`);
+        toast.error(`${savedSheetLabel(pool, week, entryIndex)}: ${message}`);
       }
     } finally {
       save.end();
