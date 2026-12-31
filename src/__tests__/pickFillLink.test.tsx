@@ -8,7 +8,7 @@
  * it can touch nothing but open games of the week on screen.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { applyPickFill, parsePickFill } from '../utils/pickFill';
 import { clearDraft, flushDrafts, loadDraft, saveDraft } from '../utils/draftStore';
 import type { NFLGame, Pool, User } from '../types';
@@ -158,6 +158,38 @@ describe('the Pick\'em sheet', () => {
   it('says so when the link would change nothing', async () => {
     await sheet('401873121.SF', { picks: { [games[0].id]: 'SF' }, confidence: {} }, vi.fn(), pool, games, false);
     expect(screen.getByRole('region', { name: 'Picks from a link' }).textContent).toContain('they would change nothing on this sheet');
+  });
+
+  it('asks again, with a new list, when a game locks while the offer is on screen', async () => {
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      const start = new Date(games[0].startTime as unknown as string).getTime();
+      clock.mockReturnValue(start - HOUR);
+      const entry = { picks: { [games[1].id]: 'SEA' }, confidence: {} };
+      await sheet('401873121.SF_401873122.PHI', entry, vi.fn(), pool, games, false);
+      const text = () => screen.getByRole('region', { name: 'Picks from a link' }).textContent;
+      expect(text()).toContain('SF');
+      clock.mockReturnValue(start + 60_000);
+      acceptOffer();
+      expect(toastInfo).toHaveBeenLastCalledWith(expect.stringContaining('A game just locked'));
+      expect(loadDraft(KEY)).toBeNull();
+      expect(text()).not.toContain('SF');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('cannot be accepted while a submit is in flight', async () => {
+    let finish!: (v: unknown) => void;
+    submitNFLPicks.mockImplementationOnce(() => new Promise(r => { finish = r; }));
+    const entry = { picks: { [games[0].id]: 'LAC', [games[1].id]: 'SEA' }, confidence: { [games[0].id]: 15, [games[1].id]: 14 } };
+    saveDraft(KEY, { ...entry, tiebreakerPrediction: 40 });
+    flushDrafts();
+    await sheet('401873121.SF', { picks: {}, confidence: {} }, vi.fn(), pool, games, false);
+    fireEvent.click(screen.getByRole('button', { name: /^(Submit Weekly|Save Edited) Picks$/ }));
+    expect(submitNFLPicks).toHaveBeenCalledTimes(1);
+    expect((offer() as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { finish({ data: {} }); });
   });
 
   it('drops the link for good when the member ignores it', async () => {

@@ -39,6 +39,19 @@ describe('sentry.ts', () => {
         expect(scrubPickLink('/pool/p1?refill=1&tab=picks')).toBe('/pool/p1?refill=1&tab=picks');
     });
 
+    it('records no Replay on a page opened from a pick link', async () => {
+        vi.stubEnv('VITE_SENTRY_DSN', 'https://fake@o0.ingest.sentry.io/0');
+        vi.stubEnv('VITE_SENTRY_REPLAY_SAMPLE_RATE', '1');
+        vi.stubGlobal('window', { location: { search: '?tab=picks&fill=1.SF' } });
+        try {
+            const { initSentry } = await import('./sentry');
+            await initSentry();
+            expect(init.mock.calls[0][0]).toMatchObject({ replaysSessionSampleRate: 0, replaysOnErrorSampleRate: 0 });
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('initSentry() initializes with masked Replay when a DSN is present', async () => {
         vi.stubEnv('VITE_SENTRY_DSN', 'https://fake@o0.ingest.sentry.io/0');
         const { initSentry } = await import('./sentry');

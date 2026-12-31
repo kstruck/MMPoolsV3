@@ -107,6 +107,11 @@ export async function initSentry(): Promise<void> {
         isDev ? 0.1 : 0,
     );
 
+    // Replay records the page address itself and does not pass through
+    // `beforeSend`, so a page opened from a pick link gets no replay at all.
+    const onPickLink = typeof window !== 'undefined' && /[?&]fill=/.test(window.location.search);
+    const replayRate = onPickLink ? 0 : replaySessionSampleRate;
+
     Sentry.init({
         dsn: import.meta.env.VITE_SENTRY_DSN,
         environment: isDev ? 'development' : 'production',
@@ -122,8 +127,8 @@ export async function initSentry(): Promise<void> {
             }),
         ],
         tracesSampleRate: isDev ? 1.0 : 0.2,
-        replaysSessionSampleRate: replaySessionSampleRate,
-        replaysOnErrorSampleRate: replaySessionSampleRate > 0 ? 1.0 : 0,
+        replaysSessionSampleRate: replayRate,
+        replaysOnErrorSampleRate: replayRate > 0 ? 1.0 : 0,
     });
     // Only AFTER init returns — see the comment on `sentryActive`. Setting it
     // when the DSN is merely present would blind the fallback handlers during

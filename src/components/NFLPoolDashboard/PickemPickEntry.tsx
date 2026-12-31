@@ -507,7 +507,21 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     return [before === 'no pick' ? after : `${before} → ${after}`];
   }) : [];
 
+  /** Which games were locked when the offer was drawn. */
+  const locksNow = () => games.filter(g => isGameLocked(g)).map(g => g.id).join();
+  const offeredLocks = offeredFill ? locksNow() : '';
+
   const applyLinkFill = () => {
+    // A submit in flight clears the draft when it lands, and would take these picks with it.
+    if (isSubmitting) return;
+    // The sheet re-reads the clock every 30s, so a game can lock while the offer
+    // is on screen. Then the offer names changes that can no longer happen:
+    // redraw it and let the member decide again.
+    if (offeredFill && locksNow() !== offeredLocks) {
+      setLockTick(t => t + 1);
+      toast.info('A game just locked. Check the list again before you use these picks.');
+      return;
+    }
     const result = offeredResult;
     setPendingFill(null);
     if (!result) return;
@@ -751,7 +765,8 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
           <button
             type="button"
             onClick={applyLinkFill}
-            className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg border border-gold-500/60 bg-card text-[color:var(--text)] font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:shadow-card transition-ui duration-150"
+            disabled={isSubmitting}
+            className="disabled:opacity-50 disabled:cursor-not-allowed shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg border border-gold-500/60 bg-card text-[color:var(--text)] font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:shadow-card transition-ui duration-150"
           >
             Use these picks
           </button>
