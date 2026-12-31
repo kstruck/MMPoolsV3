@@ -120,9 +120,9 @@ describe.each([
     await answer.ok();
     tap('BUF');
     expect(screen.queryByText(done)).toBeNull();
+    expect(screen.queryByText(/submitted at/)).toBeNull();
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
-    // The receipt used to say that the new, unsaved team was submitted.
-    expect(screen.queryByText(/pick \(BUF\) submitted/)).toBeNull();
+    // (The receipt used to say that the new, unsaved team was submitted.)
   });
 
   it('says a failed save is NOT saved, releases the tab, and offers another try', async () => {
@@ -196,6 +196,21 @@ describe.each([
     await answer.ok();
     expect(screen.queryByText(done)).toBeNull();
     expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team BUF');
+  });
+
+  it('does not confirm a removed entry when the answer came before the entry did', async () => {
+    const view = render(el(5, null));
+    tap('KC');
+    fireEvent.click(button(save)!);
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+    view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], picks: stored }));
+    expect(screen.getByText(done)).toBeTruthy();
+    view.rerender(el(5, null));
+    tap('KC');
+    expect(screen.queryByText(done)).toBeNull();
+    expect(screen.queryByText(/submitted at/)).toBeNull();
+    expect(button('Saved')).toBeNull();
   });
 
   it('does not confirm a pick after the saved entry is removed', async () => {

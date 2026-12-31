@@ -64,9 +64,9 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
   const [error, setError] = useState<string | null>(null);
   // The TEAM is part of the receipt: without it, tapping another team after a save
   // changed the receipt to say that the new, unsaved team was submitted.
-  // `waitingOn` is the entry that was on screen when the answer came, if it did not
-  // hold the save yet. The receipt stands alone only until a newer entry arrives.
-  const [receipt, setReceipt] = useState<{ team: string; at: number; waitingOn: { entry: unknown } | null } | null>(null);
+  // `waiting`: the answer came before the entry that holds the save. The receipt
+  // stands alone only until the next entry arrives; from then on the entry decides.
+  const [receipt, setReceipt] = useState<{ team: string; at: number; waiting: boolean } | null>(null);
   const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}:${user.id}`;
   const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey, entry);
   const toast = useToast();
@@ -83,6 +83,14 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     // an entry switch would tell a member their brand-new entry #2 is saved.
     setReceipt(null);
   }, [week, entryIndex]);
+
+  // A new entry arrived: it decides from now on. Set during render, not in an effect,
+  // so no frame shows the old receipt against the new entry.
+  const [seenEntry, setSeenEntry] = useState(entry);
+  if (entry !== seenEntry) {
+    setSeenEntry(entry);
+    if (receipt?.waiting) setReceipt({ ...receipt, waiting: false });
+  }
 
   // The pick the SERVER already holds for this week — the source of truth the
   // submit path compares against. `selectedTeam` alone cannot distinguish "I
@@ -168,7 +176,7 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
 
   /** The receipt, only while the sheet AND the server still hold the team it is about. */
   const confirmedReceipt = receipt && !error && receipt.team === selectedTeam
-    && (savedPick === receipt.team || (receipt.waitingOn && receipt.waitingOn.entry === entry)) ? receipt : null;
+    && (savedPick === receipt.team || receipt.waiting) ? receipt : null;
 
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;
@@ -180,7 +188,7 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
     // Answer the actual question — "is my pick in?" — without a server call.
     if (savedPick && selectedTeam === savedPick) {
       setError(null);
-      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow(), waitingOn: null });
+      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow(), waiting: false });
       toast.success(`You're all set — your ${nflWeekLabel(poolSeasonType(pool), week)} pick (${selectedTeam}) is already saved.`);
       return;
     }
@@ -224,7 +232,7 @@ export const MarginPickEntry: React.FC<MarginPickEntryProps> = ({
         // Not landed: the member may have looked at another week and come back,
         // which reloads the sheet from the old entry. Show the team just saved.
         if (!landed) setSelectedTeam(selectedTeam);
-        setReceipt({ team: selectedTeam, at: serverNow(), waitingOn: landed ? null : { entry: save.entryNow() } });
+        setReceipt({ team: selectedTeam, at: serverNow(), waiting: !landed });
       } else toast.success(`${savedSheetLabel(pool, week, entryIndex)} Margin pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Margin pick:', err);
