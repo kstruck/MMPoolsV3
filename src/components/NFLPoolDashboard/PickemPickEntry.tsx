@@ -694,7 +694,9 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         const notCounted = droppedGameIds.length;
         const current = save.entryNow();
         // Landed: the sheet shows the entry, and confirms only what is still in it.
-        if (save.landed()) {
+        // A saved sheet that changed since the press means the same: the member was on
+        // another entry when this save arrived, so its id was never seen.
+        if (save.landed() || signatureOf(sheetFromEntry(current)) !== signatureOf(sheetFromEntry(entry))) {
           const saved = sheetFromEntry(current);
           setPicks(saved.picks);
           setConfidence(saved.confidence);

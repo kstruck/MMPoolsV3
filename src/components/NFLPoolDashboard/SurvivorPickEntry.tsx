@@ -75,7 +75,7 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   // The TEAM is part of the receipt: without it, tapping another team after a save
   // changed the receipt to say that the new, unsaved team was submitted.
   const [receipt, setReceipt] = useState<{ team: string; at: number; entry: unknown } | null>(null);
-  const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}`;
+  const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}:${user.id}`;
   const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey, entry);
   const toast = useToast();
 
@@ -275,7 +275,9 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
       // on top of the bar, so it is only for a member who has moved on.
       if (save.onScreen()) {
         // Landed: the entry alone decides what is saved, and the sheet shows it.
-        const landed = save.landed();
+        // A saved pick that changed since the press means the same: the member was on
+        // another entry when this save arrived, so its id was never seen.
+        const landed = save.landed() || (save.entryNow()?.picks?.[week] || null) !== savedPick;
         // Not landed: the member may have looked at another week and come back,
         // which reloads the sheet from the old entry. Show the team just saved.
         if (!landed) setSelectedTeam(selectedTeam);

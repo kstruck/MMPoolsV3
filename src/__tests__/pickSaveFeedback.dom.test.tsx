@@ -188,6 +188,16 @@ describe.each([
     expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team KC');
   });
 
+  it('does not confirm a pick that was replaced while the member looked at another entry', async () => {
+    const view = startSave();
+    window.dispatchEvent(new Event('pagehide'));
+    view.rerender(el(5, undefined, false, pool, 2));
+    view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], lastRequestId: 'other-device', picks: { [Object.keys(stored)[0]]: 'BUF' } }));
+    await answer.ok();
+    expect(screen.queryByText(done)).toBeNull();
+    expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team BUF');
+  });
+
   it('is still saving when the member leaves the page and comes back', async () => {
     startSave().unmount();
     render(el());
