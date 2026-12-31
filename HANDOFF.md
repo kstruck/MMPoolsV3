@@ -127,8 +127,10 @@
 >   purpose. They write prize records, and #889 warns that one more run on an
 >   old pool can send its "Final results" email once more. No screen or
 >   schedule calls either one.
-> - #888's optional console steps (web key restriction, `call_quotas` TTL, the
->   seven-day CSP review) were not done. App Check enforcement stays off.
+> - #888's optional console steps: the web key restriction and the
+>   `call_quotas` TTL are **done** (Kevin's report in chat on 2026-12-31; the TTL policy
+>   shows `Serving`). The seven-day CSP review is still open. App Check
+>   enforcement stays off.
 >
 > **🟢 The functions deploy for #902 is done** (`8b210bca`, "the invoice
 > shows the amount checkout charges"; **billing**). It merged at 17:19 UTC,
