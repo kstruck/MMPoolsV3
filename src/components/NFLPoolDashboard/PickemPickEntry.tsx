@@ -131,12 +131,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // otherwise open on another member's sheet, or be overwritten by it. A draft
   // stored before this names no account; it is read until it is submitted.
   const draftKey = `${sharedDraftKey}:u:${user.id}`;
-  const { saving: isSubmitting, begin: beginSave } = usePickSave(draftKey);
-  // The entry on screen when a save ends. Until a NEWER one arrives, the server's
-  // answer is the latest word; after that the entry is (it may have been changed
-  // on another device).
-  const entryRef = useRef(entry);
-  useEffect(() => { entryRef.current = entry; }, [entry]);
+  const { saving: isSubmitting, begin: beginSave } = usePickSave(draftKey, entry);
   const loadOwnDraft = () => loadDraft<PickemDraft>(draftKey) ?? loadDraft<PickemDraft>(sharedDraftKey);
   const clearOwnDraft = () => { clearDraft(draftKey); clearDraft(sharedDraftKey); };
 
@@ -679,7 +674,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const nearLock = earliestKickoff - serverNow() < 10 * 60 * 1000;
 
     // Right before the `try`, so nothing can throw between this and `save.end()`.
-    const save = beginSave();
+    const save = beginSave(payload.requestId);
     try {
       try {
         await dbService.submitNFLPicks(payload);
@@ -697,17 +692,16 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         dirtyRef.current = false;
         setSubmittedAt(serverNow());
         const notCounted = droppedGameIds.length;
-        const current = entryRef.current;
-        // Every save stamps `submittedAt`, so a new stamp means this save, or a
-        // later one from another device, is already in the entry we hold. Then the
-        // sheet shows that entry, and confirms only if these picks are still in it.
-        if (current?.submittedAt !== entry?.submittedAt) {
+        const current = save.entryNow();
+        // Landed: the sheet shows the entry, and confirms only what is still in it.
+        if (save.landed()) {
           const saved = sheetFromEntry(current);
           setPicks(saved.picks);
           setConfidence(saved.confidence);
           setTiebreakerPrediction(saved.tiebreakerPrediction);
           const stillThere = Object.entries(weekPicks).every(([id, team]) => saved.picks[id] === team)
-            && (!confidenceMode || Object.entries(weekWeights).every(([id, w]) => saved.confidence[id] === w));
+            && (!confidenceMode || Object.entries(weekWeights).every(([id, w]) => saved.confidence[id] === w))
+            && (payload.tiebreakerPrediction === undefined || payload.tiebreakerPrediction === saved.tiebreakerPrediction);
           if (stillThere) setConfirmedSheet({ signature: signatureOf(saved), notCounted, entry: null });
         } else {
           setConfirmedSheet({ signature: sheetSignature, notCounted, entry: current });

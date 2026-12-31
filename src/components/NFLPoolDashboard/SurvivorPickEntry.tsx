@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AlertCircle, RotateCcw, Shield, ShieldAlert, Heart, CheckCircle2 } from 'lucide-react';
 import { Button } from '../ui';
 import { dbService } from '../../services/dbService';
@@ -76,12 +76,7 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   // changed the receipt to say that the new, unsaved team was submitted.
   const [receipt, setReceipt] = useState<{ team: string; at: number; entry: unknown } | null>(null);
   const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}`;
-  const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey);
-  // The entry on screen when a save ends. Until a NEWER one arrives, the server's
-  // answer is the latest word; after that the entry is (it may have been changed
-  // on another device).
-  const entryRef = useRef(entry);
-  useEffect(() => { entryRef.current = entry; }, [entry]);
+  const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey, entry);
   const toast = useToast();
 
   const settings = (pool as any).settings || {};
@@ -247,7 +242,8 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
       return;
     }
 
-    const save = beginSave();
+    const requestId = crypto.randomUUID();
+    const save = beginSave(requestId);
     setError(null);
 
     try {
@@ -273,19 +269,17 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
         // Still omitted when blank: the switcher pre-fills a name for an extra
         // entry, and for entry #1 an empty field means "use my player name".
         ...(entryName?.trim() ? { entryName: entryName.trim() } : {}),
-        requestId: crypto.randomUUID()
+        requestId
       });
       // The save bar and the receipt confirm it on this sheet. A toast would sit
       // on top of the bar, so it is only for a member who has moved on.
       if (save.onScreen()) {
-        // Every save stamps `submittedAt`, so a new stamp means this save, or a
-        // later one from another device, is already in the entry we hold. Then the
-        // entry alone decides what is saved, and the sheet already shows it.
-        const landed = entryRef.current?.submittedAt !== entry?.submittedAt;
+        // Landed: the entry alone decides what is saved, and the sheet shows it.
+        const landed = save.landed();
         // Not landed: the member may have looked at another week and come back,
         // which reloads the sheet from the old entry. Show the team just saved.
         if (!landed) setSelectedTeam(selectedTeam);
-        setReceipt({ team: selectedTeam, at: serverNow(), entry: landed ? null : entryRef.current });
+        setReceipt({ team: selectedTeam, at: serverNow(), entry: landed ? null : save.entryNow() });
       } else toast.success(`${savedSheetLabel(pool, week, entryIndex)} Survivor pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Survivor pick:', err);

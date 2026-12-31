@@ -1,47 +1,78 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { holdTab } from '../../../utils/holdTab';
-
-/** One save that is running. Call `end` when it finishes, on success AND on failure. */
-export interface RunningSave {
-  /** Is the sheet that started this save the one on screen now? */
-  onScreen: () => boolean;
-  end: () => void;
-}
 
 /**
  * Which pick sheets are being saved.
  *
- * A save can take 10 seconds, and the week strip and the entry switcher stay
- * usable meanwhile. One component instance shows every week and entry in turn, so
- * a plain "submitting" flag would freeze the Week 6 sheet during a Week 5 save,
- * and the Week 5 result would show as "picks submitted" on Week 6. Each save is
- * therefore tied to the `sheetKey` (pool, week, entry) that started it. When that
- * sheet is no longer on screen, the caller reports the result in a toast.
+ * A save can take 10 seconds, and the week strip, the entry switcher and the rest
+ * of the site stay usable meanwhile. Each save is therefore tied to the `sheetKey`
+ * (pool, week, entry) that started it. A plain "submitting" flag would freeze the
+ * Week 6 sheet during a Week 5 save, and show the Week 5 result on Week 6.
+ *
+ * Module-level: a member who leaves the page and comes back must find the sheet
+ * still saving, not an editable sheet whose first save is about to land.
  */
-export function usePickSave(sheetKey: string): { saving: boolean; begin: () => RunningSave } {
-  // A set, not one key: a member can start a Week 6 save while Week 5 still runs.
-  const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
-  const current = useRef<string | null>(null);
+let running: ReadonlySet<string> = new Set();
+const listeners = new Set<() => void>();
+const setRunning = (next: ReadonlySet<string>) => {
+  running = next;
+  listeners.forEach(notify => notify());
+};
+const subscribe = (notify: () => void) => {
+  listeners.add(notify);
+  return () => { listeners.delete(notify); };
+};
+
+type SavedEntry = { lastRequestId?: string } | null | undefined;
+
+/** One save that is running. Call `end` when it finishes, on success AND on failure. */
+export interface RunningSave<E> {
+  /** Is the sheet that started this save the one on screen now? */
+  onScreen: () => boolean;
+  /** The entry on screen now, which can be newer than the one at the press. */
+  entryNow: () => E;
+  /**
+   * Has an entry that contains this save arrived? The server writes the entry
+   * before it answers, so usually yes. Then the entry decides what is saved: a
+   * later change from another device may already be in it. Matched on the request
+   * id, because `submittedAt` also moves when another WEEK of the entry is saved.
+   */
+  landed: () => boolean;
+  end: () => void;
+}
+
+export function usePickSave<E extends SavedEntry>(sheetKey: string, entry: E): {
+  saving: boolean;
+  begin: (requestId: string) => RunningSave<E>;
+} {
+  const saving = useSyncExternalStore(subscribe, () => running.has(sheetKey));
+
+  const currentKey = useRef<string | null>(null);
   useEffect(() => {
-    current.current = sheetKey;
-    return () => { current.current = null; }; // after an unmount, nothing is on screen
+    currentKey.current = sheetKey;
+    return () => { currentKey.current = null; }; // after an unmount, nothing is on screen
   }, [sheetKey]);
 
-  const begin = useCallback((): RunningSave => {
+  const currentEntry = useRef(entry);
+  const arrived = useRef(new Set<string>());
+  useEffect(() => {
+    currentEntry.current = entry;
+    if (entry?.lastRequestId) arrived.current.add(entry.lastRequestId);
+  }, [entry]);
+
+  const begin = useCallback((requestId: string): RunningSave<E> => {
     const releaseTab = holdTab();
-    setRunning(prev => new Set(prev).add(sheetKey));
+    setRunning(new Set(running).add(sheetKey));
     return {
-      onScreen: () => current.current === sheetKey,
+      onScreen: () => currentKey.current === sheetKey,
+      entryNow: () => currentEntry.current,
+      landed: () => arrived.current.has(requestId),
       end: () => {
         releaseTab();
-        setRunning(prev => {
-          const next = new Set(prev);
-          next.delete(sheetKey);
-          return next;
-        });
+        setRunning(new Set([...running].filter(key => key !== sheetKey)));
       },
     };
   }, [sheetKey]);
 
-  return { saving: running.has(sheetKey), begin };
+  return { saving, begin };
 }

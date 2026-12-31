@@ -165,10 +165,11 @@ describe.each([
 
   it('does not confirm a pick that another device replaced before the answer came', async () => {
     const view = startSave();
-    const has = (t: string, submittedAt: number) => ({ id: 'u1', status: 'ALIVE', usedTeams: [], submittedAt, picks: { [Object.keys(stored)[0]]: t } });
+    const has = (t: string, lastRequestId: string) => ({ id: 'u1', status: 'ALIVE', usedTeams: [], lastRequestId, picks: { [Object.keys(stored)[0]]: t } });
+    const mine = submitNFLPicks.mock.calls[0][0].requestId;
     window.dispatchEvent(new Event('pagehide'));
-    view.rerender(el(5, has('KC', 1)));
-    view.rerender(el(5, has('BUF', 2)));
+    view.rerender(el(5, has('KC', mine)));
+    view.rerender(el(5, has('BUF', 'other-device')));
     await answer.ok();
     expect(screen.queryByText(done)).toBeNull();
     // The sheet shows what the server holds, and KC can be saved again.
@@ -176,6 +177,25 @@ describe.each([
     tap('KC');
     expect(screen.queryByText(done)).toBeNull();
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  });
+
+  it('confirms this save when only ANOTHER save of the entry has arrived', async () => {
+    const view = startSave();
+    window.dispatchEvent(new Event('pagehide'));
+    view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], submittedAt: 9, lastRequestId: 'week-6-save', picks: {} }));
+    await answer.ok();
+    expect(screen.getByText(done)).toBeTruthy();
+    expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toContain('Team KC');
+  });
+
+  it('is still saving when the member leaves the page and comes back', async () => {
+    startSave().unmount();
+    render(el());
+    expect(button('Saving...')).toBeTruthy();
+    expect(document.querySelector('[inert]')).toBeTruthy();
+    await answer.ok();
+    expect(button('Saving...')).toBeNull();
+    expect(toast.success).toHaveBeenCalledTimes(1);
   });
 
   it('still says the save failed when the week locked meanwhile', async () => {
@@ -217,6 +237,25 @@ describe.each([
     expect(tabIsHeld()).toBe(false);
     expect(toast.success).toHaveBeenCalledTimes(1);
   });
+});
+
+it("does not confirm a Pick'em sheet whose tiebreaker another device replaced", async () => {
+  submitNFLPicks.mockReset();
+  let resolve!: () => void;
+  submitNFLPicks.mockImplementation(() => new Promise<void>(r => { resolve = r; }));
+  const pool = { id: 'p1', type: 'NFL_PICKEM', season: '2026', seasonType: 2, settings: { weeklyTiebreaker: 'MNF_COMBINED' } } as unknown as Pool;
+  const el = (entry?: unknown) => <PickemPickEntry pool={pool} user={{ id: 'u2' } as User} week={5} games={GAMES[5]} entry={entry} isWeekLocked={false} />;
+  const view = render(el());
+  fireEvent.click(document.querySelector('button[aria-pressed]')!);
+  fireEvent.click(screen.getByRole('button', { name: 'Submit Weekly Picks' }));
+  const sent = submitNFLPicks.mock.calls[0][0];
+  expect(sent.tiebreakerPrediction).toBe(40);
+  view.rerender(el({ picks: sent.picks, weeklyTiebreakers: { 5: 40 }, lastRequestId: sent.requestId }));
+  view.rerender(el({ picks: sent.picks, weeklyTiebreakers: { 5: 51 }, lastRequestId: 'other-device' }));
+  await act(async () => { resolve(); });
+  expect(screen.queryByText('Week 5 picks submitted!')).toBeNull();
+  expect(screen.getByDisplayValue('51')).toBeTruthy();
+  cleanup();
 });
 
 it('holdTab counts: one finished save does not release another', () => {
