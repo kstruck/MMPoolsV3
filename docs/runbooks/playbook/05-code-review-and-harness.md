@@ -71,13 +71,17 @@ Procedure (PowerShell):
 
    You see the main checkout and each worktree with its branch. If another session can be active on the main checkout, ask the owner before you work there.
 
-2. Make the worktree with a new branch. The skill `mmp-build-and-env` §6 gives this form:
+2. Fetch, then make the worktree with a new branch that starts at `origin/main`:
 
    ```powershell
-   git -C D:\march-melee-pools worktree add D:\mmp-<topic> -b feat/<topic>
+   git -C D:\march-melee-pools fetch origin
    ```
 
-   You see `Preparing worktree (new branch 'feat/<topic>')`. If git says the branch exists, choose a new branch name. Do not use `-B`.
+   ```powershell
+   git -C D:\march-melee-pools worktree add D:\mmp-<topic> -b feat/<topic> origin/main
+   ```
+
+   You see `Preparing worktree (new branch 'feat/<topic>')`. The last word, `origin/main`, is needed: without it the branch starts at whatever the main checkout has checked out, which can be old or can hold another session's commits. The skill `mmp-build-and-env` §6 gives the form without it. The branch now exists, so skip the `git checkout -b` step in 1.5; that step is for a worktree that some other tool made. If git says the branch exists, choose a new branch name. Do not use `-B`.
    Note: Claude Code makes its own worktrees under `D:\march-melee-pools\.claude\worktrees\<name>`. The command that makes them is NOT RECORDED in the repo.
 
 3. Do not use one worktree for a series of unrelated branches. Reason: `git checkout` changes line endings only in files it rewrites. On 2026-08-28 a reused worktree kept CRLF in `functions/src/stripe.ts` (1871 carriage returns) and three tests in `tests/addon-purchase.test.ts` failed there while the same commit was green elsewhere.

@@ -197,6 +197,13 @@ skip the install, the build before the deploy fails with
 if (git status --porcelain -- functions shared) { throw "functions/ or shared/ is dirty - deploy packages the WORKING TREE, not the commit." }
 ```
 
+```powershell
+if (Get-ChildItem functions -Recurse -Filter *service-account*.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch 'node_modules' }) { throw "A service-account key file is under functions/. git ignores it, a deploy does not. Move it out of the checkout first." }
+```
+
+You see: no output. `git status` cannot see a key file, because
+`.gitignore` hides it, so this check is separate (audit finding F37).
+
 You see: no output.
 
 If it throws: there are uncommitted changes below `functions/` or `shared/`.
@@ -812,6 +819,13 @@ The procedure:
    if (git status --porcelain -- functions shared) { throw "functions/ or shared/ is dirty - deploy packages the WORKING TREE, not the commit." }
    ```
 
+   ```powershell
+   if (Get-ChildItem functions -Recurse -Filter *service-account*.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch 'node_modules' }) { throw "A service-account key file is under functions/. git ignores it, a deploy does not. Move it out of the checkout first." }
+   ```
+
+   You see: no output. `git status` cannot see a key file, because
+   `.gitignore` hides it, so this check is separate (audit finding F37).
+
 6. Build.
 
    ```powershell
@@ -1386,15 +1400,22 @@ Never pass `--database="(default)"` to `firestore import` or to
    ```
 
    You see: `"complete": true`, `"passwordUsersMissingHash": 0`,
-   `"unsupportedMfaFactors": 0` and a `users` count. If
-   `passwordUsersMissingHash` is not 0, do not restore from that file.
+   `"unsupportedMfaFactors": 0`, a `users` count and a `usersObject` name. Write
+   down the `users` number and the `usersObject` name.
+   If `complete` is not `true`, or `passwordUsersMissingHash` is not 0, do
+   not restore from that file. If `unsupportedMfaFactors` is not 0, STOP
+   too: those members had a second sign-in factor that the export cannot
+   hold, and a restore gives their accounts back without it
+   (`functions/src/authBackup.ts`, the incomplete-backup reasons). Choose
+   another backup, or get the owner's written decision before you go on.
 3. On your machine, in `D:\march-melee-pools`:
 
    ```powershell
    $AUTH_RESTORE = Join-Path $env:TEMP "auth-restore.json"
    ```
 
-   Download the object in the browser from
+   Download the object whose name is the manifest's `usersObject`, and no
+   other, in the browser from
    `https://console.cloud.google.com/storage/browser/mmpools-auth-backups/auth?project=gridiron-gamble-uzuqo`
    and move it to the path that `$AUTH_RESTORE` holds. This file holds each
    member's email and password hash.
@@ -1404,7 +1425,9 @@ Never pass `--database="(default)"` to `firestore import` or to
    (Get-Content $AUTH_RESTORE -Raw | ConvertFrom-Json).users.Count
    ```
 
-   You see: the manifest's `users` number. If it is 0 or an error, stop.
+   You see: exactly the manifest's `users` number. If it is any other number,
+   0 or an error, STOP. A different number means the wrong file or a damaged
+   download; an import of it would restore only part of the accounts.
 5. Import, with the four hash parameters from the password manager:
 
    ```powershell
