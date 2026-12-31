@@ -153,6 +153,11 @@ describe('GA4 conversion boundaries', () => {
         expect(JSON.stringify(events())).not.toMatch(/private|session_id|cs_live_/);
         expect(events().slice(2).map(e => e[1])).toEqual(['pool_created', 'sign_up']);
     });
+    it('keeps the picks of a pick link out of the page view', () => {
+        vi.stubGlobal('location', new URL('https://www.marchmeleepools.com/pool/p1?tab=picks&week=15&fill=401873124.SF.16'));
+        startAnalytics();
+        expect(events()[1]).toEqual(['config', GA_ID, { page_location: 'https://www.marchmeleepools.com/pool/p1?tab=picks&week=15' }]);
+    });
     it('counts each guide interaction once without sending inputs', () => {
         vi.stubGlobal('location', new URL('https://www.marchmeleepools.com/football-squares-generator/'));
         const script = vi.spyOn(document.head, 'append').mockImplementation(() => {});

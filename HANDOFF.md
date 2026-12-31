@@ -191,6 +191,47 @@
 >
 > Greptile reviewed none of these; it is paused with no credits.
 
+> ## 🟢 2026-12-14 — **CATCH-UP: EVERYTHING MERGED 2026-12-09 → 2026-12-14 IS LISTED HERE. FUNCTIONS, RULES AND `www` ARE DEPLOYED BY KEVIN'S REPORT, EXCEPT #851, #853 AND #876: NO DEPLOY OF THOSE THREE IS CONFIRMED HERE.**
+>
+> The next box down (2026-12-13) also records #857, #859, #864, #869, #870 and
+> #875. Merge state is read from `git log origin/main` on 2026-12-14. Deploy
+> state is **Kevin's report in chat, 2026-12-14**: "merged and deployed" for
+> the rules fix and for the three AI fixes, and "the frontend is deployed too"
+> for `www`. Nothing was measured against production from the session that
+> wrote this, which cannot reach Firebase or `www`.
+>
+> | PR | What | Ships as | Deploy state |
+> |---|---|---|---|
+> | #844 | `firestore.rules`: a user cannot set entitlement fields on their own `users/{uid}` at create (payment bypass) | rules | **deployed — Kevin's report** |
+> | #863, #871, #873 | AI Commissioner: knows when a pool locks; gets the current week's games and real lock times; keeps the current NFL week until its last game is FINAL | functions (#863 also `src/`) | functions **deployed — Kevin's report**; `www` too |
+> | #858 | A pool save never hands `undefined` to `updateDoc()` | `www` | merged 2026-12-10, before the #860 and #861 redeploys the box below records; inferred live from that, not measured |
+> | #859 | Removes the Pool Theme picker, which changed nothing | `www` | **deployed — Kevin's report** |
+> | #862, #865, #867, #869 | Football Squares pilot route, the Squares guide, shared navigation and footer on both Squares pages, the printable squares sheet | `www` | **deployed — Kevin's report** |
+> | #864, #866, #872 | Melee Kit cleanup (the "cleanup PR" the 2026-12-13 box below calls not merged — it merged as #864), the full homepage footer, honest footer link targets | `www` | **deployed — Kevin's report** |
+> | #874 | Squares create wizard counts the charity share in the payout total | `www` | **deployed — Kevin's report** |
+> | #851, #853 | Aikido first-scan findings (dependencies, `joinPreview` SSRF, gitleaks pin); the `www` container runs as the non-root nginx user | functions and the `www` image | not recorded |
+> | #876 | P03: a preview page for the custom football squares generator (`/football-squares-generator/preview/`) | `www` | **not confirmed** — it merged 2026-12-14T05:55Z, after Kevin's deploy report |
+> | #830, #789, #854 | qodo is cancelled and Greptile is the trial second reviewer (§2b); the docs skill's status-marker roster and its test; the dead qodo procedure removed from `mmp-qodo-cycle`. All three merged 2026-12-10 UTC | docs, skills and tests | nothing to deploy |
+> | #749, #870, #875, #857 | The `mmp-pool-admin` skill; private P03–P26 reviews; codex on the Windows box runs `gpt-5.6-terra`; the `AGENTS.md` restructure (box below) | docs only | nothing to deploy |
+>
+> **To re-measure `www` instead of relying on the report:** the live site
+> serves `/printable-football-squares/` (added by #869) only after a Coolify
+> rebuild that includes #869. That route proves nothing about #876, which
+> merged later, or about #879, which published the generator at
+> `/football-squares-generator/` after this table ends. Check that second
+> address for those two.
+>
+> ⚠️ **HTTP 200 proves nothing at either address.** `nginx.conf` sends an
+> unknown path to `/index.html` (`try_files $uri $uri/ /index.html`), so a
+> build from before these pages still answers 200 with the app shell. Read the
+> page instead: `/printable-football-squares/` must show the heading "Print a
+> blank 100-square football sheet", and `/football-squares-generator/` must
+> show "Make a custom football squares grid".
+>
+> **No second reviewer saw any pull request in this table.** Greptile was
+> paused with no credits at the time; it reviews again since 2026-12-25
+> (`AGENTS.md` §2b).
+
 > ## 🟢 2026-12-13 — **FIVE OPEN PRs MERGED, `www` REDEPLOYED. #856 IS PARKED UNTIL AFTER THE SUPER BOWL. NO FUNCTIONS OR RULES DEPLOY.**
 >
 > Six pull requests were open and behind `main`. Kevin merged five of them on

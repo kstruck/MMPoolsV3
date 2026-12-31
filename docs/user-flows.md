@@ -33,20 +33,28 @@ Super Bowl.
 
 ## March Madness bracket (`BRACKET`)
 
-`tests/e2e/create-pool.spec.ts` creates a bracket pool and stops there. Every
-other row is open.
+`tests/e2e/bracket-pool.spec.ts` plays one pool from the wizard to the last
+game. The commissioner in that test is a super admin. An ordinary commissioner
+cannot do it today: see the bugs below the table.
 
 | Who | Flow | Where | Browser test |
 |---|---|---|---|
 | Commissioner | Create the pool | `/create/bracket` | yes |
-| Commissioner | Publish the draft | Pool page | **no** |
-| Player | Join, with and without a password | `/join/:poolId` | **no** |
-| Player | Start an entry, fill all 63 games, save a draft | Bracket builder | **no** |
-| Player | Is stopped when the bracket is not complete | Bracket builder | **no** |
-| Player | Submits, opens it again, changes it | Bracket builder | **no** |
-| Player | Does the same on a phone | Bracket builder | **no** |
-| Everyone | Cannot see another player's bracket before the lock | Pool page | **no** |
-| Commissioner | Marks an entry paid | Payments | **no** |
-| Commissioner | Locks the pool | Pool page | **no** |
-| Everyone | Results arrive; scores, ranks and "points left" change | Standings | **no** |
-| Commissioner | Pool completes; winners and prizes are right | Pool page | **no** |
+| Commissioner | Set the entry limit and a password, then publish the draft | Settings tab | yes |
+| Player | Join, with the wrong and the right password | Pool page | yes |
+| Player | Start an entry, fill all 63 games, save a draft | Bracket builder | yes |
+| Player | Is stopped when a pick or the tiebreaker is missing | Bracket builder | yes |
+| Player | Submits | Bracket builder | yes |
+| Player | Opens it again and changes it | Pool page | **known bug** |
+| Player | Fills and submits on a phone | Bracket builder | yes |
+| Everyone | Cannot see another player's bracket before the lock | Pool page | yes |
+| Commissioner | Marks an entry paid | Payment Ledger tab | super admin: yes; others: **known bug** |
+| Commissioner | Locks the pool; a late change is refused | Settings tab | yes |
+| Everyone | Results arrive; scores, ranks and "most possible" change | Standings | yes |
+| Everyone | The tiebreaker picks the champion | Standings | yes |
+| Super admin | Prizes go to paid brackets only | No screen has a button for this | the function only |
+| Commissioner | The pool closes when the season ends | Pool page | **no** |
+
+The same file has seven tests for known bugs. Each one says what should happen
+and is marked as "expected to fail". When a bug is fixed, its test reports
+"expected to fail, but passed": delete its `test.fail()` line in that PR.
