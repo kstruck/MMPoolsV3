@@ -37,6 +37,15 @@ describe('FormatExamples (homepage pool cards)', () => {
         expect(screen.getByTestId('format-card-playoff').textContent).toMatch(/coming soon/i);
     });
 
+    it('once the playoffs have started, the card and its example say closed, not coming soon', () => {
+        setup({ playoffOpen: false, playoffsStarted: true });
+        const card = screen.getByTestId('format-card-playoff');
+        expect(card.textContent).toContain('Closed');
+        fireEvent.click(card);
+        expect(screen.getByRole('dialog').textContent).toContain('New pools are closed for this season.');
+        expect(document.body.textContent).not.toMatch(/coming soon/i);
+    });
+
     it('with squares closed, the card says Coming soon and is not Featured', () => {
         setup({ squaresOpen: false });
         const card = screen.getByTestId('format-card-squares');

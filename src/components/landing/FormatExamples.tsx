@@ -29,6 +29,8 @@ export interface FormatExamplesProps {
     squaresOpen: boolean;
     propsOpen: boolean;
     playoffOpen: boolean;
+    /** The season's playoffs have begun: closed for good, not "coming soon". */
+    playoffsStarted?: boolean;
     /** Start a squares pool. Left out when this visitor cannot. */
     onHostSquares?: () => void;
     /** Open the pool-type chooser. Left out when this visitor cannot create. */
@@ -180,7 +182,7 @@ const PlayoffExample: React.FC = () => (
 );
 
 export const FormatExamples: React.FC<FormatExamplesProps> = ({
-    squaresOpen, propsOpen, playoffOpen, onHostSquares, onCreatePool, onBrowse, openFormat, onOpenFormatChange,
+    squaresOpen, propsOpen, playoffOpen, playoffsStarted = false, onHostSquares, onCreatePool, onBrowse, openFormat, onOpenFormatChange,
 }) => {
     const [localOpen, setLocalOpen] = useState<FormatId | null>(null);
     const controlled = openFormat !== undefined;
@@ -191,6 +193,7 @@ export const FormatExamples: React.FC<FormatExamplesProps> = ({
     };
 
     const isOpenFor: Record<FormatId, boolean> = { squares: squaresOpen, props: propsOpen, playoff: playoffOpen };
+    const isOver = (id: FormatId) => id === 'playoff' && playoffsStarted;
     const current = FORMATS.find((f) => f.id === open);
 
     return (
@@ -209,7 +212,7 @@ export const FormatExamples: React.FC<FormatExamplesProps> = ({
                                 {ICONS[f.id]}
                             </svg>
                             {!isOpenFor[f.id] ? (
-                                <span className={cn(tagCls, 'bg-cream text-muted')}>Coming soon</span>
+                                <span className={cn(tagCls, 'bg-cream text-muted')}>{isOver(f.id) ? 'Closed' : 'Coming soon'}</span>
                             ) : f.id === 'squares' ? (
                                 <span className={cn(tagCls, 'bg-[#ffe1cc] text-navy-900')}>Featured</span>
                             ) : null}
@@ -249,7 +252,9 @@ export const FormatExamples: React.FC<FormatExamplesProps> = ({
                         {!isOpenFor[current.id] ? (
                             <>
                                 <p className="mb-4 font-body font-bold text-[color:var(--text)]">
-                                    {current.name} is coming soon. It is not open for new pools yet.
+                                    {isOver(current.id)
+                                        ? 'The playoffs have started. New pools are closed for this season.'
+                                        : `${current.name} is coming soon. It is not open for new pools yet.`}
                                 </p>
                                 <button type="button" onClick={() => { setOpen(null); onBrowse(); }} className={hostBtn}>
                                     Browse public pools <ArrowRight size={18} aria-hidden="true" />

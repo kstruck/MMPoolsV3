@@ -11,6 +11,7 @@ import { CURRENT_SEASON } from './currentSeason';
 import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
 import { isSuperAdmin } from '../../../utils/auth';
+import { PoolTypeGate } from '../../PoolTypeGate';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
 import { playoffWizardSchema, toLocalInputValue } from './playoffLock';
@@ -93,16 +94,14 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
-  // One launch: its schema, and a create that tells the schema the pool exists.
+  // One launch makes ONE pool. LaunchStep forgets the pool it made when the
+  // commissioner goes Back and returns to it, so the id is kept here: a retry
+  // gets the same pool, and only that retry skips the schema's time rules.
   const [launch] = useState(() => {
-    let created = false;
+    let poolId: string | null = null;
     return {
-      schema: playoffWizardSchema({ poolCreated: () => created, mayCreateAfterKickoff: isSuperAdmin(user) }),
-      createPool: async (values: Record<string, unknown>) => {
-        const poolId = await createPlayoffPool(values);
-        created = true;
-        return poolId;
-      },
+      schema: playoffWizardSchema({ poolCreated: () => poolId !== null, mayCreateAfterKickoff: isSuperAdmin(user) }),
+      createPool: async (values: Record<string, unknown>) => (poolId ??= await createPlayoffPool(values)),
     };
   });
   const steps: WizardStepDef[] = useMemo(() => [
@@ -126,7 +125,10 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
     },
   ], [user, onComplete, launch]);
 
+  // The off switch that needs no deploy (`system/config.poolTypeFlags`), as in
+  // CreateSquaresPool: without it the server refuses only at the last step.
   return (
+    <PoolTypeGate type="NFL_PLAYOFFS">
     <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
         <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Playoff Challenge pool</h1>
@@ -140,10 +142,11 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
         submitLabel="Launch pool"
         onSubmit={async (values) => {
           // Fallback only — LaunchStep owns the create → launch flow (see Bracket).
-          onComplete(await createPlayoffPool(values));
+          onComplete(await launch.createPool(values));
         }}
         onCancel={onCancel}
       />
     </div>
+    </PoolTypeGate>
   );
 }

@@ -70,6 +70,12 @@ describe('every playoff creation entry point consults the playoff gate', () => {
     expect(read('src/App.tsx')).not.toContain('usePlayoffsStarted');
   });
 
+  it('the wizard stops at the no-deploy switch before its first step', () => {
+    const wizard = read('src/components/wizard/create/CreatePlayoffPool.tsx');
+    expect(wizard).toContain('<PoolTypeGate type="NFL_PLAYOFFS">');
+    expect(wizard).toContain('</PoolTypeGate>');
+  });
+
   it('the card no longer carries a fixed opening date or a feature the pool does not have', () => {
     const sel = read('src/components/CreatePoolSelection.tsx');
     expect(sel).not.toContain('Opens December');

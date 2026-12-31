@@ -50,7 +50,7 @@ describe('the front door does not contradict the flip', () => {
         expect(landing).toContain('squaresOpen={squaresOpen}');
         const cards = read('src/components/landing/FormatExamples.tsx');
         expect(cards).toContain('const isOpenFor: Record<FormatId, boolean> = { squares: squaresOpen, props: propsOpen, playoff: playoffOpen };');
-        expect(cards).toMatch(/\{!isOpenFor\[f\.id\] \? \(\s*<span[^>]*>Coming soon<\/span>/);
+        expect(cards).toMatch(/\{!isOpenFor\[f\.id\] \? \(\s*<span[^>]*>\{isOver\(f\.id\) \? 'Closed' : 'Coming soon'\}<\/span>/);
         expect(landing).toContain('const squaresOpen = POOL_CREATION_ENABLED && SQUARES_CREATION_OPEN && poolTypeFlags.SQUARES !== false;');
     });
 

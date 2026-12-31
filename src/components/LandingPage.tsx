@@ -180,6 +180,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ user, isManager, onLog
             squaresOpen={squaresOpen}
             propsOpen={propsOpen}
             playoffOpen={playoffOpen}
+            playoffsStarted={playoffsStarted}
             onHostSquares={canCreateSquares ? onCreateSquaresPool : undefined}
             onCreatePool={canCreate ? onCreatePool : undefined}
             onBrowse={onBrowse}
