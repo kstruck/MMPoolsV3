@@ -75,7 +75,7 @@ export const BRACKET_TOPICS: readonly HelpTopic[] = [
     short: 'Which year’s tournament the pool follows. It is set here and there is no control to change it afterwards.',
     long: [
       'This and the tournament you choose next decide which bracket everyone fills in and which results the pool is scored against.',
-      'The box starts on 2026.',
+      'The box starts on the year of the next tournament: this year until the end of April, then next year.',
       'There is no control anywhere to change it once the pool exists, so check it before you create the pool.',
     ].join('\n\n'),
     poolTypes: BRACKET,

@@ -160,6 +160,7 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({
                 <Header user={user} onOpenAuth={onOpenAuth} onLogout={onLogout} onCreatePool={onCreatePool} />
                 <div className="flex-grow">
                     <BracketPoolDashboard
+                        key={currentPool.id}
                         pool={currentPool as BracketPool}
                         user={user}
                         onBack={() => navigate('/participant')}

@@ -653,6 +653,14 @@ service cloud.firestore {
           .hasAny(['propCardCount', 'propTiebreakerActual']);
       }
 
+      // `entryCount` on a BRACKET pool is counted by the server (bracketEntries.ts).
+      // The paid-entry ceiling reads it, and before the lock the page shows the
+      // pot from it, so a manager may not write it.
+      function bracketEntryCountUnchanged() {
+        return resource.data.get('type', '') != 'BRACKET'
+          || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['entryCount']);
+      }
+
       function propsServerFieldsUnchanged() {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
         let isProps = resource.data.get('type', '') == 'PROPS'
@@ -747,7 +755,7 @@ service cloud.firestore {
       // settings protection — `nflSettingsWriteBlocked()` included — is inside
       // the manager branch and is short-circuited by `isSuperAdmin()`.
       allow update: if request.auth != null && callableOnlySettingsUnchanged() && poolPasswordNotWritten() && propsCountersUnchanged() && publicWaitlistOnlyShrinks() && (
-        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && poolTextFieldsValid() && poolIsEditable())
+        (isPoolManager() && protectedFieldsUnchanged() && nflSettingsWriteBlocked() && nflLifecycleWriteBlocked() && nflSeasonTypeWriteBlocked() && seasonNotForgedSim() && squaresServerFieldsUnchanged() && playoffServerFieldsUnchanged() && propsServerFieldsUnchanged() && bracketEntryCountUnchanged() && poolTextFieldsValid() && poolIsEditable())
         || isSuperAdmin()
       );
                     
@@ -1070,11 +1078,28 @@ service cloud.firestore {
       //   entries open up only when the pool is FINAL/COMPLETED.
       // - Single-lock types (bracket/playoff): post-lock full reveal is by design — the
       //   coarse locked/live gate stays.
+      //
+      // BRACKET (PLAN-BRACKET-LAUNCH-BUGS): members, the owner and the manager read
+      // every entry at LOCKED, LIVE and COMPLETED, and at nothing else. Those are the
+      // three statuses at which bracketEntries.ts refuses every save, and a manager
+      // cannot leave them (`poolIsEditable`). `isLocked` and FINAL are NOT enough: a
+      // manager may write both on an OPEN pool from a browser, so either one would
+      // show every bracket while picks can still change. Before the lock the
+      // commissioner's list comes from the `getBracketRoster` callable, without picks.
+      function bracketRevealedTo(pool) {
+        return pool.get('type', '') == 'BRACKET'
+          && pool.status in ['LOCKED', 'LIVE', 'COMPLETED']
+          && (request.auth.uid == pool.get('ownerId', '')
+              || request.auth.uid == pool.get('managerUid', '')
+              || request.auth.uid in pool.get('participantIds', []));
+      }
       match /entries/{entryId} {
         allow read: if request.auth != null && (
           request.auth.uid == resource.data.ownerUid ||
           isSuperAdmin() ||
+          bracketRevealedTo(get(/databases/$(database)/documents/pools/$(poolId)).data) ||
           (
+            get(/databases/$(database)/documents/pools/$(poolId)).data.get('type', '') != 'BRACKET' &&
             request.auth.uid in get(/databases/$(database)/documents/pools/$(poolId)).data.participantIds &&
             (
               get(/databases/$(database)/documents/pools/$(poolId)).data.type in ['NFL_PICKEM', 'NFL_SURVIVOR', 'NFL_MARGIN']

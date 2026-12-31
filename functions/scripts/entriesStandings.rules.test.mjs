@@ -16,7 +16,8 @@
  *   - a SUPER_ADMIN still reads every entry (Kevin's ruling: superadmin only)
  *   - members read /standings/current; non-participants and guests cannot
  * Verifies (NFL pool, FINAL): a member CAN read another member's entry
- * Verifies (BRACKET pool, LOCKED): coarse post-lock read unchanged (reveal by design)
+ * Verifies (BRACKET pool): nobody but the owner of an entry and a super admin reads it
+ *   while picks can still change; members, the owner and the manager read all after the lock
  */
 import { readFileSync } from 'node:fs';
 import {
@@ -24,7 +25,7 @@ import {
     assertFails,
     assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 const PROJECT_ID = 'gridiron-gamble-uzuqo';
 
@@ -105,6 +106,46 @@ await assertSucceeds(getDoc(doc(alice, 'pools', 'nfl2', 'entries', BOB)));
 // --- BRACKET LOCKED: coarse participant read unchanged ---
 await assertSucceeds(getDoc(doc(alice, 'pools', 'br1', 'entries', 'bobEntry')));
 await assertFails(getDoc(doc(outsider, 'pools', 'br1', 'entries', 'bobEntry')));
+
+// --- BRACKET: who sees whose bracket, by status (PLAN-BRACKET-LAUNCH-BUGS) ---
+// The queries are the two that the pool page makes.
+const everyEntry = (db, pool) => query(collection(db, 'pools', pool, 'entries'), orderBy('score', 'desc'));
+const ownEntries = (db, pool, uid) => query(collection(db, 'pools', pool, 'entries'), where('ownerUid', '==', uid));
+const BRACKET_STATES = [
+    ['OPEN', {}, false],
+    // A manager can write both of these from a browser while picks can still change.
+    ['OPEN', { isLocked: true }, false],
+    ['FINAL', { isLocked: true }, false],
+    ['LOCKED', {}, true],
+    ['LIVE', {}, true],
+    ['COMPLETED', {}, true],
+];
+for (const [i, [status, extra, revealed]] of BRACKET_STATES.entries()) {
+    const id = `br-state-${i}`;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await setDoc(doc(db, 'pools', id), {
+            type: 'BRACKET', status, ownerId: OWNER, managerUid: MANAGER, participantIds: [ALICE, BOB], ...extra,
+        });
+        await setDoc(doc(db, 'pools', id, 'entries', 'aliceEntry'), { ownerUid: ALICE, score: 1, picks: { s: 'DUKE' } });
+        await setDoc(doc(db, 'pools', id, 'entries', 'bobEntry'), { ownerUid: BOB, score: 2, picks: { s: 'UNC' } });
+    });
+    const expected = revealed ? assertSucceeds : assertFails;
+    for (const reader of [alice, owner, manager]) {
+        await expected(getDoc(doc(reader, 'pools', id, 'entries', 'bobEntry')));
+        await expected(getDocs(everyEntry(reader, id)));
+    }
+    await assertSucceeds(getDocs(ownEntries(alice, id, ALICE)));
+    await assertSucceeds(getDocs(everyEntry(superadmin, id)));
+    await assertFails(getDoc(doc(outsider, 'pools', id, 'entries', 'bobEntry')));
+    await assertFails(getDocs(everyEntry(outsider, id)));
+    await assertFails(getDocs(everyEntry(guest, id)));
+}
+
+// --- BRACKET: only the server counts entries (the paid ceiling and the pot read it) ---
+await assertFails(updateDoc(doc(owner, 'pools', 'br-state-0'), { entryCount: 999 }));
+await assertFails(updateDoc(doc(manager, 'pools', 'br-state-0'), { entryCount: 999 }));
+await assertSucceeds(updateDoc(doc(owner, 'pools', 'br-state-0'), { status: 'OPEN', lockAt: 4102444800000 }));
 
 await env.cleanup();
 console.log('entriesStandings.rules.test.mjs: ALL ASSERTIONS PASSED');
