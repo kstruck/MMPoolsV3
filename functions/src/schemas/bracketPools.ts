@@ -41,3 +41,6 @@ export const joinBracketPoolSchema = z.strictObject({
     poolId,
     password: nullish(z.string().max(200)),
 });
+
+/** getBracketRoster — { poolId }. */
+export const getBracketRosterSchema = z.strictObject({ poolId });

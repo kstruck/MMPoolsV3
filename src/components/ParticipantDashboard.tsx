@@ -344,8 +344,8 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
             for (const pool of myPools) {
                 if (pool.type === 'BRACKET') {
                     try {
-                        const entries = await dbService.getBracketEntries(pool.id);
-                        newCounts[pool.id] = entries.filter((e: any) => e.ownerUid === user.id).length;
+                        const entries = await dbService.getBracketEntries(pool.id, user.id);
+                        newCounts[pool.id] = entries.length;
                     } catch {
                         logger.error('Failed to fetch bracket entries for pool', pool.id);
                     }

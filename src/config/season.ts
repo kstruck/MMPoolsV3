@@ -160,3 +160,7 @@ export function milestoneLabel(ms: number): string {
     month: 'short', day: 'numeric', timeZone: SEASON_TIMEZONE,
   }).format(new Date(ms));
 }
+
+/** The year of the next college tournament: this year's until the end of April, then next year's. */
+export const nextTournamentYear = (now: Date): number =>
+    now.getMonth() < 4 ? now.getFullYear() : now.getFullYear() + 1;
