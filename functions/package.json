@@ -15,7 +15,7 @@
   "engines": {
     "node": "22"
   },
-  "main": "lib/index.js",
+  "main": "lib/entry.js",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@sentry/node": "^10.66.0",

@@ -261,7 +261,7 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
       // Inside the `try`: a browser without `randomUUID` must get the error, not silence.
       const requestId = crypto.randomUUID();
       save = beginSave(requestId);
-      await dbService.submitNFLPicks({
+      await save.stored(dbService.submitNFLPicks({
         poolId: pool.id,
         week,
         picks: {
@@ -284,7 +284,7 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
         // entry, and for entry #1 an empty field means "use my player name".
         ...(entryName?.trim() ? { entryName: entryName.trim() } : {}),
         requestId
-      });
+      }));
       // The save bar and the receipt confirm it on this sheet. A toast would sit
       // on top of the bar, so it is only for a member who has moved on.
       if (save.onScreen()) {

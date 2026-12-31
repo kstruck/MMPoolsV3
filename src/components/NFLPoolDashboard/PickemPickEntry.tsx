@@ -694,13 +694,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const save = beginSave(payload.requestId);
     try {
       try {
-        await dbService.submitNFLPicks(payload);
+        await save.stored(dbService.submitNFLPicks(payload));
       } catch (firstErr: any) {
         const retryable = nearLock && !isLockError(firstErr) && !String(firstErr?.code ?? '').includes('invalid-argument');
         if (!retryable) throw firstErr;
         logger.warn('Submit failed near lock — retrying once', firstErr);
         await new Promise(resolve => setTimeout(resolve, 2000));
-        await dbService.submitNFLPicks(payload);
+        await save.stored(dbService.submitNFLPicks(payload));
       }
       clearOwnDraft();
       if (save.onScreen()) {

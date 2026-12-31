@@ -35,6 +35,9 @@ const game = (id: string, week: number, away: string, home: string) => ({
 }) as unknown as NFLGame;
 const GAMES: Record<number, NFLGame[]> = { 5: [game('g1', 5, 'KC', 'BUF')], 6: [game('g2', 6, 'DAL', 'PHI')] };
 
+// jsdom has no layout. A failed Pick'em save scrolls to its message after 50 ms.
+Element.prototype.scrollIntoView = () => {};
+
 /** True when the browser would ask "Leave site?". */
 const tabIsHeld = () => {
   const e = new Event('beforeunload', { cancelable: true });
@@ -113,6 +116,22 @@ describe.each([
     expect(button('Saving...')).toBeTruthy();
     await answer.ok();
     expect(screen.getByText(done)).toBeTruthy();
+  });
+
+  it('confirms when the stored pick arrives, without waiting for the answer', async () => {
+    const view = startSave();
+    const requestId = submitNFLPicks.mock.calls[0][0].requestId;
+    // Another save of this entry (another week) is not this one.
+    await act(async () => { view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], picks: {}, lastRequestId: 'other' })); });
+    expect(button('Saving...')).toBeTruthy();
+    await act(async () => { view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], picks: stored, lastRequestId: requestId })); });
+    expect(screen.getByText(done)).toBeTruthy();
+    expect(button('Saving...')).toBeNull();
+    expect(tabIsHeld()).toBe(false);
+    // A connection lost after that does not make the pick unsaved.
+    await answer.fail();
+    expect(screen.getByText(done)).toBeTruthy();
+    expect(screen.queryByText('Not saved')).toBeNull();
   });
 
   it('drops the confirmation as soon as the sheet shows another pick', async () => {

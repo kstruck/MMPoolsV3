@@ -38,6 +38,14 @@ export interface RunningSave<E> {
    * id, because `submittedAt` also moves when another WEEK of the entry is saved.
    */
   landed: () => boolean;
+  /**
+   * Resolves as soon as the save is known to be stored: when the entry that
+   * contains it arrives, or when the server answers, whichever is first. After it
+   * stores the picks the server still recounts every pool's picks and prepares the
+   * email (over a second), and the member need not wait for that.
+   * Rejects when the server refuses the save.
+   */
+  stored: (answer: Promise<unknown>) => Promise<void>;
   end: () => void;
 }
 
@@ -55,19 +63,27 @@ export function usePickSave<E extends SavedEntry>(sheetKey: string, entry: E): {
 
   const currentEntry = useRef(entry);
   const arrived = useRef(new Set<string>());
+  const onArrival = useRef(new Map<string, () => void>());
   useEffect(() => {
     currentEntry.current = entry;
-    if (entry?.lastRequestId) arrived.current.add(entry.lastRequestId);
+    if (entry?.lastRequestId) {
+      arrived.current.add(entry.lastRequestId);
+      onArrival.current.get(entry.lastRequestId)?.();
+    }
   }, [entry]);
 
   const begin = useCallback((requestId: string): RunningSave<E> => {
     const releaseTab = holdTab();
     setRunning(new Set(running).add(sheetKey));
+    const arrival = new Promise<void>(resolve => { onArrival.current.set(requestId, resolve); });
     return {
       onScreen: () => currentKey.current === sheetKey,
       entryNow: () => currentEntry.current,
       landed: () => arrived.current.has(requestId),
+      // `race` also handles a refusal that comes after the arrival.
+      stored: answer => Promise.race([arrival, answer.then(() => undefined)]),
       end: () => {
+        onArrival.current.delete(requestId);
         releaseTab();
         setRunning(new Set([...running].filter(key => key !== sheetKey)));
       },
