@@ -34,12 +34,6 @@ interface PickemDraft {
   tiebreakerPrediction: number;
 }
 
-/** Same picks, weights and tiebreaker, whatever order the keys came in. */
-const sameSheet = (a: PickemDraft, b: PickemDraft): boolean => {
-  const flat = (d: PickemDraft) => JSON.stringify([Object.entries(d.picks).sort(), Object.entries(d.confidence).sort(), d.tiebreakerPrediction]);
-  return flat(a) === flat(b);
-};
-
 interface PickemPickEntryProps {
   pool: Pool;
   user: User;
@@ -228,13 +222,14 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // member never picked forfeits the top value (PLAN-CONFIDENCE-PER-GAME-LOCK
   // D2; `confidenceSlateFor` is shared with the server's validator). On a
   // weekly pool, or before anything locks, this is the old `[17 − N .. 16]`.
+  const slateWith = (locked: (g: NFLGame) => boolean) => confidenceSlateFor(
+    games,
+    (entry?.picks ?? {}) as Record<string, string>,
+    locked,
+    (entry?.confidence ?? {}) as Record<string, number>,
+  );
   const confidenceSlate = useMemo(
-    () => confidenceSlateFor(
-      games,
-      (entry?.picks ?? {}) as Record<string, string>,
-      g => isGameLocked(g),
-      (entry?.confidence ?? {}) as Record<string, number>,
-    ),
+    () => slateWith(isGameLocked),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [games, entry, lockMode, isWeekLocked, bufferMinutes, weekLockOverrideMs, lockTick],
   );
@@ -380,15 +375,22 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // first tap and never clears, so it cannot tell "changed my mind back" from
   // a real edit. Compared per-field against the same base the load effect
   // hydrates from, so the two can never disagree about what "unchanged" means.
-  const matchesSaved = useMemo(() => {
+  // THIS WEEK'S GAMES ONLY: a draft holds the whole season's maps, and another
+  // week saved since on another device says nothing about this week's sheet.
+  const sheetMatchesEntry = (sheet: PickemDraft): boolean => {
     if (!entry?.picks) return false;
-    if (!games.every(g => picks[g.id] === entry.picks[g.id])) return false;
-    if (confidenceMode && !games.every(g => (confidence[g.id] ?? null) === (entry.confidence?.[g.id] ?? null))) return false;
+    if (!games.every(g => sheet.picks[g.id] === entry.picks[g.id])) return false;
+    if (confidenceMode && !games.every(g => (sheet.confidence[g.id] ?? null) === (entry.confidence?.[g.id] ?? null))) return false;
     // Unconditional, including on a week with no MNF game: the tiebreaker's
     // base value is loaded FROM the entry either way, so an untouched sheet
     // matches whether or not the input is on screen.
-    return tiebreakerPrediction === (entry.weeklyTiebreakers?.[week] ?? 40);
-  }, [entry, games, picks, confidence, confidenceMode, tiebreakerPrediction, week]);
+    return sheet.tiebreakerPrediction === (entry.weeklyTiebreakers?.[week] ?? 40);
+  };
+  const matchesSaved = useMemo(
+    () => sheetMatchesEntry({ picks, confidence, tiebreakerPrediction }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entry, games, picks, confidence, confidenceMode, tiebreakerPrediction, week],
+  );
 
   // ⛔ `sheetFullySaved` (whole slate in AND untouched) is GONE. The save bar
   // prints "(N of M)" from `savedCount` unconditionally, which carries the same
@@ -495,8 +497,15 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // Over THE SHEET ON SCREEN, never over stored copies. The member may have
   // edited a game between opening the link and accepting it; the stored draft is
   // up to half a second behind those edits, and absent when storage is blocked.
+  //
+  // The locks are read ONCE, now, and the weights are worked out from that same
+  // reading. `availableConfidenceValues` is up to 30 seconds old, so it can
+  // still hold a weight that a game which just locked has taken away.
+  const locksNow = () => games.filter(g => isGameLocked(g)).map(g => g.id);
+  const offeredLocks = offeredFill ? locksNow() : [];
+  const lockedInOffer = (g: NFLGame) => offeredLocks.includes(g.id);
   const offeredResult = offeredFill
-    ? applyPickFill(games, offeredFill, { picks, confidence }, g => !isGameLocked(g), confidenceMode ? availableConfidenceValues : [])
+    ? applyPickFill(games, offeredFill, { picks, confidence }, g => !lockedInOffer(g), confidenceMode ? slateWith(lockedInOffer).availableValues : [])
     : null;
   /** What the offer says: EVERY game that accepting would change, as "SF → LAC". A weight the link takes from another game is a change too. */
   const offeredChanges = offeredResult ? games.flatMap(g => {
@@ -507,17 +516,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     return [before === 'no pick' ? after : `${before} → ${after}`];
   }) : [];
 
-  /** Which games were locked when the offer was drawn. */
-  const locksNow = () => games.filter(g => isGameLocked(g)).map(g => g.id).join();
-  const offeredLocks = offeredFill ? locksNow() : '';
-
   const applyLinkFill = () => {
     // A submit in flight clears the draft when it lands, and would take these picks with it.
     if (isSubmitting) return;
     // The sheet re-reads the clock every 30s, so a game can lock while the offer
     // is on screen. Then the offer names changes that can no longer happen:
     // redraw it and let the member decide again.
-    if (offeredFill && locksNow() !== offeredLocks) {
+    if (offeredFill && locksNow().join() !== offeredLocks.join()) {
       setLockTick(t => t + 1);
       toast.info('A game just locked. Check the list again before you use these picks.');
       return;
@@ -525,11 +530,6 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const result = offeredResult;
     setPendingFill(null);
     if (!result) return;
-    const saved: PickemDraft = {
-      picks: entry?.picks ?? {},
-      confidence: entry?.confidence ?? {},
-      tiebreakerPrediction: entry?.weeklyTiebreakers?.[week] ?? 40,
-    };
     if (result.filled === 0) {
       toast.info('None of the picks in that link could be used. Those games have locked or are not in this week.');
       return;
@@ -537,7 +537,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     setPicks(result.picks);
     setConfidence(result.confidence);
     const filled: PickemDraft = { picks: result.picks, confidence: result.confidence, tiebreakerPrediction };
-    if (sameSheet(filled, saved)) {
+    if (sheetMatchesEntry(filled)) {
       // Nothing left to submit. A stored draft would win over a newer entry later.
       dirtyRef.current = false;
       clearOwnDraft();

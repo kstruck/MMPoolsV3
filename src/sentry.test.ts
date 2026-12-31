@@ -39,10 +39,21 @@ describe('sentry.ts', () => {
         expect(scrubPickLink('/pool/p1?refill=1&tab=picks')).toBe('/pool/p1?refill=1&tab=picks');
     });
 
-    it('records no Replay on a page opened from a pick link', async () => {
+    it('takes the picks out when the link is written with encoded characters', async () => {
+        const { scrubPickLink } = await import('./sentry');
+        for (const name of ['%66ill', 'f%69l%6c', '%66%69%6C%6c']) {
+            // The page itself reads this as a pick link.
+            expect(new URLSearchParams(`?${name}=1.SF`).get('fill')).toBe('1.SF');
+            expect(scrubPickLink(`/pool/p1?${name}=1.SF&tab=picks`)).toBe(`/pool/p1?${name}=[redacted]&tab=picks`);
+        }
+        expect(scrubPickLink('/login?next=%2Fpool%2Fp1%3Ffill%3D1.SF%26tab%3Dpicks')).toBe('/login?next=%2Fpool%2Fp1%3Ffill%3D[redacted]%26tab%3Dpicks');
+        expect(scrubPickLink('fill=1.SF&tab=picks')).toBe('fill=[redacted]&tab=picks');
+    });
+
+    it.each(['?tab=picks&fill=1.SF', '?tab=picks&%66ill=1.SF'])('records no Replay on a page opened from a pick link (%s)', async (search) => {
         vi.stubEnv('VITE_SENTRY_DSN', 'https://fake@o0.ingest.sentry.io/0');
         vi.stubEnv('VITE_SENTRY_REPLAY_SAMPLE_RATE', '1');
-        vi.stubGlobal('window', { location: { search: '?tab=picks&fill=1.SF' } });
+        vi.stubGlobal('window', { location: { search } });
         try {
             const { initSentry } = await import('./sentry');
             await initSentry();

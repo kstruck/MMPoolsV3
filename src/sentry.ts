@@ -62,11 +62,15 @@ export const SENTRY_IGNORE_ERRORS: RegExp[] = [
  * and the browser SDK copies the page address into every event, breadcrumb and
  * trace. The picks are replaced before anything leaves the browser; the rest of
  * the address stays, so the report still says which page it was.
+ *
+ * The page reads the address with `URLSearchParams`, which decodes names, so
+ * `?%66ill=` is a pick link too. An address carried inside another one
+ * (`next=%2Fpool%3Ffill%3D...`) and a bare query string are covered as well.
  */
-const PICK_LINK_RE = /([?&]fill=)[^&#\s"']*/g;
+const PICK_LINK_RE = /((?:^|[?&]|%3F|%26)(?:f|%66)(?:i|%69)(?:l|%6C){2}(?:=|%3D))(?:(?!%26|%23)[^&#\s"'])*/gi;
 
 export function scrubPickLink(text: string): string {
-    return text.includes('fill=') ? text.replace(PICK_LINK_RE, '$1[redacted]') : text;
+    return text.replace(PICK_LINK_RE, '$1[redacted]');
 }
 
 /** `scrubPickLink` over every string of a Sentry event or breadcrumb, in place. */
@@ -76,7 +80,10 @@ export function scrubPickLinks<T>(value: T, depth = 0): T {
     const bag = value as Record<string, unknown>;
     for (const key of Object.keys(bag)) {
         const v = bag[key];
-        if (typeof v === 'string') { if (v.includes('fill=')) bag[key] = scrubPickLink(v); }
+        if (typeof v === 'string') {
+            const clean = scrubPickLink(v);
+            if (clean !== v) bag[key] = clean;
+        }
         else if (v && typeof v === 'object') scrubPickLinks(v, depth + 1);
     }
     return value;
@@ -109,7 +116,7 @@ export async function initSentry(): Promise<void> {
 
     // Replay records the page address itself and does not pass through
     // `beforeSend`, so a page opened from a pick link gets no replay at all.
-    const onPickLink = typeof window !== 'undefined' && /[?&]fill=/.test(window.location.search);
+    const onPickLink = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('fill');
     const replayRate = onPickLink ? 0 : replaySessionSampleRate;
 
     Sentry.init({

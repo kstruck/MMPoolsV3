@@ -253,6 +253,37 @@ describe('the Pick\'em sheet', () => {
     expect(loadDraft(KEY)).toBeNull();
   });
 
+  it('clears the draft when this week is back to the saved picks, whatever another week holds', async () => {
+    // Week 16 was saved on another device after this week-15 draft was stored.
+    saveDraft(KEY, { picks: { [games[0].id]: 'LAC' }, confidence: {}, tiebreakerPrediction: 40 });
+    flushDrafts();
+    await sheet('401873121.SF', { picks: { [games[0].id]: 'SF', espn_16: 'NE' }, confidence: { espn_16: 16 } });
+    flushDrafts();
+    expect(loadDraft(KEY)).toBeNull();
+    expect(toastInfo).toHaveBeenLastCalledWith('The picks in that link are already saved.');
+  });
+
+  it('never offers a weight that a game which just locked has taken away', async () => {
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      const start = new Date(games[0].startTime as unknown as string).getTime();
+      const slate = [games[0], { ...games[1], startTime: start + 10 * HOUR } as NFLGame, { ...games[2], startTime: start + 10 * HOUR } as NFLGame];
+      clock.mockReturnValue(start - HOUR);
+      const { rerender } = await sheet('401873122.PHI.16', null, vi.fn(), pool, slate, false);
+      const text = () => screen.getByRole('region', { name: 'Picks from a link' }).textContent;
+      expect(text()).toContain('PHI (16)');
+      // Game 1 locks with no pick, so 16 is gone. The 30-second tick has not run; something else redraws the sheet.
+      clock.mockReturnValue(start + 60_000);
+      rerender(null, null);
+      expect(text()).toContain('PHI');
+      expect(text()).not.toContain('(16)');
+      acceptOffer();
+      expect(loadDraft(KEY)).toMatchObject({ picks: { [games[1].id]: 'PHI' }, confidence: {} });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('waits while an ATS week has no final spreads, then fills', async () => {
     const ats = { ...pool, settings: { ...(pool as any).settings, pickMode: 'ATS', confidenceMode: false } } as unknown as Pool;
     const spread = (locked: boolean) => games.map(g => ({ ...g, spread: { value: -3, locked } }) as unknown as NFLGame);
