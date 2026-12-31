@@ -16,6 +16,8 @@ import { GameMeta } from './pickSheet/GameMeta';
 import { TeamPickButton } from './pickSheet/TeamPickButton';
 import { survivorOutcome, pickOutcomeCardClass, pickOutcomeLabel } from './pickSheet/pickOutcome';
 import { StickySaveBar } from './pickSheet/StickySaveBar';
+import { usePickSave } from './pickSheet/usePickSave';
+import { savedSheetLabel } from './pickSheet/savedSheetLabel';
 import { useSiteConsensus } from './pickSheet/useSiteConsensus';
 import { survivorModeRulesCopy, rebuyDeadlinePassed, rebuyAvailabilityCopy } from '../../utils/survivorRules';
 import {
@@ -59,6 +61,7 @@ interface SurvivorPickEntryProps {
 
 export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   pool,
+  user,
   week,
   games,
   seasonGames,
@@ -68,10 +71,15 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
   isWeekLocked
 }) => {
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRebuying, setIsRebuying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedAt, setSubmittedAt] = useState<number | null>(null);
+  // The TEAM is part of the receipt: without it, tapping another team after a save
+  // changed the receipt to say that the new, unsaved team was submitted.
+  // `waiting`: the answer came before the entry that holds the save. The receipt
+  // stands alone only until the next entry arrives; from then on the entry decides.
+  const [receipt, setReceipt] = useState<{ team: string; at: number; waiting: boolean } | null>(null);
+  const sheetKey = `${pool.id}:${week}:${entryIndex ?? 1}:${user.id}`;
+  const { saving: isSubmitting, begin: beginSave } = usePickSave(sheetKey, entry);
   const toast = useToast();
 
   const settings = (pool as any).settings || {};
@@ -92,8 +100,16 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     // ⚠️ THE ENTRY IS PART OF THE RECEIPT'S SCOPE (PLAN-MULTI-ENTRY T5). The
     // receipt says "saved just now" about ONE entry's sheet; carrying it across
     // an entry switch would tell a member their brand-new entry #2 is saved.
-    setSubmittedAt(null);
+    setReceipt(null);
   }, [week, entryIndex]);
+
+  // A new entry arrived: it decides from now on. Set during render, not in an effect,
+  // so no frame shows the old receipt against the new entry.
+  const [seenEntry, setSeenEntry] = useState(entry);
+  if (entry !== seenEntry) {
+    setSeenEntry(entry);
+    if (receipt?.waiting) setReceipt({ ...receipt, waiting: false });
+  }
 
   // The pick the SERVER already holds for this week — see MarginPickEntry for
   // the twin of this pattern and the reasoning.
@@ -217,7 +233,12 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     if (blockedTeams.has(teamAbbreviation)) return;
 
     setSelectedTeam(teamAbbreviation);
+    setError(null); // a refusal was about the team they tried, not this one
   };
+
+  /** The receipt, only while the sheet AND the server still hold the team it is about. */
+  const confirmedReceipt = receipt && !error && receipt.team === selectedTeam
+    && (savedPick === receipt.team || receipt.waiting) ? receipt : null;
 
   const handleSubmit = async () => {
     if (!selectedTeam || isSelectionLocked) return;
@@ -228,15 +249,18 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
     // failed save — about a pick that is safely in. Answer locally instead.
     if (savedPick && selectedTeam === savedPick) {
       setError(null);
-      setSubmittedAt(entry?.submittedAt ?? serverNow());
+      setReceipt({ team: selectedTeam, at: entry?.submittedAt ?? serverNow(), waiting: false });
       toast.success(`You're all set — your ${nflWeekLabel(poolSeasonType(pool), week)} pick (${selectedTeam}) is already saved.`);
       return;
     }
 
-    setIsSubmitting(true);
     setError(null);
 
+    let save: ReturnType<typeof beginSave> | null = null;
     try {
+      // Inside the `try`: a browser without `randomUUID` must get the error, not silence.
+      const requestId = crypto.randomUUID();
+      save = beginSave(requestId);
       await dbService.submitNFLPicks({
         poolId: pool.id,
         week,
@@ -259,17 +283,29 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
         // Still omitted when blank: the switcher pre-fills a name for an extra
         // entry, and for entry #1 an empty field means "use my player name".
         ...(entryName?.trim() ? { entryName: entryName.trim() } : {}),
-        requestId: crypto.randomUUID()
+        requestId
       });
-      setSubmittedAt(serverNow());
-      toast.success(`Survivor pick locked in: ${selectedTeam}`);
+      // The save bar and the receipt confirm it on this sheet. A toast would sit
+      // on top of the bar, so it is only for a member who has moved on.
+      if (save.onScreen()) {
+        // Landed: the entry alone decides what is saved, and the sheet shows it.
+        // A saved pick that changed since the press means the same: the member was on
+        // another entry when this save arrived, so its id was never seen.
+        const landed = save.landed() || (save.entryNow()?.picks?.[week] || null) !== savedPick;
+        // Not landed: the member may have looked at another week and come back,
+        // which reloads the sheet from the old entry. Show the team just saved.
+        if (!landed) setSelectedTeam(selectedTeam);
+        setReceipt({ team: selectedTeam, at: serverNow(), waiting: !landed });
+      } else toast.success(`${savedSheetLabel(pool, week, entryIndex)} Survivor pick locked in: ${selectedTeam}`);
     } catch (err: any) {
       logger.error('Failed to submit Survivor pick:', err);
       const message = getUserMessage(err, 'Your pick was NOT saved. Please try again.');
-      setError(message);
-      toast.error(message);
+      if (!save || save.onScreen()) {
+        setSelectedTeam(selectedTeam);
+        setError(message);
+      } else toast.error(`${savedSheetLabel(pool, week, entryIndex)}: ${message}`);
     } finally {
-      setIsSubmitting(false);
+      save?.end();
     }
   };
 
@@ -385,18 +421,18 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
         </div>
       )}
 
-      {/* Persistent receipt — survives the toast so the user can always verify */}
-      {submittedAt && !error && (
+      {/* Persistent receipt, at the top of the sheet, so the user can always verify */}
+      {confirmedReceipt && (
         <div role="status" className="bg-gold-400/10 border border-gold-500/40 text-gold-700 dark:text-gold-400 p-4 rounded-lg text-xs font-body font-bold num flex gap-2 items-center">
           <CheckCircle2 size={18} aria-hidden="true" />
-          {nflWeekLabel(poolSeasonType(pool), week)} pick ({selectedTeam}) submitted at {formatTimeWithZone(submittedAt)}. You can change it until the game locks.
+          {nflWeekLabel(poolSeasonType(pool), week)} pick ({confirmedReceipt.team}) submitted at {formatTimeWithZone(confirmedReceipt.at)}. You can change it until the game locks.
         </div>
       )}
 
       {/* Saved-state banner from the SERVER's entry — the receipt above only
           exists after a submit in this session, so a reload showed nothing and
           left members unsure whether their pick was in. Twin of MarginPickEntry. */}
-      {savedPick && !submittedAt && !error && (
+      {savedPick && !confirmedReceipt && !error && (
         <div role="status" className="bg-gold-400/10 border border-gold-500/40 text-gold-700 dark:text-gold-400 p-4 rounded-lg text-xs font-body font-bold num flex gap-2 items-center">
           <CheckCircle2 size={18} aria-hidden="true" />
           Your {nflWeekLabel(poolSeasonType(pool), week)} pick is saved: {savedPick}.
@@ -424,7 +460,8 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
           site-wide split all live ON the row now, because Kevin's testers asked
           to see them while picking rather than on another screen. Every one of
           them is optional and renders only when present. */}
-      <div className="space-y-3">
+      {/* `inert` while a save runs: a team tapped now would not be in that save. */}
+      <div className={`space-y-3 transition-ui duration-150 ${isSubmitting ? 'opacity-60' : ''}`} inert={isSubmitting}>
         {games.length === 0 ? (
           <div className="bg-card p-8 border border-line rounded-xl text-center">
             <p className="text-muted font-body font-bold num">No NFL matchups scheduled for {nflWeekLabel(poolSeasonType(pool), week)}.</p>
@@ -540,6 +577,8 @@ export const SurvivorPickEntry: React.FC<SurvivorPickEntryProps> = ({
                 : !selectedTeam ? 'Tap a team to pick'
                   : null
           }
+          confirmedLabel={confirmedReceipt ? `${nflWeekLabel(poolSeasonType(pool), week)} pick submitted: ${confirmedReceipt.team}` : null}
+          failedReason={error}
           onSave={handleSubmit}
         />
       )}

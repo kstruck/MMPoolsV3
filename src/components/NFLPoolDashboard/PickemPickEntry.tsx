@@ -19,6 +19,8 @@ import { GameMeta } from './pickSheet/GameMeta';
 import { TeamPickButton } from './pickSheet/TeamPickButton';
 import { pickemOutcome, pickOutcomeCardClass, pickOutcomeLabel } from './pickSheet/pickOutcome';
 import { StickySaveBar } from './pickSheet/StickySaveBar';
+import { usePickSave } from './pickSheet/usePickSave';
+import { savedSheetLabel } from './pickSheet/savedSheetLabel';
 import { useSiteConsensus } from './pickSheet/useSiteConsensus';
 import { pickemDraftHint } from './pickSheet/draftHint';
 import { QuickPicksDialog } from './pickSheet/QuickPicksDialog';
@@ -90,9 +92,13 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [confidence, setConfidence] = useState<Record<string, number>>({});
   const [tiebreakerPrediction, setTiebreakerPrediction] = useState<number>(40);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [submittedAt, setSubmittedAt] = useState<number | null>(null);
+  /**
+   * The sheet as it was when the server confirmed it. See `sheetSignature`.
+   * `waiting`: the answer came before the entry that holds the save. The
+   * confirmation stands alone only until the next entry arrives.
+   */
+  const [confirmedSheet, setConfirmedSheet] = useState<{ signature: string; at: number; notCounted: number; waiting: boolean } | null>(null);
   const [quickPicksOpen, setQuickPicksOpen] = useState(false);
   const [pendingFill, setPendingFill] = useState<{ key: string; items: PickFillItem[] } | null>(null);
   const toast = useToast();
@@ -128,6 +134,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // otherwise open on another member's sheet, or be overwritten by it. A draft
   // stored before this names no account; it is read until it is submitted.
   const draftKey = `${sharedDraftKey}:u:${user.id}`;
+  const { saving: isSubmitting, begin: beginSave } = usePickSave(draftKey, entry);
   const loadOwnDraft = () => loadDraft<PickemDraft>(draftKey) ?? loadDraft<PickemDraft>(sharedDraftKey);
   const clearOwnDraft = () => { clearDraft(draftKey); clearDraft(sharedDraftKey); };
 
@@ -152,7 +159,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // the ENTRY snapshot refreshes — which happens moments after every successful
   // submit — and resetting there would wipe the receipt it just earned.
   useEffect(() => {
-    setSubmittedAt(null);
+    setConfirmedSheet(null);
     // Week-scoped like the receipt: a week-N submit error carried into week M
     // both displays against the wrong week and suppresses the saved banner
     // (gated on !validationError). Margin/Survivor clear theirs in the load
@@ -165,11 +172,14 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     // post-submit entry refresh the comment above is about.
   }, [week, entryIndex]);
 
+  const sheetFromEntry = (e: typeof entry): PickemDraft => (e
+    ? { picks: e.picks || {}, confidence: e.confidence || {}, tiebreakerPrediction: e.weeklyTiebreakers?.[week] ?? 40 }
+    : { picks: {}, confidence: {}, tiebreakerPrediction: 40 });
+
   useEffect(() => {
+    setConfirmedSheet(c => (c?.waiting ? { ...c, waiting: false } : c));
     dirtyRef.current = false;
-    const base: PickemDraft = entry
-      ? { picks: entry.picks || {}, confidence: entry.confidence || {}, tiebreakerPrediction: entry.weeklyTiebreakers?.[week] ?? 40 }
-      : { picks: {}, confidence: {}, tiebreakerPrediction: 40 };
+    const base = sheetFromEntry(entry);
 
     const draft = loadOwnDraft();
     if (draft && JSON.stringify(draft) !== JSON.stringify(base)) {
@@ -177,7 +187,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       setConfidence(draft.confidence);
       setTiebreakerPrediction(draft.tiebreakerPrediction);
       dirtyRef.current = true;
-      toast.info('Restored your unsubmitted picks from last time — submit to lock them in.');
+      // The server writes the entry BEFORE it answers the save, so this runs in
+      // the middle of every save. "Submit to lock them in" would then tell a
+      // member that the picks being saved are not.
+      if (!isSubmitting) {
+        toast.info('Restored your unsubmitted picks from last time — submit to lock them in.');
+      }
     } else {
       if (draft) clearOwnDraft();
       setPicks(base.picks);
@@ -399,11 +414,29 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
   // could only choose between "complete" and saying nothing.
   const hasUnsavedEdits = savedCount > 0 && !matchesSaved;
 
+  // Compared with what the server CONFIRMED, not with `entry`: the entry snapshot
+  // can arrive after the answer, and for that moment the bar would go back to
+  // "Unsaved changes" straight after a good save. Any edit ends the match.
+  const signatureOf = (sheet: PickemDraft) => JSON.stringify([
+    draftKey, sheet.tiebreakerPrediction,
+    games.map(g => [g.id, sheet.picks[g.id] ?? null, confidenceMode ? sheet.confidence[g.id] ?? null : null]),
+  ]);
+  const sheetSignature = signatureOf({ picks, confidence, tiebreakerPrediction });
+  // One answer for the save bar AND the banner, so the two cannot disagree.
+  const isConfirmed = !validationError && confirmedSheet?.signature === sheetSignature
+    && (matchesSaved || confirmedSheet.waiting);
+
+  /** The member changed the sheet: keep a draft, and drop a refusal of the OLD picks. */
+  const markEdited = () => {
+    dirtyRef.current = true;
+    setValidationError(null);
+  };
+
   const handlePickSelect = (gameId: string, teamAbbreviation: string) => {
     const game = games.find(g => g.id === gameId);
     if (!game || isGameLocked(game)) return;
 
-    dirtyRef.current = true;
+    markEdited();
     setPicks(prev => ({
       ...prev,
       [gameId]: teamAbbreviation
@@ -414,7 +447,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const game = games.find(g => g.id === gameId);
     if (!game || isGameLocked(game)) return;
 
-    dirtyRef.current = true;
+    markEdited();
     setConfidence(prev => ({
       ...prev,
       [gameId]: val
@@ -456,7 +489,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('Nothing left to fill — those games have locked.');
       return;
     }
-    dirtyRef.current = true;
+    markEdited();
     setPicks(prev => ({ ...prev, ...plan.picks }));
     toast.info(
       `Filled ${plan.pickCount} ${plan.pickCount === 1 ? 'game' : 'games'}. Adjust anything you like, then save.`,
@@ -544,7 +577,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       toast.info('The picks in that link are already saved.');
       return;
     }
-    dirtyRef.current = true;
+    markEdited();
     saveDraft<PickemDraft>(draftKey, filled);
     flushDrafts();
     toast.info(
@@ -556,7 +589,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
-    setIsSubmitting(true);
+    setConfirmedSheet(null);
     setValidationError(null);
 
     /**
@@ -651,6 +684,14 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
     const earliestKickoff = games.length ? Math.min(...games.map(g => g.startTime)) : Infinity;
     const nearLock = earliestKickoff - serverNow() < 10 * 60 * 1000;
 
+    const showSubmitted = () => {
+      setPicks(picks);
+      setConfidence(confidence);
+      setTiebreakerPrediction(tiebreakerPrediction);
+    };
+
+    // Right before the `try`, so nothing can throw between this and `save.end()`.
+    const save = beginSave(payload.requestId);
     try {
       try {
         await dbService.submitNFLPicks(payload);
@@ -662,18 +703,47 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         await dbService.submitNFLPicks(payload);
       }
       clearOwnDraft();
-      dirtyRef.current = false;
-      setSubmittedAt(serverNow());
-      toast.success(`${nflWeekLabel(poolSeasonType(pool), week)} picks submitted!`);
+      if (save.onScreen()) {
+        // The save bar and the receipt confirm it. A toast would sit on top of
+        // the bar, so it is only for a member who has moved on.
+        dirtyRef.current = false;
+        const notCounted = droppedGameIds.length;
+        const current = save.entryNow();
+        // Landed: the sheet shows the entry, and confirms only what is still in it.
+        // A saved sheet that changed since the press means the same: the member was on
+        // another entry when this save arrived, so its id was never seen.
+        if (save.landed() || signatureOf(sheetFromEntry(current)) !== signatureOf(sheetFromEntry(entry))) {
+          const saved = sheetFromEntry(current);
+          setPicks(saved.picks);
+          setConfidence(saved.confidence);
+          setTiebreakerPrediction(saved.tiebreakerPrediction);
+          const stillThere = Object.entries(weekPicks).every(([id, team]) => saved.picks[id] === team)
+            && (!confidenceMode || Object.entries(weekWeights).every(([id, w]) => saved.confidence[id] === w))
+            && (payload.tiebreakerPrediction === undefined || payload.tiebreakerPrediction === saved.tiebreakerPrediction);
+          if (stillThere) setConfirmedSheet({ signature: signatureOf(saved), at: serverNow(), notCounted, waiting: false });
+        } else {
+          // The member may have looked at another week and come back, which reloads
+          // the sheet from an older entry or draft. Show the picks just saved.
+          showSubmitted();
+          setConfirmedSheet({ signature: sheetSignature, at: serverNow(), notCounted, waiting: true });
+        }
+      } else {
+        toast.success(`${savedSheetLabel(pool, week, entryIndex)} picks submitted!`);
+      }
     } catch (err: any) {
       logger.error('Failed to submit pick sheet:', err);
       const message = getUserMessage(err, 'Your picks were NOT saved. Please try again.');
-      setValidationError(message);
-      toast.error(message);
-      // Make sure a failed save is impossible to miss — the banner may be scrolled away
-      setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+      if (save.onScreen()) {
+        showSubmitted();
+        dirtyRef.current = true;
+        setValidationError(message);
+        // Make sure a failed save is impossible to miss — the banner may be scrolled away
+        setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+      } else {
+        toast.error(`${savedSheetLabel(pool, week, entryIndex)}: ${message}`);
+      }
     } finally {
-      setIsSubmitting(false);
+      save.end();
     }
   };
 
@@ -787,10 +857,10 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
           served as a next step. It is not gated on lock state instead because
           the WeekChecklist strip already advances on its own once a week opens,
           so a second, worse advance control has no job. */}
-      {submittedAt && !validationError && (
+      {isConfirmed && confirmedSheet && (
         <div role="status" className="bg-gold-400/10 border border-gold-500/40 text-gold-700 dark:text-gold-400 p-4 rounded-lg text-xs font-body font-bold num flex gap-2 items-center">
           <CheckCircle2 size={18} aria-hidden="true" />
-          <span>{nflWeekLabel(poolSeasonType(pool), week)} picks submitted at {formatTimeWithZone(submittedAt)}. You can change unlocked picks and resubmit until kickoff.</span>
+          <span>{nflWeekLabel(poolSeasonType(pool), week)} picks submitted at {formatTimeWithZone(confirmedSheet.at)}. You can change unlocked picks and resubmit until kickoff.</span>
         </div>
       )}
 
@@ -801,7 +871,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
           Kevin's live test flagged Pick'em as the odd one out. Counting is per
           THIS week's games against the saved entry, so a partially-saved sheet
           says so rather than overclaiming. */}
-      {!submittedAt && !validationError && entry?.picks && (() => {
+      {!isConfirmed && !validationError && entry?.picks && (() => {
         const savedCount = games.filter(g => !!entry.picks[g.id]).length;
         if (savedCount === 0) return null;
         return (
@@ -836,7 +906,8 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
             <button
               type="button"
               onClick={() => setQuickPicksOpen(true)}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-card text-[color:var(--text)] font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:border-gold-500/60 hover:shadow-card transition-ui duration-150"
+              disabled={isSubmitting}
+              className="disabled:opacity-50 disabled:cursor-not-allowed shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-card text-[color:var(--text)] font-display font-bold uppercase text-[11px] tracking-[0.08em] hover:border-gold-500/60 hover:shadow-card transition-ui duration-150"
             >
               <Zap size={13} aria-hidden="true" /> Quick Picks
             </button>
@@ -869,7 +940,8 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
       )}
 
       {/* Matchups list */}
-      <div className="space-y-3">
+      {/* `inert` while a save runs: an edit made now would not be in that save. */}
+      <div className={`space-y-3 transition-ui duration-150 ${isSubmitting ? 'opacity-60' : ''}`} inert={isSubmitting}>
         {games.length === 0 ? (
           <div className="bg-card p-8 border border-line rounded-xl text-center">
             <p className="text-muted font-body font-bold num">No NFL matchups scheduled for {nflWeekLabel(poolSeasonType(pool), week)}.</p>
@@ -1067,7 +1139,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
           so — an empty bordered INPUT was never the alternative; silence was,
           and silence is what shipped the production defect. */}
       {games.length > 0 && !isWeekLocked && showTiebreaker && (
-        <div className="bg-card border border-line rounded-xl p-6 shadow-card">
+        <div className="bg-card border border-line rounded-xl p-6 shadow-card" inert={isSubmitting}>
           <div className="max-w-md mx-auto space-y-3">
             {/* Label and hint both come from `tiebreakerCopy`, one definition
                 shared with the rules page and the scorer's enum. The label used
@@ -1081,7 +1153,7 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
             <input
               type="number"
               value={tiebreakerPrediction}
-              onChange={e => { dirtyRef.current = true; setTiebreakerPrediction(Math.max(1, parseInt(e.target.value) || 0)); }}
+              onChange={e => { markEdited(); setTiebreakerPrediction(Math.max(1, parseInt(e.target.value) || 0)); }}
               className="w-full bg-page border border-line rounded-xl px-4 py-3 text-[color:var(--text)] text-center num font-bold focus:outline-none focus:ring-2 focus:ring-navy-600 dark:focus:ring-gold-500"
             />
             <p className="text-[10px] font-body text-muted leading-normal text-center">
@@ -1146,6 +1218,12 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
           // is localStorage, not the server) and it disappears on a locked week,
           // where the draft effect above has stopped writing.
           hint={pickemDraftHint(isWeekLocked, isDraftStorageAvailable())}
+          // A pick whose game locked before the save was left out of it, so the
+          // confirmation must not claim the whole sheet.
+          confirmedLabel={isConfirmed
+            ? `${nflWeekLabel(poolSeasonType(pool), week)} picks submitted!${confirmedSheet?.notCounted ? ` ${confirmedSheet.notCounted} locked, not counted.` : ''}`
+            : null}
+          failedReason={validationError}
           onSave={handleSubmit}
         />
       )}

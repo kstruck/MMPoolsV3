@@ -104,8 +104,28 @@ test('a pick link is offered, fills the sheet on accept, leaves the address, and
   expect(await entries()).toEqual([]);
 
   // The member's own press is what saves.
+  // The save is held back for 7 seconds, because members reported 10-15 second
+  // saves with no sign that one was running.
+  await page.route('**/submitNFLPicks', async (route) => {
+    if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, 7_000));
+    await route.continue();
+  });
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 }); // most members pick on a phone
   await page.getByRole('button', { name: 'Submit Weekly Picks' }).click();
-  await expect(message('Week 18 picks submitted!')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Saving...' })).toBeInViewport();
+  await expect(message('Keep this tab open until you see the confirmation here.')).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('1-saving.png') });
+  await expect(message('Still saving...')).toBeInViewport({ timeout: 10_000 });
+  // 60s: the 7 seconds above, plus the emulator's cold start of the function.
+  await expect(message('Week 18 picks submitted!')).toBeInViewport({ timeout: 60_000 });
+  // The whole bar turns green (emerald-700), not only its words.
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveCSS('background-color', 'rgb(4, 120, 87)');
+  await page.screenshot({ path: test.info().outputPath('2-confirmed.png') });
+  await page.setViewportSize(desktop);
+  // The snapshot lands during the save. It must not call these picks unsubmitted.
+  await expect(page.getByText(/Restored your unsubmitted picks/)).toHaveCount(0);
+  await page.unroute('**/submitNFLPicks');
   const [entryId] = await eventually(entries, (ids) => ids.length === 1, 'one saved entry');
   const savedPicks = async () => (await readDoc(`pools/${poolId}/entries/${entryId}`))!.picks;
   const both = { [`espn_${GAMES[0].n}`]: 'SF', [`espn_${GAMES[1].n}`]: 'PHI' };
