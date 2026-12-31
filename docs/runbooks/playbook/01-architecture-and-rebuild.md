@@ -1004,7 +1004,7 @@ Warnings:
 
 **Step 14. Seed the season data.**
 
-- NFL schedule: the `importNFLSchedule` callable (Super Admin). It is destructive: it deletes the existing `nfl_games` of that season and type first.
+- NFL schedule: the `importNFLSchedule` callable (Super Admin). It no longer deletes the season first. Checked at this commit (`functions/src/nflSchedule.ts:585-612, 790-807`): it writes the games ESPN returns, then deletes only stored games that are missing from the new slate, only in the weeks that were asked for, and only in weeks whose fetch returned data. A week that returns nothing is left alone. If it cannot read the stored games it stops. So importing one missing week is safe for the other weeks; a game that ESPN cancelled or moved in an imported week is removed.
 - NCAA bracket: `docs/annual-bracket-setup-runbook.md`.
 - Conference tournaments: `initializeBigEastTournamentHttp`, `initializeBig12TournamentHttp`.
 

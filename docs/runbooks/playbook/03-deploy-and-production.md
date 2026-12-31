@@ -1208,9 +1208,9 @@ Deployed operations that are dangerous:
 
 | Callable | Danger |
 |---|---|
-| `backfillPools` | No dry run. A second run counts statistics twice. |
+| `backfillPools` | It has a dry run, and the dry run is the default: the schema sets `dryRun` to `true` when it is not given (`functions/src/schemas/noInputAdmin.ts:36`), and writes commit only when `dryRun` is false (`functions/src/backfill.ts:101`). A live run (`dryRun: false`) is refused unless `system/config.backfillPools.enabled === true`. It works in pages of 25 pools with a cursor; a live run must not continue a dry-run cursor. Rehearse with the dry run first. The older skill text says "No dry run" and is stale. |
 | `fixPoolScores` | Global mode sets "Every Score Pays" pools to 0-0 first. An ESPN outage during the run leaves pools at zero. |
-| `importNFLSchedule` | Deletes the season's `nfl_games` before the import, in one batch. Do not run it during a season without a reason. |
+| `importNFLSchedule` | It no longer deletes the season first. Checked at this commit (`functions/src/nflSchedule.ts:585-612, 790-807`): it writes the games ESPN returns, then deletes only stored games that are missing from the new slate, only in the weeks that were asked for, and only in weeks whose fetch returned data. A week that returns nothing is left alone. If it cannot read the stored games it stops. So importing one missing week is safe for the other weeks; a game that ESPN cancelled or moved in an imported week is removed. |
 | `finalizeTournamentPayouts`, `correctBracketAwards` | They write prize records. One more run on an old pool can send its "Final results" email again (#889). |
 
 Loose scripts in `functions/`:
@@ -1696,10 +1696,13 @@ Probe the Stripe webhook endpoint:
 The exact webhook URL is not written in the files read for this part. The
 function is `handleStripeWebhook`.
 
-A second statement exists in `.claude/skills/mmp-config-and-flags/SKILL.md`
-(dated 2026-07-06): if `STRIPE_SECRET_KEY` is unset or a placeholder,
-`createCheckoutSession` starts a MOCK sandbox that grants pools for free.
-Whether that is still true at this commit was not checked for this part.
+`.claude/skills/mmp-config-and-flags/SKILL.md` (dated 2026-07-06) says that an
+unset or placeholder `STRIPE_SECRET_KEY` starts a MOCK sandbox that grants
+pools for free. That is no longer true. Checked at this commit:
+`resolveStripeMode` (`functions/src/stripe.ts:124-131`) allows the mock only in
+an emulated environment, and in a deployed function
+`assertStripePaymentAllowed` refuses the purchase and logs
+`[Stripe] REFUSING purchase`. A broken key means nobody can pay.
 
 Sources: `docs/runbooks/RUNBOOK-SITE-DOWN.md`;
 `.claude/skills/mmp-debugging-playbook/SKILL.md` rows S7, S7b, S21 to S26 and

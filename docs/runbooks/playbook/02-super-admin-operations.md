@@ -215,7 +215,7 @@ Two tools.
 
 **NFL Schedule Bulk Importer.** Fields: Season Year, Season Type (Preseason, Regular Season, Postseason), Weeks Filter. Button **Bulk Import ESPN NFL Schedule** calls `importNFLSchedule`. Success text: "Successfully imported N NFL games for the <season> season!".
 
-Warning (deploy skill, 2026-07-06): the import deletes the season's existing `nfl_games` for that season and type before it re-imports. Import before any line is frozen and before any real pool has picks. Do not run it mid-season casually.
+Note: the deploy skill (2026-07-06) warns that the import deletes the whole season before it re-imports. That is stale. It no longer deletes the season first. Checked at this commit (`functions/src/nflSchedule.ts:585-612, 790-807`): it writes the games ESPN returns, then deletes only stored games that are missing from the new slate, only in the weeks that were asked for, and only in weeks whose fetch returned data. A week that returns nothing is left alone. If it cannot read the stored games it stops. So importing one missing week is safe for the other weeks; a game that ESPN cancelled or moved in an imported week is removed.
 
 **NFL Spread Manager** (`SuperAdminNFLSpreads`). Pick season, type and week, then fetch the games.
 
@@ -526,7 +526,7 @@ Also at rollover: `system/config.currentSeason` (default 2026), the NFL schedule
 | `checkPlayoffScores` | every 30 minutes | Playoff score sync, in its Jan 1 to Feb 20 UTC window | `playoffSync.forceActive` |
 | `scheduledHealthCheck` | every 60 minutes | Health snapshot | paging: `healthAlerts` |
 | `enforceBillingStatus` | daily 23:00 America/New_York | Trial to grace to locked, and commissioner emails | none |
-| `autoClosePools` | daily 08:00 UTC | Closes stuck-open finished pools (max 200 a run) | `autoClose` |
+| `autoClosePools` | daily 04:00 America/New_York (`functions/src/autoClosePools.ts:32`; 09:00 UTC in winter, 08:00 UTC in summer) | Closes stuck-open finished pools (max 200 a run) | `autoClose` |
 | `aggregateRevenueDaily` | every 24 hours | `billingCharges` into `admin_stats/revenue` | none |
 | `monetizationAlerts` | every 6 hours | Coupon-abuse alerts | `monetizationAlerts` |
 | `authBackupJob` | Sunday 03:15 America/New_York | Exports Firebase Auth accounts to `gs://mmpools-auth-backups/auth/` | `authBackup` |
@@ -569,7 +569,7 @@ Sources: `src/config/season.ts`; `docs/annual-bracket-setup-runbook.md`; `docs/n
 |---|---|---|---|
 | `maintenanceMode` | `false` | ON blocks pool creation (`assertPoolCreationAllowed`) and `joinNFLPool` (`assertNotMaintenance`). The skill records that other join and submit callables were not gated as of 2026-07-06; the screen text says it stops all writes. | Settings |
 | `poolTypeFlags.<TYPE>` | Missing means ON (fail-open) | `false` makes the create callable for that type refuse, and hides its card. Types: SQUARES, BRACKET, NFL_PLAYOFFS, PROPS, NFL_PICKEM, NFL_SURVIVOR, NFL_MARGIN. | Settings > Pool Type Availability |
-| `autoClose.enabled` / `.dryRun` | Runs only when `enabled === true`; dry unless `dryRun === false`. Repo default `{enabled:false, dryRun:true}`. Owner record 2026-07-06: live in production. | The daily close sweep. Emergency stop: `enabled: false`, effective before the next 08:00 UTC run. | Settings |
+| `autoClose.enabled` / `.dryRun` | Runs only when `enabled === true`; dry unless `dryRun === false`. Repo default `{enabled:false, dryRun:true}`. Owner record 2026-07-06: live in production. | The daily close sweep. Emergency stop: `enabled: false`, effective before the next 04:00 America/New_York run. | Settings |
 | `squaresWinners.paused` | Absent means not paused | `true` stops every Squares winner record from being written or changed, on every path. Scores keep syncing. Held pools are marked and recorded when it clears. | none (console) |
 | `propGradeSuggest.enabled` | ON unless explicitly `false`; a read error is OFF | `false` turns off "Suggest answers with AI" for Side Hustle. Limits when on: 5 runs per pool, 20 per caller per day, 100 per day site-wide. | none (console) |
 | `nflAutoScore.enabled` / `.dryRun` | OFF by default; dry unless `dryRun === false`; a dry run writes nothing | The NFL auto-scorer | none (console) |
@@ -599,9 +599,13 @@ See the table in 3.7 (`POOLS_OPEN`, `SQUARES_CREATION_OPEN`, `PLAYOFF_CREATION_O
 
 ### 4.6 Implicit and other switches
 
-- **Stripe mock sandbox.** If the secret `STRIPE_SECRET_KEY` is unset or a placeholder, `createCheckoutSession` grants pools and bundles free with no payment. A broken secret binding in production silently turns billing off.
+- **Stripe key not usable.** The mock checkout runs only in the emulator. In a deployed function, when the secret `STRIPE_SECRET_KEY` is unset, a placeholder or otherwise not usable, `resolveStripeMode` returns `refuse` and `assertStripePaymentAllowed` rejects every paid purchase (`functions/src/stripe.ts:124-131, 223-241`). It logs `[Stripe] REFUSING purchase: STRIPE_SECRET_KEY is <verdict> in a deployed environment.` and tries to raise an ops alert. So the symptom of a broken secret binding is that nobody can pay, not that pools are free. The older skill text (`mmp-config-and-flags`, 2026-07-06) says the opposite and is stale (audit finding F26).
 - **App Check.** Enforced nowhere. Leave it. See section 7.
-- **Jobs with no switch.** `autoLockPools`, `syncGameStatus`, `syncNFLScoresJob`, `scheduledBracketSync`, `runReminders`, `enforceBillingStatus`, `aggregateRevenueDaily` run unconditionally. To pause one: the Cloud Scheduler console, or delete the function. To stop one pool from auto-locking, clear that pool's `lockAt` or lock flag.
+- **Jobs with no switch.** `autoLockPools`, `syncGameStatus`, `syncNFLScoresJob`, `scheduledBracketSync`, `runReminders`, `enforceBillingStatus`, `aggregateRevenueDaily` run unconditionally. To pause one: the Cloud Scheduler console, or delete the function. There is no per-pool pause switch for `autoLockPools`. Clearing `isLocked` does not pause it: the job selects pools that are NOT locked. What decides the lock differs by pool type (`functions/src/autoLock.ts:84-180`):
+  - **Squares:** the job takes pools with `reminders.lock.enabled == true` and `isLocked == false`, and reads the time from `reminders.lock.lockAt` (not the root `lockAt`). To keep one Squares pool from auto-locking, move `reminders.lock.lockAt` later, or set `reminders.lock.enabled` to `false` (that also turns off its lock reminders).
+  - **Bracket:** the job takes pools with `status` DRAFT or OPEN and reads the root `lockAt`. Move the root `lockAt` later.
+  - **Playoff Challenge (`NFL_PLAYOFFS`) and Side Hustle (`PROPS`):** the job reads the root `lockDate`. Move `lockDate` later. The server also enforces `lockDate` by itself whatever `isLocked` says, so there is no way to hold these open past `lockDate` without changing it.
+  - None of these edits has a Super Admin screen; each is a Firestore console edit with no audit row, and none was tested for this playbook. Use the pool's own settings screen to change the lock time when it has one.
 - **Per-pool reminders.** `pool.reminders.lock.enabled === false` opts a pool out of non-picker reminders.
 
 ### 4.7 Emergency stops, fastest first
@@ -976,7 +980,7 @@ Sources: `.claude/skills/mmp-pools-domain-reference/SKILL.md`; `CONTEXT.md`; `HA
 - Test Suite scenario runs create real pools in production and do not clean up.
 - `backfillPools` double-counts historical stats on a re-run.
 - Global `fixPoolScores` can leave Every-Score-Pays pools zeroed if ESPN fails mid-run.
-- The NFL schedule import deletes the season's games before it re-imports.
+- The NFL schedule import removes only games that ESPN no longer returns, in the weeks you import (section 3.2). The older "deletes the season" warning is stale.
 - Recorded as weak guards on legacy callables (2026-07-06, not re-measured): `updateTournamentData` and the two conference re-init callables checked the document role only; `syncAllUsers` checked sign-in only.
 - Stripe TEST secret rotation was recorded as pending on 2026-07-06 (commented lines in `functions/.env`). Current state NOT RECORDED IN THE REPO files read for this part.
 
