@@ -13,8 +13,8 @@ interface ScheduleDisplayProps {
  *
  * This used to be a hardcoded list of six games from one past season, shown
  * on every pool in every year. Now the matchups come from the seeds (2 v 7,
- * 3 v 6, 4 v 5 in each conference; seed 1 has the bye). No dates or times are
- * shown: nothing here knows them.
+ * 3 v 6, 4 v 5 in each conference; seed 1 has the bye). The dates are in
+ * `PlayoffCalendar`: the NFL does not say yet which matchup gets which slot.
  */
 export const ScheduleDisplay: React.FC<ScheduleDisplayProps> = ({ teams }) => {
     const round = wildCardMatchups(teams);

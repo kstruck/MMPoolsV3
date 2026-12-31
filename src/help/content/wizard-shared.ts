@@ -496,12 +496,10 @@ export const WIZARD_TOPICS: readonly HelpTopic[] = [
     short: 'When picks stop being editable. Required, and it must be in the future. The pool locks itself at this time.',
     long: [
       'Up to this moment, members can change their picks as often as they like. After it the pick sheet is read-only for everyone, and there is no way to reopen it for one player.',
-      // The hint this replaced said "Picks lock at Wild Card kickoff by
-      // default". Nothing sets that: `lockDate` is optional, the wizard default
-      // is empty, and an unset value has no
-      // default anywhere in the UI. Voice rule 5 — name the default exactly, or
-      // do not claim one.
-      'There is no automatic value. Set it to the first playoff kickoff if you want everyone playing on the same information.',
+      // True since 2026-12-31: `defaultPlayoffLock` sets it, and
+      // `playoffWizardSchema` refuses a later time. Before that the wizard
+      // default was empty and this topic had to say so (voice rule 5).
+      'It starts at the first Wild Card kickoff, so everyone plays on the same information. You can set an earlier time. You cannot set a later one.',
       'Picks also close when the first playoff game has a result, even if that is before the time you set.',
       'Members see the deadline on the pool page. A player whose entry is still unpaid gets one email in the 2 hours before it.',
     ].join('\n\n'),

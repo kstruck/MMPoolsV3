@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  FIRST_PLAYOFF_KICKOFF_MS, PLAYOFF_SCHEDULE, playoffDayLabel, playoffScheduleFor, playoffTimeLabel,
+} from '../src/config/playoffSchedule';
+import { PLAYOFF_ROUNDS } from '@shared/playoffRules';
+import { CURRENT_SEASON } from '../src/components/wizard/create/currentSeason';
+import { defaultPlayoffLock, playoffWizardSchema, toLocalInputValue } from '../src/components/wizard/create/playoffLock';
+import { PlayoffCalendar } from '../src/components/PlayoffPool/PlayoffCalendar';
+
+const HOUR = 3_600_000;
+const labels = PLAYOFF_SCHEDULE.rounds.map((r) => r.games.map((g) => `${playoffDayLabel(g.kickoffMs)} ${playoffTimeLabel(g.kickoffMs)}`));
+
+describe('the playoff schedule', () => {
+  it('holds the published dates and Eastern times', () => {
+    expect(PLAYOFF_SCHEDULE.rounds.map((r) => r.round)).toEqual([...PLAYOFF_ROUNDS]);
+    expect(labels).toEqual([
+      ['Sat, Jan 16 4:30 PM ET', 'Sat, Jan 16 8:00 PM ET', 'Sun, Jan 17 1:00 PM ET', 'Sun, Jan 17 4:30 PM ET', 'Sun, Jan 17 8:15 PM ET', 'Mon, Jan 18 8:15 PM ET'],
+      ['Sat, Jan 23 4:30 PM ET', 'Sat, Jan 23 8:15 PM ET', 'Sun, Jan 24 3:00 PM ET', 'Sun, Jan 24 6:30 PM ET'],
+      ['Sun, Jan 31 3:00 PM ET', 'Sun, Jan 31 6:30 PM ET'],
+      ['Sun, Feb 14 6:30 PM ET'],
+    ]);
+    expect(new Date(FIRST_PLAYOFF_KICKOFF_MS).toISOString()).toBe('2027-01-16T21:30:00.000Z');
+  });
+
+  it('is the schedule of the season the wizard creates, and of no other', () => {
+    expect(PLAYOFF_SCHEDULE.season).toBe(CURRENT_SEASON);
+    expect(playoffScheduleFor(2026)).toBe(PLAYOFF_SCHEDULE);
+    for (const other of ['2025', '2027', undefined, null]) expect(playoffScheduleFor(other)).toBeNull();
+  });
+});
+
+describe('the lock time in the create wizard', () => {
+  const lockField = playoffWizardSchema.shape.lockDate;
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('starts at the first kickoff, and is empty once that has passed', () => {
+    const value = defaultPlayoffLock(FIRST_PLAYOFF_KICKOFF_MS - HOUR);
+    expect(new Date(value).getTime()).toBe(FIRST_PLAYOFF_KICKOFF_MS);
+    expect(defaultPlayoffLock(FIRST_PLAYOFF_KICKOFF_MS)).toBe('');
+  });
+
+  it('takes the kickoff or earlier, and refuses one minute later', () => {
+    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS - HOUR });
+    const typed = (ms: number) => lockField.safeParse(toLocalInputValue(new Date(ms)));
+    expect(typed(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
+    expect(typed(FIRST_PLAYOFF_KICKOFF_MS - 24 * HOUR).success).toBe(true);
+    const late = typed(FIRST_PLAYOFF_KICKOFF_MS + 60_000);
+    expect(late.success).toBe(false);
+    expect(late.error?.issues[0].message).toBe('Picks must lock by the first Wild Card kickoff: Sat, Jan 16 at 4:30 PM ET.');
+    expect(lockField.safeParse('').error?.issues[0].message).toBe('Lock date and time is required.');
+  });
+
+  it('stops refusing at the kickoff: then the server decides', () => {
+    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS });
+    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + HOUR).success).toBe(true);
+  });
+
+  it('the wizard uses both', () => {
+    const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
+    expect(wizard).toContain('lockDate: firstLock');
+    expect(wizard).toContain('schema={playoffWizardSchema}');
+  });
+});
+
+describe('the calendar on the playoff pages', () => {
+  it('shows every round for this season', () => {
+    const html = renderToStaticMarkup(<PlayoffCalendar season="2026" />);
+    for (const text of ['Wild Card', 'Divisional', 'NFC Championship', 'AFC Championship', 'Super Bowl LXI', 'SoFi Stadium, Inglewood, CA', 'Sat, Jan 16', 'ESPN/ABC/Disney+']) {
+      expect(html).toContain(text);
+    }
+    expect(html.match(/<li/g)?.length).toBe(13);
+  });
+
+  it('shows nothing on a pool from another season', () => {
+    expect(renderToStaticMarkup(<PlayoffCalendar season="2025" />)).toBe('');
+  });
+
+  it.each(['NFLPlayoffsLanding.tsx', 'PlayoffPool/PlayoffDashboard.tsx', 'PlayoffPool/RankingForm.tsx'])('%s shows it', (file) => {
+    expect(readFileSync(resolve(__dirname, '../src/components', file), 'utf8')).toContain('<PlayoffCalendar season=');
+  });
+});

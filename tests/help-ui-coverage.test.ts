@@ -393,11 +393,12 @@ describe('copy that names a default matches the wizard', () => {
     expect(short).toContain(says);
   });
 
-  it('no topic claims a default for lockDate, which has none', () => {
+  it('the lockDate copy names the start value the wizard sets', () => {
     const lock = helpRegistry.topics.find((t) => t.id === 'lockDate')!;
     const copy = [typeof lock.short === 'string' ? lock.short : lock.short.fallback,
       typeof lock.long === 'string' ? lock.long : lock.long.fallback].join('\n');
-    expect(copy).not.toMatch(/by default|defaults to/i);
+    expect(copy).toContain('It starts at the first Wild Card kickoff');
+    expect(readFileSync(join(WIZARD_DIR, 'create/CreatePlayoffPool.tsx'), 'utf8')).toContain('lockDate: firstLock');
   });
 });
 

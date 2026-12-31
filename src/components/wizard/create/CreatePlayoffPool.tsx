@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { User } from '../../../types';
 import { dbService } from '../../../services/dbService';
-import { playoffCreateInputSchema } from '@shared/schemas';
 import {
   WizardShell, StepBasics, StepFeeAndPayment, StepBrandingThemed, LaunchStep,
 } from '../index';
@@ -13,12 +12,8 @@ import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
-
-/** A Date as the value a `datetime-local` input takes, in the reader's own time zone. */
-function toLocalInputValue(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+import { defaultPlayoffLock, playoffWizardSchema, toLocalInputValue } from './playoffLock';
+import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
 
 // Creates the NFL_PLAYOFFS pool and RESOLVES its poolId (no navigation) for LaunchStep.
 async function createPlayoffPool(values: Record<string, unknown>): Promise<string> {
@@ -35,6 +30,7 @@ function StepPlayoffDetails() {
   // (codex, PR 2 r3). A form left open past this is still caught by the
   // server, and its message is shown.
   const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
+  const [latest] = useState(() => defaultPlayoffLock(Date.now()) || undefined);
   const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
   return (
     <div>
@@ -42,12 +38,12 @@ function StepPlayoffDetails() {
       <p className="mb-5 text-sm text-muted">Season, lock time, and how each round scores.</p>
       <ReadOnlyField label="Season" value={CURRENT_SEASON} helpId="wizard.season" />
       <Field label="Lock date &amp; time" htmlFor="lockDate" helpId="lockDate">
-        <input id="lockDate" type="datetime-local" min={earliest} className={inputCls} {...register('lockDate')} />
+        <input id="lockDate" type="datetime-local" min={earliest} max={latest} className={inputCls} {...register('lockDate')} />
       </Field>
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
       <p className="-mt-2 mb-4 text-xs text-muted">
-        Required, and in your own time zone. Set it to the first Wild Card kickoff. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
+        Required, and in your own time zone. {latest && <>It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. You can set it earlier, not later. </>}The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
       </p>
       <MultiEntryFields />
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Round multipliers</p>
@@ -99,7 +95,8 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // It is also the safe direction — the post-create write-back updates the user
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
-  const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
+  const [firstLock] = useState(() => defaultPlayoffLock(Date.now()));
+  const seededDefaults = useMemo(() => ({ ...defaultValues, lockDate: firstLock, ...prefillFromUser(user) }), [user, firstLock]);
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
     { id: 'details', title: 'Playoff details', fields: ['lockDate', 'settings.scoring.roundMultipliers'], Component: StepPlayoffDetails },
@@ -129,7 +126,7 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
       <WizardShell
         poolType="NFL_PLAYOFFS"
         steps={steps}
-        schema={playoffCreateInputSchema}
+        schema={playoffWizardSchema}
         defaultValues={seededDefaults}
         userId={user.id}
         submitLabel="Launch pool"

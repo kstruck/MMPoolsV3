@@ -135,12 +135,8 @@ export const NFL_KICKOFF_MS = new Date('2026-09-09T18:20:00-06:00').getTime();
 /**
  * Super Bowl LXI — Sun 2027-02-14.
  *
- * ⚠️ **THE DATE IS KEVIN'S; THE TIME OF DAY IS A PLACEHOLDER.** He gave
- * "Feb 14, 2027" and nothing more, and 16:30 MST (6:30pm ET) is merely the
- * usual kickoff hour. Nothing reads the time — the only consumer is
- * `milestoneLabel`, which formats the DATE — so the placeholder is inert. If a
- * countdown is ever pointed at this constant, confirm the real kickoff time
- * first rather than inheriting this guess as though it were sourced.
+ * 16:30 MST is 6:30pm ET, the kickoff on the published schedule Kevin gave on
+ * 2026-12-31. The rest of the playoffs are in `playoffSchedule.ts`.
  */
 export const SUPER_BOWL_MS = new Date('2027-02-14T16:30:00-07:00').getTime();
 

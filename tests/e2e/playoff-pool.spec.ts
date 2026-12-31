@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { FIRST_PLAYOFF_KICKOFF_MS } from '../../src/config/playoffSchedule';
 import { registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
@@ -110,12 +111,21 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     await owner.locator('#name').fill('Road to the Super Bowl');
     await next(owner);
 
-    const lock = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+    // Until the first Wild Card kickoff the wizard starts the lock time there
+    // and refuses a later one. After it (an hour early here, so the test
+    // cannot run into it) any future time is taken.
+    const beforeKickoff = Date.now() < FIRST_PLAYOFF_KICKOFF_MS - 3600 * 1000;
+    const lock = new Date(beforeKickoff ? FIRST_PLAYOFF_KICKOFF_MS : Date.now() + 7 * 24 * 3600 * 1000);
     lock.setSeconds(0, 0);
     const pad = (n: number) => String(n).padStart(2, '0');
-    await owner.locator('#lockDate').fill(
-      `${lock.getFullYear()}-${pad(lock.getMonth() + 1)}-${pad(lock.getDate())}T${pad(lock.getHours())}:${pad(lock.getMinutes())}`,
-    );
+    const typed = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    if (beforeKickoff) {
+      await expect(owner.locator('#lockDate')).toHaveValue(typed(lock));
+      await owner.locator('#lockDate').fill(typed(new Date(lock.getTime() + 60_000)));
+      await next(owner);
+      await expect(owner.getByText('Picks must lock by the first Wild Card kickoff')).toBeVisible();
+    }
+    await owner.locator('#lockDate').fill(typed(lock));
     await next(owner);
     await owner.locator('[id="settings.entryFee"]').fill('20');
     for (let i = 0; i < 4; i++) {
