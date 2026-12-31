@@ -995,7 +995,7 @@ Sources: `.claude/skills/mmp-pools-domain-reference/SKILL.md`; `CONTEXT.md`; `HA
 | Bracket creation | Check `poolTypeFlags.BRACKET` before March (3.5) |
 | Email colours | #900 is deployed (2026-12-18). No rendered email was viewed, so its colours are unconfirmed in an email. |
 | Two 2026-09-10 follow-ups | Not known to be owed or done: an indexes deploy, and the Backfill Confidence Lock Mode operation with one pool set to Per-Game |
-| #888 optional console steps | Not done: web key restriction, `call_quotas` TTL, the seven-day CSP review |
+| #888 optional console steps | Done (Kevin's report in chat on 2026-12-31): web key restriction, `call_quotas` TTL. Open: the seven-day CSP review (not before 2027-01-04) |
 | AI grading help | No real production run is confirmed; cost per run is not measured |
 
 ### 7.5 Do NOT re-do (HANDOFF)

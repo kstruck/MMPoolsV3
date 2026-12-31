@@ -1011,7 +1011,7 @@ Warnings:
 **Step 15. TTL policies.**
 
 - No TTL policy is required for the system to work at d3012270.
-- Optional: in the Firestore console, add a TTL policy on collection `call_quotas`, field `expiresAt`. Without it the small counter documents stay for ever. The repo records this step as not done.
+- Optional: in the Firestore console, add a TTL policy on collection `call_quotas`, field `expiresAt`. Without it the small counter documents stay for ever. On the live project this is done (Kevin's report in chat on 2026-12-31: the policy shows `Serving`). The page is in the Google Cloud console (Firestore > Time-to-live (TTL)), not the Firebase console.
 - Only after PR #856 merges (it is open and deferred): add two TTL policies, on collection groups `provider_usage_events` and `provider_usage_daily`, field `expiresAt`.
 - NOT RECORDED IN THE REPO: a list of the TTL policies that exist on the live database.
 

@@ -464,10 +464,10 @@ Dashboard URL (from `HANDOFF.md`, "Environment / deploy facts"):
 Do not set `VITE_RECAPTCHA_SITE_KEY` in the Coolify build environment. See
 section 8.6.
 
-Known open item in the Coolify environment: `VITE_FIREBASE_STORAGE_BUCKET`
-and `VITE_FIREBASE_AUTH_DOMAIN` hold malformed values. The skill says
-"harmless today, must be fixed before enabling Storage/uploads" and marks the
-fix UNVERIFIED.
+Closed item: a July 2026 note said `VITE_FIREBASE_STORAGE_BUCKET` and
+`VITE_FIREBASE_AUTH_DOMAIN` held malformed values in Coolify. Kevin checked
+both in the Coolify dashboard on 2026-12-31 and reported them fine (his
+report in chat; no session saw the values).
 
 ### 2.7 (e) The order between functions, `www` and rules
 
@@ -1846,12 +1846,12 @@ rules, cache rules, the purge procedure): NOT RECORDED IN THE REPO.
 
 ### 9.7 Open items in `docs/security/SECURITY-HARDENING.md`
 
-Manual steps (§8). The file says "None is done. Each needs Kevin."
+Manual steps (§8). State by Kevin's report in chat on 2026-12-31:
 
 | Item | What |
 |---|---|
-| A | Restrict the Firebase web key (website and API restrictions) in the Google Cloud console. |
-| C | Add a TTL policy on collection `call_quotas`, field `expiresAt`. |
+| A | **Done.** Restrict the Firebase web key (website and API restrictions) in the Google Cloud console. |
+| C | **Done** (policy shows `Serving`). Add a TTL policy on collection `call_quotas`, field `expiresAt`. |
 | D | The strict CSP review (9.1). |
 | E | App Check (9.4). |
 
