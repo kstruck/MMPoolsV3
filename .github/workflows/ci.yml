@@ -11,6 +11,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the run it replaces (audit F3,
+# 2026-12-31). Only pull_request runs cancel: a push to main groups by its own
+# commit SHA and cancel-in-progress is false there, so it always runs to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -243,8 +250,8 @@ jobs:
       # edits package.json on purpose and says why in the PR.
       - run: npm run lint:ratchet
 
-  # Says whether a pull request changes only .md files. Only `e2e-playwright`
-  # reads it: the app never loads a .md file, so a browser run proves nothing
+  # Says whether a pull request changes only .md files. Only the Playwright jobs
+  # (`e2e-shard` and its summary `e2e-playwright`) read it: the app never loads a .md file, so a browser run proves nothing
   # there. The other jobs stay on for docs, because tests/ reads the docs.
   changes:
     runs-on: ubuntu-latest
@@ -282,18 +289,31 @@ jobs:
   # changes on the flip. If it
   # flakes instead, fix the flake (or delete the job) — do not paper over it with
   # continue-on-error or retries.
+  #
+  # FOUR SHARDS (audit F2, 2026-12-31). The suite runs as the matrix job
+  # `e2e-shard`, one runner and one set of emulators per shard, and the small
+  # job `e2e-playwright` below passes only when every shard passed. The check
+  # name for the flip above is still `e2e-playwright`; the shard checks are
+  # never added to the ruleset.
   # ---------------------------------------------------------------------------
-  e2e-playwright:
+  e2e-shard:
     # Skipped on a docs-only pull request (Kevin, 2026-12-19). `!cancelled()`
     # keeps it running when `changes` fails: only an explicit `true` skips it.
-    # A job skipped by `if:` reports success, so this stays safe after the flip
-    # to required described above.
+    # The `e2e-playwright` summary job treats a skip as a pass only when
+    # docs_only is exactly 'true', so this stays safe after the flip.
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
-    # Local wall time is ~2.2 min; CI adds installs + a cold functions-emulator
-    # boot. The cap exists so a wedged emulator fails in half an hour instead of
-    # holding a runner for the 6h default.
+    strategy:
+      # Every shard runs to the end, so one red shard does not hide another.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    # Measured on PR #953 before the split, one runner: job 15 min 54 s, of
+    # which `npx playwright test` was 897 s (23 tests in 8 files) and setup
+    # about 57 s. Each shard pays the setup and runs about a quarter of the
+    # tests. The cap exists so a wedged emulator fails in half an hour instead
+    # of holding a runner for the 6h default.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -358,8 +378,10 @@ jobs:
       # playwright.config.ts owns the emulator + vite:5199 startup (its webServer
       # blocks). GitHub sets CI=true, which flips webServer.reuseExistingServer to
       # false, so this always boots its own emulator rather than reusing a stray.
-      - name: E2E (Playwright against Firebase emulators)
-        run: npx playwright test
+      # playwright.config.ts keeps workers: 1 inside a shard: the tests share
+      # one emulator and were written to run in order.
+      - name: E2E shard ${{ matrix.shard }}/4 (Playwright against Firebase emulators)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
       # trace: 'retain-on-failure' in playwright.config.ts writes traces under
       # test-results/. if-no-files-found: ignore because a failure BEFORE any test
@@ -369,7 +391,31 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-traces-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playwright-traces-shard${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # The check named `e2e-playwright`: green only when all four shards are green,
+  # or when the pull request is docs only and the shards were skipped for that
+  # reason. `always()` so it reports a real result when a shard fails (a job
+  # that needs a failed job is otherwise skipped, and a skipped job counts as
+  # success for a required check). No continue-on-error anywhere.
+  e2e-playwright:
+    needs: [changes, e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed, or the pull request is docs only
+        env:
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "docs_only=$DOCS_ONLY e2e-shard=$SHARDS"
+          if [ "$SHARDS" = success ]; then exit 0; fi
+          if [ "$DOCS_ONLY" = true ] && [ "$SHARDS" = skipped ]; then
+            echo "Docs-only pull request: Playwright skipped."
+            exit 0
+          fi
+          echo "::error::Playwright shards ended '$SHARDS', not 'success'."
+          exit 1

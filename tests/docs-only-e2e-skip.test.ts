@@ -71,16 +71,66 @@ describe('ci.yml wiring', () => {
     });
 
     it('skips Playwright only on an explicit docs_only=true, and runs it if detection fails', () => {
-        const e2e = job('e2e-playwright');
+        const e2e = job('e2e-shard');
         expect(e2e).toContain('    needs: changes\n');
         // Without !cancelled(), a failed `changes` job would silently skip Playwright.
         expect(e2e).toContain("    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}\n");
+    });
+
+    // Audit F2 (2026-12-31): four shards, one summary check that keeps the name.
+    it('runs Playwright as four shards, one worker each, every shard to the end', () => {
+        const e2e = job('e2e-shard');
+        expect(e2e).toContain('      fail-fast: false\n');
+        expect(e2e).toContain('        shard: [1, 2, 3, 4]\n');
+        expect(e2e).toContain('run: npx playwright test --shard=${{ matrix.shard }}/4\n');
+        expect(e2e).toContain('timeout-minutes: 30\n');
+        // Four shards upload under four names, or the second upload would fail.
+        expect(e2e).toMatch(/name: playwright-traces-shard\$\{\{ matrix\.shard \}\}-/);
+        // The tests share one emulator per shard and were written to run in order.
+        const config = readFileSync('playwright.config.ts', 'utf8');
+        expect(config).toMatch(/workers:\s*1\b/);
+    });
+
+    it('keeps the check name e2e-playwright, green only when every shard is green or the PR is docs only', () => {
+        const summary = job('e2e-playwright');
+        expect(summary).toContain('    needs: [changes, e2e-shard]\n');
+        expect(summary).toContain('    if: always()\n');
+        expect(summary).toContain('SHARDS: ${{ needs.e2e-shard.result }}');
+        expect(summary).toContain('DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}');
+        expect(summary).toContain('if [ "$SHARDS" = success ]; then exit 0; fi');
+        expect(summary).toContain('if [ "$DOCS_ONLY" = true ] && [ "$SHARDS" = skipped ]; then');
+        expect(summary).toMatch(/\n {10}exit 1\n?$/);
+    });
+
+    it('never masks a result with continue-on-error', () => {
+        expect(ci).not.toMatch(/^\s*continue-on-error:/m);
     });
 
     it.each(['build-and-test', 'emulator-tests', 'nginx-validate', 'www-image', 'lint'])(
         '%s still runs on every pull request',
         (name) => {
             expect(job(name)).not.toMatch(/^ {4}(needs|if):/m);
+        },
+    );
+});
+
+// Audit F3 (2026-12-31): a newer push to a pull request cancels the old run;
+// a push to main is never cancelled (its group is its own commit SHA).
+describe('workflow concurrency', () => {
+    const block =
+        'concurrency:\n' +
+        '  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}\n' +
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n";
+    const read = (f: string) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+
+    it.each(['.github/workflows/ci.yml', '.github/workflows/security-scan.yml'])(
+        '%s cancels only superseded pull_request runs',
+        (file) => {
+            const wf = read(file);
+            expect(wf).toContain(`\n${block}`);
+            // Workflow level, before jobs:, and only one such block.
+            expect(wf.indexOf(block)).toBeLessThan(wf.indexOf('\njobs:\n'));
+            expect(wf.match(/^\s*concurrency:/gm)).toHaveLength(1);
         },
     );
 });
