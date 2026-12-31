@@ -29,7 +29,13 @@ export function StepPlayoffDetails() {
   // arrives: "now" as the minimum offered a minute that had already begun
   // (codex, PR 2 r3). A form left open past this is still caught by the
   // server, and its message is shown.
-  const [earliest] = useState(() => toLocalInputValue(new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000)));
+  // In the last ten minutes before the first kickoff that is past the latest
+  // legal time, so the kickoff itself is the minimum there.
+  const [earliest] = useState(() => {
+    const now = Date.now();
+    const soon = Math.ceil((now + 10 * 60_000) / 60_000) * 60_000;
+    return toLocalInputValue(new Date(now < FIRST_PLAYOFF_KICKOFF_MS ? Math.min(soon, FIRST_PLAYOFF_KICKOFF_MS) : soon));
+  });
   // No `max`: `playoffWizardSchema` refuses a time after the first kickoff and
   // says why. A `max` read at mount goes stale on a form left open past it.
   const inputCls = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-[color:var(--text)] outline-none focus:ring-2 focus:ring-indigo-500';
