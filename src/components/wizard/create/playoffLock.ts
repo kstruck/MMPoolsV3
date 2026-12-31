@@ -17,18 +17,22 @@ export function defaultPlayoffLock(nowMs: number): string {
 }
 
 /**
- * The create schema with one more rule: picks lock at the first kickoff at the
- * latest. After it a player could rank teams while watching them play.
+ * The create schema with two more rules for the lock time.
  *
- * The rule ends at that kickoff. From then on every future time is later than
- * it, and whether a pool can still be made is the server's decision.
- *
- * A wizard rule. The server checks only that the time is in the future, and it
- * also closes picks at the first result whatever the lock time says.
+ * 1. Not after the first kickoff: a player could rank teams while watching them
+ *    play. This rule ends at that kickoff, when every future time is later than
+ *    it, and whether a pool can still be made is the server's decision. The
+ *    server does not check this rule; it closes picks at the first result
+ *    whatever the lock time says.
+ * 2. In the future. The server refuses a past time too, but only at the last
+ *    step, and a form left open past the kickoff still holds it as its value.
  */
 export const playoffWizardSchema = playoffCreateInputSchema.extend({
   lockDate: playoffCreateInputSchema.shape.lockDate.refine(
     (v) => typeof v !== 'number' || v <= FIRST_PLAYOFF_KICKOFF_MS || Date.now() >= FIRST_PLAYOFF_KICKOFF_MS,
     { message: `Picks must lock by the first Wild Card kickoff: ${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}.` },
+  ).refine(
+    (v) => typeof v !== 'number' || v > Date.now(),
+    { message: 'The lock time has passed. Choose a time in the future.' },
   ),
 });

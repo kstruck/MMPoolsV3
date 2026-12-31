@@ -44,7 +44,7 @@ describe('the lock time in the create wizard', () => {
   });
 
   it('takes the kickoff or earlier, and refuses one minute later', () => {
-    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS - HOUR });
+    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS - 48 * HOUR });
     const typed = (ms: number) => lockField.safeParse(toLocalInputValue(new Date(ms)));
     expect(typed(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
     expect(typed(FIRST_PLAYOFF_KICKOFF_MS - 24 * HOUR).success).toBe(true);
@@ -57,6 +57,12 @@ describe('the lock time in the create wizard', () => {
   it('stops refusing at the kickoff: then the server decides', () => {
     vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS });
     expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + HOUR).success).toBe(true);
+  });
+
+  it('refuses a past time, so a form left open past the kickoff does not run to the end first', () => {
+    vi.useFakeTimers({ now: FIRST_PLAYOFF_KICKOFF_MS });
+    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS).error?.issues[0].message).toBe('The lock time has passed. Choose a time in the future.');
+    expect(lockField.safeParse(FIRST_PLAYOFF_KICKOFF_MS + 60_000).success).toBe(true);
   });
 
   it('the wizard uses both', () => {
