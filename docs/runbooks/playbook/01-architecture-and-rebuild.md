@@ -937,7 +937,7 @@ npx firebase functions:list --project <PROJECT_ID>
 1. In Coolify, add a new resource of type "Git Repository".
 2. Choose the repository and the `main` branch.
 3. Build pack: **Dockerfile**.
-4. Add the build arguments: the six `VITE_FIREBASE_*` values, and optionally `VITE_SENTRY_DSN` and `VITE_SENTRY_REPLAY_SAMPLE_RATE`. **Do not add `VITE_RECAPTCHA_SITE_KEY`.** Check each value for a trailing space or a pasted duplicate: the repo records a malformed `VITE_FIREBASE_STORAGE_BUCKET` and a doubled `VITE_FIREBASE_AUTH_DOMAIN` in the live Coolify environment, status UNVERIFIED.
+4. Add the build arguments: the six `VITE_FIREBASE_*` values, and optionally `VITE_SENTRY_DSN` and `VITE_SENTRY_REPLAY_SAMPLE_RATE`. **Do not add `VITE_RECAPTCHA_SITE_KEY`.** Check each value for a trailing space or a pasted duplicate: a July 2026 note recorded a malformed `VITE_FIREBASE_STORAGE_BUCKET` and a doubled `VITE_FIREBASE_AUTH_DOMAIN` in the live Coolify environment. Kevin checked both on 2026-12-31 and reported them fine.
 5. Case B only: set the runtime variables `MMP_SITE_ENV=staging` and `MMP_FIREBASE_PROJECT_ID=<PROJECT_ID>`, unless you changed the literals in 7.2.
 6. Map the container's port 80 to the domain.
 7. On the Rollback page, set "Images to keep" to 5.

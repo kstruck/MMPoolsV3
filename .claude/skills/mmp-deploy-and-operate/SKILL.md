@@ -591,7 +591,7 @@ Deploy steps for a frontend change:
 
 Routing facts (as of 2026-07-06, from deploy-topology notes): pools are resolved by slug on www; share links use `/pool/:id`. `nginx.conf` is CI-validated (`nginx -t` job in `.github/workflows/ci.yml`), so a broken nginx config fails PR CI before it can reach Coolify.
 
-Known-pending Coolify build-env misconfig (see §6): `VITE_FIREBASE_STORAGE_BUCKET` and `VITE_FIREBASE_AUTH_DOMAIN` values are malformed (harmless today, must be fixed before enabling Storage/uploads).
+Closed Coolify build-env item (see §6): a July 2026 note said the `VITE_FIREBASE_STORAGE_BUCKET` and `VITE_FIREBASE_AUTH_DOMAIN` values were malformed. Kevin checked both in the Coolify dashboard on 2026-12-31 and reported them fine (chat report; no session saw the values).
 
 Firebase Hosting deploy (`npm run deploy:hosting`) still exists and would publish to the firebaseapp.com/web.app domains — deploying it does NOT update prod www. Don't use it expecting a prod release.
 
