@@ -116,6 +116,47 @@ export async function loadAdminClaim(page: Page): Promise<void> {
   await newToken;
 }
 
+/**
+ * Undo `promoteToSuperAdmin` AND `loadAdminClaim`: a member again, in the user
+ * document and in the sign-in token. A page reload keeps the old token for up to
+ * an hour, so the stored token is marked as expired first; the page then asks for
+ * a new one, and this checks that the new one carries no admin role.
+ */
+export async function demoteToMember(page: Page, email: string): Promise<void> {
+  await setUserRole(email, 'MEMBER');
+  const uid = await findUserDocByEmail(email);
+  const cleared = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-mmp/accounts:update', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: uid, customAttributes: '{}' }),
+  });
+  if (!cleared.ok) throw new Error(`demoteToMember: accounts:update ${cleared.status}`);
+
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('firebaseLocalStorageDb');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('firebaseLocalStorage', 'readwrite');
+      const store = tx.objectStore('firebaseLocalStorage');
+      const all = store.getAll();
+      all.onsuccess = () => {
+        for (const row of all.result) {
+          if (!row.value?.stsTokenManager) continue;
+          row.value.stsTokenManager.expirationTime = 0;
+          store.put(row);
+        }
+      };
+      tx.oncomplete = () => { open.result.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  const newToken = page.waitForResponse(/securetoken.*\/token/, { timeout: 60_000 });
+  await page.reload();
+  const { id_token: idToken } = (await (await newToken).json()) as { id_token: string };
+  const claims = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString()) as { role?: string };
+  if (claims.role === 'SUPER_ADMIN') throw new Error(`demoteToMember: the token of ${email} still has the admin role`);
+}
+
 /** Clicks Next repeatedly from wherever the wizard currently is until Review, then accepts TOS. */
 export async function advanceToReview(page: Page): Promise<void> {
   const tosLabel = page.locator('label', { hasText: /Terms of Service/i });
