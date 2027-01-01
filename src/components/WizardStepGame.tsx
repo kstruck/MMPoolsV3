@@ -4,6 +4,10 @@ import { RefreshCw, Calendar, CheckCircle } from 'lucide-react';
 import type { GameState } from '../types';
 import { getTeamLogo } from '../constants';
 import { Button } from './ui';
+import { NFL_SUPER_BOWL_ESPN_WEEKS } from '../utils/poolUtils';
+
+/** The week picker's value for the Super Bowl. The real ESPN weeks are in NFL_SUPER_BOWL_ESPN_WEEKS. */
+const SUPER_BOWL_OPTION = String(NFL_SUPER_BOWL_ESPN_WEEKS[0]);
 
 interface ESPNCompetitor {
     homeAway: string;
@@ -77,17 +81,27 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
         try {
             const league = gameState.league || 'nfl';
             const leaguePath = league === 'college' || league === 'ncaa' ? 'college-football' : 'nfl';
-            let url = `https://site.api.espn.com/apis/site/v2/sports/football/${leaguePath}/scoreboard?seasontype=${seasonType}&week=${week}`;
+            // The NFL Super Bowl has had two ESPN week numbers, so ask for each.
+            const weeks = leaguePath === 'nfl' && seasonType === '3' && week === SUPER_BOWL_OPTION
+                ? NFL_SUPER_BOWL_ESPN_WEEKS.map(String)
+                : [week];
 
-            if (leaguePath === 'college-football') {
-                url += `&groups=${cfbConference}&limit=100`;
+            const events: ESPNEvent[] = [];
+            for (const w of weeks) {
+                let url = `https://site.api.espn.com/apis/site/v2/sports/football/${leaguePath}/scoreboard?seasontype=${seasonType}&week=${w}`;
+
+                if (leaguePath === 'college-football') {
+                    url += `&groups=${cfbConference}&limit=100`;
+                }
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch schedule');
+
+                const data = await response.json();
+                for (const e of (data.events || []) as ESPNEvent[]) {
+                    if (!events.some((seen) => seen.id === e.id)) events.push(e);
+                }
             }
-
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Failed to fetch schedule');
-
-            const data = await response.json();
-            const events = data.events || [];
 
             // Filter future only
             const now = new Date();
@@ -199,8 +213,8 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                                         <option value="1">Wild Card</option>
                                         <option value="2">Divisional</option>
                                         <option value="3">Conf. Champ</option>
-                                        <option value="4">Pro Bowl</option>
-                                        <option value="5">Super Bowl</option>
+                                        {/* One Super Bowl choice. ESPN has used week 4 and week 5 for it; fetchSchedule asks for both. */}
+                                        <option value={SUPER_BOWL_OPTION}>Super Bowl</option>
                                     </>
                                 ) : (
                                     Array.from({ length: 5 }).map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)

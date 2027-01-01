@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
     BROWSE_TYPE_FILTERS,
     browseCost,
@@ -231,5 +233,37 @@ describe('status filter', () => {
         expect(browseStatusMatches(bracket, 'open')).toBe(true);
         expect(browseStatusMatches({ ...(bracket as object), status: 'LOCKED' } as unknown as Pool, 'live')).toBe(true);
         expect(browseStatusMatches({ ...(bracket as object), status: 'COMPLETED' } as unknown as Pool, 'closed')).toBe(true);
+    });
+});
+
+/**
+ * Production defect, measured 2026-12-31: two public Super Bowl squares pools
+ * showed "Pro Bowl Squares". ESPN lists Super Bowl LXI (2026 season) as
+ * postseason week 4, the number the Pro Bowl had before, and the create wizard
+ * stores the week ESPN gives.
+ */
+describe('describeBrowseCard — a Super Bowl squares pool never says Pro Bowl', () => {
+    const superBowl = (week: number) =>
+        ({ ...(squares as object), homeTeam: 'TBD', awayTeam: 'TBD', seasonType: '3', week }) as unknown as Pool;
+
+    it('ESPN postseason week 4 (the 2026 season) is the Super Bowl', () => {
+        expect(describeBrowseCard(superBowl(4)).typeLabel).toBe('Super Bowl Squares');
+    });
+
+    it('ESPN postseason week 5 (the seasons before) is still the Super Bowl', () => {
+        expect(describeBrowseCard(superBowl(5)).typeLabel).toBe('Super Bowl Squares');
+    });
+
+    it('the earlier playoff rounds keep their labels', () => {
+        expect(describeBrowseCard(superBowl(1)).typeLabel).toBe('Playoff Game Day Squares');
+        expect(describeBrowseCard(superBowl(2)).typeLabel).toBe('Playoff Game Day Squares');
+        expect(describeBrowseCard(superBowl(3)).typeLabel).toBe('Conference Championship Squares');
+    });
+
+    it('no pool label and no game picker offers the Pro Bowl', () => {
+        for (const file of ['src/utils/poolUtils.ts', 'src/components/WizardStepGame.tsx']) {
+            const code = readFileSync(resolve(__dirname, '..', file), 'utf8');
+            expect(code, file).not.toMatch(/['">]Pro Bowl/);
+        }
     });
 });
