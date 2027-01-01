@@ -14,7 +14,7 @@ import { isSuperAdmin } from '../../../utils/auth';
 import { PoolTypeGate } from '../../PoolTypeGate';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
-import { oncePerSettings, playoffWizardSchema, toLocalInputValue } from './playoffLock';
+import { lockTimeProblem, oncePerSettings, playoffWizardSchema, toLocalInputValue } from './playoffLock';
 import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
 
 // Creates the NFL_PLAYOFFS pool and RESOLVES its poolId (no navigation) for LaunchStep.
@@ -96,12 +96,15 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
   const [hasPool, setHasPool] = useState(false);
   const [launch] = useState(() => {
+    const mayCreateAfterKickoff = isSuperAdmin(user);
     const { createPool, isRetry } = oncePerSettings(async (values) => {
+      const problem = lockTimeProblem(new Date(values.lockDate as string | number).getTime(), mayCreateAfterKickoff);
+      if (problem) throw new Error(problem);
       const poolId = await createPlayoffPool(values);
       setHasPool(true);
       return poolId;
     });
-    return { createPool, schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff: isSuperAdmin(user) }) };
+    return { createPool, schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff }) };
   });
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },

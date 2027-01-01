@@ -83,6 +83,7 @@ it('a failed create can be tried again, and the kickoff still closes it', async 
   await expect(seen.launch.createPool({ ...settings })).rejects.toThrow('offline');
   clock.mockReturnValue(LOCK);
   expect(lockOk()).toBe(false);
+  clock.mockReturnValue(LOCK - 60_000);
   expect(await seen.launch.createPool({ ...settings })).toBe('pool-1');
 });
 
@@ -109,4 +110,14 @@ it('pausing new playoff pools closes the wizard, but not on a commissioner whose
   seen.flags = { NFL_PLAYOFFS: false };
   page.rerender(wizard());
   expect(paused()).toBeNull();
+});
+
+it('after the kickoff, changed settings with the same lock time are refused with the reason', async () => {
+  seen.create.mockResolvedValue('pool-1');
+  openLaunchStep();
+  await seen.launch.createPool({ ...settings });
+  clock.mockReturnValue(LOCK + 60_000);
+  await expect(seen.launch.createPool({ ...settings, name: 'Other' })).rejects.toThrow(/^The playoffs started on Sat, Jan 16/);
+  expect(await seen.launch.createPool({ ...settings })).toBe('pool-1');
+  expect(seen.create).toHaveBeenCalledTimes(1);
 });

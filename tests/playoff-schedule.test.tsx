@@ -91,7 +91,7 @@ describe('the lock time in the create wizard', () => {
     created = FIRST_PLAYOFF_KICKOFF_MS;
     expect(field.safeParse(FIRST_PLAYOFF_KICKOFF_MS).success).toBe(true);
     const wizard = readFileSync(resolve(__dirname, '../src/components/wizard/create/CreatePlayoffPool.tsx'), 'utf8');
-    expect(wizard).toContain('schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff: isSuperAdmin(user) })');
+    expect(wizard).toContain('schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff })');
     expect(wizard).toContain('createPool={launch.createPool}');
   });
 

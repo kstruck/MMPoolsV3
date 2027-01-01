@@ -13,7 +13,7 @@ export function toLocalInputValue(date: Date): string {
  * the commissioner goes Back and returns, so it is kept here. Launching again
  * with the same settings gives the same pool, also while the first request is
  * still running. Changed settings make a new pool, never a payment for one the
- * commissioner did not review; the time rules apply to it, here or on the server.
+ * commissioner did not review, and `create` asks the time rules of it again.
  */
 export function oncePerSettings(create: (values: Record<string, unknown>) => Promise<string>) {
   const pools = new Map<string, Promise<string>>();
@@ -46,8 +46,7 @@ interface PlayoffLaunch {
 const KICKOFF_LABEL = `${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}`;
 
 /**
- * The create schema with the time rules. All read the server's clock, when the
- * commissioner moves on and again at launch.
+ * Why a NEW pool may not have this lock time, or null. Reads the server's clock.
  *
  * 1. No new pool after the first kickoff: a player could rank teams while
  *    watching them play.
@@ -55,16 +54,24 @@ const KICKOFF_LABEL = `${playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at ${playoff
  * 3. The lock time is in the future.
  *
  * The server checks rule 3 only, and refuses a new pool at the first result.
- * None is asked of a retry for a pool that exists.
  */
-export const playoffWizardSchema = ({ isRetry, mayCreateAfterKickoff = false }: PlayoffLaunch = {}) => playoffCreateInputSchema.extend({
+export function lockTimeProblem(lockAt: number, mayCreateAfterKickoff = false): string | null {
+  const now = serverNow();
+  const started = now >= FIRST_PLAYOFF_KICKOFF_MS;
+  if (started && !mayCreateAfterKickoff) return `The playoffs started on ${KICKOFF_LABEL}. A new Playoff Challenge can no longer be created this season.`;
+  if (!started && lockAt > FIRST_PLAYOFF_KICKOFF_MS) return `Picks must lock by the first Wild Card kickoff: ${KICKOFF_LABEL}.`;
+  return lockAt <= now ? 'The lock time has passed. Choose a time in the future.' : null;
+}
+
+/**
+ * The create schema with `lockTimeProblem`, asked when the commissioner moves
+ * on and again at launch. It sees only the lock time, so it lets a retry of any
+ * pool made with that time through; the create step asks again for a new one.
+ */
+export const playoffWizardSchema = ({ isRetry, mayCreateAfterKickoff }: PlayoffLaunch = {}) => playoffCreateInputSchema.extend({
   lockDate: playoffCreateInputSchema.shape.lockDate.superRefine((lockAt, ctx) => {
     if (typeof lockAt !== 'number' || isRetry?.(lockAt)) return;
-    const now = serverNow();
-    const started = now >= FIRST_PLAYOFF_KICKOFF_MS;
-    const refuse = (message: string) => ctx.addIssue({ code: 'custom', message });
-    if (started && !mayCreateAfterKickoff) refuse(`The playoffs started on ${KICKOFF_LABEL}. A new Playoff Challenge can no longer be created this season.`);
-    else if (!started && lockAt > FIRST_PLAYOFF_KICKOFF_MS) refuse(`Picks must lock by the first Wild Card kickoff: ${KICKOFF_LABEL}.`);
-    else if (lockAt <= now) refuse('The lock time has passed. Choose a time in the future.');
+    const message = lockTimeProblem(lockAt, mayCreateAfterKickoff);
+    if (message) ctx.addIssue({ code: 'custom', message });
   }),
 });
