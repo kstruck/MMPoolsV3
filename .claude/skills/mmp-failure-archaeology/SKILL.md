@@ -483,8 +483,9 @@ merged in PR #139 (`53d9872`) and **deployed** (Section 0.2).
    from the client side coincided with prod going down; see §5.3's second
    follow-up incident.
 8. Test Suite parked bugs (bracketSimulator 0-entries, props +1, playoff winner, UPSET) — OPEN.
-9. Coolify env misconfig (`VITE_FIREBASE_STORAGE_BUCKET`/`AUTH_DOMAIN` malformed) — OPEN
-   (checklist Step 6; harmless until Storage is used).
+9. Coolify env misconfig (`VITE_FIREBASE_STORAGE_BUCKET`/`AUTH_DOMAIN` malformed) — CLOSED
+   2026-12-31: Kevin checked both values in the Coolify dashboard and reported them fine
+   (chat report; no session saw the values).
 10. Remaining direct client privileged writes (pool-settings save, paid toggle) — OPEN.
 11. T12 full test harness; zero tests on admin callables/SuperAdmin components — OPEN.
 

@@ -254,11 +254,17 @@ table {
   .animate-bounce-3,
   .animate-ping,
   .animate-live-pulse,
+  .animate-confirm-pulse,
+  .animate-save-sweep,
   .animate-spin-slow,
   .animate-ticker,
   .animate-ticker-slow,
   .ticker-inner {
     animation: none !important;
+  }
+  /* Without the sweep, a full bar still marks the save as running. */
+  .animate-save-sweep {
+    width: 100% !important;
   }
   /* Movement snaps; colour/opacity/shadow fades stay (they aid comprehension).
      Hover transforms are already gated by the `fine:` variant, but press

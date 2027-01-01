@@ -1,3 +1,4 @@
+import { FIRST_PLAYOFF_KICKOFF_MS } from '../../src/config/playoffSchedule';
 import type { Page } from '@playwright/test';
 
 // Full-stack E2E helpers driving the REAL app (registration form, wizard UI,
@@ -167,6 +168,23 @@ function decodeFields(fields: Record<string, FsValue>): Record<string, unknown> 
 const FIRESTORE = 'http://127.0.0.1:8080/v1/projects/demo-mmp/databases/(default)/documents';
 
 /** One document from the emulator, read with the admin bypass token. Null if it does not exist. */
+/**
+ * A lock time the playoff wizard takes today. Until the first Wild Card kickoff
+ * it refuses anything later, so that is the kickoff; after it, a week from now.
+ */
+export function playoffLock(): { lock: Date; beforeKickoff: boolean } {
+  const beforeKickoff = Date.now() < FIRST_PLAYOFF_KICKOFF_MS;
+  const lock = new Date(beforeKickoff ? FIRST_PLAYOFF_KICKOFF_MS : Date.now() + 7 * 24 * 3600 * 1000);
+  lock.setSeconds(0, 0);
+  return { lock, beforeKickoff };
+}
+
+/** A Date as a `datetime-local` value, in this machine's time zone (the browser's too). */
+export function localInputValue(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export async function readDoc(path: string): Promise<Record<string, unknown> | null> {
   const res = await fetch(`${FIRESTORE}/${path}`, { headers: { Authorization: 'Bearer owner' } });
   if (res.status === 404) return null;

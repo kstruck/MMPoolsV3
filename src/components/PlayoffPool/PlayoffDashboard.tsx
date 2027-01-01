@@ -6,6 +6,7 @@ import { isPoolManager } from '../../utils/auth';
 import { dbService } from '../../services/dbService';
 import { Trophy, ListOrdered, FileText, Settings, Plus, Edit2, Eye, X, Trash2, Share2, ExternalLink, Check, Copy, Bot } from 'lucide-react';
 import { RankingForm } from './RankingForm';
+import { PlayoffCalendar } from './PlayoffCalendar';
 import type { PlayoffEntry } from '../../types';
 import { PlayoffPayoutCard } from './PlayoffPayoutCard'; // [NEW]
 import { AnnouncementManager } from '../AnnouncementManager'; // [NEW]
@@ -548,6 +549,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                     Picks also close when the first playoff game has a result, and they cannot be changed after that.
                                 </li>
                             </ul>
+                            <PlayoffCalendar season={pool.season} />
 
                             {pool.settings?.payouts && (
                                 <>

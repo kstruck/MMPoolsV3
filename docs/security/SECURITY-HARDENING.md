@@ -252,7 +252,17 @@ Two findings from the same read:
 
 ## 8. Manual steps in Firebase, Google Cloud and Cloudflare
 
-None is done. Each needs Kevin.
+State on 2026-12-31, by Kevin's report in chat on 2026-12-31 (he read the consoles; no session
+changed them):
+
+- **A is done.** The web key has the four website restrictions and the five
+  API restrictions below.
+- **C is done.** The TTL policy on `call_quotas`, field `expiresAt`, shows
+  status `Serving` (screenshot in chat).
+- **D is open.** Do not start before 2027-01-04.
+- **E is open on purpose.** Do not enforce App Check.
+
+The steps stay below as the record, and for a new project.
 
 **A. Restrict the Firebase web key** (defence in depth).
 
