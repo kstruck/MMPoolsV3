@@ -134,6 +134,19 @@ describe.each([
     expect(screen.queryByText('Not saved')).toBeNull();
   });
 
+  it('confirms at the stored pick for a member who left the page and came back', async () => {
+    startSave().unmount();
+    const requestId = submitNFLPicks.mock.calls[0][0].requestId;
+    const view = render(el());
+    expect(button('Saving...')).toBeTruthy();
+    await act(async () => { view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], picks: stored, lastRequestId: requestId })); });
+    expect(button('Saving...')).toBeNull();
+    expect(tabIsHeld()).toBe(false);
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    await answer.ok();
+    expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+
   it.runIf(type === 'NFL_PICKEM').each([['before', 'ok'], ['during', 'ok'], ['during', 'fail']] as const)('near the lock, a pick stored %s the retry stays saved (retry: %s)', async (when, outcome) => {
     vi.useFakeTimers();
     const start = GAMES[5][0].startTime;

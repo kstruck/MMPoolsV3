@@ -13,6 +13,8 @@ import { holdTab } from '../../../utils/holdTab';
  * still saving, not an editable sheet whose first save is about to land.
  */
 let running: ReadonlySet<string> = new Set();
+/** Running saves by request id. Module-level too: after a remount, the NEW sheet sees the entry arrive. */
+const onArrival = new Map<string, () => void>();
 const listeners = new Set<() => void>();
 const setRunning = (next: ReadonlySet<string>) => {
   running = next;
@@ -62,28 +64,26 @@ export function usePickSave<E extends SavedEntry>(sheetKey: string, entry: E): {
   }, [sheetKey]);
 
   const currentEntry = useRef(entry);
-  const arrived = useRef(new Set<string>());
-  const onArrival = useRef(new Map<string, () => void>());
   useEffect(() => {
     currentEntry.current = entry;
-    if (entry?.lastRequestId) {
-      arrived.current.add(entry.lastRequestId);
-      onArrival.current.get(entry.lastRequestId)?.();
-    }
+    if (entry?.lastRequestId) onArrival.get(entry.lastRequestId)?.();
   }, [entry]);
 
   const begin = useCallback((requestId: string): RunningSave<E> => {
     const releaseTab = holdTab();
     setRunning(new Set(running).add(sheetKey));
-    const arrival = new Promise<void>(resolve => { onArrival.current.set(requestId, resolve); });
+    let landed = false;
+    const arrival = new Promise<void>(resolve => {
+      onArrival.set(requestId, () => { landed = true; resolve(); });
+    });
     return {
       onScreen: () => currentKey.current === sheetKey,
       entryNow: () => currentEntry.current,
-      landed: () => arrived.current.has(requestId),
+      landed: () => landed,
       // `race` also handles a refusal that comes after the arrival.
       stored: answer => Promise.race([arrival, answer.then(() => undefined)]),
       end: () => {
-        onArrival.current.delete(requestId);
+        onArrival.delete(requestId);
         releaseTab();
         setRunning(new Set([...running].filter(key => key !== sheetKey)));
       },
