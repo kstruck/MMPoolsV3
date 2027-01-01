@@ -40,21 +40,44 @@ codex exec review --base origin/main -m <model>        # PROBE the model first �
 **The model follows the LOGIN, so run `codex login status` first, then probe:**
 
 ```bash
-codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null
+codex exec --skip-git-repo-check "Reply with exactly: OK" </dev/null
 ```
 
-🛑 **ON THE WINDOWS BOX IT IS `-m gpt-5.6-terra` ON THE ChatGPT LOGIN. `gpt-6.2-sol`
-CANNOT RUN THERE — BOTH ROUTES TO IT ARE CLOSED (measured 2026-12-13, codex-cli
-0.154.0).**
+🛑 **ON THE WINDOWS BOX, PASS NO `-m`. THE RULE NAMES NO MODEL ON PURPOSE.**
+The ChatGPT login decides which models it accepts, and a model named in a rule
+goes stale: it has happened twice (table below). Probe with no `-m`, run
+the round with no `-m`, and write the model the run prints in the PR body.
 
 ```bash
 codex login status                                        # expect: Logged in using ChatGPT
-codex exec review --base origin/main -m gpt-5.6-terra </dev/null
+codex exec --skip-git-repo-check "Reply with exactly: OK" </dev/null   # read the `model:` line
+codex exec review --base origin/main </dev/null
 ```
 
+Measured 2026-12-31, `codex-cli 0.177.4`, "Logged in using ChatGPT":
+
+| Command | Result |
+|---|---|
+| probe with `-m gpt-5.6-terra` | `ERROR: The 'gpt-5.6-terra' model is not supported when using Codex with a ChatGPT account.` |
+| probe with no `-m` | runs; prints `model: gpt-6.3-astra` |
+
+What each earlier version of this rule named, and when it stopped working:
+
+| Rule said | True when | Stopped |
+|---|---|---|
+| `-m gpt-6.2-sol`, API-key login | 2026-12-03 | by 2026-12-13: the box was back on the ChatGPT login, which refuses it |
+| `-m gpt-5.6-terra`, ChatGPT login | 2026-12-13 (codex-cli 0.154.0) | by 2026-12-28: the ChatGPT login refuses it |
+| no `-m` | 2026-12-31 | |
+
+If the no-`-m` probe fails too, the round is OWED (see the first rule of this
+file); do not guess a model name to get past it. An older review log that
+names `gpt-5.6-terra` or `gpt-6.2-sol` is a true record of that round, not a
+rule.
+
 - **ChatGPT login:** `-m gpt-6.2-sol` fails with `400 The 'gpt-6.2-sol' model is
-  not supported when using Codex with a ChatGPT account`; `-m gpt-5.6-terra`
-  answers. Rounds run on the ChatGPT plan and are not API-billed.
+  not supported when using Codex with a ChatGPT account`, and since 2026-12-28
+  `-m gpt-5.6-terra` fails the same way. Rounds run on the ChatGPT plan and
+  are not API-billed.
 - **API-key login, key from Kevin's OpenAI organization:** the key is accepted
   and every call then fails with `400 This organization cannot be used for Codex
   usage because it is enrolled in the monthly API Credits benefit with ChatGPT
@@ -68,7 +91,8 @@ API-billed", on `gpt-6.2-sol` (Kevin's ruling that day). That was true when
 measured and had stopped being true by 2026-12-13: the box was back on the
 ChatGPT login, and the first review of #874 was refused on the model the doc
 named. The ruling's model is unreachable from this box; Kevin chose
-`gpt-5.6-terra` for #874 and one round ran clean on it.
+`gpt-5.6-terra` for #874 and one round ran clean on it. That model was refused
+in turn by 2026-12-28, which is why the rule above now names none.
 
 ⚠️ **Never `codex logout` the default login to try a key.** The CLI's login
 lives in `~/.codex`; whether the Codex desktop app shares it was not measured,

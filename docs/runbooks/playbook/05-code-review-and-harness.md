@@ -646,7 +646,8 @@ The model follows the login. Run `codex login status` first.
 
 | Machine | Login | Model | State |
 |---|---|---|---|
-| Windows box | ChatGPT | `-m gpt-5.6-terra` | Recorded in the repo, measured 2026-12-13. Rounds run on the ChatGPT plan and are not API-billed. |
+| Windows box | ChatGPT | no `-m` | The rule since 2026-12-31: `AGENTS.md` §2c names no model. The run prints the model it used (`gpt-6.3-astra` that day). Rounds run on the ChatGPT plan and are not API-billed. |
+| Windows box | ChatGPT | `-m gpt-5.6-terra` | Worked 2026-12-13. Refused since 2026-12-28. |
 | Windows box | ChatGPT | `-m gpt-6.2-sol` | Refused (first error below). |
 | Windows box | API key from the owner's OpenAI organization | any | Refused (second error below). |
 | Cloud container | API key from `OPENAI_API_KEY` | not recorded | Not measured since the model rule changed. |
@@ -661,9 +662,9 @@ The two refusal errors:
 
 In the cloud container the key can belong to the same organization. If the review is refused with `codex_byok_restricted_by_api_credit_promo`, it is a real outage of the API-key route. Write the round up as OWED with that error code.
 
-A later measurement that the repo does not hold: the owner's machine memory index has a line dated 2026-12-28. It says that the ChatGPT login now refuses `-m gpt-5.6-terra`, and that a run with no `-m` (the configured default, `gpt-6.3-astra`) works. `AGENTS.md` §2c and `docs/agent/codex-review.md` still name `gpt-5.6-terra`. So probe before each paid round (4.4), and use the model that answers.
+A later measurement that the repo does not hold: the owner's machine memory index has a line dated 2026-12-28. It says that the ChatGPT login now refuses `-m gpt-5.6-terra`, and that a run with no `-m` (the configured default, `gpt-6.3-astra`) works. So probe before each paid round (4.4), and use the model that answers.
 
-Measured again on the Windows box on 2026-12-31 (`codex-cli 0.177.4`, "Logged in using ChatGPT"): the probe with `-m gpt-5.6-terra` answers `The 'gpt-5.6-terra' model is not supported when using Codex with a ChatGPT account.` The same probe with no `-m` answers `OK`. Until `AGENTS.md` §2c is corrected (audit finding F6), leave `-m` out of the commands below on that box.
+Measured again on the Windows box on 2026-12-31 (`codex-cli 0.177.4`, "Logged in using ChatGPT"): the probe with `-m gpt-5.6-terra` answers `The 'gpt-5.6-terra' model is not supported when using Codex with a ChatGPT account.` The same probe with no `-m` answers `OK`. `AGENTS.md` §2c and `docs/agent/codex-review.md` were corrected the same day (audit finding F6): they name no model, and the commands below have no `-m`.
 
 ### 4.4 The probe
 
@@ -695,17 +696,17 @@ Pass: the reply is `OK`. If you get one of the two errors in 4.3, that model can
 4. Run the round (bash). On the Windows box, as the repo records it:
 
    ```bash
-   codex exec review --base origin/main -m gpt-5.6-terra </dev/null
+   codex exec review --base origin/main </dev/null
    ```
 
-   If the probe showed that this model is refused, leave out `-m`.
+   Pass no `-m`. Write the model the run prints (its `model:` line) in the PR body.
    For work that is not committed yet, use `codex exec review --uncommitted`. It reports nothing after the work is committed.
    For a stacked branch, give the parent branch's head SHA as the base, not `origin/<parent>` (machine memory).
 
 5. From PowerShell, the form that the repo records as working on #874 is:
 
    ```powershell
-   cmd /c "codex exec review --base origin/main -m gpt-5.6-terra < NUL > out.txt 2>&1"
+   cmd /c "codex exec review --base origin/main < NUL > out.txt 2>&1"
    ```
 
    Then read `out.txt`.

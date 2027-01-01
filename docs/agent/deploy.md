@@ -37,6 +37,54 @@ for the rule and this file for the detail.
   npx firebase functions:list | Select-String "<newCallableName>"
   ```
 
+  **The checkout check after the pull (2026-12-31, audit findings F36 and F37).**
+  The pull proves only that `main` is not behind. Three more things ship the
+  wrong code, or a secret, with a green `Deploy complete!`:
+
+  - the checkout is on another branch, or `main` holds a commit that is not on
+    `origin/main`;
+  - a deployable file is changed on disk and not committed;
+  - a service-account key file sits under `functions/`.
+
+  The last one is why the check exists. `.gitignore` keeps
+  `*service-account*.json` out of git, and that says nothing about a deploy.
+  Read in `firebase-tools` 15.33.0: `lib/deploy/functions/prepareFunctionsUpload.js:77-80`
+  builds the upload from `config.ignore` plus two log patterns and calls
+  `fsAsync.readdirRecursive({ path, ignoreStrings })` with no `supportGitIgnore`;
+  `lib/fsAsync.js:71-86` reads a `.gitignore` only when that option is set. So
+  the `ignore` list in `firebase.json` is the only thing that keeps a file out
+  of the source archive Google stores. Three scripts still look for a key at
+  `functions/service-account.json` (`functions/setUserAdmin.cjs`,
+  `functions/backfillBracketParticipants.cjs`, `functions/inspectPool.cjs`),
+  so a key can be there.
+
+  Two guards, on purpose. `firebase.json` now lists `*service-account*.json`
+  in `functions.ignore`; the patterns are matched with `matchBase`, so that
+  one entry covers any depth. That is a NAME rule: a key saved as
+  `credentials.json` passes it, and `git status` does not show a file that git
+  ignores. So the second guard is a CONTENT rule.
+  `scripts/checkFunctionsUpload.mjs` walks `functions/` with the same
+  `firebase-tools` function and the same ignore list the deploy uses, reads
+  every file that would be uploaded, and exits 1 on a PEM private-key block or
+  a `"private_key":` field. `tests/functions-deploy-ignore.test.ts` runs the
+  real file walk for both guards, a key under another name included.
+
+  It runs as the LAST `predeploy` hook in `firebase.json`, not as a command
+  typed before the deploy, and the order matters. The first hook is the build,
+  and the build copies the repo-root `shared/` into `functions/src/shared/`
+  (`functions/scripts/copy-shared.mjs`). A file that git ignores in `shared/`
+  is not in `git status` and is not in `functions/` until that copy, so only a
+  scan after the build sees the real upload set. A hook that exits non-zero
+  stops the deploy before the upload. The hook does not run for the emulators.
+
+  Limits: the script knows only those two markers; a file over 64 MB is not
+  read, and an unread file fails the check and does not pass it; the ignore
+  list is copied from the CLI (`CLI_EXTRA_IGNORES`), and a test reads the
+  installed CLI and fails when the two disagree, so a `firebase-tools` upgrade
+  that changes the upload rule turns the test red. Moving the three scripts to a key outside the checkout
+  is not done: `setUserAdmin.cjs` grants the Super Admin role, so that change
+  takes the plan gate.
+
   This was already written down in the `deploy-commands` auto-memory BODY and
   was violated anyway, because bodies do not get read. It lives here now.
 
