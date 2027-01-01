@@ -40,9 +40,24 @@ export function superBowlEvents<T extends NamedEspnEvent>(events: readonly T[]):
     return events.filter((e) => {
         if (seen.has(e.id)) return false;
         seen.add(e.id);
-        const headlines = (e.competitions ?? []).flatMap((c) => (c.notes ?? []).map((n) => n.headline ?? ''));
-        return !/pro bowl/i.test([e.name ?? '', e.shortName ?? '', ...headlines].join(' '));
+        return !isProBowlEvent(e);
     });
+}
+
+/**
+ * True for an ESPN scoreboard event that is the Pro Bowl, by its name or its
+ * note. Both game pickers leave it out: it is not a game a squares pool can be
+ * on, and its week number would label the pool as the Super Bowl.
+ * Reads raw feed data, so every part may be missing or the wrong type.
+ */
+export function isProBowlEvent(event: unknown): boolean {
+    const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+    const e = (event && typeof event === 'object' ? event : {}) as Record<string, unknown>;
+    const headlines = list(e.competitions).flatMap((c) =>
+        list((c as { notes?: unknown } | null)?.notes).map((n) => text((n as { headline?: unknown } | null)?.headline)),
+    );
+    return /pro bowl/i.test([text(e.name), text(e.shortName), ...headlines].join(' '));
 }
 
 export function getPoolTypeName(pool: GameState): string {

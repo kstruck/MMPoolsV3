@@ -134,6 +134,18 @@ describe('mapScoreboard', () => {
     expect('week' in g).toBe(false);
   });
 
+  it('leaves out the Pro Bowl, by note or by name, and keeps the Super Bowl beside it', () => {
+    const noted = (headline: string) => [{ ...event().competitions[0], notes: [{ headline }] }];
+    const postseason = { season: { type: 3 }, week: { number: 4 } };
+    const superBowl = event({ id: 'sb', name: 'TBD at TBD', ...postseason, competitions: noted('Super Bowl LXI') });
+    const byNote = event({ id: 'pb1', ...postseason, competitions: noted('Pro Bowl Games') });
+    const byName = event({ id: 'pb2', name: 'AFC Pro Bowl at NFC Pro Bowl' });
+
+    const games = mapScoreboard({ events: [byNote, superBowl, byName] });
+    expect(games.map((g) => g.id)).toEqual(['sb']);
+    expect(games[0]).toMatchObject({ seasonType: '3', week: 4 });
+  });
+
   it('reports a game in progress or finished', () => {
     const [live] = mapScoreboard({ events: [event({ status: { type: { state: 'in' } } })] });
     expect(live.state).toBe('in');
