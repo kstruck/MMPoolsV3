@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { playoffPicksClosed } from '../shared/playoffRules';
 import {
   getPoolSport,
   getLeagueDisplayName,
@@ -205,9 +206,15 @@ describe('getPoolLockTime', () => {
 
   it('a playoff pool shows the first kickoff when its stored lock time is later or missing', () => {
     const kickoff = Date.parse('2027-01-16T16:30:00-05:00');
-    for (const lockDate of [kickoff + 1, new Date(kickoff + 1).toISOString(), 0, undefined]) {
-      expect(getPoolLockTime({ type: 'NFL_PLAYOFFS', season: '2026', lockDate })).toBe(kickoff);
+    // The server cannot read text as a lock time, so such a pool closes at the kickoff.
+    for (const lockDate of [kickoff + 1, new Date(kickoff - 1).toISOString(), undefined]) {
+      const pool = { type: 'NFL_PLAYOFFS', season: '2026', lockDate };
+      expect(getPoolLockTime(pool)).toBe(kickoff);
+      expect(playoffPicksClosed(pool, kickoff - 1)).toBe(false);
+      expect(playoffPicksClosed(pool, kickoff)).toBe(true);
     }
+    // 0 is "no time to show"; the server already treats such a pool as closed.
+    expect(getPoolLockTime({ type: 'NFL_PLAYOFFS', season: '2026', lockDate: 0 })).toBeNull();
   });
 
   it('treats epoch 0 as unset, not as 1970', () => {

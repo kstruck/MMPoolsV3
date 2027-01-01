@@ -187,8 +187,9 @@ export function getPoolLockTime(pool: LockTimeReadable): number | null {
     case 'PROPS':
       return toEpochMs(pool.reminders?.lock?.lockAt) ?? toEpochMs(pool.lockDate);
     case 'NFL_PLAYOFFS':
-      // The first kickoff closes picks whatever the stored lock time says.
-      return playoffLockAt({ ...pool, lockDate: toEpochMs(pool.lockDate) });
+      // The stored value goes in as it is, so this is the time the server uses:
+      // the first kickoff when the stored one is later or cannot be read.
+      return toEpochMs(playoffLockAt(pool));
     case 'NFL_PICKEM':
     case 'NFL_SURVIVOR':
     case 'NFL_MARGIN':
