@@ -142,14 +142,15 @@ export function isPlayoffSeason(stored: unknown, season: string): boolean {
   return stored !== undefined && stored !== null && String(stored) === season;
 }
 
-/** A stored instant as milliseconds: a number, or a Firestore Timestamp. */
+/** A stored instant as milliseconds: a number, or a Firestore Timestamp. Null when it is not a real time. */
 export function playoffMillis(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const finite = (ms: unknown) => (typeof ms === 'number' && Number.isFinite(ms) ? ms : null);
+  if (typeof value === 'number') return finite(value);
   if (value && typeof value === 'object') {
     const v = value as { toMillis?: () => number; seconds?: number; _seconds?: number };
-    if (typeof v.toMillis === 'function') return v.toMillis();
+    if (typeof v.toMillis === 'function') return finite(v.toMillis());
     const s = typeof v.seconds === 'number' ? v.seconds : v._seconds;
-    if (typeof s === 'number') return s * 1000;
+    if (typeof s === 'number') return finite(s * 1000);
   }
   return null;
 }

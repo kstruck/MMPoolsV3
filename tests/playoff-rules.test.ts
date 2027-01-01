@@ -127,7 +127,10 @@ describe('playoffLockAt: the first kickoff closes every pool of the season', () 
     expect(playoffLockAt(pool({ lockDate: { toMillis: () => KICKOFF + 1 } }))).toBe(KICKOFF);
   });
   it('is the kickoff when the stored lock time is missing or cannot be read', () => {
-    for (const lockDate of [undefined, null, 'soon', NaN]) expect(playoffLockAt(pool({ lockDate }))).toBe(KICKOFF);
+    for (const lockDate of [undefined, null, 'soon', NaN, {}, { seconds: NaN }, { _seconds: Infinity }, { toMillis: () => NaN }]) {
+      expect(playoffLockAt(pool({ lockDate }))).toBe(KICKOFF);
+      expect(playoffPicksClosed(pool({ lockDate }), KICKOFF)).toBe(true);
+    }
   });
   it('a pool from before createdAt was stored closes at the kickoff too', () => {
     expect(playoffLockAt(pool({ createdAt: undefined, lockDate: KICKOFF + 1 }))).toBe(KICKOFF);
