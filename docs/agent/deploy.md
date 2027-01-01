@@ -37,6 +37,36 @@ for the rule and this file for the detail.
   npx firebase functions:list | Select-String "<newCallableName>"
   ```
 
+  **The checkout check after the pull (2026-12-31, audit findings F36 and F37).**
+  The pull proves only that `main` is not behind. Three more things ship the
+  wrong code, or a secret, with a green `Deploy complete!`:
+
+  - the checkout is on another branch, or `main` holds a commit that is not on
+    `origin/main`;
+  - a deployable file is changed on disk and not committed;
+  - a service-account key file sits under `functions/`.
+
+  The last one is why the check exists. `.gitignore` keeps
+  `*service-account*.json` out of git, and that says nothing about a deploy.
+  Read in `firebase-tools` 15.33.0: `lib/deploy/functions/prepareFunctionsUpload.js:77-80`
+  builds the upload from `config.ignore` plus two log patterns and calls
+  `fsAsync.readdirRecursive({ path, ignoreStrings })` with no `supportGitIgnore`;
+  `lib/fsAsync.js:71-86` reads a `.gitignore` only when that option is set. So
+  the `ignore` list in `firebase.json` is the only thing that keeps a file out
+  of the source archive Google stores. Three scripts still look for a key at
+  `functions/service-account.json` (`functions/setUserAdmin.cjs`,
+  `functions/backfillBracketParticipants.cjs`, `functions/inspectPool.cjs`),
+  so a key can be there.
+
+  Two guards, on purpose. `firebase.json` now lists `*service-account*.json`
+  in `functions.ignore`; the patterns are matched with `matchBase`, so that
+  one entry covers any depth, and `tests/functions-deploy-ignore.test.ts` runs
+  the real `firebase-tools` file walk to prove it. The four commands in
+  `AGENTS.md` §3 are the second guard, because a key under another name
+  passes the pattern. Moving the three scripts to a key outside the checkout
+  is not done: `setUserAdmin.cjs` grants the Super Admin role, so that change
+  takes the plan gate.
+
   This was already written down in the `deploy-commands` auto-memory BODY and
   was violated anyway, because bodies do not get read. It lives here now.
 

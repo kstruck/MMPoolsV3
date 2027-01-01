@@ -126,18 +126,21 @@ codex exec review --uncommitted                   # work not yet committed
 - ⚠️ **In the cloud container codex starts logged out. Log it in — do not
   record the round as owed.** The model follows the login, so run
   `codex login status` first, then probe the model before a paid round.
-- 🛑 **On the Windows box it is `-m gpt-5.6-terra` on the ChatGPT login.
-  `gpt-6.2-sol` cannot run there** (measured 2026-12-13): the ChatGPT login
-  refuses it, and an API key from Kevin's OpenAI organization is refused with
+- 🛑 **On the Windows box, pass NO `-m`. This rule names no model on purpose:
+  the ChatGPT login decides which models it accepts, and that has changed
+  twice.** Probe with no `-m`, run the round with no `-m`, and write the
+  model the run prints (its `model:` line) in the PR body. A named model that
+  the login refuses stops the round before it starts. An API key from Kevin's
+  OpenAI organization is refused with
   `codex_byok_restricted_by_api_credit_promo`. Kevin keeps that credit — do not
   propose cancelling it. Never `codex logout` the default login to try a key.
-  The cloud container is not measured. Both error messages and the reasoning:
-  [docs/agent/codex-review.md](docs/agent/codex-review.md).
+  The cloud container is not measured. The measurements, both error messages
+  and the reasoning: [docs/agent/codex-review.md](docs/agent/codex-review.md).
 
 ```bash
-printenv OPENAI_API_KEY | codex login --with-api-key                              # cloud container only
-codex exec --skip-git-repo-check -m <model> "Reply with exactly: OK" </dev/null   # probe before a paid round
-codex exec review --base origin/main -m gpt-5.6-terra </dev/null                  # Windows box, ChatGPT login
+printenv OPENAI_API_KEY | codex login --with-api-key                   # cloud container only
+codex exec --skip-git-repo-check "Reply with exactly: OK" </dev/null   # probe before a paid round; read its `model:` line
+codex exec review --base origin/main </dev/null                        # Windows box, ChatGPT login, no -m
 ```
 
 - **An unavailable reviewer is never a clean reviewer.** If authentication
@@ -258,6 +261,22 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   ```
   git -C D:\march-melee-pools pull --ff-only origin main
   ```
+
+- 🛑 **Then check the checkout before a functions or rules deploy. All four
+  must pass, or do not deploy.** `firebase deploy` uploads what is on the
+  disk, committed or not. It does not read `.gitignore`: only the `ignore`
+  list in `firebase.json` keeps a file out of the upload.
+
+  ```
+  git -C D:\march-melee-pools rev-parse --abbrev-ref HEAD
+  git -C D:\march-melee-pools rev-list --count origin/main..HEAD
+  git -C D:\march-melee-pools status --porcelain -- functions shared firestore.rules firestore.indexes.json firebase.json
+  Get-ChildItem D:\march-melee-pools\functions -Recurse -Force -Filter *service-account*.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\' }
+  ```
+
+  Expect, in order: `main`; `0`; no output; no output. A key file under
+  `functions/` is the case that matters most: delete it or move it out of the
+  checkout, and never copy one in to make a script run.
 
 - **The tell is an absence:** a newly added function never appears in the
   deploy output. Verify by name afterwards (PowerShell: `Select-String`, not

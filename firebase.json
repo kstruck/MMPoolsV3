@@ -8,7 +8,8 @@
                 ".git",
                 "firebase-debug.log",
                 "firebase-debug.*.log",
-                "__tests__"
+                "__tests__",
+                "*service-account*.json"
             ],
             "predeploy": [
                 "npm --prefix functions run build"
