@@ -56,7 +56,7 @@ const homeSchemas = [
             {
                 '@type': 'Question',
                 name: "What is the Playoff Challenge?",
-                acceptedAnswer: { '@type': 'Answer', text: "You rank all 14 NFL playoff teams. Your teams earn points when they win, and later rounds pay more. It is not open for new pools yet." },
+                acceptedAnswer: { '@type': 'Answer', text: "You rank all 14 NFL playoff teams. Your teams earn points when they win, and later rounds pay more. You can start one from the pool picker until the playoffs begin." },
             },
         ],
     },

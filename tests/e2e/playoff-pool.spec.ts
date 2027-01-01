@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { PLAYOFF_CREATION_OPEN } from '../../src/config/season';
 import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
@@ -98,21 +99,24 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
   test('create before the field is known → field arrives → rank → private → pay → lock → score', async ({ browser }) => {
     test.setTimeout(360_000);
 
-    // ---- The commissioner. Creation is closed to members until
-    //      PLAYOFF_CREATION_OPEN is true, so they create as a super admin and
-    //      are then put back to a plain member: every commissioner step below
-    //      is done with the rights a real commissioner has.
+    // ---- The commissioner is a plain member from the first click: they find
+    //      the format in the pool picker and create it with a member's rights.
     const ownerEmail = `e2e-po-owner-${RUN_ID}@example.com`;
     const owner = await newVisitor(browser);
     await registerFreshUser(owner, ownerEmail);
-    await becomeSuperAdmin(owner, ownerEmail);
-    await owner.goto('/create/playoff');
+    // The site refuses members after the first kickoff, or with the switch off.
+    // Then this test creates as a super admin and puts the owner back to a
+    // member below.
+    const { lock, beforeKickoff } = playoffLock();
+    const asMember = beforeKickoff && PLAYOFF_CREATION_OPEN;
+    if (!asMember) await becomeSuperAdmin(owner, ownerEmail);
+    await owner.goto('/create-pool');
+    await owner.getByRole('button', { name: /Setup Playoff Challenge/ }).click();
+    await owner.waitForURL(/\/create\/playoff/);
     await owner.locator('#name').fill('Road to the Super Bowl');
     await next(owner);
 
-    // Until the first Wild Card kickoff the wizard starts the lock time there
-    // and refuses a later one. After it any future time is taken.
-    const { lock, beforeKickoff } = playoffLock();
+    // The wizard starts the lock time at the first kickoff and refuses a later one.
     if (beforeKickoff) {
       await expect(owner.locator('#lockDate')).toHaveValue(localInputValue(lock));
       await owner.locator('#lockDate').fill(localInputValue(new Date(lock.getTime() + 60_000)));
@@ -141,9 +145,10 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
       .toEqual({ WILD_CARD: 1, DIVISIONAL: 2, CONF_CHAMP: 3, SUPER_BOWL: 4 });
     expect(pool.picksRevealed).toBe(false);
 
-    await setUserRole(ownerEmail, 'MEMBER');
-    await owner.goto(`/pool/${poolId}`);
-    await owner.reload();
+    if (!asMember) {
+      await setUserRole(ownerEmail, 'MEMBER');
+      await owner.reload();
+    }
 
     // ---- A pool sold before the field is known says so, and offers no form.
     await expect(owner.getByText('Picks open when the playoff field is set')).toBeVisible({ timeout: 20_000 });

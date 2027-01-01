@@ -18,6 +18,7 @@ import { render, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { CreatePoolSelection } from '../components/CreatePoolSelection';
+import { PLAYOFF_CREATION_OPEN } from '../config/season';
 
 // CreatePoolSelection renders the real <Header>, which imports authService for
 // the "resend verification" strip — that pulls in src/firebase.ts and a live
@@ -25,6 +26,9 @@ import { CreatePoolSelection } from '../components/CreatePoolSelection';
 vi.mock('../services/authService', () => ({
   authService: { resendVerification: vi.fn().mockResolvedValue(undefined) },
 }));
+
+const playoffs = vi.hoisted(() => ({ started: false }));
+vi.mock('../hooks/usePlayoffsStarted', () => ({ usePlayoffsStarted: () => playoffs.started }));
 
 const EXPECTED = [
   'March Madness Bracket', 'Playoff Challenge', 'Gameday Squares',
@@ -66,7 +70,7 @@ beforeAll(() => {
   });
 });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); playoffs.started = false; });
 afterEach(cleanup);
 
 describe('CreatePoolSelection — card order and locks', () => {
@@ -90,11 +94,22 @@ describe('CreatePoolSelection — card order and locks', () => {
   const playoffCard = (container: HTMLElement) =>
     Array.from(container.querySelectorAll('h3')).find((h) => (h.textContent ?? '').trim() === 'Playoff Challenge')?.closest('button') ?? null;
 
-  it('the Playoff Challenge card is a button that is disabled while creation is closed', () => {
+  it('the Playoff Challenge card closes for a member at the first kickoff, not for a super admin', () => {
+    playoffs.started = true;
+    const card = playoffCard(renderSelection({ id: 'u1', name: 'Pat Doe', email: 'pat@example.com', role: 'MEMBER' }).container);
+    expect(card?.disabled).toBe(true);
+    expect(card?.textContent).toContain('Closed: the playoffs have started');
+    cleanup();
+    expect(playoffCard(renderSelection({ id: 'u2', name: 'Pat Doe', email: 'pat@example.com', role: 'SUPER_ADMIN' }).container)?.disabled).toBe(false);
+  });
+
+  // Follows the switch, so that flipping `PLAYOFF_CREATION_OPEN` is a one-line
+  // change: closed = disabled and "Coming Soon"; open = the setup button.
+  it('the Playoff Challenge card follows the creation switch', () => {
     const card = playoffCard(renderSelection().container);
     expect(card).not.toBeNull();
-    expect(card?.disabled).toBe(true);
-    expect(card?.textContent).toContain('Coming Soon');
+    expect(card?.disabled).toBe(!PLAYOFF_CREATION_OPEN);
+    expect(card?.textContent).toContain(PLAYOFF_CREATION_OPEN ? 'Setup Playoff Challenge' : 'Coming Soon');
     expect(card?.textContent).not.toContain('December');
   });
 

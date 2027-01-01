@@ -53,10 +53,27 @@ describe('every playoff creation entry point consults the playoff gate', () => {
 
   it('the pool-type picker drives the playoff card from the playoff gate', () => {
     const sel = read('src/components/CreatePoolSelection.tsx');
-    expect(sel).toContain('const canCreatePlayoff = canAccessPlayoffCreation(user);');
+    expect(sel).toContain('const canCreatePlayoff = canAccessPlayoffCreation(user) && !playoffsStarted;');
     expect(sel).toContain('onClick={canCreatePlayoff ? onSelectPlayoff : undefined}');
     expect(sel).toContain('disabled={!canCreatePlayoff}');
-    expect(sel).toContain("{canCreatePlayoff ? <>Setup Playoff Challenge <ArrowRight size={14} /></> : 'Coming Soon'}");
+    expect(sel).toContain("{canCreatePlayoff ? <>Setup Playoff Challenge <ArrowRight size={14} /></> : playoffsStarted ? 'Closed: the playoffs have started' : 'Coming Soon'}");
+  });
+
+  it('every way in closes for members at the first kickoff, and the route does not', () => {
+    const gate = 'const playoffsStarted = usePlayoffsStarted() && !isSuperAdmin(user);';
+    expect(read('src/components/CreatePoolSelection.tsx')).toContain(gate);
+    const landing = read('src/components/NFLPlayoffsLanding.tsx');
+    expect(landing).toContain(gate);
+    expect(landing).toContain('canCreate={canAccessPlayoffCreation(user) && !playoffsStarted}');
+    expect(read('src/components/LandingPage.tsx')).toContain('NFL_PLAYOFFS !== false && !playoffsStarted;');
+    // A re-render of the route must not close the wizard on a payment retry.
+    expect(read('src/App.tsx')).not.toContain('usePlayoffsStarted');
+  });
+
+  it('the wizard stops at the no-deploy switch before its first step', () => {
+    const wizard = read('src/components/wizard/create/CreatePlayoffPool.tsx');
+    expect(wizard).toContain("<PoolTypeGate type={hasPool ? undefined : 'NFL_PLAYOFFS'}>");
+    expect(wizard).toContain('</PoolTypeGate>');
   });
 
   it('the card no longer carries a fixed opening date or a feature the pool does not have', () => {

@@ -4,7 +4,8 @@ import { Trophy, Grid3X3, Lock, ArrowRight, ArrowLeft, Check } from 'lucide-reac
 import { Header } from './Header';
 import { Footer } from './Footer';
 import type { User } from '../types';
-import { canAccessPoolCreation, canAccessSquaresCreation, canAccessPlayoffCreation } from '../utils/auth';
+import { canAccessPoolCreation, canAccessSquaresCreation, canAccessPlayoffCreation, isSuperAdmin } from '../utils/auth';
+import { usePlayoffsStarted } from '../hooks/usePlayoffsStarted';
 
 interface CreatePoolSelectionProps {
     onSelectSquares: () => void;
@@ -35,7 +36,9 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
     const canCreateSquares = canAccessSquaresCreation(user);
     // The Playoff Challenge has its own switch too (`PLAYOFF_CREATION_OPEN`).
     // The card below and the `/create/playoff` route read the same function.
-    const canCreatePlayoff = canAccessPlayoffCreation(user);
+    // Members also stop at the first kickoff; the wizard refuses them after it.
+    const playoffsStarted = usePlayoffsStarted() && !isSuperAdmin(user);
+    const canCreatePlayoff = canAccessPlayoffCreation(user) && !playoffsStarted;
 
     return (
         <div className="min-h-screen bg-page text-[color:var(--text)] font-body flex flex-col">
@@ -106,7 +109,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                             <button
                                 onClick={canCreatePlayoff ? onSelectPlayoff : undefined}
                                 disabled={!canCreatePlayoff}
-                                title={canCreatePlayoff ? undefined : 'The Playoff Challenge is coming soon'}
+                                title={canCreatePlayoff ? undefined : playoffsStarted ? 'The playoffs have started' : 'The Playoff Challenge is coming soon'}
                                 className="group relative bg-card border border-line hover:border-gold-500 rounded-2xl p-8 text-left transition-ui duration-150 fine:hover:-translate-y-1 shadow-card hover:shadow-card-hover flex flex-col disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
                             >
                                 <div className="absolute top-4 right-4 bg-navy-600/10 dark:bg-navy-600/30 p-3 rounded-xl group-hover:bg-navy-700 transition-colors">
@@ -120,7 +123,7 @@ export const CreatePoolSelection: React.FC<CreatePoolSelectionProps> = ({
                                     <li className="flex items-center gap-2"><Check size={14} className="text-gold-600 dark:text-gold-400 shrink-0" /> Scores update from the results</li>
                                 </ul>
                                 <span className="inline-flex items-center gap-1.5 text-gold-700 dark:text-gold-400 text-sm font-display font-bold uppercase tracking-[0.05em] fine:group-hover:translate-x-1 transition-transform mt-auto">
-                                    {canCreatePlayoff ? <>Setup Playoff Challenge <ArrowRight size={14} /></> : 'Coming Soon'}
+                                    {canCreatePlayoff ? <>Setup Playoff Challenge <ArrowRight size={14} /></> : playoffsStarted ? 'Closed: the playoffs have started' : 'Coming Soon'}
                                 </span>
                             </button>
 

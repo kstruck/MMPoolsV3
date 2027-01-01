@@ -441,7 +441,7 @@ The Playoffs tab shows last year's 14 teams until you replace them. Until the fi
 5. Open one playoff pool as a player. The pick list must show this season's 14 teams.
    - If it shows "Picks open when the playoff field is set", the pool is for a different season or the sync did not reach it. Repeat step 4.
 6. After each round, open **Manage Results / Score** and enter the winners. Check a pool's leaderboard.
-7. Creation: `PLAYOFF_CREATION_OPEN` in `src/config/season.ts` is `false` at this commit. A Super Admin can still create a playoff pool to test. Before it is set to `true`, three things must be done: the server half is deployed, the configuration for this season is saved, and `system/config.poolTypeFlags.NFL_PLAYOFFS` is not `false`. Once the playoffs start, the server refuses a new pool for the season whatever the switch says.
+7. Creation: `PLAYOFF_CREATION_OPEN` in `src/config/season.ts` is `true` since PR #832, so every member can create a playoff pool. It needs the server half deployed and `system/config.poolTypeFlags.NFL_PLAYOFFS` not `false`. A pool made before the configuration for this season is saved takes no picks until it is. After you save, press "Force Sync". The website closes creation for members at the first Wild Card kickoff. The server refuses a new pool only once the season has a result. To close creation sooner, set the switch to `false` and rebuild `www`; a Super Admin can still create one. Once the playoffs start, the server refuses a new pool for the season whatever the switch says.
 
 Facts about a Playoff Challenge pool: picks are private until the lock; a commissioner's Lock is final (picks are shown to everyone and it cannot be unlocked); a pool holds 500 entries at most.
 
@@ -506,7 +506,7 @@ The homepage says "Squares special · free through Jan 31". Nothing in code ends
 |---|---|---|
 | `POOLS_OPEN` | `true` | Pool creation as a whole opens or closes. Client-only gate: no server code reads it. |
 | `SQUARES_CREATION_OPEN` | `true` | Squares must be closed in code (also put `SQUARES` back in `HARD_CLOSED_POOL_TYPES`, both copies, and deploy functions) |
-| `PLAYOFF_CREATION_OPEN` | `false` | Playoff Challenge creation opens to commissioners (3.3) |
+| `PLAYOFF_CREATION_OPEN` | `true` (since PR #832) | Playoff Challenge creation closes to commissioners (3.3) |
 | `SQUARES_FREE_PROMO` | `true` | The promo ends (3.6) |
 | `NFL_SEASON_POOLS_OPEN` | `false` | Next NFL season: set `true` AND move the Pick'em, Survivor and Margin cards back out of "Offseason". UI gate only. |
 | `NFL_KICKOFF_MS` | 2026-09-09 18:20 MDT | Each season: the new kickoff instant |

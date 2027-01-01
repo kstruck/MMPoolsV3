@@ -179,7 +179,7 @@ const MARKETING_PAGES: readonly HelpPage[] = [
     route: '/nfl-playoffs',
     title: 'NFL playoff pools',
     summary:
-      'A description of playoff and Super Bowl pools — what they are and how they score. You start a Playoff Challenge from the pool picker; its card says Coming Soon until it opens.',
+      'A description of playoff and Super Bowl pools — what they are and how they score. You start a Playoff Challenge from the pool picker, any time before the playoffs begin.',
   }),
   page({
     id: 'site.features',
@@ -280,7 +280,7 @@ const POOL_ENTRY_PAGES: readonly HelpPage[] = [
     href: null,
     title: 'Choose your game',
     summary:
-      'The pool picker, and the first screen of hosting one. Four formats start now — Weekly Pick’em, Survivor Pool, Margin Pool and Gameday Squares — with Side Hustle props below them. Brackets are shown out of season. The Playoff Challenge card says Coming Soon until it opens.',
+      'The pool picker, and the first screen of hosting one. Three formats start now: Gameday Squares, the Playoff Challenge and Side Hustle props. Weekly Pick’em, Survivor Pool, Margin Pool and brackets are shown out of season.',
   }),
   page({
     id: 'site.join',

@@ -10,9 +10,11 @@ import { ReadOnlyField, NumberField, Field } from '../fields';
 import { CURRENT_SEASON } from './currentSeason';
 import type { WizardStepDef } from '../types';
 import { prefillFromUser } from './profilePrefill';
+import { isSuperAdmin } from '../../../utils/auth';
+import { PoolTypeGate } from '../../PoolTypeGate';
 import { buildPlayoffPayload } from './buildPlayoffPayload';
 import { MultiEntryFields } from './MultiEntryFields';
-import { playoffWizardSchema, toLocalInputValue } from './playoffLock';
+import { lockTimeProblem, oncePerSettings, playoffWizardSchema, toLocalInputValue } from './playoffLock';
 import { FIRST_PLAYOFF_KICKOFF_MS, playoffDayLabel, playoffTimeLabel } from '../../../config/playoffSchedule';
 
 // Creates the NFL_PLAYOFFS pool and RESOLVES its poolId (no navigation) for LaunchStep.
@@ -38,7 +40,7 @@ export function StepPlayoffDetails() {
       {/* What the lock time really does. This wizard used to end with a
           Reminders step of four switches, and the server read none of them. */}
       <p className="-mt-2 mb-4 text-xs text-muted">
-        Required, and in your own time zone. It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. Until then you can set it earlier, not later. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
+        Required, and in your own time zone. It starts at the first Wild Card kickoff, {playoffDayLabel(FIRST_PLAYOFF_KICKOFF_MS)} at {playoffTimeLabel(FIRST_PLAYOFF_KICKOFF_MS)}. You can set it earlier, not later. The pool locks itself at this time, and picks also close when the first playoff game has a result. A player whose entry is still unpaid gets one email in the 2 hours before the lock.
       </p>
       <MultiEntryFields />
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Round multipliers</p>
@@ -92,17 +94,17 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
   // doc, and a shell that DID re-initialise would wipe a half-filled form the
   // moment that landed. The useMemo is for referential stability, nothing more.
   const seededDefaults = useMemo(() => ({ ...defaultValues, ...prefillFromUser(user) }), [user]);
-  // One launch: its schema, and a create that tells the schema the pool exists.
+  const [hasPool, setHasPool] = useState(false);
   const [launch] = useState(() => {
-    let created = false;
-    return {
-      schema: playoffWizardSchema(() => created),
-      createPool: async (values: Record<string, unknown>) => {
-        const poolId = await createPlayoffPool(values);
-        created = true;
-        return poolId;
-      },
-    };
+    const mayCreateAfterKickoff = isSuperAdmin(user);
+    const { createPool, isRetry } = oncePerSettings(async (values) => {
+      const problem = lockTimeProblem(new Date(values.lockDate as string | number).getTime(), mayCreateAfterKickoff);
+      if (problem) throw new Error(problem);
+      const poolId = await createPlayoffPool(values);
+      setHasPool(true);
+      return poolId;
+    });
+    return { createPool, schema: playoffWizardSchema({ isRetry, mayCreateAfterKickoff }) };
   });
   const steps: WizardStepDef[] = useMemo(() => [
     { id: 'basics', title: 'Basics', fields: ['name'], Component: StepBasics },
@@ -125,7 +127,12 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
     },
   ], [user, onComplete, launch]);
 
+  // The off switch that needs no deploy (`system/config.poolTypeFlags`), as in
+  // CreateSquaresPool: without it the server refuses only at the last step.
+  // It stops NEW pools, so it lets go once this wizard has made one: the
+  // commissioner may still be paying for it.
   return (
+    <PoolTypeGate type={hasPool ? undefined : 'NFL_PLAYOFFS'}>
     <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto mb-6 max-w-2xl">
         <h1 className="text-2xl font-bold text-[color:var(--text)]">Create a Playoff Challenge pool</h1>
@@ -139,10 +146,11 @@ export function CreatePlayoffPool(props: { user: User; onComplete: (poolId: stri
         submitLabel="Launch pool"
         onSubmit={async (values) => {
           // Fallback only — LaunchStep owns the create → launch flow (see Bracket).
-          onComplete(await createPlayoffPool(values));
+          onComplete(await launch.createPool(values));
         }}
         onCancel={onCancel}
       />
     </div>
+    </PoolTypeGate>
   );
 }
