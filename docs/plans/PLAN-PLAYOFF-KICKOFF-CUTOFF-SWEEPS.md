@@ -14,7 +14,8 @@ git grep -nE "playoffPicksClosed|picksClosedInTransaction|playoffLockDue|lockDat
 | `shared/playoffRules.ts:164` `playoffPicksClosed` | the one picks-closed rule | change: use `playoffLockAt` |
 | `functions/src/poolOps.ts:426-444` | creation | change: rule A |
 | `functions/src/lib/playoffPicks.ts:64` | picks, edits, deletes, reveal | no edit; follows the rule |
-| `functions/src/playoffPools.ts:116,211,454` | scoring reveal, submit, delete | no edit; follows the rule |
+| `functions/src/playoffPools.ts:116` | scoring reveal | no edit; follows the rule |
+| `functions/src/playoffPools.ts:211,454` | submit, a member's delete | follows the rule; add the second time check |
 | `functions/src/autoLock.ts:164` | locks at `lockDate` | change: pass `playoffLockAt(pool)` |
 | `functions/src/autoLock.ts:201` | reveal repair | no edit; follows the rule |
 | `functions/src/reminders.ts:341` | reminder 2 hours before the lock | change |
@@ -50,11 +51,15 @@ git grep -lE "playoffRules|lib/playoffPicks|lib/playoffSeason|aiLockFacts" -- fu
 | Module | Functions |
 |---|---|
 | `poolOps.ts` | `createPool` |
-| `playoffPools.ts` | `submitPlayoffPicks`, `managePlayoffEntry`, `calculatePlayoffScores`, `updateGlobalPlayoffResults`, `checkPlayoffScores`, `onPlayoffConfigUpdate`, `syncPlayoffPools` |
+| `playoffPools.ts` | `submitPlayoffPicks`, `managePlayoffEntry`, `updateGlobalPlayoffResults`, `checkPlayoffScores` |
 | `autoLock.ts` | `autoLockPools` |
 | `statsTrigger.ts` | `onPoolLocked` (reveal) |
 | `reminders.ts` | `runReminders` |
-| `aiCommissioner.ts` | `onAIRequest`, `onWinnerUpdate`, `onWeeklyRecapCreated` |
+| `aiCommissioner.ts` | `onAIRequest` |
+
+Not on the list, because they load the file but do not run the changed rule:
+`calculatePlayoffScores` (only answers), `onPlayoffConfigUpdate` and
+`syncPlayoffPools` (copy teams), `onWinnerUpdate` and `onWeeklyRecapCreated`.
 
 `shared/propsRules.ts` imports `playoffLockDue` and `playoffMillis`. Neither
 changes, so the Side Hustle functions are not on the list.
@@ -62,5 +67,6 @@ changes, so the Side Hustle functions are not on the list.
 ## S4. Tests that depend on today's date
 
 `functions/src/__tests__/emulator/playoffChallenge.emulator.test.ts:39,75,106` uses
-the current season and a lock time counted from now. The other tests that name
+the current season and a lock time counted from now. `tests/e2e/playoff-pool.spec.ts`
+and `tests/e2e/create-pool.spec.ts:109` create through the wizard on the real date. The other tests that name
 `NFL_PLAYOFFS` write a pool document directly or call a pure function.

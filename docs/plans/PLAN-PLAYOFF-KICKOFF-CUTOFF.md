@@ -49,6 +49,9 @@ list of games, and a test fails if its first game and this date differ.
 - Before the kickoff: a lock time later than the kickoff is refused, for everyone.
 - The role is `claimRole`, which `createPool` already has from
   `confirmedAdminClaim`. An unconfirmed claim counts as a member.
+- The check and the pool's `createdAt` use the same `now` (`poolOps.ts:384,407`).
+  A creation that passes just before the kickoff and is written just after it is
+  an early pool to rule B, so it takes no picks.
 
 **Rule B: picks.** A new pure function `playoffLockAt(pool)` in
 `shared/playoffRules.ts` returns the time the pool really locks:
@@ -59,13 +62,19 @@ list of games, and a test fails if its first game and this date differ.
   (only a super admin can do that), or when the season has no kickoff on file.
 
 `playoffPicksClosed` uses it in place of `pool.lockDate`. That one function
-already decides picks, edits, deletes, the reveal and both pick pages, so way 3
-closes in every place at once. `createdAt` is safe to trust: the server writes
+already decides picks, edits, a member's deletes, the reveal and both pick pages,
+so way 3 closes in every place at once. A commissioner can still delete any entry
+at any time, as today (`playoffPools.ts:451-456`). `createdAt` is safe to trust: the server writes
 it, and the rules refuse a manager's change (`firestore.rules:167`).
 
 The places that read `lockDate` themselves move to `playoffLockAt`, so that they
 say and do the same: the lock job, the lock reminder, the AI's lock facts and the
 pool page (sweep S1).
+
+**The last moment.** `submitPlayoffPicks` checks the time, then waits for one
+database read, then stamps `savedAt`. A pick can pass the check just before the
+kickoff and be stamped after it. The same transaction checks `savedAt` again
+before it writes (codex r1). A member's delete gets the same second check.
 
 **No stored data changes.** A pool with a late `lockDate` keeps it on file. The
 server closes it at the kickoff anyway.
@@ -88,7 +97,8 @@ Recommended: **A**.
 
 **DECISION NEEDED, D2: may a super admin still create after the kickoff?**
 A = yes, until the first result, as on the website in #832. The browser test
-needs it after Jan 16. Picks in such a pool stay open until its own lock time.
+needs it after Jan 16. Picks in such a pool stay open until its own lock time or
+the first result.
 B = nobody. Recommended: **A**.
 
 ## 5. Order of work
@@ -96,15 +106,17 @@ B = nobody. Recommended: **A**.
 1. **Measure (read only).** List this season's playoff pools that are unlocked
    and have a lock time after the kickoff. Report the count to Kevin. If it is
    not zero, tell those commissioners before the deploy: their picks close earlier.
+   List unlocked playoff pools with a missing or odd `season` too. Neither the
+   lock job nor the scoring reads them (`playoffPools.ts:61-66`), so a pick in one
+   wins nothing. Kevin decides about each one; the code does not handle them.
 2. **One PR** with the code and the tests in §6. All gates, codex, Greptile.
    Kevin approves the merge, because it touches scoring and permissions.
 3. **Deploy by name**, in small groups, when no NFL game is live. These run the
    changed code (sweep S3):
    - `createPool`, `submitPlayoffPicks`, `managePlayoffEntry`
    - `autoLockPools`, `onPoolLocked`, `runReminders`
-   - `calculatePlayoffScores`, `updateGlobalPlayoffResults`, `checkPlayoffScores`,
-     `onPlayoffConfigUpdate`, `syncPlayoffPools`
-   - `onAIRequest`, `onWinnerUpdate`, `onWeeklyRecapCreated`
+   - `updateGlobalPlayoffResults`, `checkPlayoffScores`
+   - `onAIRequest`
 
    🛑 Production has a live scorer. The PR body must say that this deploys into it.
 4. **Redeploy `www`** in Coolify (Kevin), so the pages show the same lock time.
@@ -113,8 +125,15 @@ B = nobody. Recommended: **A**.
 **Deadline: live before Sat 2027-01-16 4:30 PM ET.** Target: before #832 merges,
 about Jan 10. #832 does not depend on it and can go first.
 
-**Rollback:** deploy the same functions from the commit before. Nothing stored
-has to be undone.
+**If it goes live after the kickoff:** list the pools created between the kickoff
+and the deploy. Rule B would read them as super admin pools. Lock each one that a
+member made.
+
+**Rollback:** deploy the same functions from the commit before. That works only
+until the kickoff. ⚠️ From the kickoff the lock job puts every player's picks on
+the public pool page, and that cannot be taken back. So a wrong date cannot be
+repaired after it has passed. **Before the deploy, and again when the NFL names
+the first game, check the date against the published schedule.**
 
 ## 6. Tests
 
@@ -124,20 +143,26 @@ has to be undone.
 - **Emulator, `createPool`:** a member before, at and after the kickoff; a super
   admin after it; an unconfirmed super admin claim; a late lock time; a stored result.
 - **Emulator, picks:** a pool whose `lockDate` was moved past the kickoff refuses
-  a new ranking, an edit and a delete at the kickoff, and is locked and revealed
-  by the lock job.
+  a new ranking, an edit and a member's delete at the kickoff, still lets the
+  commissioner delete, and is locked and revealed by the lock job. A pick whose
+  `savedAt` lands on the kickoff is refused.
 - **Parity:** the website's first game equals the server's date.
 - ⚠️ **The clock.** `playoffChallenge.emulator.test.ts` creates pools with a lock
   48 hours from now (line 75). Under rule A those tests would start to fail on
   Jan 14. The tests must replace the kickoff date, not depend on today's date.
-- The browser test `playoff-pool.spec.ts` already creates as a super admin after
-  the kickoff (in #832).
+- **Two browser tests create a playoff pool:** `playoff-pool.spec.ts` and
+  `create-pool.spec.ts:109`. After the kickoff both must create as a super admin.
+  The helper sets only the role on the user document
+  (`tests/e2e/helpers.ts:77-106`); rule A also needs the role in the sign-in
+  token. Both must call `syncMyClaims` and refresh the token first, as
+  `src/hooks/useEnsureAdminClaims.ts` does (codex r1).
 
 ## 7. Risks
 
-- **The NFL moves the first game.** Later: picks close too early until the date is
-  changed. Earlier: they close too late. Both need a functions deploy and a `www`
-  redeploy. Check the kickoff time when the field is announced.
+- **The NFL moves the first game.** Later: picks close too early, and for good.
+  Earlier: they close too late. Both need a functions deploy and a `www` redeploy
+  BEFORE the earlier of the two times. Check the kickoff time when the NFL names
+  the first game.
 - **Next season.** Add the 2027 date with the 2027 schedule. Without it the server
   falls back to today's rules, and the parity test fails as soon as the website's
   schedule names a season the server does not have.
