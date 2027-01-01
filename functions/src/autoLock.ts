@@ -161,13 +161,16 @@ export const autoLockPools = functions.scheduler.onSchedule(
         for (const doc of playoffSnapshot.docs) {
             const pool = { ...doc.data(), id: doc.id } as GameState;
             const lockDate: unknown = doc.get('lockDate');
-            if (playoffLockDue(lockDate, now) === 'invalid') {
-                invalidDeadlines++;
-                console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, lockDate);
-            }
             // The stored time or the first kickoff, whichever is earlier. So a
             // pool with a bad or a missing lock time locks at the kickoff.
-            if (playoffLockDue(playoffLockAt(doc.data()), now) === 'due') {
+            const lockAt = playoffLockAt(doc.data());
+            if (playoffLockDue(lockDate, now) === 'invalid') {
+                // Only a pool with no kickoff either can never lock. The rest
+                // must not make the job report a failure every minute.
+                if (lockAt === null) invalidDeadlines++;
+                console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, lockDate);
+            }
+            if (playoffLockDue(lockAt, now) === 'due') {
                 duePools.push(pool);
             }
         }

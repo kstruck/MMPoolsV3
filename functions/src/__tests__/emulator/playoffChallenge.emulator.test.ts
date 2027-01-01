@@ -30,6 +30,7 @@ import {
 } from '../../playoffPools';
 import { playoffSeasonFor } from '../../shared/playoffRules';
 import { onPoolLocked } from '../../statsTrigger';
+import { HEARTBEAT_DOC } from '../../lib/heartbeat';
 import { picksClosedInTransaction, revealPlayoffPicks } from '../../lib/playoffPicks';
 
 const test = ftest();
@@ -211,6 +212,27 @@ describe('the first kickoff closes a pool whose lock time was moved later', () =
     expect(pool).toMatchObject({ isLocked: true, picksRevealed: true });
     expect(pool.entries[entryId].rankings).toEqual(RANKING);
     expect((await poolDoc(none)).isLocked).toBe(true);
+  });
+
+  it('a lock time that cannot be read is a job failure only when the pool has no kickoff to lock at', async () => {
+    const lastRun = async () => (await db.doc(HEARTBEAT_DOC).get()).data()?.autoLockPools;
+    const id = await createPlayoff();
+    await db.collection('pools').doc(id).update({ lockDate: 'soon' });
+    await runAutoLock();
+    expect(await lastRun()).toMatchObject({ ok: true });
+    kickoff.ms = Date.now() - 1;
+    await runAutoLock();
+    expect((await poolDoc(id)).isLocked).toBe(true);
+    expect(await lastRun()).toMatchObject({ ok: true });
+
+    // A super admin pool from after the kickoff closes at its own lock time only.
+    const stuck = 'made-after-kickoff';
+    await db.collection('pools').doc(stuck).set({
+      type: 'NFL_PLAYOFFS', season: SEASON, createdAt: Date.now(), isLocked: false, lockDate: 'soon', entries: {},
+    });
+    await runAutoLock();
+    expect((await poolDoc(stuck)).isLocked).toBe(false);
+    expect(await lastRun()).toMatchObject({ ok: false });
   });
 
   it('refuses a pick when the kickoff comes while the results are being read', async () => {
