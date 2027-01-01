@@ -104,7 +104,8 @@ B = nobody. Recommended: **A**.
 ## 5. Order of work
 
 1. **Measure (read only).** List this season's playoff pools that are unlocked
-   and have a lock time after the kickoff. Report the count to Kevin. If it is
+   and have a lock time after the kickoff, or none, or one that cannot be read
+   (today those never lock by themselves). Report the count to Kevin. If it is
    not zero, tell those commissioners before the deploy: their picks close earlier.
    List unlocked playoff pools with a missing or odd `season` too. Neither the
    lock job nor the scoring reads them (`playoffPools.ts:61-66`), so a pick in one
@@ -125,9 +126,15 @@ B = nobody. Recommended: **A**.
 **Deadline: live before Sat 2027-01-16 4:30 PM ET.** Target: before #832 merges,
 about Jan 10. #832 does not depend on it and can go first.
 
-**If it goes live after the kickoff:** list the pools created between the kickoff
-and the deploy. Rule B would read them as super admin pools. Lock each one that a
-member made.
+**If it goes live after the kickoff:** a lock does not remove a late pick, and the
+scoring counts it. Before any score is saved:
+
+1. List every entry of this season with `submittedAt` at or after the kickoff.
+   That covers new picks and edits. An edit replaced the older ranking, and the
+   older one is not kept.
+2. Give Kevin the list. Kevin decides about each entry.
+3. List the pools created between the kickoff and the deploy. Rule B reads them as
+   super admin pools. Lock each one that a member made.
 
 **Rollback:** deploy the same functions from the commit before. That works only
 until the kickoff. ⚠️ From the kickoff the lock job puts every player's picks on
@@ -162,7 +169,9 @@ the first game, check the date against the published schedule.**
 - **The NFL moves the first game.** Later: picks close too early, and for good.
   Earlier: they close too late. Both need a functions deploy and a `www` redeploy
   BEFORE the earlier of the two times. Check the kickoff time when the NFL names
-  the first game.
+  the first game. ⚠️ A later date does not move pools that already stored the old
+  kickoff as their own lock time. List them before the old time and ask each
+  commissioner to move the lock. Do not touch a lock that was set earlier on purpose.
 - **Next season.** Add the 2027 date with the 2027 schedule. Without it the server
   falls back to today's rules, and the parity test fails as soon as the website's
   schedule names a season the server does not have.

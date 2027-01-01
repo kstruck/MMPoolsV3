@@ -25,3 +25,18 @@ runs only in the browser.
 7. **P3. A commissioner can still delete after the lock.** *Accepted* (§2, §6).
 8. **P3. Five functions on the deploy list do not run the changed rule.**
    *Accepted:* the list has 9 names now (§5, S3).
+
+## Round 2: codex, 2026-12-31, on the round 1 fixes (`1535847f`)
+
+3 findings, 3 accepted. It did not dispute a round 1 rejection.
+
+1. **P1. After a late deploy, late picks still count.** *Accepted:* §5 lists late
+   entries and edits, before any score is saved, for Kevin to decide.
+2. **P2. A later kickoff does not move the lock times already stored.** *Accepted* (§7).
+3. **P2. The count misses pools with no lock time, which would now lock.**
+   *Accepted* (§5, step 1).
+
+## Status: STOPPED, no finding open
+
+Findings fell from 8 to 3, and the last three are about the work order, not the
+design. No round has read the round 2 fixes. The code PR gets its own review.
