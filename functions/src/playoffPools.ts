@@ -238,6 +238,9 @@ export const submitPlayoffPicks = validated(
         // times tell it that the picks it holds are the ones of this save,
         // not of the save before (codex PR 3 r3).
         const savedAt = Date.now();
+        // The time stored on the pick is before the lock, not only the time of
+        // the check above.
+        if (playoffPicksClosed(fresh, savedAt)) throw new HttpsError('failed-precondition', 'Pool is locked');
         const picksDoc = { userId: uid, rankings, tiebreaker: tiebreakerValue, updatedAt: savedAt };
         // A pool made before the marker existed gets it now, so the job that
         // looks for closed pools still to reveal can find it.

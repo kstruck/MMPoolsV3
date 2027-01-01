@@ -6,6 +6,8 @@
 // wizard 1/2/3/4, rules tab 1/2/4/8) and the leaderboard used a fourth
 // (`|| 1`). PLAN-PLAYOFF-CHALLENGE-READY.
 
+import { playoffKickoffFor } from './playoffKickoff';
+
 export const PLAYOFF_ROUNDS = ['WILD_CARD', 'DIVISIONAL', 'CONF_CHAMP', 'SUPER_BOWL'] as const;
 export type PlayoffRound = (typeof PLAYOFF_ROUNDS)[number];
 export type PlayoffResults = Partial<Record<PlayoffRound, string[]>>;
@@ -140,21 +142,45 @@ export function isPlayoffSeason(stored: unknown, season: string): boolean {
   return stored !== undefined && stored !== null && String(stored) === season;
 }
 
-/** A stored instant as milliseconds: a number, or a Firestore Timestamp. */
+/** A stored instant as milliseconds: a number, or a Firestore Timestamp. Null when it is not a real time. */
 export function playoffMillis(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const finite = (ms: unknown) => (typeof ms === 'number' && Number.isFinite(ms) ? ms : null);
+  if (typeof value === 'number') return finite(value);
   if (value && typeof value === 'object') {
     const v = value as { toMillis?: () => number; seconds?: number; _seconds?: number };
-    if (typeof v.toMillis === 'function') return v.toMillis();
+    if (typeof v.toMillis === 'function') return finite(v.toMillis());
     const s = typeof v.seconds === 'number' ? v.seconds : v._seconds;
-    if (typeof s === 'number') return s * 1000;
+    if (typeof s === 'number') return finite(s * 1000);
   }
   return null;
 }
 
 /**
+ * When a pool REALLY locks by the clock: its own `lockDate` or the season's
+ * first kickoff, whichever is earlier. Null when it has neither.
+ *
+ * The rules let a commissioner move `lockDate` to any future time, so the stored
+ * value alone could keep picks open during the games. Read this, never
+ * `lockDate`, for a Playoff Challenge pool.
+ *
+ * A pool created AT or AFTER the kickoff keeps its own lock time: `createPool`
+ * lets only a super admin make one. `createdAt` is written by the server and the
+ * rules refuse a commissioner's change to it.
+ */
+export function playoffLockAt(
+  pool: { lockDate?: unknown; season?: unknown; createdAt?: unknown },
+): number | null {
+  const lockAt = playoffMillis(pool.lockDate);
+  const kickoff = playoffKickoffFor(pool.season);
+  if (kickoff === null) return lockAt;
+  const createdAt = playoffMillis(pool.createdAt);
+  if (createdAt !== null && createdAt >= kickoff) return lockAt;
+  return lockAt === null ? kickoff : Math.min(lockAt, kickoff);
+}
+
+/**
  * Are picks closed? Closed when the commissioner locked the pool, when the
- * lock time has passed, or when any playoff result exists. The last two hold
+ * lock time (`playoffLockAt`) has passed, or when any playoff result exists. The last two hold
  * whatever `isLocked` says, so unlocking a pool after kickoff reopens nothing.
  *
  * Closed for good once the picks are REVEALED (`picksRevealed`): from then on
@@ -162,13 +188,16 @@ export function playoffMillis(value: unknown): number | null {
  * made or changed after that would be a pick made with the others in view.
  */
 export function playoffPicksClosed(
-  pool: { isLocked?: unknown; lockDate?: unknown; results?: unknown; picksRevealed?: unknown } | undefined | null,
+  pool: {
+    isLocked?: unknown; lockDate?: unknown; season?: unknown; createdAt?: unknown;
+    results?: unknown; picksRevealed?: unknown;
+  } | undefined | null,
   nowMs: number,
 ): boolean {
   if (!pool) return true;
   if (pool.picksRevealed === true) return true;
   if (pool.isLocked === true) return true;
-  const lockAt = playoffMillis(pool.lockDate);
+  const lockAt = playoffLockAt(pool);
   if (lockAt !== null && nowMs >= lockAt) return true;
   return hasAnyPlayoffResult(pool.results);
 }

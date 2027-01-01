@@ -130,6 +130,12 @@ describe("poolLockFacts", () => {
         }
     });
 
+    it("NFL_PLAYOFFS: a stored lock time after the first kickoff is told as the kickoff", () => {
+        const late = { season: "2026", isLocked: false, lockDate: Date.parse("2027-01-20T00:00:00.000Z") };
+        expect(poolLockFacts("NFL_PLAYOFFS", late, BEFORE).picksCloseAtUtc).toBe("2027-01-16T21:30:00.000Z");
+        expect(poolLockFacts("NFL_PLAYOFFS", late, Date.parse("2027-01-16T21:30:00.000Z")).isLocked).toBe(true);
+    });
+
     it("NFL_PLAYOFFS: closed once a result exists or the picks are revealed", () => {
         expect(poolLockFacts("NFL_PLAYOFFS", { isLocked: false, picksRevealed: true }, BEFORE).isLocked).toBe(true);
     });

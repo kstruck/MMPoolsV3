@@ -104,6 +104,75 @@ export async function promoteToSuperAdmin(email: string): Promise<void> {
   throw new Error(`promoteToSuperAdmin: role never read back as SUPER_ADMIN for uid ${uid}`);
 }
 
+/**
+ * Put the SUPER_ADMIN role in this page's sign-in token. Call it once, after the
+ * page shows the role. `promoteToSuperAdmin` writes the user document only, and
+ * the server and the database rules also need the role in the token. The admin
+ * page is what puts it there (`useEnsureAdminClaims`).
+ */
+export async function loadAdminClaim(page: Page): Promise<void> {
+  const newToken = page.waitForResponse(/securetoken.*\/token/, { timeout: 60_000 });
+  await page.goto('/super-admin');
+  await newToken;
+  // The dashboard shows only after the page has stored the new token. Leaving
+  // before that would take the old token to the next page.
+  await page.getByRole('heading', { name: /Super Admin Dashboard/i }).waitFor({ state: 'visible', timeout: 30_000 });
+}
+
+/**
+ * The role in this page's STORED sign-in token, or 'expired' while the token is
+ * out of date. With `expire`, marks the token as out of date first, so the page
+ * must ask for a new one.
+ */
+async function storedTokenRole(page: Page, expire = false): Promise<string | undefined> {
+  return page.evaluate((expireIt) => new Promise<string | undefined>((resolve, reject) => {
+    const open = indexedDB.open('firebaseLocalStorageDb');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('firebaseLocalStorage', 'readwrite');
+      const store = tx.objectStore('firebaseLocalStorage');
+      const all = store.getAll();
+      let role: string | undefined = 'expired';
+      all.onsuccess = () => {
+        const row = all.result.find((r) => r.value?.stsTokenManager);
+        if (!row) return;
+        const token = row.value.stsTokenManager;
+        if (expireIt) {
+          token.expirationTime = 0;
+          store.put(row);
+        } else if (token.expirationTime > Date.now()) {
+          const body = token.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+          role = JSON.parse(atob(body)).role;
+        }
+      };
+      tx.oncomplete = () => { open.result.close(); resolve(role); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }), expire);
+}
+
+/**
+ * Undo `promoteToSuperAdmin` AND `loadAdminClaim`: a member again, in the user
+ * document and in the sign-in token. A page reload keeps the old token for up to
+ * an hour, so it is marked as expired first. Returns when the stored token is a
+ * new one with no admin role.
+ */
+export async function demoteToMember(page: Page, email: string): Promise<void> {
+  await setUserRole(email, 'MEMBER');
+  const uid = await findUserDocByEmail(email);
+  const cleared = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-mmp/accounts:update', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: uid, customAttributes: '{}' }),
+  });
+  if (!cleared.ok) throw new Error(`demoteToMember: accounts:update ${cleared.status}`);
+
+  await storedTokenRole(page, true);
+  await page.reload();
+  await eventually(() => storedTokenRole(page), (role) => role !== 'expired' && role !== 'SUPER_ADMIN',
+    `the stored token of ${email} has no admin role`, 30_000);
+}
+
 /** Clicks Next repeatedly from wherever the wizard currently is until Review, then accepts TOS. */
 export async function advanceToReview(page: Page): Promise<void> {
   const tosLabel = page.locator('label', { hasText: /Terms of Service/i });

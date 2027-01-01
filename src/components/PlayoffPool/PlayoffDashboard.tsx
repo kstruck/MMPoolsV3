@@ -15,7 +15,7 @@ import { useToast } from '../ui/Toast';
 import { Badge, Button, RankChip, Tag, YouPill } from '../ui';
 import { HelpRoutePublisher } from '../../help/publish';
 import { useUrlTab } from '../help/useUrlTab';
-import { playoffPicksClosed, resolveRoundMultipliers } from '@shared/playoffRules';
+import { playoffLockAt, playoffPicksClosed, resolveRoundMultipliers } from '@shared/playoffRules';
 import { readPaymentHandles } from '@shared/paymentHandles';
 import { brandingStyles } from '../../utils/brandingStyles';
 import { buildPlayoffLeaderboard, entriesLeftForPlayer, entryPicksShown, knownSuperBowlTotal, ownEntriesWithPicks, type OwnPlayoffPicks } from './playoffBoard';
@@ -55,6 +55,7 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
         return () => clearInterval(timer);
     }, []);
     const picksClosed = playoffPicksClosed(pool, now);
+    const lockAt = playoffLockAt(pool);
     // PICKS ARE PRIVATE UNTIL THEY CLOSE (PR 3). The pool document holds no
     // rankings while picks are open; the server puts them there when picks
     // close. So an entry's picks are shown only when picks are closed AND the
@@ -186,9 +187,9 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                     {shareCopied ? <><Check size={14} className="text-gold-400" /> Copied!</> : <><Share2 size={14} /> Share</>}
                                 </button>
                             </div>
-                            {typeof pool.lockDate === 'number' && (
+                            {lockAt !== null && (
                                 <p className={`mt-2 text-xs font-display font-bold uppercase tracking-[0.08em] num ${brand.themed ? '' : 'text-muted'}`} style={brand.headerBandMuted}>
-                                    {picksClosed ? 'Picks closed' : 'Picks lock'} {formatLockTime(pool.lockDate)}
+                                    {picksClosed ? 'Picks closed' : 'Picks lock'} {formatLockTime(lockAt)}
                                 </p>
                             )}
                         </div>
@@ -543,8 +544,8 @@ export const PlayoffDashboard: React.FC<PlayoffDashboardProps> = ({ pool, user, 
                                 <li>Highest total score wins!</li>
                                 <li>Tiebreaker: your guess of the total points scored in the Super Bowl. If entries finish level on points, the guess closest to the real total ranks first. Entries that are still level share the place.</li>
                                 <li>
-                                    {typeof pool.lockDate === 'number'
-                                        ? <>Picks lock <span className="num font-bold">{formatLockTime(pool.lockDate)}</span>. </>
+                                    {lockAt !== null
+                                        ? <>Picks lock <span className="num font-bold">{formatLockTime(lockAt)}</span>. </>
                                         : null}
                                     Picks also close when the first playoff game has a result, and they cannot be changed after that.
                                 </li>

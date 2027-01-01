@@ -7,6 +7,7 @@ import {
   FIRST_PLAYOFF_KICKOFF_MS, PLAYOFF_SCHEDULE, playoffDayLabel, playoffScheduleFor, playoffTimeLabel,
 } from '../src/config/playoffSchedule';
 import { PLAYOFF_ROUNDS } from '@shared/playoffRules';
+import { playoffKickoffFor } from '@shared/playoffKickoff';
 import { CURRENT_SEASON } from '../src/components/wizard/create/currentSeason';
 import { playoffWizardSchema, toLocalInputValue } from '../src/components/wizard/create/playoffLock';
 import { PlayoffCalendar } from '../src/components/PlayoffPool/PlayoffCalendar';
@@ -28,6 +29,10 @@ describe('the playoff schedule', () => {
       ['Sun, Feb 14 6:30 PM ET'],
     ]);
     expect(new Date(FIRST_PLAYOFF_KICKOFF_MS).toISOString()).toBe('2027-01-16T21:30:00.000Z');
+  });
+
+  it('starts at the kickoff the server closes picks at', () => {
+    expect(playoffKickoffFor(PLAYOFF_SCHEDULE.season)).toBe(FIRST_PLAYOFF_KICKOFF_MS);
   });
 
   it('is the schedule of the season the wizard creates, and of no other', () => {

@@ -6,6 +6,7 @@ import {
   advanceToReview,
   submitAndExpectPoolCreated,
   readDoc,
+  loadAdminClaim,
   playoffLock,
   localInputValue,
 } from './helpers';
@@ -110,6 +111,10 @@ test.describe('unified create-pool wizard — all 7 pool types', () => {
     const email = `e2e-playoff-${RUN_ID}@example.com`;
     await registerAsAdmin(page, email);
     await gotoCreateRoute(page, email, '/create/playoff');
+    // From the first kickoff on the server takes this pool type only from a
+    // super admin whose token says so.
+    await loadAdminClaim(page);
+    await page.goto('/create/playoff');
     await page.locator('#name').fill('E2E Playoff');
     await page.getByRole('button', { name: 'Next', exact: true }).click(); // Basics -> Playoff details
     // The lock time is required, and the server refuses one that is not in

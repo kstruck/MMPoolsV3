@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import * as admin from 'firebase-admin';
 import ftest from 'firebase-functions-test';
 
@@ -10,6 +10,13 @@ import ftest from 'firebase-functions-test';
  * close at the lock time and at the first result; the auto-lock job locks a
  * due pool; results and team saves reach THIS season's pools and no others.
  */
+
+// The season's first kickoff. Far away by default, so that no test here depends
+// on today's date; the kickoff tests move it.
+const kickoff = vi.hoisted(() => ({ ms: 0 }));
+vi.mock('../../shared/playoffKickoff', () => ({
+  playoffKickoffFor: (season: unknown) => (season === undefined || season === null ? null : kickoff.ms),
+}));
 
 import { createPool } from '../../poolOps';
 import { autoLockPools } from '../../autoLock';
@@ -23,7 +30,8 @@ import {
 } from '../../playoffPools';
 import { playoffSeasonFor } from '../../shared/playoffRules';
 import { onPoolLocked } from '../../statsTrigger';
-import { revealPlayoffPicks } from '../../lib/playoffPicks';
+import { HEARTBEAT_DOC } from '../../lib/heartbeat';
+import { picksClosedInTransaction, revealPlayoffPicks } from '../../lib/playoffPicks';
 
 const test = ftest();
 const db = admin.firestore();
@@ -90,6 +98,7 @@ const pick = (poolId: string, who: Doc, over: Doc = {}) =>
   submit({ data: { poolId, rankings: RANKING, tiebreaker: 44, entryId: null, entryName: null, ...over }, auth: who } as never) as Promise<Doc>;
 
 beforeEach(async () => {
+  kickoff.ms = Date.now() + 30 * 24 * HOUR;
   for (const col of ['pools', 'users', 'config', 'system', 'mail']) {
     const snap = await db.collection(col).get();
     await Promise.all(snap.docs.map((d) => db.recursiveDelete(d.ref)));
@@ -134,6 +143,104 @@ describe('createPool for NFL_PLAYOFFS', () => {
     expect(await code(createPlayoff({ lockDate: Date.now() - HOUR }))).toBe('invalid-argument');
     expect(await code(createPlayoff({ lockDate: undefined }))).toBe('invalid-argument');
     expect((await db.collection('pools').get()).size).toBe(0);
+  });
+});
+
+describe('createPool and the first kickoff', () => {
+  const createAs = (who: Doc, over: Doc = {}) => create({ data: payload(over), auth: who } as never) as Promise<Doc>;
+  const pools = async () => (await db.collection('pools').get()).size;
+
+  it('before it: a lock time up to the kickoff is taken, a later one is refused for everyone', async () => {
+    expect(await code(createAs(owner, { lockDate: kickoff.ms }))).toBe('ok');
+    expect(await code(createAs(owner, { lockDate: kickoff.ms + 1 }))).toBe('invalid-argument');
+    expect(await code(createAs(superAdmin, { lockDate: kickoff.ms + 1 }))).toBe('invalid-argument');
+    expect(await pools()).toBe(1);
+  });
+
+  it('from it on: a member is refused, and so is a super admin role that is only in the token', async () => {
+    kickoff.ms = Date.now();
+    const forged = auth(OWNER, 'Olivia Owner', { role: 'SUPER_ADMIN' });
+    for (const who of [owner, forged]) {
+      await expect(createAs(who)).rejects.toMatchObject({ code: 'failed-precondition', message: expect.stringContaining('The playoffs have started') });
+    }
+    expect(await pools()).toBe(0);
+  });
+
+  it('from it on: a super admin can create, and that pool takes picks until its own lock time', async () => {
+    kickoff.ms = Date.now() - HOUR;
+    const res = await createAs(superAdmin);
+    const id = res.poolId ?? res.id;
+    expect(await code(pick(id, ann))).toBe('ok');
+    await db.collection('pools').doc(id).update({ lockDate: Date.now() - 1 });
+    expect(await code(pick(id, bob))).toBe('failed-precondition');
+  });
+
+  it('from it on: a stored result still refuses a super admin', async () => {
+    kickoff.ms = Date.now() - HOUR;
+    await db.doc('system/playoff_results').set({ season: SEASON, results: { WILD_CARD: ['SEA'] } });
+    expect(await code(createAs(superAdmin))).toBe('failed-precondition');
+  });
+});
+
+describe('the first kickoff closes a pool whose lock time was moved later', () => {
+  it('refuses a new pick, an edit and a player delete; the commissioner can still delete', async () => {
+    const id = await createPlayoff();
+    const entryId = (await pick(id, ann)).entryId;
+    await db.collection('pools').doc(id).update({ lockDate: kickoff.ms + 48 * HOUR });
+    expect(await code(pick(id, ann, { entryId, tiebreaker: 50 }))).toBe('ok');
+    kickoff.ms = Date.now() + 5;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(await code(pick(id, bob))).toBe('failed-precondition');
+    expect(await code(pick(id, ann, { entryId }))).toBe('failed-precondition');
+    expect(await code(manage({ data: { poolId: id, entryId, action: 'delete' }, auth: ann } as never))).toBe('failed-precondition');
+    expect(await code(manage({ data: { poolId: id, entryId, action: 'delete' }, auth: owner } as never))).toBe('ok');
+  });
+
+  it('the lock job locks and reveals it, and one with no lock time', async () => {
+    const late = await createPlayoff();
+    const none = await createPlayoff();
+    const entryId = (await pick(late, ann)).entryId;
+    await db.collection('pools').doc(late).update({ lockDate: kickoff.ms + 48 * HOUR });
+    await db.collection('pools').doc(none).update({ lockDate: admin.firestore.FieldValue.delete() });
+    await runAutoLock();
+    expect((await poolDoc(late)).isLocked).toBe(false);
+    expect((await poolDoc(none)).isLocked).toBe(false);
+    kickoff.ms = Date.now() + 5;
+    await new Promise((r) => setTimeout(r, 10));
+    await runAutoLock();
+    const pool = await poolDoc(late);
+    expect(pool).toMatchObject({ isLocked: true, picksRevealed: true });
+    expect(pool.entries[entryId].rankings).toEqual(RANKING);
+    expect((await poolDoc(none)).isLocked).toBe(true);
+  });
+
+  it('a lock time that cannot be read is a job failure only when the pool has no kickoff to lock at', async () => {
+    const lastRun = async () => (await db.doc(HEARTBEAT_DOC).get()).data()?.autoLockPools;
+    const id = await createPlayoff();
+    await db.collection('pools').doc(id).update({ lockDate: 'soon' });
+    await runAutoLock();
+    expect(await lastRun()).toMatchObject({ ok: true });
+    kickoff.ms = Date.now() - 1;
+    await runAutoLock();
+    expect((await poolDoc(id)).isLocked).toBe(true);
+    expect(await lastRun()).toMatchObject({ ok: true });
+
+    // A super admin pool from after the kickoff closes at its own lock time only.
+    const stuck = 'made-after-kickoff';
+    await db.collection('pools').doc(stuck).set({
+      type: 'NFL_PLAYOFFS', season: SEASON, createdAt: Date.now(), isLocked: false, lockDate: 'soon', entries: {},
+    });
+    await runAutoLock();
+    expect((await poolDoc(stuck)).isLocked).toBe(false);
+    expect(await lastRun()).toMatchObject({ ok: false });
+  });
+
+  it('refuses a pick when the kickoff comes while the results are being read', async () => {
+    const id = await createPlayoff();
+    const pool = await poolDoc(id);
+    kickoff.ms = Date.now() + 60_000;
+    const t = { get: async () => { kickoff.ms = Date.now(); return { data: () => undefined }; } };
+    expect(await picksClosedInTransaction(t as never, db, pool as never)).toBe(true);
   });
 });
 
