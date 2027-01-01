@@ -189,6 +189,9 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
     write('service-account.json', `{ ${FIELD} }`);
     write('node_modules/x/key.json', `{ ${FIELD} }`);
     write('.runtimeconfig.json', `{ ${FIELD} }`);
+    // Windows PowerShell 5.1 writes UTF-16LE by default (`>` and Out-File).
+    writeFileSync(join(scanDir, 'utf16le.json'), Buffer.from(`\uFEFF{ ${FIELD} }`, 'utf16le'));
+    writeFileSync(join(scanDir, 'utf16be.pem'), Buffer.from(`${PEM}\nabc\n`, 'utf16le').swap16());
   });
 
   afterAll(() => {
@@ -197,7 +200,13 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
 
   it('reports each uploaded file that holds a key, whatever its name', async () => {
     const { hits } = await scan();
-    expect(hits).toEqual(['credentials.json', 'lib/deep/notes.txt', 'scripts/admin.key']);
+    expect(hits).toEqual([
+      'credentials.json',
+      'lib/deep/notes.txt',
+      'scripts/admin.key',
+      'utf16be.pem',
+      'utf16le.json',
+    ]);
   });
 
   it('does not report a key that the deploy ignores', async () => {
@@ -225,7 +234,7 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
 
   it('reads every uploaded file and skips none of this size', async () => {
     const { scanned, skipped } = await scan();
-    expect(scanned).toBe(5);
+    expect(scanned).toBe(7);
     expect(skipped).toEqual([]);
   });
 

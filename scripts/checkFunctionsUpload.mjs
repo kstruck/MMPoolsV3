@@ -48,9 +48,18 @@ export const MAX_SCAN_BYTES = 64 * 1024 * 1024;
  */
 export const CLI_EXTRA_IGNORES = ['firebase-debug.log', 'firebase-debug.*.log', '.runtimeconfig.json'];
 
-/** True when the text holds a private key marker. */
+/**
+ * True when the text holds a private key marker.
+ *
+ * The file is read byte-for-byte (latin1), and NUL bytes are dropped first. A
+ * UTF-16 file has a NUL beside every ASCII character, so without this a key
+ * that Windows PowerShell 5.1 wrote (`>` and `Out-File` default to UTF-16LE)
+ * would not match. Dropping NULs covers UTF-16LE and UTF-16BE, with or
+ * without a byte-order mark.
+ */
 export function holdsPrivateKey(text) {
-  return KEY_MARKERS.some((re) => re.test(text));
+  const plain = text.includes('\0') ? text.replaceAll('\0', '') : text;
+  return KEY_MARKERS.some((re) => re.test(plain));
 }
 
 /** The ignore list the deploy builds: `functions.ignore` plus the CLI's own entries. */
