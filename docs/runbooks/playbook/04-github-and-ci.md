@@ -85,7 +85,7 @@ Checks that run but are **not** required:
 |---|---|---|---|
 | `e2e-playwright` | `ci.yml` | **15 min 54 s** on #953 | Kevin's decision D4 of 2026-08-24: run it for a week, then make it required. The flip has not been done. |
 | `www-image` | `ci.yml` | 2 min 11 s to 3 min 17 s | Added later (ACP #79). Nobody added it to the ruleset. |
-| `changes` | `ci.yml` | 5 s | A helper. It tells `e2e-playwright` whether the pull request is docs only. |
+| `changes` | `ci.yml` | 5 s | A helper. It tells the `e2e-shard` jobs and `e2e-playwright` whether the pull request is docs only. |
 | `Analyze (actions)` and `CodeQL` | GitHub code scanning, default setup | 36 s | Advisory. |
 | `Greptile Review` and `Greptile Security` | The Greptile GitHub App | 1 to 4 min | A paid outside reviewer with few credits. See part 5. |
 
@@ -259,16 +259,34 @@ warning count, so it gates nothing. The cap moves down only, by an edit to
 Runs `scripts/docsOnly.mjs`. It prints `docs_only=true` only when every changed
 file ends in `.md`. Any doubt gives `false`.
 
-#### Job `e2e-playwright` (not required)
+#### Jobs `e2e-shard` (four of them) and `e2e-playwright` (not required)
 
-Node 22, Java 21. Skipped when `changes` says the pull request is docs only.
-Runs `npx playwright test`: the real app in Chromium against the Firebase
-emulators (auth, functions, firestore). `playwright.config.ts` starts the
-emulators and the Vite server itself. On failure it uploads the traces
-(`test-results/`) for 7 days. The time limit is 30 minutes.
+Since 2026-12-31 the browser suite runs as four jobs side by side
+(`e2e-shard (1)` to `e2e-shard (4)`), each on its own runner with its own
+emulators. Before that it was one job of about 16 minutes.
 
-It does not use `continue-on-error`. A red run stays red, so the result is
+Each shard: Node 22, Java 21. Skipped when `changes` says the pull request is
+docs only. Runs `npx playwright test --shard=N/4`: the real app in Chromium
+against the Firebase emulators (auth, functions, firestore).
+`playwright.config.ts` starts the emulators and the Vite server itself, and
+still runs one worker. Playwright splits by spec FILE, so the tests of one
+file stay together and in order. On failure a shard uploads its own traces
+(`test-results/`) for 7 days. The time limit is 30 minutes for each shard.
+One red shard does not cancel the others (`fail-fast: false`).
+
+`e2e-playwright` is a small job after the shards. It passes only when all
+four shards passed. It keeps the old check name, so the later flip to
+"required" still adds one name to the ruleset and not four.
+
+Nothing uses `continue-on-error`. A red run stays red, so the result is
 honest. It does not block a merge only because the ruleset does not list it.
+
+#### Cancelled runs
+
+Both workflows have a `concurrency` block (2026-12-31). A new push to a pull
+request cancels the run of the older push to the same pull request, which
+then shows as `cancelled`. That is normal: read the newest run. A push to
+`main` is never cancelled.
 
 ### 4.2 Workflow `Security Scan` (`.github/workflows/security-scan.yml`)
 

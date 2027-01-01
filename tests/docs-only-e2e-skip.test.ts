@@ -70,11 +70,58 @@ describe('ci.yml wiring', () => {
         expect(changes).toContain('docs_only: ${{ steps.docs.outputs.docs_only }}');
     });
 
+    const SKIP_IF = "    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}\n";
+
     it('skips Playwright only on an explicit docs_only=true, and runs it if detection fails', () => {
-        const e2e = job('e2e-playwright');
-        expect(e2e).toContain('    needs: changes\n');
+        const shards = job('e2e-shard');
+        expect(shards).toContain('    needs: changes\n');
         // Without !cancelled(), a failed `changes` job would silently skip Playwright.
-        expect(e2e).toContain("    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}\n");
+        expect(shards).toContain(SKIP_IF);
+    });
+
+    // The suite runs as four jobs side by side (audit F2, 2026-12-31).
+    it('runs the suite as four shards that do not cancel each other', () => {
+        const shards = job('e2e-shard');
+        expect(shards).toContain('      fail-fast: false\n');
+        expect(shards).toContain('        shard: [1, 2, 3, 4]\n');
+        // The total in the command must equal the length of the matrix list, or
+        // a quarter of the spec files never runs and the check stays green.
+        expect(shards).toContain('        run: npx playwright test --shard=${{ matrix.shard }}/4\n');
+        // One test command only: a second, unsharded one would run the whole suite again.
+        expect(shards.match(/run: npx playwright test/g)).toHaveLength(1);
+    });
+
+    it('keeps one trace artifact per shard', () => {
+        expect(job('e2e-shard')).toContain(
+            '          name: playwright-traces-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard }}\n',
+        );
+    });
+
+    it('e2e-playwright is the one check, and it fails unless every shard passed', () => {
+        const e2e = job('e2e-playwright');
+        expect(e2e).toContain('    needs: [changes, e2e-shard]\n');
+        // By default a job is SKIPPED when a needed job failed, and a skipped job
+        // reports success to a required check. !cancelled() makes it run and fail.
+        expect(e2e).toContain(SKIP_IF);
+        expect(e2e).toContain('          SHARDS_RESULT: ${{ needs.e2e-shard.result }}\n');
+        expect(e2e).toContain('if [ "$SHARDS_RESULT" != "success" ]; then');
+        expect(e2e).toContain('            exit 1\n');
+        // It runs no browser itself.
+        expect(e2e).not.toContain('playwright test');
+    });
+
+    it('never masks a red browser run', () => {
+        const uncommented = ci
+            .split('\n')
+            .filter((l) => !l.trimStart().startsWith('#'))
+            .join('\n');
+        expect(uncommented).not.toContain('continue-on-error');
+    });
+
+    it('playwright.config.ts still runs one worker, file by file', () => {
+        const config = readFileSync('playwright.config.ts', 'utf8');
+        expect(config).toMatch(/^\s*workers: 1,$/m);
+        expect(config).toMatch(/^\s*fullyParallel: false,$/m);
     });
 
     it.each(['build-and-test', 'emulator-tests', 'nginx-validate', 'www-image', 'lint'])(
@@ -83,4 +130,28 @@ describe('ci.yml wiring', () => {
             expect(job(name)).not.toMatch(/^ {4}(needs|if):/m);
         },
     );
+});
+
+// A newer push to a pull request cancels the older run (audit F3, 2026-12-31).
+describe('workflow concurrency', () => {
+    const GROUP = '  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}\n';
+    // Only a pull_request run may be cancelled. A push to `main` groups on its
+    // own commit SHA and is never cancelled: each merge keeps its full run.
+    const CANCEL = "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n";
+
+    it.each(['.github/workflows/ci.yml', '.github/workflows/security-scan.yml'])(
+        '%s cancels a superseded pull request run and never a push to main',
+        (file) => {
+            const wf = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+            expect(wf).toContain(`\nconcurrency:\n${GROUP}${CANCEL}`);
+            expect(wf.match(/^concurrency:/gm)).toHaveLength(1);
+            // A literal `true` would cancel a run on main when the next merge lands.
+            expect(wf).not.toMatch(/cancel-in-progress:\s*true/);
+        },
+    );
+
+    it('the stale-PR loop is left alone', () => {
+        const wf = readFileSync('.github/workflows/loop-pr-pruner.yml', 'utf8');
+        expect(wf).not.toMatch(/cancel-in-progress:\s*\$\{\{ github\.event_name/);
+    });
 });
