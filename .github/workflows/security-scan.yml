@@ -9,6 +9,13 @@ on:
   pull_request:
     branches: [ "main", "master" ]
 
+# Same rule as ci.yml (audit F3, 2026-12-31): a newer push to a pull request
+# cancels the run of the older push. A push to `main` is never cancelled: its
+# group is its own commit SHA.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Scan the full PR history for credentials before any build or deploy work.
   # The job name is a required status check in the main-branch ruleset.
