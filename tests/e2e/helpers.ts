@@ -104,6 +104,18 @@ export async function promoteToSuperAdmin(email: string): Promise<void> {
   throw new Error(`promoteToSuperAdmin: role never read back as SUPER_ADMIN for uid ${uid}`);
 }
 
+/**
+ * Put the SUPER_ADMIN role in this page's sign-in token. Call it once, after the
+ * page shows the role. `promoteToSuperAdmin` writes the user document only, and
+ * the server and the database rules also need the role in the token. The admin
+ * page is what puts it there (`useEnsureAdminClaims`).
+ */
+export async function loadAdminClaim(page: Page): Promise<void> {
+  const newToken = page.waitForResponse(/securetoken.*\/token/, { timeout: 60_000 });
+  await page.goto('/super-admin');
+  await newToken;
+}
+
 /** Clicks Next repeatedly from wherever the wizard currently is until Review, then accepts TOS. */
 export async function advanceToReview(page: Page): Promise<void> {
   const tosLabel = page.locator('label', { hasText: /Terms of Service/i });

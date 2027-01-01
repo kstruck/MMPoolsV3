@@ -66,7 +66,9 @@ export async function picksClosedInTransaction(t: Transaction, db: Firestore, po
     const season = (pool as { season?: unknown }).season;
     if (season === undefined || season === null) return false;
     const snap = await t.get(db.collection('system').doc('playoff_results'));
-    return hasAnyPlayoffResult(readStoredPlayoffResults(snap.data(), String(season)).results);
+    // The clock again: the lock time may have come during that read.
+    return hasAnyPlayoffResult(readStoredPlayoffResults(snap.data(), String(season)).results)
+        || playoffPicksClosed(pool, Date.now());
 }
 
 /**

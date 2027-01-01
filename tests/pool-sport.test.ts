@@ -203,6 +203,13 @@ describe('getPoolLockTime', () => {
     expect(getPoolLockTime({ type: 'BRACKET', lockAt: {} })).toBeNull();
   });
 
+  it('a playoff pool shows the first kickoff when its stored lock time is later or missing', () => {
+    const kickoff = Date.parse('2027-01-16T16:30:00-05:00');
+    for (const lockDate of [kickoff + 1, new Date(kickoff + 1).toISOString(), 0, undefined]) {
+      expect(getPoolLockTime({ type: 'NFL_PLAYOFFS', season: '2026', lockDate })).toBe(kickoff);
+    }
+  });
+
   it('treats epoch 0 as unset, not as 1970', () => {
     // functions/src/bracketPools.ts creates every bracket pool with lockAt: 0
     // until a deadline is configured, so this is the common case, not an edge.

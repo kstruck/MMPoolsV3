@@ -22,7 +22,7 @@
  *     than none.
  */
 import { squaresPicksCloseMs } from "../shared/squaresDefaults";
-import { playoffMillis, playoffPicksClosed } from "../shared/playoffRules";
+import { playoffLockAt, playoffMillis, playoffPicksClosed } from "../shared/playoffRules";
 import { propPicksClosed } from "../shared/propsRules";
 import {
     nflLockMode, lockBufferMinutesFor, weekLockAtFor, nextLockAtFor, gameLockAtFor, isGameLockedFor, isWeekLockedFor,
@@ -381,7 +381,7 @@ export function poolLockFacts(poolType: string | undefined | null, pool: unknown
             case "PROPS":
                 return lockDateFacts(pool, propPicksClosed({ ...p, type: "PROPS" }, nowMs), "Picks");
             case "NFL_PLAYOFFS":
-                return lockDateFacts(pool, playoffPicksClosed(p, nowMs), "Picks");
+                return lockDateFacts({ ...p, lockDate: playoffLockAt(p) }, playoffPicksClosed(p, nowMs), "Picks");
             case "NFL_PICKEM":
             case "NFL_SURVIVOR":
             case "NFL_MARGIN":

@@ -5,6 +5,7 @@ import {
   eliminatedPlayoffTeams,
   hasAnyPlayoffResult,
   isPlayoffSeason,
+  playoffLockAt,
   playoffLockDue,
   playoffPicksClosed,
   playoffSeasonFor,
@@ -15,6 +16,7 @@ import {
   validatePlayoffRankings,
   withEliminated,
 } from '../shared/playoffRules';
+import { playoffKickoffFor } from '../shared/playoffKickoff';
 
 // PLAN-PLAYOFF-CHALLENGE-READY: the rules of the NFL Playoff Challenge, which
 // the server scores with and the pool page displays with.
@@ -112,6 +114,41 @@ describe('playoffPicksClosed', () => {
   });
   it('reads a Firestore Timestamp lock time', () => {
     expect(playoffPicksClosed({ lockDate: { toMillis: () => now - 1 } }, now)).toBe(true);
+  });
+});
+
+describe('playoffLockAt: the first kickoff closes every pool of the season', () => {
+  const KICKOFF = playoffKickoffFor('2026')!;
+  const pool = (over: object) => ({ season: '2026', createdAt: KICKOFF - 1, lockDate: KICKOFF - 60_000, ...over });
+
+  it('is the earlier of the stored lock time and the kickoff', () => {
+    expect(playoffLockAt(pool({}))).toBe(KICKOFF - 60_000);
+    expect(playoffLockAt(pool({ lockDate: KICKOFF + 1 }))).toBe(KICKOFF);
+    expect(playoffLockAt(pool({ lockDate: { toMillis: () => KICKOFF + 1 } }))).toBe(KICKOFF);
+  });
+  it('is the kickoff when the stored lock time is missing or cannot be read', () => {
+    for (const lockDate of [undefined, null, 'soon', NaN]) expect(playoffLockAt(pool({ lockDate }))).toBe(KICKOFF);
+  });
+  it('a pool from before createdAt was stored closes at the kickoff too', () => {
+    expect(playoffLockAt(pool({ createdAt: undefined, lockDate: KICKOFF + 1 }))).toBe(KICKOFF);
+  });
+  it('a pool made at or after the kickoff keeps its own lock time', () => {
+    const late = KICKOFF + 86_400_000;
+    for (const createdAt of [KICKOFF, { toMillis: () => KICKOFF + 1 }, { seconds: KICKOFF / 1000 }]) {
+      expect(playoffLockAt(pool({ createdAt, lockDate: late }))).toBe(late);
+    }
+  });
+  it('a season with no kickoff on file keeps the stored lock time', () => {
+    for (const season of ['2025', '2027', undefined, null, {}]) {
+      expect(playoffKickoffFor(season)).toBeNull();
+      expect(playoffLockAt(pool({ season, lockDate: KICKOFF + 1 }))).toBe(KICKOFF + 1);
+      expect(playoffLockAt(pool({ season, lockDate: undefined }))).toBeNull();
+    }
+  });
+  it('closes picks at the kickoff itself, not a moment before', () => {
+    const late = pool({ lockDate: KICKOFF + 86_400_000, isLocked: false });
+    expect(playoffPicksClosed(late, KICKOFF - 1)).toBe(false);
+    expect(playoffPicksClosed(late, KICKOFF)).toBe(true);
   });
 });
 

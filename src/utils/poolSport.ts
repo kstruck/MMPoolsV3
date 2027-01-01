@@ -3,6 +3,7 @@
 // copies of the same switch, and NFL season pools fell through to "Other").
 
 import { isSimPool } from '@shared/testPool';
+import { playoffLockAt } from '@shared/playoffRules';
 import { NFL_SEASON_TYPES } from '@shared/poolTypes';
 
 /** Display bucket for a pool's `league` field (SQUARES + legacy fallback). */
@@ -147,6 +148,8 @@ export interface LockTimeReadable {
   type?: string;
   lockAt?: StoredTime;
   lockDate?: StoredTime;
+  season?: unknown;
+  createdAt?: unknown;
   reminders?: { lock?: { lockAt?: StoredTime } };
   scores?: { startTime?: StoredTime };
 }
@@ -184,7 +187,8 @@ export function getPoolLockTime(pool: LockTimeReadable): number | null {
     case 'PROPS':
       return toEpochMs(pool.reminders?.lock?.lockAt) ?? toEpochMs(pool.lockDate);
     case 'NFL_PLAYOFFS':
-      return toEpochMs(pool.lockDate);
+      // The first kickoff closes picks whatever the stored lock time says.
+      return playoffLockAt({ ...pool, lockDate: toEpochMs(pool.lockDate) });
     case 'NFL_PICKEM':
     case 'NFL_SURVIVOR':
     case 'NFL_MARGIN':

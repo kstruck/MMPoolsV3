@@ -5,6 +5,7 @@ import { HelpRoutePublisher } from '../help/publish';
 import type { User, GameState, Winner, Pool, PlayoffPool, BracketPool, SystemSettings, PoolType, NFLGame } from '../types';
 import { isNFLSeasonPool, getMyNFLEntry, subscribeToSeasonGames, computePendingStatus, type PoolPendingStatus } from '../services/nflStatusService';
 import { formatDeadline } from '../utils/formatTime';
+import { getPoolLockTime, type LockTimeReadable } from '../utils/poolSport';
 import { nflWeekLabel } from '../utils/nflWeekLabel';
 import { poolSeasonType } from '../utils/nflPending';
 import { isSuperAdmin, isPoolOwner, isNamedNFLCoCommissioner } from '../utils/auth';
@@ -436,7 +437,7 @@ export const ParticipantDashboard: React.FC<ParticipantDashboardProps> = ({ user
             // tab rule, so the refresh timer and the classification agree on
             // when a legacy bracket locks (qodo r3 on #688).
             if (p.type === 'BRACKET') lockTime = bracketLockAtMs(p) ?? 0;
-            else if (p.type === 'NFL_PLAYOFFS') lockTime = new Date((p as any).lockDate).getTime() || 0;
+            else if (p.type === 'NFL_PLAYOFFS') lockTime = getPoolLockTime(p as LockTimeReadable) ?? 0;
             else if (p.type === 'SQUARES') lockTime = new Date((p as any).scores?.startTime).getTime() || 0;
 
             if (lockTime > nowMs && lockTime < earliest) {

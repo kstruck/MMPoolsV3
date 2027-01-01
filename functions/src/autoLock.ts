@@ -9,7 +9,7 @@ import { autoLockVerdict } from "./lib/heartbeatVerdicts";
 import { isUsableAxis } from "./lib/squaresGame";
 import { randomInt } from "crypto";
 import { SQUARES_LOCK_LEAD_MS } from "./shared/squaresDefaults";
-import { playoffLockDue, playoffPicksClosed, playoffSeasonFor } from "./shared/playoffRules";
+import { playoffLockAt, playoffLockDue, playoffPicksClosed, playoffSeasonFor } from "./shared/playoffRules";
 import { readPlayoffPicks, revealPlayoffPicks } from "./lib/playoffPicks";
 import { playoffRevealUpdate } from "./lib/playoffSeason";
 import { propLockDue } from "./shared/propsRules";
@@ -104,7 +104,7 @@ export const autoLockPools = functions.scheduler.onSchedule(
         // them 525,600 times a year, for good. Three EQUALITY filters, so no
         // composite index is needed; the lock time is compared below. An old
         // pool needs no lock from here: the server refuses its picks by its
-        // `lockDate` and by its results whatever `isLocked` says.
+        // lock time and by its results whatever `isLocked` says.
         const playoffSnapshot = await db.collection("pools")
             .where("type", "==", "NFL_PLAYOFFS")
             .where("isLocked", "==", false)
@@ -161,11 +161,13 @@ export const autoLockPools = functions.scheduler.onSchedule(
         for (const doc of playoffSnapshot.docs) {
             const pool = { ...doc.data(), id: doc.id } as GameState;
             const lockDate: unknown = doc.get('lockDate');
-            const verdict = playoffLockDue(lockDate, now);
-            if (verdict === 'invalid') {
+            if (playoffLockDue(lockDate, now) === 'invalid') {
                 invalidDeadlines++;
                 console.warn(`[AutoLock] Invalid lockDate for NFL_PLAYOFFS pool ${pool.id}:`, lockDate);
-            } else if (verdict === 'due') {
+            }
+            // The stored time or the first kickoff, whichever is earlier. So a
+            // pool with a bad or a missing lock time locks at the kickoff.
+            if (playoffLockDue(playoffLockAt(doc.data()), now) === 'due') {
                 duePools.push(pool);
             }
         }

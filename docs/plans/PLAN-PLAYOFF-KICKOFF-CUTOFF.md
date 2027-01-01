@@ -1,6 +1,9 @@
 # PLAN: the server closes the Playoff Challenge at the first kickoff
 
-> **STATUS: DRAFT. Waiting for Kevin. No code and no deploy before approval.**
+> **STATUS: APPROVED by Kevin 2026-12-31, D1 = A and D2 = A. Built, NOT deployed.**
+> Kevin approves the merge and the deploy. Both must be done before Sat 2027-01-16 4:30 PM ET.
+> Live count 2026-12-31 (read only): 2 playoff pools, both unlocked, both with a lock
+> time no later than the kickoff. The rule changes neither.
 > Written 2026-12-31 against `origin/main` @ `2aefd9de`.
 >
 > Kevin, 2026-12-31: *"Write the plan. I write the plan as a separate PR; no code

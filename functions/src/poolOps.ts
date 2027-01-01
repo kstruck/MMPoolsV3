@@ -38,6 +38,7 @@ import { leaseIsLive, readScoringLease, readLockRevision, retryWhileScoring } fr
 import { confirmedAdminClaim } from './lib/confirmedRole';
 import { rethrowOrInternal } from "./lib/safeError";
 import { hasAnyPlayoffResult, playoffMillis, playoffSeasonFor } from './shared/playoffRules';
+import { playoffKickoffFor } from './shared/playoffKickoff';
 import { readStoredPlayoffResults, seasonPlayoffTeams } from './lib/playoffSeason';
 import { normalizePropQuestions, resolvePropMaxCards } from './shared/propsRules';
 import { newPropQuestionId } from './lib/propIds';
@@ -327,6 +328,8 @@ export function assertPaidCeilingForUpdate(
     }
 }
 
+const PLAYOFFS_STARTED_MESSAGE = 'The playoffs have started. A Playoff Challenge pool can no longer be created this season.';
+
 // V2 Create Pool Function
 export const createPool = validated(
     // TARGET-NOW-PERMISSIVE (ADR-0001): wrapper adds auth + App Check monitor +
@@ -425,9 +428,21 @@ export const createPool = validated(
         // teams until one is saved — picks are refused while there are none.
         if (poolType === 'NFL_PLAYOFFS') {
             const playoffSeason = playoffSeasonFor(now.toMillis());
+            // THE FIRST KICKOFF (PLAN-PLAYOFF-KICKOFF-CUTOFF). From then on only
+            // a super admin may create; before it, nobody may set a later lock.
+            // The pool's `createdAt` is this same `now`, so one that passes here
+            // and is written after the kickoff still closes at the kickoff.
+            const kickoff = playoffKickoffFor(playoffSeason);
+            const started = kickoff !== null && now.toMillis() >= kickoff;
+            if (started && claimRole !== 'SUPER_ADMIN') {
+                throw new HttpsError('failed-precondition', PLAYOFFS_STARTED_MESSAGE);
+            }
             const lockAt = playoffMillis(newPool.lockDate);
             if (lockAt === null || lockAt <= now.toMillis()) {
                 throw new HttpsError('invalid-argument', 'Lock date and time must be in the future.');
+            }
+            if (kickoff !== null && !started && lockAt > kickoff) {
+                throw new HttpsError('invalid-argument', 'Picks must lock by the first playoff kickoff.');
             }
             // Once this season has a result the playoffs have started. A pool
             // made now would open with empty results, so it would take picks
@@ -438,7 +453,7 @@ export const createPool = validated(
                 db.doc('system/playoff_results').get(),
             ]);
             if (hasAnyPlayoffResult(readStoredPlayoffResults(resultsSnap.data(), playoffSeason).results)) {
-                throw new HttpsError('failed-precondition', 'The playoffs have started. A Playoff Challenge pool can no longer be created this season.');
+                throw new HttpsError('failed-precondition', PLAYOFFS_STARTED_MESSAGE);
             }
             newPool.season = playoffSeason;
             newPool.lockDate = lockAt;

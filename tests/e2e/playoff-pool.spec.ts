@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
+import { loadAdminClaim, localInputValue, playoffLock, registerFreshUser, promoteToSuperAdmin, setUserRole, readDoc, listDocs, deleteDoc, eventually } from './helpers';
 
 /**
  * A PLAYOFF CHALLENGE POOL, FROM THE WIZARD TO THE SUPER BOWL — in a real
@@ -106,13 +106,16 @@ test.describe('a playoff pool, from the wizard to the Super Bowl', () => {
     const owner = await newVisitor(browser);
     await registerFreshUser(owner, ownerEmail);
     await becomeSuperAdmin(owner, ownerEmail);
+    const { lock, beforeKickoff } = playoffLock();
+    // From the first kickoff on the server also needs the role in the token. Not
+    // before it: the token keeps the role after the owner is a member again.
+    if (!beforeKickoff) await loadAdminClaim(owner);
     await owner.goto('/create/playoff');
     await owner.locator('#name').fill('Road to the Super Bowl');
     await next(owner);
 
     // Until the first Wild Card kickoff the wizard starts the lock time there
     // and refuses a later one. After it any future time is taken.
-    const { lock, beforeKickoff } = playoffLock();
     if (beforeKickoff) {
       await expect(owner.locator('#lockDate')).toHaveValue(localInputValue(lock));
       await owner.locator('#lockDate').fill(localInputValue(new Date(lock.getTime() + 60_000)));

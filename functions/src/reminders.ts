@@ -20,6 +20,7 @@ import {
 } from "./lib/effectiveLock";
 import { nflReminderTier, nflNonPickerUids } from "./lib/nflNonPickers";
 import { usesWeeklyLock, gameHasStarted } from "./shared/nflLockMode";
+import { playoffLockAt } from "./shared/playoffRules";
 import type { MemberRecord } from "./shared/memberRecord";
 import { poolIsOver, type SettleablePool } from "./lib/settlement";
 
@@ -337,8 +338,7 @@ export const runReminders = functions.scheduler.onSchedule(
 // --- PLAYOFF REMINDER LOGIC ---
 async function checkPlayoffReminders(db: admin.firestore.Firestore, pool: PlayoffPool, now: number, tally?: DeliveryTally) {
     // 1. Check if locking soon (Start of Wild Card is traditionally the lock)
-    // Using `lockDate` or `lockAt` if available.
-    const lockTime = pool.lockDate;
+    const lockTime = playoffLockAt(pool);
     if (!lockTime) return;
 
     // Time Check: Is it within 2 hours of lock?
