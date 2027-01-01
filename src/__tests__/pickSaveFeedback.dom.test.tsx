@@ -134,7 +134,7 @@ describe.each([
     expect(screen.queryByText('Not saved')).toBeNull();
   });
 
-  it.runIf(type === 'NFL_PICKEM').each(['before', 'during'] as const)('near the lock, a pick stored %s the retry cannot be overwritten by it', async (when) => {
+  it.runIf(type === 'NFL_PICKEM').each([['before', 'ok'], ['during', 'ok'], ['during', 'fail']] as const)('near the lock, a pick stored %s the retry stays saved (retry: %s)', async (when, outcome) => {
     vi.useFakeTimers();
     const start = GAMES[5][0].startTime;
     GAMES[5][0].startTime = Date.now() + 9 * 60_000; // inside the 10-minute retry window, before the lock
@@ -151,8 +151,9 @@ describe.each([
         expect(submitNFLPicks).toHaveBeenCalledTimes(2);
         await land();
         expect(button('Saving...')).toBeTruthy(); // the retry is still running
-        await answer.ok();
+        await answer[outcome]();
       }
+      expect(screen.queryByText('Not saved')).toBeNull();
       expect(screen.getByText(done)).toBeTruthy();
       expect(button('Saving...')).toBeNull();
     } finally {

@@ -703,7 +703,11 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         // Not if the first try was stored after all. And wait for the ANSWER here, not
         // for the stored entry: a sheet that opens while this retry is still running
         // lets the member save a newer pick, which the retry could then overwrite.
-        if (!save.landed()) await dbService.submitNFLPicks(payload);
+        if (!save.landed()) {
+          await dbService.submitNFLPicks(payload).catch(retryErr => {
+            if (!save.landed()) throw retryErr; // stored by the first try: it IS saved
+          });
+        }
       }
       clearOwnDraft();
       if (save.onScreen()) {
