@@ -4,7 +4,7 @@ import { RefreshCw, Calendar, CheckCircle } from 'lucide-react';
 import type { GameState } from '../types';
 import { getTeamLogo } from '../constants';
 import { Button } from './ui';
-import { NFL_SUPER_BOWL_ESPN_WEEKS } from '../utils/poolUtils';
+import { NFL_SUPER_BOWL_ESPN_WEEKS, superBowlEvents } from '../utils/poolUtils';
 
 /** The week picker's value for the Super Bowl. The real ESPN weeks are in NFL_SUPER_BOWL_ESPN_WEEKS. */
 const SUPER_BOWL_OPTION = String(NFL_SUPER_BOWL_ESPN_WEEKS[0]);
@@ -21,11 +21,14 @@ interface ESPNCompetitor {
 
 interface ESPNCompetition {
     competitors: ESPNCompetitor[];
+    notes?: { headline?: string }[];
 }
 
 interface ESPNEvent {
     id: string;
     date: string;
+    name?: string;
+    shortName?: string;
     competitions: ESPNCompetition[];
 }
 
@@ -82,12 +85,10 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
             const league = gameState.league || 'nfl';
             const leaguePath = league === 'college' || league === 'ncaa' ? 'college-football' : 'nfl';
             // The NFL Super Bowl has had two ESPN week numbers, so ask for each.
-            const weeks = leaguePath === 'nfl' && seasonType === '3' && week === SUPER_BOWL_OPTION
-                ? NFL_SUPER_BOWL_ESPN_WEEKS.map(String)
-                : [week];
+            const isSuperBowlSearch = leaguePath === 'nfl' && seasonType === '3' && week === SUPER_BOWL_OPTION;
+            const weeks = isSuperBowlSearch ? NFL_SUPER_BOWL_ESPN_WEEKS.map(String) : [week];
 
-            const events: ESPNEvent[] = [];
-            for (const w of weeks) {
+            const fetchWeek = async (w: string): Promise<ESPNEvent[]> => {
                 let url = `https://site.api.espn.com/apis/site/v2/sports/football/${leaguePath}/scoreboard?seasontype=${seasonType}&week=${w}`;
 
                 if (leaguePath === 'college-football') {
@@ -98,10 +99,15 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                 if (!response.ok) throw new Error('Failed to fetch schedule');
 
                 const data = await response.json();
-                for (const e of (data.events || []) as ESPNEvent[]) {
-                    if (!events.some((seen) => seen.id === e.id)) events.push(e);
-                }
-            }
+                return Array.isArray(data?.events) ? data.events : [];
+            };
+
+            // Each week is its own request: one that fails does not lose the other's games.
+            const settled = await Promise.allSettled(weeks.map(fetchWeek));
+            const firstFailure = settled.find((r) => r.status === 'rejected');
+            if (firstFailure && settled.every((r) => r.status === 'rejected')) throw firstFailure.reason;
+            const found = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+            const events = isSuperBowlSearch ? superBowlEvents(found) : found;
 
             // Filter future only
             const now = new Date();
@@ -179,7 +185,11 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                         <div className="flex flex-wrap items-center gap-2 mb-4">
                             <select
                                 value={gameState.league || 'nfl'}
-                                onChange={(e) => updateConfig({ league: e.target.value as 'nfl' | 'college' })}
+                                onChange={(e) => {
+                                    updateConfig({ league: e.target.value as 'nfl' | 'college' });
+                                    // The two leagues have different postseason week lists.
+                                    if (seasonType === '3') setWeek('1');
+                                }}
                                 className="rounded-md border-[1.5px] border-line bg-page px-2 py-1 font-body text-sm font-bold text-[color:var(--text)] transition-colors focus:border-navy-600 focus:outline-none cursor-pointer"
                             >
                                 <option value="nfl">NFL</option>
@@ -208,7 +218,7 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                                         if (w < currentEstimatedWeek) return null; // Hide past weeks
                                         return <option key={i} value={w}>Week {w}</option>;
                                     })
-                                ) : seasonType === '3' ? (
+                                ) : seasonType === '3' && (gameState.league || 'nfl') === 'nfl' ? (
                                     <>
                                         <option value="1">Wild Card</option>
                                         <option value="2">Divisional</option>
@@ -217,6 +227,7 @@ export const WizardStepGame: React.FC<WizardStepGameProps> = ({ gameState, updat
                                         <option value={SUPER_BOWL_OPTION}>Super Bowl</option>
                                     </>
                                 ) : (
+                                    // College postseason (and preseason): plain week numbers. The NFL round names do not fit.
                                     Array.from({ length: 5 }).map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)
                                 )}
                             </select>

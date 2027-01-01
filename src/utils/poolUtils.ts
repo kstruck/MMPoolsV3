@@ -22,6 +22,29 @@ import type { GameState } from '../types';
 /** The ESPN postseason week numbers the Super Bowl has had. See the note above. */
 export const NFL_SUPER_BOWL_ESPN_WEEKS: readonly number[] = [4, 5];
 
+/** The parts of an ESPN scoreboard event that can name the Pro Bowl. */
+interface NamedEspnEvent {
+    id: string;
+    name?: string;
+    shortName?: string;
+    competitions?: { notes?: { headline?: string }[] }[];
+}
+
+/**
+ * The events of a Super Bowl search (weeks 4 and 5 together): each event once,
+ * and never the Pro Bowl. In a season where ESPN lists the Pro Bowl as week 4,
+ * the search finds it beside the Super Bowl, so it is removed by name.
+ */
+export function superBowlEvents<T extends NamedEspnEvent>(events: readonly T[]): T[] {
+    const seen = new Set<string>();
+    return events.filter((e) => {
+        if (seen.has(e.id)) return false;
+        seen.add(e.id);
+        const headlines = (e.competitions ?? []).flatMap((c) => (c.notes ?? []).map((n) => n.headline ?? ''));
+        return !/pro bowl/i.test([e.name ?? '', e.shortName ?? '', ...headlines].join(' '));
+    });
+}
+
 export function getPoolTypeName(pool: GameState): string {
     const league = pool.league || 'nfl';
     const seasonType = pool.seasonType || '2'; // Default to regular season

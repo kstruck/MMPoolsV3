@@ -9,6 +9,7 @@ import {
     browseTypeMatches,
     describeBrowseCard,
 } from '../src/utils/browseCard';
+import { NFL_SUPER_BOWL_ESPN_WEEKS, superBowlEvents } from '../src/utils/poolUtils';
 import type { Pool } from '../src/types';
 
 /**
@@ -258,6 +259,16 @@ describe('describeBrowseCard — a Super Bowl squares pool never says Pro Bowl',
         expect(describeBrowseCard(superBowl(1)).typeLabel).toBe('Playoff Game Day Squares');
         expect(describeBrowseCard(superBowl(2)).typeLabel).toBe('Playoff Game Day Squares');
         expect(describeBrowseCard(superBowl(3)).typeLabel).toBe('Conference Championship Squares');
+    });
+
+    it('a Super Bowl search keeps the Super Bowl from either week, once, and drops the Pro Bowl', () => {
+        const superBowlGame = { id: 'sb', name: 'TBD at TBD', competitions: [{ notes: [{ headline: 'Super Bowl LXI' }] }] };
+        const proBowlByNote = { id: 'pb1', name: 'NFC at AFC', competitions: [{ notes: [{ headline: 'Pro Bowl Games' }] }] };
+        const proBowlByName = { id: 'pb2', name: 'AFC Pro Bowl at NFC Pro Bowl', competitions: [{}] };
+        const bare = { id: 'x' };
+        expect(superBowlEvents([proBowlByNote, superBowlGame, proBowlByName, superBowlGame, bare])).toEqual([superBowlGame, bare]);
+        expect(superBowlEvents([])).toEqual([]);
+        expect(NFL_SUPER_BOWL_ESPN_WEEKS).toEqual([4, 5]);
     });
 
     it('no pool label and no game picker offers the Pro Bowl', () => {
