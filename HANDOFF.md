@@ -289,8 +289,8 @@
 >   is 10); two fixes have no codex round (the round 10 fix in
 >   `functions/src/lib/usageEvents.ts` and the Aikido fix `381f97cb` in
 >   `functions/src/aiCommissioner.ts`); no second reviewer saw it. Those rounds
->   ran on `gpt-6.2-sol`, which this box can no longer reach; a new round uses
->   `gpt-5.6-terra` and needs Kevin's OK to pass the cap. Before a merge: update
+>   ran on `gpt-6.2-sol`, which this box can no longer reach; a new round runs
+>   with no `-m` (`AGENTS.md` §2c) and needs Kevin's OK to pass the cap. Before a merge: update
 >   the branch and re-check the Claude Haiku prices in
 >   `functions/src/lib/priceCatalog.ts`. After a merge, in this order:
 >   functions deploy, rules deploy, then two TTL policies (collection groups
@@ -580,6 +580,8 @@
 > **SUPERSEDED 2026-12-13:** the box is on the ChatGPT login and reviews run on
 > `-m gpt-5.6-terra`; `gpt-6.2-sol` cannot run there (`docs/agent/codex-review.md`
 > has both error messages). Rounds are not API-billed.
+> **SUPERSEDED AGAIN 2026-12-31:** the ChatGPT login refuses `-m gpt-5.6-terra`
+> too. Pass no `-m`; `AGENTS.md` §2c names no model any more.
 > **qodo is cancelled** (Kevin, 2026-12-02): §2b and the qodo parts of §2c in
 > CLAUDE.md are stale and still owe a docs PR.
 

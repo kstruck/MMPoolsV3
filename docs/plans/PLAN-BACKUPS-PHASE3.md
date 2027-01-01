@@ -1234,9 +1234,19 @@ must **not** target the production database.
 
 3. Confirm real data landed — check that the `pools` collection is populated:
 
-   ```
-   gcloud firestore documents list --database=restore-drill --collection-ids=pools --project gridiron-gamble-uzuqo --limit=5
-   ```
+   Open
+   `https://console.cloud.google.com/firestore/databases/restore-drill/data/panel/pools?project=gridiron-gamble-uzuqo`.
+   If the link does not open the data, open
+   `https://console.cloud.google.com/firestore/databases?project=gridiron-gamble-uzuqo`,
+   click the database `restore-drill`, and click the `pools` collection. Read
+   the database name at the top of the page: it must say `restore-drill`, not
+   `(default)`.
+
+   (This step used to be `gcloud firestore documents list ...`. A codex review
+   on 2026-12-31 reported that the Google Cloud CLI has no such command. That
+   was not confirmed: this box has no `gcloud`. The console check does not
+   depend on it. The console link was written from the URL pattern and was not
+   opened.)
 
    **Expect:** several pool documents.
    **If instead** it is empty, the export in step 4 did not contain what you

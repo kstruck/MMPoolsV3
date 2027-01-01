@@ -304,7 +304,18 @@ If it does not: **park the changes on a SCRATCH BRANCH, never on `main`**, or
 stop and get the owner to resolve them:
 
 ```powershell
-git switch -c wip/incident-(Get-Date -Format yyyyMMdd-HHmm)
+git switch -c "wip/incident-$(Get-Date -Format yyyyMMdd-HHmm)"
+```
+
+Success: `Switched to a new branch 'wip/incident-<date>-<time>'`. 🛑 **STOP if
+you do not see that line, and run nothing below.** The next two commands commit
+to whatever branch is checked out, which is `main` when the switch failed.
+Check with `git rev-parse --abbrev-ref HEAD`: it must print the `wip/incident-`
+name. (Until 2026-12-31 this command had no quotes and no `$`. PowerShell then
+passes it as two arguments, git makes no branch, and the parked work lands on
+`main`.)
+
+```powershell
 git add -A
 git commit -m "WIP parked before functions rollback"
 git switch main
