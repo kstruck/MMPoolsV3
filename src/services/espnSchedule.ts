@@ -9,6 +9,8 @@
  * game is on; they should not have to know it is "week 12".
  */
 
+import { isProBowlEvent } from '../utils/poolUtils';
+
 export type ScheduleLeague = 'nfl' | 'college';
 
 export interface ScheduleGame {
@@ -83,6 +85,8 @@ export function mapScoreboard(payload: unknown, league: ScheduleLeague): Schedul
     const homeTeam = str(home.displayName) || str(home.name);
     const awayTeam = str(away.displayName) || str(away.name);
     if (!id || !Number.isFinite(kickoff) || !homeTeam || !awayTeam) continue;
+    // The Pro Bowl is not a game a pool can be on (see isProBowlEvent).
+    if (league === 'nfl' && isProBowlEvent(event)) continue;
 
     const seasonType = String(obj(event.season).type ?? '');
     const week = Number(obj(event.week).number);
