@@ -271,12 +271,14 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   git -C D:\march-melee-pools rev-parse --abbrev-ref HEAD
   git -C D:\march-melee-pools rev-list --count origin/main..HEAD
   git -C D:\march-melee-pools status --porcelain -- functions shared firestore.rules firestore.indexes.json firebase.json
-  Get-ChildItem D:\march-melee-pools\functions -Recurse -Force -Filter *service-account*.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\' }
+  node D:\march-melee-pools\scripts\checkFunctionsUpload.mjs
   ```
 
-  Expect, in order: `main`; `0`; no output; no output. A key file under
-  `functions/` is the case that matters most: delete it or move it out of the
-  checkout, and never copy one in to make a script run.
+  Expect, in order: `main`; `0`; no output; a line that starts `OK:`. The
+  last command reads every file the deploy would upload and stops on a
+  private key under ANY file name; `STOP:` or `CHECK FAILED TO RUN` means do
+  not deploy. Move a key file out of the checkout, and never copy one in to
+  make a script run.
 
 - **The tell is an absence:** a newly added function never appears in the
   deploy output. Verify by name afterwards (PowerShell: `Select-String`, not

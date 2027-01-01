@@ -102,6 +102,11 @@ describe('functions deploy upload: key files stay out', () => {
     expect(uploaded).toEqual(['lib/deep/account-service.js', 'lib/index.js', 'package.json']);
   });
 
+  it('the ignore list the script builds is the one this test uses', async () => {
+    const { deployIgnoreList } = await import('../scripts/checkFunctionsUpload.mjs');
+    expect(deployIgnoreList(firebaseJson)).toEqual(deployIgnore());
+  });
+
   it('without the entry the same walk DOES upload the keys (the test can fail)', async () => {
     const { readdirRecursive } = require_('firebase-tools/lib/fsAsync') as {
       readdirRecursive: ReaddirRecursive;
@@ -111,5 +116,80 @@ describe('functions deploy upload: key files stay out', () => {
     const names = files.map((f) => relative(dir, f.name).split(sep).join('/'));
     expect(names).toContain('service-account.json');
     expect(names).toContain('lib/deep/service-account.json');
+  });
+});
+
+/**
+ * The CONTENT rule. `firebase.json` ignores a key by NAME, so a key saved under
+ * another name is still uploaded. `scripts/checkFunctionsUpload.mjs` reads every
+ * file in the upload set; `AGENTS.md` §3 runs it before a functions deploy.
+ */
+describe('checkFunctionsUpload: a private key under any file name', () => {
+  // Built from parts so that this test file holds no key marker of its own.
+  const PEM = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ');
+  const FIELD = '"private' + '_key": "x"';
+
+  let scanDir: string;
+  const write = (rel: string, body: string) => {
+    const full = join(scanDir, rel);
+    mkdirSync(join(full, '..'), { recursive: true });
+    writeFileSync(full, body);
+  };
+  const scan = async () => {
+    const { scanFunctionsUpload } = await import('../scripts/checkFunctionsUpload.mjs');
+    return scanFunctionsUpload(scanDir, deployIgnore());
+  };
+
+  beforeAll(() => {
+    scanDir = mkdtempSync(join(tmpdir(), 'mmp-upload-scan-'));
+    write('package.json', '{}');
+    write('lib/index.js', '// code that mentions a private key in words only');
+    // Keys under names the firebase.json pattern does NOT match.
+    write('credentials.json', `{ "type": "service_account", ${FIELD} }`);
+    write('scripts/admin.key', `${PEM}\nabc\n`);
+    write('lib/deep/notes.txt', `${['-----BEGIN RSA', 'PRIVATE KEY-----'].join(' ')}\nabc\n`);
+    // Keys the deploy does not upload: the scan must not report them.
+    write('service-account.json', `{ ${FIELD} }`);
+    write('node_modules/x/key.json', `{ ${FIELD} }`);
+  });
+
+  afterAll(() => {
+    rmSync(scanDir, { recursive: true, force: true });
+  });
+
+  it('reports each uploaded file that holds a key, whatever its name', async () => {
+    const { hits } = await scan();
+    expect(hits).toEqual(['credentials.json', 'lib/deep/notes.txt', 'scripts/admin.key']);
+  });
+
+  it('does not report a key that the deploy ignores', async () => {
+    const { hits } = await scan();
+    expect(hits).not.toContain('service-account.json');
+    expect(hits.some((h) => h.startsWith('node_modules/'))).toBe(false);
+  });
+
+  it('reads every uploaded file and skips none of this size', async () => {
+    const { scanned, skipped } = await scan();
+    expect(scanned).toBe(5);
+    expect(skipped).toEqual([]);
+  });
+
+  it('holdsPrivateKey: the two markers, and plain words are not a hit', async () => {
+    const { holdsPrivateKey } = await import('../scripts/checkFunctionsUpload.mjs');
+    expect(holdsPrivateKey(PEM)).toBe(true);
+    expect(holdsPrivateKey(`{${FIELD}}`)).toBe(true);
+    expect(holdsPrivateKey('the private key lives outside the repo')).toBe(false);
+    expect(holdsPrivateKey('const private_key = process.env.KEY')).toBe(false);
+  });
+
+  it('the real functions/ folder of this checkout holds no key in its upload set', async () => {
+    const { scanFunctionsUpload } = await import('../scripts/checkFunctionsUpload.mjs');
+    const { hits } = await scanFunctionsUpload(resolve(root, 'functions'), deployIgnore());
+    expect(hits).toEqual([]);
+  });
+
+  it('AGENTS.md §3 runs the script before a deploy', () => {
+    const agents = readFileSync(resolve(root, 'AGENTS.md'), 'utf8');
+    expect(agents).toContain('scripts\\checkFunctionsUpload.mjs');
   });
 });

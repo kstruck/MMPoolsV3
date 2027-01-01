@@ -60,10 +60,17 @@ for the rule and this file for the detail.
 
   Two guards, on purpose. `firebase.json` now lists `*service-account*.json`
   in `functions.ignore`; the patterns are matched with `matchBase`, so that
-  one entry covers any depth, and `tests/functions-deploy-ignore.test.ts` runs
-  the real `firebase-tools` file walk to prove it. The four commands in
-  `AGENTS.md` §3 are the second guard, because a key under another name
-  passes the pattern. Moving the three scripts to a key outside the checkout
+  one entry covers any depth. That is a NAME rule: a key saved as
+  `credentials.json` passes it, and `git status` does not show a file that git
+  ignores. So the fourth command in `AGENTS.md` §3 is a CONTENT rule.
+  `scripts/checkFunctionsUpload.mjs` walks `functions/` with the same
+  `firebase-tools` function and the same ignore list the deploy uses, reads
+  every file that would be uploaded, and exits 1 on a PEM private-key block or
+  a `"private_key":` field. `tests/functions-deploy-ignore.test.ts` runs the
+  real file walk for both guards, a key under another name included. Limits:
+  the script reads `functions/` only (the one folder a functions deploy
+  packs), skips files over 5 MB and names them, and knows only those two
+  markers. Moving the three scripts to a key outside the checkout
   is not done: `setUserAdmin.cjs` grants the Super Admin role, so that change
   takes the plan gate.
 
