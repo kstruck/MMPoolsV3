@@ -12,7 +12,8 @@
                 "*service-account*.json"
             ],
             "predeploy": [
-                "npm --prefix functions run build"
+                "npm --prefix functions run build",
+                "node scripts/checkFunctionsUpload.mjs"
             ]
         }
     ],

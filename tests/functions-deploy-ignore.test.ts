@@ -27,15 +27,39 @@ type WalkedFile = { name: string };
 type ReaddirRecursive = (opts: { path: string; ignoreStrings: string[] }) => Promise<WalkedFile[]>;
 
 const firebaseJson = JSON.parse(readFileSync(resolve(root, 'firebase.json'), 'utf8')) as {
-  functions: Array<{ source: string; ignore?: string[] }>;
+  functions: Array<{ source: string; ignore?: string[]; predeploy?: string[] }>;
 };
 const functionsConfig = firebaseJson.functions.find((f) => f.source === 'functions');
 
-/** The same list `prepareFunctionsUpload.js` builds: config.ignore + its own two log patterns. */
+/**
+ * What the INSTALLED firebase-tools adds to `functions.ignore`, read from its
+ * own source and not copied here: the `ignore.push(...)` line of
+ * `prepareFunctionsUpload.js`, with `CONFIG_DEST_FILE` resolved. When an
+ * upgrade changes that line, this throws or the list changes, and the
+ * comparison with the script's copy below goes red.
+ */
+const cliExtraIgnores = (): string[] => {
+  const src = readFileSync(
+    require_.resolve('firebase-tools/lib/deploy/functions/prepareFunctionsUpload.js'),
+    'utf8',
+  );
+  const push = /\bignore\.push\(([^)]*)\)/.exec(src);
+  if (!push) throw new Error('firebase-tools: the ignore.push(...) line was not found');
+  const constant = (name: string): string => {
+    const m = new RegExp(`const ${name} = "([^"]+)"`).exec(src);
+    if (!m) throw new Error(`firebase-tools: constant ${name} was not found`);
+    return m[1];
+  };
+  return push[1]
+    .split(',')
+    .map((part) => part.trim())
+    .map((part) => (part.startsWith('"') ? part.slice(1, -1) : constant(part)));
+};
+
+/** The same list `prepareFunctionsUpload.js` builds: config.ignore + the CLI's own entries. */
 const deployIgnore = (): string[] => [
   ...(functionsConfig?.ignore ?? ['node_modules', '.git']),
-  'firebase-debug.log',
-  'firebase-debug.*.log',
+  ...cliExtraIgnores(),
 ];
 
 let dir: string;
@@ -102,9 +126,22 @@ describe('functions deploy upload: key files stay out', () => {
     expect(uploaded).toEqual(['lib/deep/account-service.js', 'lib/index.js', 'package.json']);
   });
 
-  it('the ignore list the script builds is the one this test uses', async () => {
+  it('the installed CLI adds the three entries the script copies', async () => {
+    const { CLI_EXTRA_IGNORES } = await import('../scripts/checkFunctionsUpload.mjs');
+    expect(cliExtraIgnores()).toEqual(['firebase-debug.log', 'firebase-debug.*.log', '.runtimeconfig.json']);
+    expect(CLI_EXTRA_IGNORES).toEqual(cliExtraIgnores());
+  });
+
+  it('the ignore list the script builds is the one the CLI builds', async () => {
     const { deployIgnoreList } = await import('../scripts/checkFunctionsUpload.mjs');
     expect(deployIgnoreList(firebaseJson)).toEqual(deployIgnore());
+  });
+
+  it('the key scan is the LAST predeploy hook, after the build', () => {
+    expect(functionsConfig?.predeploy).toEqual([
+      'npm --prefix functions run build',
+      'node scripts/checkFunctionsUpload.mjs',
+    ]);
   });
 
   it('without the entry the same walk DOES upload the keys (the test can fail)', async () => {
@@ -151,6 +188,7 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
     // Keys the deploy does not upload: the scan must not report them.
     write('service-account.json', `{ ${FIELD} }`);
     write('node_modules/x/key.json', `{ ${FIELD} }`);
+    write('.runtimeconfig.json', `{ ${FIELD} }`);
   });
 
   afterAll(() => {
@@ -165,7 +203,24 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
   it('does not report a key that the deploy ignores', async () => {
     const { hits } = await scan();
     expect(hits).not.toContain('service-account.json');
+    expect(hits).not.toContain('.runtimeconfig.json');
     expect(hits.some((h) => h.startsWith('node_modules/'))).toBe(false);
+  });
+
+  it('a file over the size limit is reported as not read, never passed', async () => {
+    const { scanFunctionsUpload } = await import('../scripts/checkFunctionsUpload.mjs');
+    // 40 bytes: only the three key files and the code file are larger.
+    const { skipped, hits } = await scanFunctionsUpload(scanDir, deployIgnore(), 40);
+    expect(skipped).toContain('credentials.json');
+    expect(hits).not.toContain('credentials.json');
+  });
+
+  it('the script exits 0 on this checkout and prints OK', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const script = resolve(root, 'scripts/checkFunctionsUpload.mjs');
+    const clean = spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
+    expect(clean.status).toBe(0);
+    expect(clean.stdout).toMatch(/^OK: \d+ file\(s\) would be uploaded/);
   });
 
   it('reads every uploaded file and skips none of this size', async () => {
@@ -188,8 +243,9 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
     expect(hits).toEqual([]);
   });
 
-  it('AGENTS.md §3 runs the script before a deploy', () => {
+  it('AGENTS.md §3 names the hook and what STOP means', () => {
     const agents = readFileSync(resolve(root, 'AGENTS.md'), 'utf8');
-    expect(agents).toContain('scripts\\checkFunctionsUpload.mjs');
+    expect(agents).toContain('scripts/checkFunctionsUpload.mjs');
+    expect(agents).toContain('`STOP:`');
   });
 });

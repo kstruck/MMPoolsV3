@@ -62,15 +62,26 @@ for the rule and this file for the detail.
   in `functions.ignore`; the patterns are matched with `matchBase`, so that
   one entry covers any depth. That is a NAME rule: a key saved as
   `credentials.json` passes it, and `git status` does not show a file that git
-  ignores. So the fourth command in `AGENTS.md` §3 is a CONTENT rule.
+  ignores. So the second guard is a CONTENT rule.
   `scripts/checkFunctionsUpload.mjs` walks `functions/` with the same
   `firebase-tools` function and the same ignore list the deploy uses, reads
   every file that would be uploaded, and exits 1 on a PEM private-key block or
   a `"private_key":` field. `tests/functions-deploy-ignore.test.ts` runs the
-  real file walk for both guards, a key under another name included. Limits:
-  the script reads `functions/` only (the one folder a functions deploy
-  packs), skips files over 5 MB and names them, and knows only those two
-  markers. Moving the three scripts to a key outside the checkout
+  real file walk for both guards, a key under another name included.
+
+  It runs as the LAST `predeploy` hook in `firebase.json`, not as a command
+  typed before the deploy, and the order matters. The first hook is the build,
+  and the build copies the repo-root `shared/` into `functions/src/shared/`
+  (`functions/scripts/copy-shared.mjs`). A file that git ignores in `shared/`
+  is not in `git status` and is not in `functions/` until that copy, so only a
+  scan after the build sees the real upload set. A hook that exits non-zero
+  stops the deploy before the upload. The hook does not run for the emulators.
+
+  Limits: the script knows only those two markers; a file over 64 MB is not
+  read, and an unread file fails the check and does not pass it; the ignore
+  list is copied from the CLI (`CLI_EXTRA_IGNORES`), and a test reads the
+  installed CLI and fails when the two disagree, so a `firebase-tools` upgrade
+  that changes the upload rule turns the test red. Moving the three scripts to a key outside the checkout
   is not done: `setUserAdmin.cjs` grants the Super Admin role, so that change
   takes the plan gate.
 

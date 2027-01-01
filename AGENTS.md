@@ -262,7 +262,7 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   git -C D:\march-melee-pools pull --ff-only origin main
   ```
 
-- 🛑 **Then check the checkout before a functions or rules deploy. All four
+- 🛑 **Then check the checkout before a functions or rules deploy. All three
   must pass, or do not deploy.** `firebase deploy` uploads what is on the
   disk, committed or not. It does not read `.gitignore`: only the `ignore`
   list in `firebase.json` keeps a file out of the upload.
@@ -271,14 +271,19 @@ Detail and the incident behind step zero: [docs/agent/deploy.md](docs/agent/depl
   git -C D:\march-melee-pools rev-parse --abbrev-ref HEAD
   git -C D:\march-melee-pools rev-list --count origin/main..HEAD
   git -C D:\march-melee-pools status --porcelain -- functions shared firestore.rules firestore.indexes.json firebase.json
-  node D:\march-melee-pools\scripts\checkFunctionsUpload.mjs
   ```
 
-  Expect, in order: `main`; `0`; no output; a line that starts `OK:`. The
-  last command reads every file the deploy would upload and stops on a
-  private key under ANY file name; `STOP:` or `CHECK FAILED TO RUN` means do
-  not deploy. Move a key file out of the checkout, and never copy one in to
-  make a script run.
+  Expect, in order: `main`; `0`; no output.
+
+- 🛑 **A functions deploy then checks itself for a private key, and a `STOP:`
+  line means nothing was uploaded.** The last `predeploy` hook in
+  `firebase.json` runs `scripts/checkFunctionsUpload.mjs` after the build. It
+  reads every file the deploy would upload and stops the deploy on a private
+  key under ANY file name, or on a file too large to read. Expect a line that
+  starts `OK:` in the deploy output. On `STOP:` or `CHECK FAILED TO RUN`, move
+  the named file out of the checkout and deploy again. Never copy a key into
+  the checkout to make a script run, and never remove the hook to get a
+  deploy through.
 
 - **The tell is an absence:** a newly added function never appears in the
   deploy output. Verify by name afterwards (PowerShell: `Select-String`, not
