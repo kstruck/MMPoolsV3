@@ -13,6 +13,8 @@ import { holdTab } from '../../../utils/holdTab';
  * still saving, not an editable sheet whose first save is about to land.
  */
 let running: ReadonlySet<string> = new Set();
+/** Running saves by request id. Module-level too: after a remount, the NEW sheet sees the entry arrive. */
+const onArrival = new Map<string, () => void>();
 const listeners = new Set<() => void>();
 const setRunning = (next: ReadonlySet<string>) => {
   running = next;
@@ -38,6 +40,14 @@ export interface RunningSave<E> {
    * id, because `submittedAt` also moves when another WEEK of the entry is saved.
    */
   landed: () => boolean;
+  /**
+   * Resolves as soon as the save is known to be stored: when the entry that
+   * contains it arrives, or when the server answers, whichever is first. After it
+   * stores the picks the server still recounts every pool's picks and prepares the
+   * email (over a second), and the member need not wait for that.
+   * Rejects when the server refuses the save.
+   */
+  stored: (answer: Promise<unknown>) => Promise<void>;
   end: () => void;
 }
 
@@ -54,20 +64,26 @@ export function usePickSave<E extends SavedEntry>(sheetKey: string, entry: E): {
   }, [sheetKey]);
 
   const currentEntry = useRef(entry);
-  const arrived = useRef(new Set<string>());
   useEffect(() => {
     currentEntry.current = entry;
-    if (entry?.lastRequestId) arrived.current.add(entry.lastRequestId);
+    if (entry?.lastRequestId) onArrival.get(entry.lastRequestId)?.();
   }, [entry]);
 
   const begin = useCallback((requestId: string): RunningSave<E> => {
     const releaseTab = holdTab();
     setRunning(new Set(running).add(sheetKey));
+    let landed = false;
+    const arrival = new Promise<void>(resolve => {
+      onArrival.set(requestId, () => { landed = true; resolve(); });
+    });
     return {
       onScreen: () => currentKey.current === sheetKey,
       entryNow: () => currentEntry.current,
-      landed: () => arrived.current.has(requestId),
+      landed: () => landed,
+      // `race` also handles a refusal that comes after the arrival.
+      stored: answer => Promise.race([arrival, answer.then(() => undefined)]),
       end: () => {
+        onArrival.delete(requestId);
         releaseTab();
         setRunning(new Set([...running].filter(key => key !== sheetKey)));
       },
