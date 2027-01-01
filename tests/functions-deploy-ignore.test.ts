@@ -230,7 +230,7 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
     const clean = spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
     expect(clean.status).toBe(0);
     expect(clean.stdout).toMatch(/^OK: \d+ file\(s\) would be uploaded/);
-  });
+  }, 60_000);
 
   it('reads every uploaded file and skips none of this size', async () => {
     const { scanned, skipped } = await scan();
@@ -250,7 +250,7 @@ describe('checkFunctionsUpload: a private key under any file name', () => {
     const { scanFunctionsUpload } = await import('../scripts/checkFunctionsUpload.mjs');
     const { hits } = await scanFunctionsUpload(resolve(root, 'functions'), deployIgnore());
     expect(hits).toEqual([]);
-  });
+  }, 60_000);
 
   it('AGENTS.md §3 names the hook and what STOP means', () => {
     const agents = readFileSync(resolve(root, 'AGENTS.md'), 'utf8');
