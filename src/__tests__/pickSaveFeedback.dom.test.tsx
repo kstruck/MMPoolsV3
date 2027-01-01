@@ -134,6 +134,32 @@ describe.each([
     expect(screen.queryByText('Not saved')).toBeNull();
   });
 
+  it.runIf(type === 'NFL_PICKEM').each(['before', 'during'] as const)('near the lock, a pick stored %s the retry cannot be overwritten by it', async (when) => {
+    vi.useFakeTimers();
+    const start = GAMES[5][0].startTime;
+    GAMES[5][0].startTime = Date.now() + 9 * 60_000; // inside the 10-minute retry window, before the lock
+    try {
+      const view = startSave();
+      const requestId = submitNFLPicks.mock.calls[0][0].requestId;
+      const land = () => act(async () => { view.rerender(el(5, { id: 'u1', status: 'ALIVE', usedTeams: [], picks: stored, lastRequestId: requestId })); });
+      await answer.fail();
+      if (when === 'before') await land();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      if (when === 'before') {
+        expect(submitNFLPicks).toHaveBeenCalledTimes(1);
+      } else {
+        expect(submitNFLPicks).toHaveBeenCalledTimes(2);
+        await land();
+        expect(button('Saving...')).toBeTruthy(); // the retry is still running
+        await answer.ok();
+      }
+      expect(screen.getByText(done)).toBeTruthy();
+      expect(button('Saving...')).toBeNull();
+    } finally {
+      GAMES[5][0].startTime = start;
+    }
+  });
+
   it('drops the confirmation as soon as the sheet shows another pick', async () => {
     startSave();
     await answer.ok();

@@ -700,7 +700,10 @@ export const PickemPickEntry: React.FC<PickemPickEntryProps> = ({
         if (!retryable) throw firstErr;
         logger.warn('Submit failed near lock — retrying once', firstErr);
         await new Promise(resolve => setTimeout(resolve, 2000));
-        await save.stored(dbService.submitNFLPicks(payload));
+        // Not if the first try was stored after all. And wait for the ANSWER here, not
+        // for the stored entry: a sheet that opens while this retry is still running
+        // lets the member save a newer pick, which the retry could then overwrite.
+        if (!save.landed()) await dbService.submitNFLPicks(payload);
       }
       clearOwnDraft();
       if (save.onScreen()) {
